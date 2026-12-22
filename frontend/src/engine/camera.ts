@@ -1,0 +1,112 @@
+/**
+ * Kamerarechnung ohne WebGL (docs/PLAN.md Phase 3): Blickziele, Grenzen und Kamerafahrten. Ein Blick ist Ziel (x, y, z),
+ * Abstand und Richtung wie im Entwurf: Azimut in Grad (0 = von Süden, 90 = von Osten), Höhe über dem Horizont in Grad.
+ */
+export interface View {
+  x: number;
+  y: number;
+  z: number;
+  distance: number;
+  azimuth: number;
+  elevation: number;
+}
+
+/** Ausschnitt der Stadt in Metern (docs/PLAN.md Abschnitt 6) */
+export const BOUNDS = { x0: -2560, x1: 1000, z0: -2378, z1: 2043 } as const;
+export const LIMITS = { minDistance: 45, maxDistance: 7500, minElevation: 6, maxElevation: 84 } as const;
+
+/** Startblick des Entwurfs: Telefon hochkant auf den Bahnhof, sonst die ganze Stadt */
+export function startView(aspect: number): View {
+  return aspect < 0.8
+    ? { x: 448, y: 0, z: -55, distance: 290, azimuth: 28, elevation: 32 }
+    : { x: 10, y: 0, z: 5, distance: 1010, azimuth: 14, elevation: 34 };
+}
+
+/** Feste Ziele der vier Werte (docs/PLAN.md Abschnitt 1), Blicke aus dem Entwurf */
+export const PLACES: Record<'station' | 'roofs' | 'charging' | 'sky', View> = {
+  station: { x: 440, y: 4, z: -48, distance: 215, azimuth: 40, elevation: 31 },
+  roofs: { x: -385, y: 6, z: 1080, distance: 330, azimuth: 20, elevation: 40 },
+  charging: { x: -172, y: 6, z: -110, distance: 125, azimuth: 20, elevation: 32 },
+  sky: { x: -250, y: 45, z: -10, distance: 560, azimuth: 62, elevation: 9 },
+};
+
+/** Blick auf ein Haus (Suche, „Mein Haus“) */
+export function houseView(x: number, z: number): View {
+  return { x, y: 3, z, distance: 125, azimuth: 24, elevation: 34 };
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** Hält das Ziel im Ausschnitt und Abstand und Höhe in den Grenzen */
+export function clampView(view: View): View {
+  return {
+    x: clamp(view.x, BOUNDS.x0, BOUNDS.x1),
+    y: clamp(view.y, 0, 80),
+    z: clamp(view.z, BOUNDS.z0, BOUNDS.z1),
+    distance: clamp(view.distance, LIMITS.minDistance, LIMITS.maxDistance),
+    azimuth: view.azimuth,
+    elevation: clamp(view.elevation, LIMITS.minElevation, LIMITS.maxElevation),
+  };
+}
+
+/** Schmale Fenster brauchen mehr Abstand, damit dasselbe zu sehen ist (wie lage() im Entwurf) */
+export function fitDistance(view: View, aspect: number): View {
+  return { ...view, distance: view.distance * Math.max(1, Math.min(1.9, 1.25 / aspect)) };
+}
+
+/** Kameraposition zu einem Blick (x Osten, y oben, z Süden) */
+export function cameraPosition(view: View): { x: number; y: number; z: number } {
+  const elevation = (view.elevation * Math.PI) / 180;
+  const azimuth = (view.azimuth * Math.PI) / 180;
+  const ground = Math.cos(elevation) * view.distance;
+  return {
+    x: view.x + Math.sin(azimuth) * ground,
+    y: view.y + Math.sin(elevation) * view.distance,
+    z: view.z + Math.cos(azimuth) * ground,
+  };
+}
+
+/** Glatt anfahren und abbremsen */
+export function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
+export interface Flight {
+  from: View;
+  to: View;
+  seconds: number;
+  /** Zusätzlicher Abstand in der Mitte langer Flüge: erst hoch, dann hin, dann runter */
+  arc: number;
+}
+
+/** Flug zu einem Blick; der kürzere Weg um die Stadt herum */
+export function flight(from: View, to: View, seconds = 1.9): Flight {
+  const turn = ((((to.azimuth - from.azimuth + 180) % 360) + 360) % 360) - 180;
+  const far = Math.hypot(to.x - from.x, to.z - from.z);
+  return { from, to: { ...to, azimuth: from.azimuth + turn }, seconds, arc: Math.min(1200, far * 0.35) };
+}
+
+/** Blick zum Zeitpunkt t (Sekunden) eines Flugs; ab dem Ende der Zielblick */
+export function viewAt(f: Flight, t: number): View {
+  if (t >= f.seconds) {
+    return { ...f.to };
+  }
+  const e = easeInOutCubic(Math.min(1, Math.max(0, t / f.seconds)));
+  const lerp = (a: number, b: number) => a + (b - a) * e;
+  return {
+    x: lerp(f.from.x, f.to.x),
+    y: lerp(f.from.y, f.to.y),
+    z: lerp(f.from.z, f.to.z),
+    distance: lerp(f.from.distance, f.to.distance) + Math.sin(Math.PI * e) * f.arc,
+    azimuth: lerp(f.from.azimuth, f.to.azimuth),
+    elevation: lerp(f.from.elevation, f.to.elevation),
+  };
+}
+
+/**
+ * Wie weit die Kacheln geladen werden: vom Ziel aus, mit dem Abstand der Kamera wachsend. Mehr als die ganze Stadt
+ * ist es nie.
+ */
+export function tileRadius(view: View): number {
+  return Math.min(5000, 600 + view.distance * 1.6);
+}
