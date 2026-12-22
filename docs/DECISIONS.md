@@ -210,11 +210,16 @@ Zeichenfläche: Fenster in CSS-Pixeln mal Pixeldichte; der Entwurf begrenzt die 
 |------------|------------------------|---------|---------------|-------------|---------------|-----------|-----------------|----------------|--------------|-------|----------|
 | 22.12.2026 | Mac mini M4 (2025)     | Brave   | 2560×1222     | 2           | 12,5 MP       | gedreht   | 27              | 9              | 49 ms        | 0,8 s (lokal, Cache) | 105 MB |
 | 22.12.2026 | Mac mini M4 (2025)     | Brave   | 1067×778      | 2           | 3,3 MP        | gedreht   | 60 (Bildschirmtakt) | 23         | 18 ms        | 0,8 s (lokal, Cache) | 103 MB |
+| 22.12.2026 | iPhone 17 Pro (iOS 27.3) | Edge (WebKit) | 402×690 | 3, begrenzt auf 1,75 | 0,85 MP | nicht angegeben | 60 (Bildschirmtakt) | 54 | 17 ms | 4,6 s (WLAN, `daten.json` ungepackt) | – |
 
 - Mac mini M4: Die Pixelmenge bremst, nicht die Geometrie. Bei 12,5 MP 27 Bilder/s, bei 3,3 MP die vollen 60 bei
   18 ms p95. Für große Bildschirme heißt das: Pixeldichte begrenzen (Qualitätsstufe), nicht die Stadt verkleinern.
   Die schlechteste Sekunde (23) fiel vermutlich in den Start nach dem Neuladen; einzeln nachmessen, falls sie bleibt.
-- Noch zu messen: iPhone, Android-Telefon, iPad, älterer Laptop, je still und gedreht.
+- iPhone 17 Pro: volle Bildrate mit Luft. Es ist aber ein aktuelles Spitzengerät; das Budget des Plans gilt für ein
+  drei Jahre altes Telefon. Die Ladezeit ist nicht aussagekräftig: Der Entwurf lädt `daten.json` (3,8 MB) ungepackt
+  über `python -m http.server`, die Seite später binäre Kacheln mit gzip (Startblick etwa 420 kB).
+- Noch zu messen: ein älteres Telefon (iPhone oder Android, etwa drei Jahre alt), iPad, älterer Laptop, je still und
+  gedreht.
 
 ## Oberfläche ohne 3D vor der Engine (Phasen 6 und 7, vorgezogen)
 
