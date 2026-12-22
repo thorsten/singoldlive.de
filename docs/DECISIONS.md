@@ -334,3 +334,14 @@ Umgebung, nie auf der Kommandozeile), drei parallele Verbindungen, Wiederholunge
 Die Ausschlussliste ist dieselbe wie zuvor. Geprüft hier: YAML gültig, das erzeugte lftp-Skript stimmt; lftp selbst
 läuft erst in der Action (in der Sandbox nicht vorhanden).
 
+## Node-Container auf Debian statt Alpine
+
+Die Tests der 3D-Stadt brauchen WebGL. Ohne Grafikkarte rendert Chromium es in Software (SwiftShader über ANGLE,
+`frontend/playwright.config.ts`). Das Chromium aus Alpine bringt SwiftShader nicht mit; im Container fehlte WebGL, und
+`make check` scheiterte an `e2e/city.spec.ts`. `docker/node/Dockerfile` nutzt deshalb `node:26-slim` (Debian) mit
+Chromium aus Debian, dieselbe Kombination, mit der die Tests in der Arbeitsumgebung von Claude laufen. Die CI nimmt
+weiter das Chromium von Playwright unter Ubuntu.
+
+Nach dem Wechsel einmal das Image neu bauen und das Volume mit `node_modules` neu anlegen: Die nativen Bindings von
+Alpine (musl) passen nicht zu Debian (glibc).
+

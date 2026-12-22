@@ -82,7 +82,7 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
       - ./:/app
-      # Eigene node_modules für Linux (musl). Sonst überschreiben sich die nativen Bindings
+      # Eigene node_modules für Linux. Sonst überschreiben sich die nativen Bindings
       # (rolldown, Tailwind oxide, lightningcss) von macOS-Host und Container gegenseitig.
       - node-modules:/app/frontend/node_modules
     ports:
