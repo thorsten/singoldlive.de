@@ -22,6 +22,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Akku und Wärme auf echten Telefonen bei Regen oder Schneefall (dann wird durchgehend gezeichnet, siehe unten)  | 5     |
 | Meilenstein Phase 6: drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug             | 6     |
 | Telefon: Die Tafel mit „Mein Haus“ und den Dacheinstellungen verdeckt die Stadt fast ganz (siehe unten)       | 6     |
+| „Gerade passiert“ ist mit 3D-Stadt nur noch für Screenreader da: eigene Tafel über der Stadt? (siehe unten)                | 6     |
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
@@ -664,4 +665,19 @@ dort). Ohne Push. Neu gegenüber der Vorlage:
   Stadt und altem Stand, Leeren bei neuer Version, ganze Stadt auf Nachricht. `public/sw.js` liegt außerhalb von Vite
   und zählt nicht in die Abdeckung von Vitest.
 - Nicht geprüft: Installation und Offline-Start auf einem echten Telefon (iOS und Android), siehe „Offen für Thorsten“.
+
+## Textfassung unter der Stadt nur noch ohne 3D sichtbar (22.12.2026)
+
+Auf Wunsch des Betreibers endet die Startseite nach der Karte. Der Container mit „Nächste Züge“, „Ladesäulen“ und
+„Gerade passiert“ bleibt im HTML (Plan Abschnitt 7: „stehen immer auch als Text im HTML“) und ist mit `sr-only` nur
+noch für Screenreader da, solange die Stadt in 3D läuft. Sichtbar ist er weiter, wenn es kein WebGL gibt, die Engine
+nicht startet oder den Kontext verliert (`onOff` von `CityView`), und wenn die Live-Daten nicht zu laden sind
+(Fehlermeldung). Im Container steht nichts Fokussierbares, die Tastatur landet also nie auf Unsichtbarem.
+
+Folge, bewusst in Kauf genommen: Mit 3D-Stadt sehen Sehende „Gerade passiert“ nicht mehr (Phase 6), und Gleis und
+Verspätung der übernächsten Züge stehen nur noch im Bild und in der Ansicht „Bahnhof“. Ob die Ereignisse eine eigene
+Tafel über der Stadt bekommen, ist offen.
+
+Dabei behoben: Zwei Züge derselben Art zur selben Minute (22.12.2026, 19:06 Uhr: BRB nach Kaufbeuren und BRB nach
+Augsburg) bekamen in der Liste denselben React-Schlüssel. Ziel und Gleis gehören jetzt dazu, bei Ereignissen der Text.
 

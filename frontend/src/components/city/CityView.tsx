@@ -65,6 +65,7 @@ export function CityView({
   solarGlow = null,
   onPick,
   onHomeRoof,
+  onOff,
   controls = null,
 }: {
   /** Wetter aus /api/live; null, solange nichts geladen ist. Dann und bei veralteten Daten bleibt der Himmel klar */
@@ -80,6 +81,8 @@ export function CityView({
   onPick?: (pick: BuildingPick | null) => void;
   /** Was sich am Dach von „Mein Haus“ einstellen lässt; null, solange das Haus nicht geladen ist */
   onHomeRoof?: (roof: HomeRoof | null) => void;
+  /** Die Stadt wird nicht (mehr) in 3D gezeichnet: kein WebGL, Start gescheitert oder Kontext verloren */
+  onOff?: () => void;
   /** Knöpfe oben rechts vor der Bildqualität (Nur Stadt, Vollbild) */
   controls?: ReactNode;
 }) {
@@ -93,6 +96,14 @@ export function CityView({
   onPickRef.current = onPick;
   const onHomeRoofRef = useRef(onHomeRoof);
   onHomeRoofRef.current = onHomeRoof;
+  const onOffRef = useRef(onOff);
+  onOffRef.current = onOff;
+
+  useEffect(() => {
+    if (state === 'off') {
+      onOffRef.current?.();
+    }
+  }, [state]);
 
   useEffect(() => {
     const element = canvas.current;

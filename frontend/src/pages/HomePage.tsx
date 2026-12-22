@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Block, LiveResponse, LiveValue } from '../api/types';
 import { useApi } from '../api/useApi';
 import { useNow } from '../api/useNow';
-import { CityView } from '../components/city/CityView';
+import { CityView, hasWebGl } from '../components/city/CityView';
 import { ChargingList } from '../components/live/ChargingList';
 import { Departures } from '../components/live/Departures';
 import { EventList } from '../components/live/EventList';
@@ -28,8 +28,10 @@ const PILL = 'min-h-11 rounded-full bg-panel px-4 text-[15px] font-bold text-pan
 /**
  * Startseite wie die Vorlage aus Claude Design (docs/PLAN.md Abschnitt 7): die Stadt füllt den ersten Bildschirm, oben
  * links Überschrift und Suche, oben rechts „Nur Stadt“ und „Vollbild“, unten die vier Werte und die Quellenzeile.
- * Überschrift und Werte schreibt der Server ins erste HTML. Darunter Züge, Ladesäulen und Ereignisse als Text; ohne
- * WebGL steht statt der Stadt ein Standbild. Kommt keine neue Antwort mehr (kein Netz, die letzte stammt dann aus dem
+ * Überschrift und Werte schreibt der Server ins erste HTML. Darunter Züge, Ladesäulen und Ereignisse als Text: Sie
+ * stehen immer im HTML (docs/PLAN.md Abschnitt 7), sichtbar aber nur ohne 3D-Stadt oder wenn die Live-Daten fehlen.
+ * Läuft die Stadt, zeigt sie dasselbe im Bild, und der Text bleibt für Screenreader. Ohne WebGL steht statt der Stadt
+ * ein Standbild. Kommt keine neue Antwort mehr (kein Netz, die letzte stammt dann aus dem
  * Cache des Service Workers), steht der alte Stand klar gekennzeichnet da (lib/freshness.ts).
  */
 export function HomePage() {
@@ -44,6 +46,8 @@ export function HomePage() {
   const [homeRoof, setHomeRoof] = useState<HomeRoof | null>(null);
   const [pure, setPure] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  // Ohne 3D-Stadt trägt der Text unter dem Bild Züge und Ladesäulen auch für Sehende
+  const [flat, setFlat] = useState(() => !hasWebGl());
   const stage = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -93,6 +97,7 @@ export function HomePage() {
           solarGlow={data?.solar.glow ?? null}
           onPick={setPicked}
           onHomeRoof={setHomeRoof}
+          onOff={() => setFlat(true)}
           controls={controls}
         />
         <HeadCard headline={data === null ? 'Schwabmünchen, live' : data.headline.text} onHome={wholeTown}>
@@ -117,7 +122,7 @@ export function HomePage() {
         />
         <SourceLine />
       </div>
-      <div className="container-page mt-6 grid gap-6 lg:grid-cols-2">
+      <div data-testid="textfassung" className={flat || live.status === 'error' ? 'container-page mt-6 grid gap-6 lg:grid-cols-2' : 'sr-only'}>
         {live.status === 'error' ? <p className="card font-bold text-problem">Die Live-Daten konnten nicht geladen werden.</p> : null}
         {data === null ? null : <Departures trains={data.trains} />}
         {data === null ? null : <ChargingList charging={data.charging} />}

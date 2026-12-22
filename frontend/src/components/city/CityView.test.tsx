@@ -77,7 +77,9 @@ describe('CityView', () => {
 
   it('shows the still image without WebGL and nothing when it is missing', () => {
     expect(hasWebGl()).toBe(false);
-    const { container } = render(<CityView target={null} />);
+    const onOff = vi.fn();
+    const { container } = render(<CityView target={null} onOff={onOff} />);
+    expect(onOff).toHaveBeenCalledTimes(1);
     const image = screen.getByRole('img', { name: /Standbild von Schwabmünchen/ });
     expect(image).toHaveAttribute('src', '/city/still.webp');
     expect(screen.getByText('Standbild: Dieser Browser zeigt die Stadt nicht in 3D.')).toBeInTheDocument();
@@ -219,7 +221,8 @@ describe('CityView', () => {
     expect(container.querySelector('canvas')).toBeNull();
 
     engine.failStart = false;
-    const second = render(<CityView target={null} />);
+    const onOff = vi.fn();
+    const second = render(<CityView target={null} onOff={onOff} />);
     const canvas = second.container.querySelector('canvas');
     await waitFor(() => expect(engine.instances.length).toBe(2));
     act(() => {
@@ -227,5 +230,6 @@ describe('CityView', () => {
     });
     expect(second.container.querySelector('canvas')).toBeNull();
     expect(second.container.querySelector('img')).not.toBeNull();
+    expect(onOff).toHaveBeenCalledTimes(1);
   });
 });

@@ -34,6 +34,10 @@ test('zeichnet die Stadt und fliegt zum Bahnhof', async ({ page }, testInfo) => 
   await expect.poll(async () => Number((await page.locator('canvas').getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   await page.waitForTimeout(1500);
   await shot(page, testInfo.outputPath('start.png'));
+  // Läuft die Stadt, steht die Textfassung nur noch für Screenreader da: Nach der Karte kommt gleich der Footer
+  const text = await page.getByTestId('textfassung').boundingBox();
+  expect(text?.height ?? 0).toBeLessThanOrEqual(1);
+  await expect(page.getByRole('region', { name: 'Nächste Züge' }).getByRole('row')).toHaveCount(5);
 
   await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
   await page.waitForTimeout(3000);
@@ -85,6 +89,9 @@ test('zeigt ohne WebGL das Standbild', async ({ page }) => {
   await still.scrollIntoViewIfNeeded();
   await expect.poll(() => still.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1600);
   await expect(page.locator('canvas')).toHaveCount(0);
+  // Ohne 3D-Stadt bleiben Züge und Ladesäulen als Text sichtbar
+  const text = await page.getByTestId('textfassung').boundingBox();
+  expect(text?.height ?? 0).toBeGreaterThan(100);
 });
 
 test('lässt den Zug am Bahnsteig stehen, mit Zugart, Ziel und Verspätung', async ({ page }, testInfo) => {

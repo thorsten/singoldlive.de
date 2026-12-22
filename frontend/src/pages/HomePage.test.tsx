@@ -80,6 +80,14 @@ describe('HomePage', () => {
     expect(errors.mock.calls.filter((call) => String(call[0]).includes('same key'))).toEqual([]);
   });
 
+  it('shows the text below the town while there is no 3D town', async () => {
+    mockApi();
+    render(<HomePage />);
+    await screen.findByRole('region', { name: 'Nächste Züge' });
+    // jsdom hat kein WebGL: Die Textfassung ist die einzige Stelle mit Zügen und Ladesäulen
+    expect(screen.getByTestId('textfassung')).not.toHaveClass('sr-only');
+  });
+
   it('marks an answer nobody replaced for more than five minutes as an old state', async () => {
     // Offline liefert der Service Worker die letzte Antwort; hier steht sie im ersten HTML, und es ist 20 Minuten später
     mockApi({ '/api/live': 503 });
