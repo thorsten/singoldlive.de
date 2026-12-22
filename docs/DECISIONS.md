@@ -199,3 +199,18 @@ Dass die Migrationen auf einem echten MariaDB-Server laufen, prüft nur die CI.
 **Stadtdaten im Sandbox-venv.** `python3 -m venv` scheitert hier (kein `ensurepip`). `var/venv` entstand mit
 `--copies --without-pip`, die Pakete mit `pip --python var/venv/bin/python install -r scripts/city/requirements.txt`.
 Das Make-Ziel `var/venv/bin/python` selbst lief hier nicht.
+
+## Messungen auf echten Geräten (Phase 1)
+
+Gemessen mit dem Entwurf aus `starter/` auf den echten Rohdaten (`make prototype`, `make prototype-serve`) und der
+Messanzeige `scripts/prototype/messung.js`. Bilder/s: Mittel der letzten 10 s und schlechteste Sekunde der letzten 60 s.
+Zeichenfläche: Fenster in CSS-Pixeln mal Pixeldichte; der Entwurf begrenzt die Pixeldichte auf 2 (Telefon 1,75).
+
+| Datum      | Gerät                  | Browser | Fenster (CSS) | Pixeldichte | Zeichenfläche | Bedienung | Bilder/s Mittel | schlechteste s | Bildzeit p95 | Laden | Speicher |
+|------------|------------------------|---------|---------------|-------------|---------------|-----------|-----------------|----------------|--------------|-------|----------|
+| 22.12.2026 | Mac mini M4 (2025)     | Brave   | 2560×1222     | 2           | 12,5 MP       | gedreht   | 27              | 9              | 49 ms        | 0,8 s (lokal, Cache) | 105 MB |
+
+- Mac mini M4: verfehlt die 30 Bilder/s knapp, bei einer sehr großen Zeichenfläche (etwa das Zehnfache eines Telefons
+  mit 390×844 bei 1,75). Offen ist, ob die Pixelmenge oder die Geometrie bremst; Gegenprobe mit kleinerem Fenster steht aus.
+- Noch zu messen: iPhone, Android-Telefon, iPad, älterer Laptop, je still und gedreht.
+
