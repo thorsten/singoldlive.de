@@ -79,10 +79,20 @@ npm-coverage: ## Vitest mit Coverage (Gate 80 %)
 typecheck: ## TypeScript prüfen
 	$(NODE) npx tsc --noEmit
 
+# Sandbox ohne MariaDB: .env.test.local zeigt auf SQLite (docs/DECISIONS.md, „Prüfen ohne Docker“)
+SQLITE_TEST := $(shell grep -sl '^DATABASE_URL=.*sqlite' .env.test.local)
+
 migrations-check: ## Migrationen frisch auf die Test-DB (MariaDB) anwenden und gegen das Mapping prüfen, wie die CI
+ifneq ($(SQLITE_TEST),)
+	@echo "!! Test-DB ist SQLite (.env.test.local): Migrationen NICHT gegen MariaDB ausgeführt, das prüft die CI."
+	@echo "!! Ersatz: Mapping validieren und Migrationen mit dem MariaDB-DDL des Mappings vergleichen."
+	$(PHP) bin/console doctrine:schema:validate --skip-sync --env=test
+	$(PHP) bin/phpunit --no-coverage tests/Functional/Migrations
+else
 	$(PHP) bin/console doctrine:schema:drop --full-database --force --env=test
 	$(PHP) bin/console doctrine:migrations:migrate -n --allow-no-migration --env=test
 	$(PHP) bin/console doctrine:schema:validate --env=test
+endif
 
 npm-build: ## Vite-Build wie die CI, in ein temporäres Verzeichnis (public/build des Dev-Servers bleibt unberührt)
 	$(NODE) npx vite build --outDir /tmp/singoldlive-build-check --emptyOutDir && rm -rf /tmp/singoldlive-build-check

@@ -35,3 +35,6 @@ __pycache__/
 # Rohdaten und Vorlage (nur lokal)
 /data/raw/
 /vorlage/
+
+# Worktrees der Agenten
+/.claude/worktrees/
