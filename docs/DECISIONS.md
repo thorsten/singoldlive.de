@@ -258,7 +258,7 @@ Auf Wunsch des Betreibers am 22.12.2026 vorgezogen, weil sie nicht vom Ergebnis 
 - `tileWorker.entry.ts` bindet nur `handle()` an `onmessage` und hat keinen eigenen Test; die Logik ist in
   `tileWorker.ts` getestet. Noch nirgends eingebunden: Erst die Engine startet den Worker.
 
-Die Punkte in `docs/PLAN.md` Phase 3 bleiben offen, bis die Engine diese Module nutzt.
+Seit dem 22.12.2026 nutzt die Engine diese Module (siehe unten).
 
 ## Adresssuche und „Mein Haus“ (Phase 6, vorgezogen)
 
@@ -297,4 +297,22 @@ Daraus für die Engine (Phase 3):
 Abweichend vom Plan nicht gemessen: ein Android-Telefon und ein älterer Laptop; die Messung des iPad mini 6 mit
 Pixeldichte 1,5 steht ebenfalls aus. Der Betreiber hat das Ergebnis so akzeptiert. Nachgeholt wird mit der Engine, die
 die Stufen selbst misst und anzeigt.
+
+## Engine, erster Stand (Phase 3)
+
+- `frontend/src/engine/geometry/` baut aus einer dekodierten Kachel Boden, Wege, Gleise, Bahnsteige, LoD2-Gebäude und
+  die Häuser nur aus OSM (Satteldach geschätzt), rein und getestet; Farben hängen am Ort, nicht an der Ladereihenfolge.
+  Jede Ecke hat eine Sommer- und eine Winterfarbe. Nicht ganz ebene LoD2-Dachflächen ergeben vereinzelt winzige gekippte
+  Dreiecke (zwei mit 0,2 und 0,3 m² in der Altstadt-Kachel); Dächer werden deshalb beidseitig gezeichnet wie im Entwurf.
+- `camera.ts` (Blicke, Grenzen, Flüge) und `quality.ts` (Stufen nach Phase 1) sind rein und getestet.
+- `frontend/src/engine/webgl/Engine.ts` ist der einzige WebGL-Teil und wie `tileWorker.entry.ts` von der Abdeckung
+  ausgenommen (`frontend/vite.config.ts`). Geprüft wird er mit Playwright (`frontend/e2e/city.spec.ts`): Kacheln laden,
+  Flug zum Bahnhof, keine Fehler in der Konsole, Bildschirmfotos für Start, Bahnhof, Nacht, Mittag und Telefon.
+- Eingebunden als eigener Abschnitt unter Überschrift und Werten (`CityView`): So bleibt das vom Server vorgerenderte
+  Markup unverändert. Die Stadt als Vollbild hinter der Oberfläche (Plan Abschnitt 7) folgt mit Phase 6.
+- three.js lädt als eigenes Paket nach dem ersten Bild: zuerst 80 kB gzip, die Engine 150 kB. Lighthouse bleibt im Budget.
+- Gerechnet wird die Geometrie im Hauptthread nach dem Dekodieren im Worker; ruckelt das auf schwachen Geräten, wandert
+  sie in den Worker.
+- Noch nicht übernommen aus dem Entwurf: Fenster (auch nachts beleuchtet), Solarmodule, Züge, Autos, Menschen, Wolken,
+  Schneefall, Laternen, Schilder, Auswahl per Klick, Standbild ohne WebGL, Umschalter der Qualität.
 
