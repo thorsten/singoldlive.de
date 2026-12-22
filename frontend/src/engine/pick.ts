@@ -10,6 +10,17 @@ export interface BuildingPick {
   height: number;
   /** Häuser nur aus OSM: Höhe geschätzt (Stockwerke oder Art), sonst amtlich gemessen */
   estimated: boolean;
+  /** Anlagen aus /api/plants, deren Module auf diesem Dach liegen; fehlt ohne Anlage */
+  plants?: PickedPlant[];
+}
+
+/** Was die Tafel zu einer Anlage zeigt: nur Felder, die /api/plants liefert */
+export interface PickedPlant {
+  id: string;
+  kw: number;
+  name: string | null;
+  /** „JJJJ-MM“ */
+  commissioned: string | null;
 }
 
 /** Aus der Marke eines Dreiecks das Gebäude; null für Boden, Bahnsteige und alles ohne Gebäude */

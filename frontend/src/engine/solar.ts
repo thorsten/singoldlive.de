@@ -12,6 +12,10 @@ export interface RoofPlant {
   x: number;
   z: number;
   kw: number;
+  /** Name aus dem Register, wie ihn /api/plants liefert; null, wenn er fehlt */
+  name?: string | null;
+  /** Inbetriebnahme als „JJJJ-MM“; null, wenn sie fehlt */
+  commissioned?: string | null;
 }
 
 /** Was aus /api/plants gebraucht wird: GeoJSON wie bei Singoldstrom */
@@ -19,7 +23,7 @@ export interface PlantsCollection {
   features?: {
     id?: string | number;
     geometry?: { type?: string; coordinates?: unknown } | null;
-    properties?: { kind?: string; kw?: number | null } | null;
+    properties?: { kind?: string; kw?: number | null; name?: string | null; commissioned?: string | null } | null;
   }[];
 }
 
@@ -43,7 +47,14 @@ export function roofPlants(collection: PlantsCollection | null | undefined): Roo
     if (typeof lon !== 'number' || typeof lat !== 'number') {
       continue;
     }
-    plants.push({ id: String(feature.id ?? `${lon},${lat}`), ...toCity(lon, lat), kw });
+    const { name, commissioned } = feature.properties;
+    plants.push({
+      id: String(feature.id ?? `${lon},${lat}`),
+      ...toCity(lon, lat),
+      kw,
+      name: typeof name === 'string' && name !== '' ? name : null,
+      commissioned: typeof commissioned === 'string' && /^\d{4}-\d{2}$/.test(commissioned) ? commissioned : null,
+    });
   }
   return plants.sort((a, b) => a.id.localeCompare(b.id));
 }
@@ -236,16 +247,21 @@ export function sunnyFaces(faces: readonly Face[]): Face[] {
     .map((entry) => entry.face);
 }
 
-/** Module einer Anlage auf die sonnigsten Flächen ihres Gebäudes; liefert die Anzahl gezeichneter Module */
-export function placeModules(builder: MeshBuilder, faces: readonly Face[], kw: number): number {
-  let left = moduleCount(kw);
+/** Bis zu limit Module auf die sonnigsten Flächen eines Gebäudes; liefert die Anzahl gezeichneter Module */
+function fillFaces(builder: MeshBuilder, faces: readonly Face[], limit: number): number {
+  let left = limit;
   for (const face of sunnyFaces(faces)) {
     if (left <= 0) {
       break;
     }
     left -= modulesOnFace(builder, face, left);
   }
-  return moduleCount(kw) - left;
+  return limit - left;
+}
+
+/** Module einer Anlage auf die sonnigsten Flächen ihres Gebäudes; liefert die Anzahl gezeichneter Module */
+export function placeModules(builder: MeshBuilder, faces: readonly Face[], kw: number): number {
+  return fillFaces(builder, faces, moduleCount(kw));
 }
 
 /** Höchstens so viele selbst gesetzte Module je Dachseite (wie im Entwurf) */
@@ -303,24 +319,103 @@ export function homeRoofState(buildings: readonly { set: 'lod2' | 'osm'; faces: 
   return state;
 }
 
+/** Ab so vielen Modulen, die auf dem eigenen Dach keinen Platz haben, geht der Rest auf Nachbardächer (50 Module: 20 kW) */
+export const OVERFLOW_MODULES = 50;
+/** Nachbardächer nehmen den Rest nur mit mindestens so viel tauglicher Dachfläche in m² (Hallen, keine Einfamilienhäuser) */
+export const OVERFLOW_AREA = 100;
+
+/** Schlüssel eines Gebäudes über alle Kacheln */
+export function buildingId(key: unknown, tag: number): string {
+  return `${String(key)}|${tag}`;
+}
+
+/** Adressen je Gebäude (buildingId), als „Straße Nummer“; Gebäude ohne Adresse fehlen */
+export type BuildingAddresses = ReadonlyMap<string, readonly string[]>;
+
+/** Ab dieser Leistung kann eine Dachanlage Nachbardächer brauchen; erst dann lohnt es, die Adressen zu laden */
+export function mayOverflow(plants: readonly RoofPlant[]): boolean {
+  return plants.some((plant) => moduleCount(plant.kw) >= OVERFLOW_MODULES);
+}
+
+export interface SolarLayout {
+  /** Alle Module als ein Netz; null ohne Module */
+  mesh: MeshData | null;
+  /** Gebäude mit Modulen (buildingId) und die Anlagen, deren Module darauf liegen */
+  buildings: Map<string, RoofPlant[]>;
+}
+
+function usableArea(faces: readonly Face[]): number {
+  return sunnyFaces(faces).reduce((sum, face) => sum + area(face.points, face.n), 0);
+}
+
 /**
- * Alle Module aller zugeordneten Anlagen als ein Netz; null ohne Module. Mehrere Anlagen auf einem Gebäude (in
- * /api/plants oft mit derselben Koordinate) werden zusammengezählt und einmal gelegt, sonst lägen ihre Module übereinander.
+ * Legt die Module aller zugeordneten Anlagen. Mehrere Anlagen auf einem Gebäude (in /api/plants oft mit derselben
+ * Koordinate) werden zusammengezählt und einmal gelegt, sonst lägen ihre Module übereinander. Passt eine große Anlage
+ * nicht auf ihr Gebäude (Rest ab OVERFLOW_MODULES), geht der Rest auf die nächsten großen Dächer bis MAX_DISTANCE um
+ * ihre Koordinate, die noch keine Anlage tragen: Gewerbeanlagen liegen oft auf mehreren Hallen, das Register nennt
+ * aber nur einen Punkt. Ein Nachbardach kommt nur in Frage, wenn es keine eigene Adresse hat oder eine Adresse mit dem
+ * Gebäude der Anlage teilt, damit keine Module auf fremden Häusern landen; ohne addresses (Adressen noch nicht
+ * geladen) bleibt der Rest deshalb weg. Was danach übrig ist, fällt weg.
  */
-export function solarMesh<K>(assignments: readonly Assignment<K>[], buildings: (key: K, tag: number) => Face[] | undefined): MeshData | null {
-  const perBuilding = new Map<string, { key: K; tag: number; kw: number }>();
+export function solarLayout<K>(
+  assignments: readonly Assignment<K>[],
+  tiles: readonly { key: K; buildings: Map<number, Face[]> }[],
+  addresses: BuildingAddresses | null = null,
+): SolarLayout {
+  const groups = new Map<string, { faces: Face[] | undefined; plants: RoofPlant[]; left: number }>();
+  const foreign = (id: string, home: readonly string[]): boolean => {
+    const own = addresses?.get(id) ?? [];
+    return own.length > 0 && !own.some((address) => home.includes(address));
+  };
   for (const assignment of assignments) {
-    const id = `${String(assignment.key)}|${assignment.tag}`;
-    const entry = perBuilding.get(id) ?? { key: assignment.key, tag: assignment.tag, kw: 0 };
-    entry.kw += assignment.plant.kw;
-    perBuilding.set(id, entry);
+    const id = buildingId(assignment.key, assignment.tag);
+    const group = groups.get(id) ?? { faces: tiles.find((tile) => tile.key === assignment.key)?.buildings.get(assignment.tag), plants: [], left: 0 };
+    group.plants.push(assignment.plant);
+    groups.set(id, group);
   }
   const builder = new MeshBuilder();
-  for (const { key, tag, kw } of perBuilding.values()) {
-    const faces = buildings(key, tag);
-    if (faces !== undefined) {
-      placeModules(builder, faces, kw);
+  const buildings = new Map<string, RoofPlant[]>();
+  for (const [id, group] of groups) {
+    if (group.faces === undefined) {
+      continue;
+    }
+    const kw = group.plants.reduce((sum, plant) => sum + plant.kw, 0);
+    group.left = moduleCount(kw) - placeModules(builder, group.faces, kw);
+    buildings.set(id, group.plants);
+  }
+  for (const [home, group] of groups) {
+    if (addresses === null || group.left < OVERFLOW_MODULES) {
+      continue;
+    }
+    const homeAddresses = addresses.get(home) ?? [];
+    const neighbours: { id: string; faces: Face[]; distance: number }[] = [];
+    for (const tile of tiles) {
+      for (const [tag, faces] of tile.buildings) {
+        const id = buildingId(tile.key, tag);
+        const first = faces[0]?.points[0];
+        if (first === undefined || groups.has(id) || buildings.has(id) || foreign(id, homeAddresses)) {
+          continue;
+        }
+        if (group.plants.every((plant) => Math.abs(first[0] - plant.x) > 400 || Math.abs(first[2] - plant.z) > 400)) {
+          continue;
+        }
+        const distance = Math.min(...group.plants.map((plant) => distanceToRoof(faces, plant.x, plant.z)));
+        if (distance <= MAX_DISTANCE && usableArea(faces) >= OVERFLOW_AREA) {
+          neighbours.push({ id, faces, distance });
+        }
+      }
+    }
+    neighbours.sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
+    for (const neighbour of neighbours) {
+      if (group.left <= 0) {
+        break;
+      }
+      const placed = fillFaces(builder, neighbour.faces, group.left);
+      if (placed > 0) {
+        group.left -= placed;
+        buildings.set(neighbour.id, group.plants);
+      }
     }
   }
-  return builder.build();
+  return { mesh: builder.build(), buildings };
 }

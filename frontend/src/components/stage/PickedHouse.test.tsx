@@ -36,6 +36,24 @@ describe('PickedHouse', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('names the plants whose modules lie on the roof', async () => {
+    resetAddressCache();
+    // Zwei echte Anlagen aus /api/plants (tests/Fixtures/sources), die dritte selbst gebaut ohne Name und Datum
+    const plants = [
+      { id: 'a', kw: 287, name: 'Kern Liebers Schwabmünchen GmbH', commissioned: '2016-09' },
+      { id: 'b', kw: 44.2, name: 'Kern Liebers Schwabmünchen GmbH', commissioned: '2016-09' },
+      { id: 'c', kw: 12, name: null, commissioned: null },
+    ];
+    render(<PickedHouse pick={{ set: 'lod2', i: 0, j: -1, index: 8, height: 9.2, estimated: false, plants }} onClose={vi.fn()} />);
+    const items = (await screen.findAllByRole('listitem')).map((item) => item.textContent);
+    expect(items).toEqual([
+      'Kern Liebers Schwabmünchen GmbH: 287 kW Solar, in Betrieb seit September 2016',
+      'Kern Liebers Schwabmünchen GmbH: 44,2 kW Solar, in Betrieb seit September 2016',
+      'Solaranlage: 12 kW Solar',
+    ]);
+    expect(screen.getByText(/Quelle: Marktstammdatenregister/)).toBeInTheDocument();
+  });
+
   it('keeps the height when the addresses cannot be loaded', async () => {
     resetAddressCache();
     addressFiles.fail = true;

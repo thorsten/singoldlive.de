@@ -39,7 +39,7 @@ export function MethodologyPage() {
           <tr>
             <td className="font-bold">Gezeichnet</td>
             <td>
-              Farben, Fenster, Lage und Zahl der Solarmodule (etwa ein Modul je 400 W einer Anlage, so viele aufs Dach passen), die
+              Farben, Fenster, Lage und Zahl der Solarmodule (etwa ein Modul je 400 W einer Anlage, so viele auf die Dächer passen), die
               meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos, selbst gesetzte Module und ein selbst gedrehtes
               Dach auf „Mein Haus“, Zahl und Lage der Wolken, Regentropfen und Schneeflocken
             </td>
@@ -137,7 +137,11 @@ export function MethodologyPage() {
       <p>
         Alle gezeigten Module leuchten gleich stark: geschätzte Leistung der Stadt geteilt durch die installierte Leistung.
         Werte je Dach gibt es nicht. Einzeln gezeigt werden nur Anlagen, die das Marktstammdatenregister einzeln
-        veröffentlicht; private Anlagen stecken nur im Gesamtwert.
+        veröffentlicht; private Anlagen stecken nur im Gesamtwert. Das Register nennt je Anlage nur einen Punkt. Passen
+        die Module einer großen Anlage nicht auf das Gebäude an diesem Punkt (Rest ab 20 kW), liegt der Rest auf den
+        nächsten großen Dächern im Umkreis von 45 Metern, die keine andere Adresse tragen. Auf welchen Dächern die Module
+        wirklich liegen, ist nicht bekannt: Lage und Zahl sind gezeichnet. Ein Klick auf ein solches Dach nennt Name,
+        Leistung und Inbetriebnahme der Anlage, wie das Marktstammdatenregister sie führt.
       </p>
 
       <h2>Mein Haus</h2>

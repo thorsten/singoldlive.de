@@ -24,6 +24,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Telefon: Die Tafel mit „Mein Haus“ und den Dacheinstellungen verdeckt die Stadt fast ganz (siehe unten)       | 6     |
 | „Gerade passiert“ ist mit 3D-Stadt nur noch für Screenreader da: eigene Tafel über der Stadt? (siehe unten)                | 6     |
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
+| Freiflächenanlagen: Singoldstrom müsste sie in `/api/plants` einzeln ausweisen (heute nur `pv-roof`), am besten mit Umriss | 5     |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
 
@@ -691,3 +692,28 @@ erst nach `data/raw` und auf den Branch `daten-lod2`, der Workflow läuft danach
 den Dateien, gegen die lokal geprüft wurde. Die Prüfgrößen im Test und in Abschnitt 6 des Plans werden mit jedem neuen
 Rohdatenstand nachgezogen; Nullpunkt, Ausschnitt, Budget des Startblicks und Bytegleichheit bleiben fest. Nicht aus
 der Sandbox geprüft: der genaue Weg zum Download der LoD2-Kacheln auf www.geodaten.bayern.de.
+
+## Große Dachanlagen und Klick auf eine Anlage (Phase 5, 22.12.2026)
+
+Auf Wunsch des Betreibers („es fehlen die großen PV-Anlagen“). Befund mit den sieben Dachanlagen der echten Stichprobe
+(`tests/Fixtures/sources/real-singoldstrom-plants.json`) auf den echten Kacheln: Jede Anlage lag auf genau einem
+Gebäude, der Rest fiel weg. Demharter (237,3 kW an einer Koordinate) traf ein Gebäude mit zwei Dachflächen: 28 von 593
+Modulen. Kern Liebers (331,2 kW): höchstens 242 von 829.
+
+- **Überlauf.** `solarLayout` in `engine/solar.ts` legt den Rest einer Anlage (ab 50 Modulen, 20 kW) auf die nächsten
+  Dächer bis 45 m um ihre Koordinate, mit mindestens 100 m² tauglicher Fläche und ohne eigene Anlage. Kleine Reste
+  bleiben weg: Dort ist eher die gezeichnete Belegung zu knapp, als dass die Anlage über mehrere Häuser reicht.
+- **Keine fremden Adressen.** Ohne weitere Regel landeten Module von Demharter (Mühlangerweg 2) auf Weberstraße 8
+  und 15. Ein Nachbardach bekommt deshalb nur Module, wenn es keine Adresse hat oder eine mit dem Gebäude der Anlage
+  teilt. Stichprobe: 2 430 Module vorher, 2 818 nachher, gewünscht 3 581; Demharter liegt auf fünf Gebäuden, Kern
+  Liebers auf zwei. Was übrig bleibt, fällt weiter weg. Ob die Module wirklich auf diesen Dächern liegen, weiß
+  niemand; es steht als gezeichnet auf `/methodik`.
+- **Adressen früher geladen (Abweichung von Phase 2).** Die Regel braucht die Adressdateien (0,05 MB mit gzip). Die
+  Seite lädt sie nach `/api/plants`, aber nur, wenn eine Dachanlage ab 20 kW dabei ist; mit den heutigen Daten also
+  immer, nach dem Start der Stadt. Bis dahin liegt jede Anlage nur auf ihrem Gebäude.
+- **Klick.** `buildingpick` trägt die Anlagen des Dachs mit (`plants`), die Tafel nennt je Anlage Name, Leistung und
+  Monat der Inbetriebnahme, dazu „Quelle: Marktstammdatenregister. Lage und Zahl der Module sind gezeichnet.“ Fehlt
+  ein Feld, fehlt es auch dort. Der Name ist der Betreibername als Text, wie ihn Singoldstrom einzeln ausweist.
+- **Freiflächenanlagen: offen.** `/api/plants` liefert als Solar nur `pv-roof`. Solange Singoldstrom keine
+  Freiflächenanlagen einzeln ausweist, zeichnet die Stadt keine (siehe „Offen für Thorsten“).
+

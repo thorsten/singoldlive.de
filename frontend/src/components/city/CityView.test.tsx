@@ -29,10 +29,13 @@ const engine = vi.hoisted(() => ({
     setCharging: ReturnType<typeof vi.fn>;
     setSolarGlow: ReturnType<typeof vi.fn>;
     setPlants: ReturnType<typeof vi.fn>;
+    setAddresses: ReturnType<typeof vi.fn>;
+    needsAddresses: ReturnType<typeof vi.fn>;
     setHome: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
   }[],
   failStart: false,
+  needsAddresses: false,
 }));
 
 vi.mock('../../engine/webgl/Engine', () => ({
@@ -46,6 +49,8 @@ vi.mock('../../engine/webgl/Engine', () => ({
     setCharging = vi.fn();
     setSolarGlow = vi.fn();
     setPlants = vi.fn();
+    setAddresses = vi.fn();
+    needsAddresses = vi.fn(() => engine.needsAddresses);
     setHome = vi.fn();
     dispose = vi.fn();
     constructor() {
@@ -204,6 +209,29 @@ describe('CityView', () => {
     expect(engine.instances[0]?.setSolarGlow).toHaveBeenLastCalledWith(0.4);
     rerender(<CityView target={null} />);
     expect(engine.instances[0]?.setSolarGlow).toHaveBeenLastCalledWith(null);
+  });
+
+  it('loads the addresses when a large plant may need neighbouring roofs', async () => {
+    withWebGl();
+    engine.needsAddresses = true;
+    // Selbst gebaute Beispiele in der Form von /api/plants und der Adressdateien (scripts/city/FORMAT.md)
+    const file = (set: string, entries: unknown[]) => ({ format: 1, set, attribution: '', streets: ['Werkstraße'], entries });
+    const fetcher = vi.fn((url: string) => {
+      const body =
+        url === '/api/plants'
+          ? { plants: { type: 'FeatureCollection', features: [] } }
+          : file(url.includes('lod2') ? 'lod2' : 'osm', url.includes('lod2') ? [[0, '1', 10, 20, 'lod2', -1, 2, 7]] : [[0, '1', 10, 20, 'osm', 0, 0, 3]]);
+      return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+    });
+    vi.stubGlobal('fetch', fetcher);
+    render(<CityView target={null} />);
+    await waitFor(() =>
+      expect(engine.instances[0]?.setAddresses).toHaveBeenCalledWith([
+        ['lod2', -1, 2, 7, 'Werkstraße 1'],
+        ['osm', 0, 0, 3, 'Werkstraße 1'],
+      ]),
+    );
+    engine.needsAddresses = false;
   });
 
   it('keeps the roofs empty when the plants cannot be loaded', async () => {

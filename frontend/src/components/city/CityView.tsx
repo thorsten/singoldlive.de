@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KEY_HELP, type View } from '../../engine/camera';
+import { loadAddresses } from '../../search/addressIndex';
 import type { ChargingInput } from '../../engine/charging';
 import type { BuildingPick } from '../../engine/pick';
 import type { HomeRoof, PlantsCollection } from '../../engine/solar';
@@ -160,7 +161,8 @@ export function CityView({
     engine.current?.setSolarGlow(solarGlow);
   }, [solarGlow, state]);
 
-  // Anlagen für die Dächer erst, wenn die Stadt läuft; ändern sich höchstens täglich
+  // Anlagen für die Dächer erst, wenn die Stadt läuft; ändern sich höchstens täglich. Braucht eine große Anlage
+  // Nachbardächer, kommen die Adressen dazu: Module gehen nur auf Dächer ohne fremde Adresse.
   useEffect(() => {
     if (state !== 'ready') {
       return undefined;
@@ -168,7 +170,17 @@ export function CityView({
     const controller = new AbortController();
     fetch('/api/plants', { signal: controller.signal, headers: { Accept: 'application/json' } })
       .then((response) => (response.ok ? (response.json() as Promise<{ plants: PlantsCollection | null }>) : null))
-      .then((body) => engine.current?.setPlants(body?.plants ?? null))
+      .then((body) => {
+        engine.current?.setPlants(body?.plants ?? null);
+        return engine.current?.needsAddresses() === true ? loadAddresses() : null;
+      })
+      .then((index) => {
+        if (index !== null && !controller.signal.aborted) {
+          engine.current?.setAddresses(
+            index.addresses.flatMap((address) => address.buildings.map((b) => [b.set, b.i, b.j, b.index, `${address.street} ${address.number}`] as const)),
+          );
+        }
+      })
       .catch(() => undefined);
     return () => controller.abort();
   }, [state]);

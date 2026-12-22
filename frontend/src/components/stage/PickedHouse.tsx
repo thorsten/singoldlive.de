@@ -4,6 +4,14 @@ import { addressesOf, loadAddresses, type Address, type AddressIndex } from '../
 
 const HEIGHT = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+const POWER = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+const MONTH = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** „2024-06“ → „Juni 2024“ */
+function month(commissioned: string): string {
+  return MONTH.format(new Date(`${commissioned}-01T00:00:00Z`));
+}
+
 /** Adressdateien nur einmal laden, erst beim ersten Klick auf ein Haus */
 let addressIndex: Promise<AddressIndex> | null = null;
 function addresses(): Promise<AddressIndex> {
@@ -20,8 +28,9 @@ export function resetAddressCache(): void {
 }
 
 /**
- * Angeklicktes Haus in der Tafel oben links: Adresse und Höhe, sonst nichts (docs/PLAN.md Abschnitt 7). Häuser nur aus
- * OSM haben eine geschätzte Höhe.
+ * Angeklicktes Haus in der Tafel oben links: Adresse und Höhe (docs/PLAN.md Abschnitt 7). Häuser nur aus OSM haben
+ * eine geschätzte Höhe. Liegen Module einer Anlage aus /api/plants auf dem Dach, stehen Name, Leistung und
+ * Inbetriebnahme dabei, so wie das Register sie nennt; fehlt ein Feld, fehlt es auch hier.
  */
 export function PickedHouse({ pick, onClose }: { pick: BuildingPick; onClose: () => void }) {
   const [found, setFound] = useState<{ pick: BuildingPick; list: Address[] } | null>(null);
@@ -47,6 +56,19 @@ export function PickedHouse({ pick, onClose }: { pick: BuildingPick; onClose: ()
         {list === null ? 'Haus' : list.length === 0 ? 'Ohne Adresse' : list.map((a) => `${a.street} ${a.number}`).join(', ')}
       </p>
       <p className="text-sm">{pick.estimated ? `etwa ${HEIGHT.format(pick.height)} m hoch (geschätzt)` : `${HEIGHT.format(pick.height)} m hoch`}</p>
+      {pick.plants === undefined || pick.plants.length === 0 ? null : (
+        <>
+          <ul aria-label="Solaranlagen auf diesem Dach" className="mt-2 text-sm">
+            {pick.plants.map((plant) => (
+              <li key={plant.id}>
+                <span className="font-bold">{plant.name ?? 'Solaranlage'}</span>: {POWER.format(plant.kw)} kW Solar
+                {plant.commissioned === null ? '' : `, in Betrieb seit ${month(plant.commissioned)}`}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs">Quelle: Marktstammdatenregister. Lage und Zahl der Module sind gezeichnet.</p>
+        </>
+      )}
       <button
         type="button"
         aria-label="Auswahl schließen"

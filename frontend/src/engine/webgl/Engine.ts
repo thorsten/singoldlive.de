@@ -41,7 +41,7 @@ import { Charging } from './Charging';
 import { Landmarks } from './Landmarks';
 import type { ChargingInput } from '../charging';
 import { MeshBuilder, OSM_TAG } from '../geometry/meshBuilder';
-import { assignPlants, facesByBuilding, homeRoofState, ownModules, roofPlants, solarMesh, type OwnSides, type PlantsCollection, type RoofPlant } from '../solar';
+import { assignPlants, buildingId, facesByBuilding, homeRoofState, ownModules, mayOverflow, roofPlants, solarLayout, type BuildingAddresses, type OwnSides, type PlantsCollection, type RoofPlant } from '../solar';
 import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
 import { CLEAR, daylight, skyLabel, type SkyState } from '../sky';
 import { Sky } from './Sky';
@@ -130,6 +130,9 @@ export class Engine {
   private plants: RoofPlant[] = [];
   private solar: Mesh | null = null;
   private solarDirty = false;
+  /** Gebäude mit Modulen aus /api/plants (buildingId) und ihre Anlagen, für die Auswahl per Klick */
+  private registered = new Map<string, RoofPlant[]>();
+  private addresses: BuildingAddresses | null = null;
   private home: EngineHome | null = null;
   private homeSolar: Mesh | null = null;
   /** Zuletzt gemeldeter Zustand des Dachs von „Mein Haus“ (Ereignis homeroof) */
@@ -306,6 +309,29 @@ export class Engine {
     this.solarDirty = true;
   }
 
+  /**
+   * Adressen je Gebäude als „Straße Nummer“ ([Datensatz, i, j, Index, Adresse]). Erst damit gehen Module großer
+   * Anlagen auch auf Nachbardächer (solarLayout); null: wieder ohne.
+   */
+  setAddresses(entries: readonly (readonly ['lod2' | 'osm', number, number, number, string])[] | null): void {
+    if (entries === null) {
+      this.addresses = null;
+    } else {
+      const map = new Map<string, string[]>();
+      for (const [set, i, j, index, address] of entries) {
+        const id = buildingId(`${i},${j}`, set === 'osm' ? OSM_TAG + index : index);
+        map.set(id, [...(map.get(id) ?? []), address]);
+      }
+      this.addresses = map;
+    }
+    this.solarDirty = true;
+  }
+
+  /** Braucht eine der Anlagen die Adressen (setAddresses)? */
+  needsAddresses(): boolean {
+    return this.addresses === null && mayOverflow(this.plants);
+  }
+
   /** Leuchten der Module: pvKw / installedKwp aus /api/live, null (veraltet oder unbekannt) heißt neutral */
   setSolarGlow(glow: number | null): void {
     this.materials.solar.emissiveIntensity = 1.1 * Math.max(0, Math.min(1, glow ?? 0));
@@ -327,9 +353,10 @@ export class Engine {
       this.solar = null;
     }
     const tiles = [...this.tiles].map(([key, tile]) => ({ key, buildings: tile.roofs }));
-    const assignments = assignPlants(this.plants, tiles);
-    this.updateHome(new Set(assignments.map((assignment) => `${assignment.key}|${assignment.tag}`)));
-    const data = solarMesh(assignments, (key, tag) => this.tiles.get(key)?.roofs.get(tag));
+    const layout = solarLayout(assignPlants(this.plants, tiles), tiles, this.addresses);
+    this.registered = layout.buildings;
+    this.updateHome(new Set(layout.buildings.keys()));
+    const data = layout.mesh;
     if (data !== null) {
       const buffer = new BufferGeometry();
       buffer.setAttribute('position', new BufferAttribute(data.position, 3));
@@ -501,6 +528,12 @@ export class Engine {
       hit === undefined || picked === undefined || hit.faceIndex == null
         ? null
         : pickBuilding(picked.tags[hit.faceIndex], picked.mesh.userData['tile'] as { i: number; j: number }, picked.heights);
+    if (detail !== null) {
+      const plants = this.registered.get(buildingId(`${detail.i},${detail.j}`, detail.set === 'osm' ? OSM_TAG + detail.index : detail.index));
+      if (plants !== undefined) {
+        detail.plants = plants.map(({ id, kw, name, commissioned }) => ({ id, kw, name: name ?? null, commissioned: commissioned ?? null }));
+      }
+    }
     this.canvas.dispatchEvent(new CustomEvent('buildingpick', { detail }));
   }
 

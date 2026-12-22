@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeTile } from './decode';
@@ -7,18 +7,22 @@ import { MeshBuilder, OSM_TAG, type MeshData, type Vec3 } from './geometry/meshB
 import { buildTileGeometry } from './geometry/tileGeometry';
 import {
   assignPlants,
+  buildingId,
   distanceToRoof,
   facesByBuilding,
   homeRoofState,
   MAX_DISTANCE,
+  mayOverflow,
   moduleCount,
   modulesOnFace,
+  OVERFLOW_AREA,
+  OVERFLOW_MODULES,
   ownModules,
   OWN_MODULES,
   placeModules,
   roofPlants,
   roofTurnable,
-  solarMesh,
+  solarLayout,
   sunnyFaces,
   sunScore,
   type PlantsCollection,
@@ -58,6 +62,7 @@ describe('roofPlants', () => {
     };
     const plants = roofPlants(collection);
     expect(plants.map((p) => p.id)).toEqual([`${lon},${lat}`, 'b']);
+    expect(plants[1]).toMatchObject({ name: null, commissioned: null });
     expect(plants[1]?.x).toBeCloseTo(100, 6);
     expect(plants[1]?.z).toBeCloseTo(-50, 6);
     expect(roofPlants(null)).toEqual([]);
@@ -133,10 +138,17 @@ describe('assigning plants', () => {
       ['near', 'b', OSM_TAG + 1],
       ['here', 'a', 7],
     ]);
-    const mesh = solarMesh(assigned, (key, tag) => (key === 'a' ? buildings.get(tag) : other.get(tag)));
-    expect(mesh?.position.length).toBeGreaterThan(0);
-    expect(solarMesh([], () => undefined)).toBeNull();
-    expect(solarMesh(assigned, () => undefined)).toBeNull();
+    const tiles = [
+      { key: 'a', buildings },
+      { key: 'b', buildings: other },
+    ];
+    const layout = solarLayout(assigned, tiles);
+    expect(layout.mesh?.position.length).toBeGreaterThan(0);
+    expect([...layout.buildings.keys()]).toEqual([buildingId('b', OSM_TAG + 1), buildingId('a', 7)]);
+    expect(layout.buildings.get(buildingId('a', 7))?.map((plant) => plant.id)).toEqual(['here']);
+    expect(solarLayout([], tiles)).toEqual({ mesh: null, buildings: new Map() });
+    // Kachel inzwischen entladen: nichts zu legen
+    expect(solarLayout(assigned, [])).toEqual({ mesh: null, buildings: new Map() });
   });
 
   it('puts several plants on one building together instead of on top of each other', () => {
@@ -149,7 +161,9 @@ describe('assigning plants', () => {
       ],
       [{ key: 'a', buildings: large }],
     );
-    const together = solarMesh(both, (_key, tag) => large.get(tag)) as MeshData;
+    const layout = solarLayout(both, [{ key: 'a', buildings: large }]);
+    expect(layout.buildings.get(buildingId('a', 7))?.map((plant) => plant.id)).toEqual(['one', 'two']);
+    const together = layout.mesh as MeshData;
     // 4 kW zusammen: 10 Module nebeneinander statt zweimal 5 übereinander
     expect(together.position.length / 18).toBe(10);
     const corners = new Set<string>();
@@ -157,6 +171,85 @@ describe('assigning plants', () => {
       corners.add(`${together.position[k]?.toFixed(2)},${together.position[k + 2]?.toFixed(2)}`);
     }
     expect(corners.size).toBe(10);
+  });
+
+  it('moves what does not fit of a large plant to the nearest large roofs without a plant', () => {
+    // Selbst gebautes Beispiel: kleines Haus mit der Koordinate, daneben zwei Hallen, ein Haus und eine Halle mit eigener Anlage
+    const shifted = (width: number, depth: number, dx: number) => {
+      const face = southRoof(width, depth);
+      return { points: face.points.map(([x, y, z]): Vec3 => [x + dx, y, z]), n: face.n };
+    };
+    const tiles = [
+      {
+        key: 'a',
+        buildings: new Map([
+          [1, [southRoof(10, 6)]],
+          [2, [shifted(30, 12, 15)]],
+          [3, [shifted(10, 6, -15)]],
+          [4, [shifted(30, 12, -50)]],
+        ]),
+      },
+      { key: 'b', buildings: new Map([[1, [shifted(30, 12, 50)]]]) },
+      { key: 'c', buildings: new Map([[1, [shifted(30, 12, 200)]]]) },
+    ];
+    const modules = (layout: { mesh: MeshData | null }) => (layout.mesh?.position.length ?? 0) / 18;
+    const owner = { id: 'own', x: -40, z: 2, kw: 4 };
+    const large = { id: 'large', x: 5, z: 2, kw: 400 };
+    const assigned = assignPlants([large, owner], tiles);
+    // Ohne Adressen (noch nicht geladen) bleibt jede Anlage auf ihrem Gebäude
+    expect([...solarLayout(assigned, tiles).buildings.keys()]).toEqual([buildingId('a', 1), buildingId('a', 4)]);
+    const layout = solarLayout(assigned, tiles, new Map([[buildingId('a', 1), ['Werkstraße 1']], [buildingId('b', 1), ['Werkstraße 1', 'Werkstraße 3']]]));
+    // Halle a|2 (10 m), dann Halle b|1 (34 m); nicht das Haus a|3 (zu klein), nicht a|4 (eigene Anlage), nicht c|1 (zu weit)
+    expect([...layout.buildings.keys()]).toEqual([buildingId('a', 1), buildingId('a', 4), buildingId('a', 2), buildingId('b', 1)]);
+    expect(layout.buildings.get(buildingId('b', 1))).toEqual([large]);
+    expect(layout.buildings.get(buildingId('a', 4))).toEqual([owner]);
+    const alone = solarLayout(assignPlants([large], tiles), tiles);
+    // Trägt die Halle a|2 eine fremde Adresse, bekommt sie nichts; die Halle b|1 mit derselben Adresse schon
+    const foreign = solarLayout(assigned, tiles, new Map([[buildingId('a', 1), ['Werkstraße 1']], [buildingId('a', 2), ['Gartenweg 4']], [buildingId('b', 1), ['Werkstraße 1']]]));
+    expect([...foreign.buildings.keys()]).toEqual([buildingId('a', 1), buildingId('a', 4), buildingId('b', 1)]);
+    expect(mayOverflow([large])).toBe(true);
+    expect(mayOverflow([owner])).toBe(false);
+    expect(modules(layout)).toBeGreaterThan(modules(alone) + 2 * OVERFLOW_MODULES);
+    expect(modules(layout)).toBeLessThanOrEqual(1000 + 10);
+
+    // Kleiner Rest (unter OVERFLOW_MODULES) bleibt weg: Die Anlage gehört dann zu ihrem Haus allein
+    const small = { id: 'small', x: 5, z: 2, kw: 20 };
+    const kept = solarLayout(assignPlants([small], tiles), tiles, new Map());
+    expect(50 - modules(kept)).toBeLessThan(OVERFLOW_MODULES);
+    expect([...kept.buildings.keys()]).toEqual([buildingId('a', 1)]);
+    expect(OVERFLOW_AREA).toBe(100);
+  });
+
+  it('lays the real large roof plants across the halls of their site', () => {
+    // Echte, gekürzte Antwort von /api/plants (tests/Fixtures/sources) auf den echten Kacheln
+    const collection = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'tests', 'Fixtures', 'sources', 'real-singoldstrom-plants.json'), 'utf8')) as PlantsCollection;
+    const tiles = readdirSync(join(__dirname, '..', '..', '..', 'public', 'city', 'lod2')).map((name) => ({
+      key: name,
+      buildings: facesByBuilding(buildTileGeometry(tile(`lod2/${name}`)).roofFaces),
+    }));
+    const plants = roofPlants(collection);
+    expect(plants.find((plant) => plant.kw === 744.4)).toMatchObject({ name: 'Ritter GmbH', commissioned: '2024-06' });
+    const addresses = new Map<string, string[]>();
+    for (const file of ['addresses-lod2.json', 'addresses-osm.json']) {
+      const { streets, entries } = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'public', 'city', file), 'utf8')) as {
+        streets: string[];
+        entries: [number, string, number, number, string, number, number, number][];
+      };
+      for (const [street, number, , , set, i, j, index] of entries) {
+        if (set === 'lod2') {
+          const id = buildingId(`x${i}z${j}.bin`, index);
+          addresses.set(id, [...(addresses.get(id) ?? []), `${streets[street]} ${number}`]);
+        }
+      }
+    }
+    const modules = (layout: { mesh: MeshData | null }) => (layout.mesh?.position.length ?? 0) / 18;
+    const assigned = assignPlants(plants, tiles);
+    const layout = solarLayout(assigned, tiles, addresses);
+    const count = (name: string) => [...layout.buildings.values()].filter((list) => list.some((plant) => plant.name?.startsWith(name))).length;
+    // Demharter (Mühlangerweg 2): vier Nachbardächer ohne Adresse, nicht Weberstraße 8 und 15
+    expect({ demharter: count('Demharter'), kern: count('Kern Liebers'), ritter: count('Ritter') }).toEqual({ demharter: 5, kern: 2, ritter: 1 });
+    // Module in der Stichprobe: 2 430 ohne Nachbardächer, 2 818 mit (gewünscht 3 581)
+    expect([modules(solarLayout(assigned, tiles)), modules(layout)]).toEqual([2430, 2818]);
   });
 
   it('places a plant on a real house of the old town', () => {

@@ -186,6 +186,9 @@ Bei den Zügen zählt zusätzlich `collector.stale` von Singoldtakt. Die Grenzen
 - Alle gezeigten Module leuchten gleich stark: `pvKw` geteilt durch `installedKwp`. Einzelwerte je Dach gibt es nicht.
 - Auf Dächern erscheinen nur Anlagen aus `/api/plants`. Zuordnung: nächstes Gebäude zur Koordinate bis 45 Meter;
   findet sich keines, wird die Anlage weggelassen. Lage der Module auf dem Dach ist gezeichnet.
+- Große Anlagen: Passt der Rest ab 50 Modulen (20 kW) nicht auf dieses Gebäude, geht er auf die nächsten Dächer bis
+  45 Meter um die Koordinate, die mindestens 100 m² taugliche Fläche haben, noch keine Anlage tragen und keine fremde
+  Adresse haben. Ein Klick auf ein Dach mit Anlage nennt Name, Leistung und Inbetriebnahme aus `/api/plants`.
 - Private Anlagen stecken nur im Gesamtwert. Wer sein Haus gemerkt hat, kann selbst Module setzen (nur `localStorage`).
 
 ### 5.4 Ladesäulen
