@@ -4,6 +4,9 @@ import { expect, test } from './support';
 /** axe nach WCAG 2.1 A und AA (docs/PLAN.md Phase 7). Eine Prüfung mit echtem Screenreader ersetzt das nicht. */
 for (const path of ['/', '/methodik', '/status', '/impressum', '/datenschutz']) {
   test(`axe findet nichts auf ${path}`, async ({ page }) => {
+    // Auf / rendert die Stadt bildschirmfüllend; ohne Grafikkarte (Docker, CI) teilt sie sich die CPU mit axe. Gemessen
+    // in Docker: Laden 7 s, axe 11 s, zusammen über 30 s (docs/DECISIONS.md)
+    test.setTimeout(path === '/' ? 60_000 : 30_000);
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('contentinfo')).toBeVisible();
