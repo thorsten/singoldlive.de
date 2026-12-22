@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LiveResponse } from '../api/types';
 import { fixture, mockApi } from '../test/api';
@@ -38,6 +39,23 @@ describe('HomePage', () => {
 
     const events = screen.getByRole('region', { name: 'Gerade passiert' });
     expect(await within(events).findByText('Der RE 19:26 nach Kempten ist sieben Minuten zu spät.')).toBeInTheDocument();
+  });
+
+  it('explains a view with its source and returns to the whole town', async () => {
+    mockApi();
+    render(<HomePage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Bahnhof zeigen' }));
+    const card = screen.getByRole('region', { name: 'Ansicht Bahnhof' });
+    expect(card).toHaveTextContent('Quelle: Singoldtakt (DB InfraGO AG, OpenBoards). Stand 19:13 Uhr.');
+    expect(screen.getByRole('button', { name: 'Bahnhof zeigen' })).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Himmel zeigen' }));
+    expect(screen.getByRole('region', { name: 'Ansicht Himmel' })).toHaveTextContent('Quelle: Open-Meteo.');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ansicht schließen, ganze Stadt zeigen' }));
+    expect(screen.queryByRole('region', { name: /^Ansicht/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Himmel zeigen' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('starts from the data in the first HTML without asking the API for it', () => {

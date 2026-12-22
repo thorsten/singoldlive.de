@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { LiveResponse, LiveValue } from '../api/types';
+import type { Block, LiveResponse, LiveValue } from '../api/types';
 import { useApi } from '../api/useApi';
 import { CityView } from '../components/city/CityView';
 import { ChargingList } from '../components/live/ChargingList';
@@ -8,11 +8,17 @@ import { EventList } from '../components/live/EventList';
 import { HouseFinder } from '../components/search/HouseFinder';
 import { HeadCard } from '../components/stage/HeadCard';
 import { PickedHouse } from '../components/stage/PickedHouse';
+import { PlaceCard } from '../components/stage/PlaceCard';
 import { SourceLine } from '../components/stage/SourceLine';
 import { ValueBar } from '../components/stage/ValueBar';
 import { houseView, PLACES, startView, type View } from '../engine/camera';
 import type { BuildingPick } from '../engine/pick';
 import { embedded } from '../lib/format';
+
+/** Der Block in /api/live, aus dem ein Wert stammt: Quelle und Stand der Ansicht */
+function blockOf(data: LiveResponse, key: LiveValue['key']): Block {
+  return { station: data.trains, roofs: data.solar, charging: data.charging, sky: data.weather }[key];
+}
 
 const PILL = 'min-h-11 rounded-full bg-panel px-4 text-[15px] font-bold text-panel-ink';
 
@@ -42,6 +48,8 @@ export function HomePage() {
     setPlace(null);
     setTarget(startView(window.innerWidth / Math.max(1, window.innerHeight)));
   };
+
+  const shown = data?.values.find((value) => value.key === place);
 
   const controls = (
     <>
@@ -80,6 +88,7 @@ export function HomePage() {
         />
         <HeadCard headline={data === null ? 'Schwabmünchen, live' : data.headline.text} onHome={wholeTown}>
           {picked === null ? null : <PickedHouse pick={picked} onClose={() => setPicked(null)} />}
+          {picked !== null || shown === undefined || data === null ? null : <PlaceCard value={shown} block={blockOf(data, shown.key)} onClose={wholeTown} />}
           <HouseFinder
             onShow={(address) => {
               setPlace(null);
@@ -91,6 +100,7 @@ export function HomePage() {
           values={data?.values ?? []}
           active={place}
           onSelect={(key) => {
+            setPicked(null);
             setPlace(key);
             setTarget({ ...PLACES[key] });
           }}
