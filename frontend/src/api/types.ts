@@ -50,7 +50,14 @@ export interface LiveResponse {
   weather: Block & {
     temperature: number | null;
     weatherCode: number | null;
+    cloudCover: number | null;
+    precipitation: number | null;
+    snowfall: number | null;
     snowing: boolean | null;
+    snowDepth: number | null;
+    windSpeed: number | null;
+    windDirection: number | null;
+    visibility: number | null;
     sun: { elevation: number; azimuth: number; sunrise: string | null; sunset: string | null };
   };
 }

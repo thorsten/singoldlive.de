@@ -40,7 +40,7 @@ export function MethodologyPage() {
             <td>
               Farben, Fenster, Lage und Zahl der Solarmodule (etwa ein Modul je 400 W einer Anlage, so viele aufs Dach passen), die
               meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos, selbst gesetzte Module und ein selbst gedrehtes
-              Dach auf „Mein Haus“
+              Dach auf „Mein Haus“, Zahl und Lage der Wolken, Regentropfen und Schneeflocken
             </td>
           </tr>
         </tbody>
@@ -87,6 +87,35 @@ export function MethodologyPage() {
       <p>
         Die Züge gelten zusätzlich als veraltet, wenn der Sammler von Singoldtakt selbst veraltet ist. Wie alt jede Quelle
         gerade ist, zeigt die Seite <a href="/status">Status</a>.
+      </p>
+
+      <h2>Himmel</h2>
+      <p>
+        Sonnenstand und Tageslicht sind aus Datum und Uhrzeit berechnet. Alles andere am Himmel folgt den Modellwerten von
+        Open-Meteo für die Stadtmitte und ist damit geschätzt:
+      </p>
+      <ul>
+        <li>
+          Wolken: Bei voller Bedeckung stehen 96 Wolken über der Stadt, bei halber 48. Unter Wolken ist das Sonnenlicht
+          schwächer. Wo die Wolken stehen, ist gezeichnet.
+        </li>
+        <li>Regen und Schneefall: nach Wetterlage und Niederschlag des Modells; mehr Niederschlag, mehr Tropfen oder Flocken.</li>
+        <li>
+          Wind: Wolken ziehen in die Richtung, in die der Wind weht, mit seiner Geschwindigkeit. Regen und Schnee fallen
+          entsprechend schräg, im Bild schneller als in Wirklichkeit.
+        </li>
+        <li>
+          Nebel: unter zehn Kilometern Sichtweite, umso dichter, je kürzer die Sicht. Die Stadt bleibt dabei immer erkennbar;
+          bei sehr dichtem Nebel ist das Bild klarer als die Wirklichkeit.
+        </li>
+        <li>
+          Schneedecke: Ab einem Zentimeter Schneehöhe sind Dächer und Wiesen weiß. Meldet das Modell keine Schneehöhe, zählt
+          der Schneefall.
+        </li>
+      </ul>
+      <p>
+        Wer im Betriebssystem weniger Bewegung eingestellt hat, sieht keinen fallenden Regen oder Schnee, und die Wolken
+        stehen still.
       </p>
 
       <h2>Züge</h2>

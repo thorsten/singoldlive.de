@@ -80,7 +80,7 @@ export function HomePage() {
     <>
       <div ref={stage} data-pure={pure} className="group relative h-[100svh] min-h-[560px] overflow-hidden bg-panel text-panel-ink">
         <CityView
-          snowing={data?.weather.snowing ?? false}
+          weather={data?.weather ?? null}
           target={target}
           trains={data?.trains ?? null}
           charging={data?.charging ?? null}

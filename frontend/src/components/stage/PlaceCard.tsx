@@ -12,7 +12,7 @@ export const PLACE_TEXTS: Record<LiveValue['key'], string> = {
     'Alle Module leuchten gleich stark: die geschätzte Solarleistung der Stadt geteilt durch die installierte Leistung. Auf den Dächern liegen nur Anlagen, die Singoldstrom einzeln ausweist, nie private; die stecken nur im Gesamtwert. Wo die Module auf dem Dach liegen, ist gezeichnet.',
   charging:
     'Grün: mindestens ein Ladepunkt frei. Rot: alle belegt. Grau: kein Status oder außer Betrieb. Jede Säule trägt das Wort dazu, die Farbe ist nie das einzige Merkmal.',
-  sky: 'Sonnenstand und Tageslicht sind aus Datum und Uhrzeit berechnet. Temperatur und Wetterlage kommen aus einem Wettermodell und sind geschätzt, nicht gemessen. Bei Schneefall werden Dächer und Wiesen weiß.',
+  sky: 'Sonnenstand und Tageslicht sind aus Datum und Uhrzeit berechnet. Temperatur und Wetterlage kommen aus einem Wettermodell und sind geschätzt, nicht gemessen. Danach richten sich Wolken, Regen, Schneefall, Nebel und die Richtung, in die alles zieht; ab einem Zentimeter Schneehöhe sind Dächer und Wiesen weiß. Wie viele Wolken, Tropfen und Flocken im Bild sind, ist gezeichnet.',
 };
 
 /**

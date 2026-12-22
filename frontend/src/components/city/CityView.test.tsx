@@ -2,7 +2,21 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HOME_KEY, saveHome, saveHomeSettings } from '../../search/house';
+import { CLEAR, skyState, type SkyInput } from '../../engine/sky';
 import { CityView, hasWebGl } from './CityView';
+
+/** Wetterblock aus e2e/fixtures/live.json, auf die Felder für den Himmel gekürzt */
+const snowy: SkyInput = {
+  stale: false,
+  weatherCode: 73,
+  cloudCover: 100,
+  precipitation: 0.3,
+  snowing: true,
+  snowDepth: 0.04,
+  windSpeed: 11.2,
+  windDirection: 250,
+  visibility: 4200,
+};
 
 const engine = vi.hoisted(() => ({
   instances: [] as {
@@ -63,7 +77,7 @@ describe('CityView', () => {
 
   it('shows the still image without WebGL and nothing when it is missing', () => {
     expect(hasWebGl()).toBe(false);
-    const { container } = render(<CityView snowing={false} target={null} />);
+    const { container } = render(<CityView target={null} />);
     const image = screen.getByRole('img', { name: /Standbild von Schwabmünchen/ });
     expect(image).toHaveAttribute('src', '/city/still.webp');
     expect(screen.getByText('Standbild: Dieser Browser zeigt die Stadt nicht in 3D.')).toBeInTheDocument();
@@ -82,29 +96,35 @@ describe('CityView', () => {
 
   it('starts the engine, passes the weather and flies to houses', async () => {
     withWebGl();
-    const { rerender, unmount } = render(<CityView snowing={false} target={null} />);
+    const { rerender, unmount } = render(<CityView target={null} />);
 
     expect(screen.getByText('Die Stadt wird geladen …')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
     const created = engine.instances[0];
     expect(created?.start).toHaveBeenCalled();
 
-    rerender(<CityView snowing target={null} />);
-    expect(created?.setLive).toHaveBeenLastCalledWith({ snowing: true, cloudCover: null });
+    expect(created?.setLive).toHaveBeenLastCalledWith(CLEAR);
+    rerender(<CityView weather={snowy} target={null} />);
+    expect(created?.setLive).toHaveBeenLastCalledWith(skyState(snowy));
+    expect(skyState(snowy)).toMatchObject({ precipitation: 'snow', snowCover: true, clouds: 1, fog: 4200 });
+    // Veraltetes Wetter: klarer Himmel nach Sonnenstand (docs/PLAN.md 5.1)
+    rerender(<CityView weather={{ ...snowy, stale: true }} target={null} />);
+    expect(created?.setLive).toHaveBeenLastCalledWith(CLEAR);
+    rerender(<CityView weather={snowy} target={null} />);
     expect(created?.setTrains).toHaveBeenLastCalledWith([], true);
     // Selbst gebautes Beispiel in der Form von Departure aus /api/live
     const departures = [
       { planned: '2026-12-22T12:00:00+01:00', expected: null, delayMin: 0, canceled: false, type: 'RE', destination: 'Augsburg Hbf', track: 'east' as const },
     ];
-    rerender(<CityView snowing target={null} trains={{ departures, stale: false }} />);
+    rerender(<CityView weather={snowy} target={null} trains={{ departures, stale: false }} />);
     expect(created?.setTrains).toHaveBeenLastCalledWith(departures, false);
     expect(created?.setCharging).toHaveBeenLastCalledWith([], true);
     const sites = [{ id: 'x', name: null, lon: 10.76, lat: 48.18, state: 'free' as const }];
-    rerender(<CityView snowing target={null} trains={{ departures, stale: false }} charging={{ sites, stale: false }} />);
+    rerender(<CityView weather={snowy} target={null} trains={{ departures, stale: false }} charging={{ sites, stale: false }} />);
     expect(created?.setCharging).toHaveBeenLastCalledWith(sites, false);
 
     const house = { x: 1, y: 3, z: 2, distance: 125, azimuth: 24, elevation: 34 };
-    rerender(<CityView snowing target={house} />);
+    rerender(<CityView weather={snowy} target={house} />);
     expect(created?.flyTo).toHaveBeenLastCalledWith(house);
 
     unmount();
@@ -114,7 +134,7 @@ describe('CityView', () => {
   it('lets the visitor fix the quality and shows the automatic level', async () => {
     withWebGl();
     const user = userEvent.setup();
-    const { container } = render(<CityView snowing={false} target={null} />);
+    const { container } = render(<CityView target={null} />);
     await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
     const created = engine.instances[0];
     expect(created?.setQuality).toHaveBeenLastCalledWith(null);
@@ -138,7 +158,7 @@ describe('CityView', () => {
     const onPick = vi.fn();
     const onHomeRoof = vi.fn();
     const { container } = render(
-      <CityView snowing={false} target={null} onPick={onPick} onHomeRoof={onHomeRoof} controls={<button type="button">Nur Stadt</button>} />,
+      <CityView target={null} onPick={onPick} onHomeRoof={onHomeRoof} controls={<button type="button">Nur Stadt</button>} />,
     );
     await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Nur Stadt' })).toBeInTheDocument();
@@ -176,30 +196,30 @@ describe('CityView', () => {
     const plants = { type: 'FeatureCollection', features: [] };
     const fetcher = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ plants }), { status: 200 })));
     vi.stubGlobal('fetch', fetcher);
-    const { rerender } = render(<CityView snowing={false} target={null} solarGlow={0.4} />);
+    const { rerender } = render(<CityView target={null} solarGlow={0.4} />);
     await waitFor(() => expect(engine.instances[0]?.setPlants).toHaveBeenCalledWith(plants));
     expect(fetcher).toHaveBeenCalledWith('/api/plants', expect.objectContaining({ headers: { Accept: 'application/json' } }));
     expect(engine.instances[0]?.setSolarGlow).toHaveBeenLastCalledWith(0.4);
-    rerender(<CityView snowing={false} target={null} />);
+    rerender(<CityView target={null} />);
     expect(engine.instances[0]?.setSolarGlow).toHaveBeenLastCalledWith(null);
   });
 
   it('keeps the roofs empty when the plants cannot be loaded', async () => {
     withWebGl();
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', { status: 503 }))));
-    render(<CityView snowing={false} target={null} />);
+    render(<CityView target={null} />);
     await waitFor(() => expect(engine.instances[0]?.setPlants).toHaveBeenCalledWith(null));
   });
 
   it('disappears when the engine cannot start or loses its context', async () => {
     withWebGl();
     engine.failStart = true;
-    const { container } = render(<CityView snowing={false} target={null} />);
+    const { container } = render(<CityView target={null} />);
     await waitFor(() => expect(screen.getByRole('img', { name: /Standbild/ })).toBeInTheDocument());
     expect(container.querySelector('canvas')).toBeNull();
 
     engine.failStart = false;
-    const second = render(<CityView snowing={false} target={null} />);
+    const second = render(<CityView target={null} />);
     const canvas = second.container.querySelector('canvas');
     await waitFor(() => expect(engine.instances.length).toBe(2));
     act(() => {

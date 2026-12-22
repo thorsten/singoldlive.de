@@ -43,6 +43,8 @@ import type { ChargingInput } from '../charging';
 import { MeshBuilder, OSM_TAG } from '../geometry/meshBuilder';
 import { assignPlants, facesByBuilding, homeRoofState, ownModules, roofPlants, solarMesh, type OwnSides, type PlantsCollection, type RoofPlant } from '../solar';
 import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
+import { CLEAR, daylight, skyLabel, type SkyState } from '../sky';
+import { Sky } from './Sky';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
 import { planTiles, withinReach, type ManifestTile } from '../tilePlan';
@@ -62,11 +64,6 @@ export interface EngineHome {
   buildings: readonly { set: 'lod2' | 'osm'; i: number; j: number; index: number }[];
   solar: OwnSides;
   roofTurned: boolean;
-}
-
-export interface LiveSky {
-  snowing: boolean;
-  cloudCover: number | null;
 }
 
 const LAT = 48.1785;
@@ -121,7 +118,8 @@ export class Engine {
   private flightState: { flight: Flight; started: number } | null = null;
   private frame = 0;
   private dirty = true;
-  private snowing = false;
+  private skyState: SkyState = CLEAR;
+  private readonly weather: Sky;
   private lastPlan = 0;
   private lastSun = 0;
   private lastTrains = 0;
@@ -194,6 +192,8 @@ export class Engine {
 
     this.sun.castShadow = true;
     this.scene.add(this.sun, this.sun.target, this.sky, new AmbientLight('#ffffff', 0.15));
+    this.weather = new Sky(this.scene, this.reducedMotion);
+    canvas.dataset['sky'] = skyLabel(this.skyState);
     this.addGroundPlate();
 
     this.loader = new TileLoader(new Worker(new URL('../tileWorker.entry.ts', import.meta.url), { type: 'module' }));
@@ -309,6 +309,8 @@ export class Engine {
   /** Leuchten der Module: pvKw / installedKwp aus /api/live, null (veraltet oder unbekannt) heißt neutral */
   setSolarGlow(glow: number | null): void {
     this.materials.solar.emissiveIntensity = 1.1 * Math.max(0, Math.min(1, glow ?? 0));
+    // Für Tests: null heißt veraltet oder unbekannt, die Module bleiben neutral (docs/PLAN.md 5.1)
+    this.canvas.dataset['glow'] = glow === null ? 'neutral' : String(Math.max(0, Math.min(1, glow)));
     this.invalidate();
   }
 
@@ -356,14 +358,22 @@ export class Engine {
     this.invalidate();
   }
 
-  /** Wetter aus /api/live: Schnee färbt Dächer und Wiesen weiß */
-  setLive(sky: LiveSky): void {
-    if (sky.snowing !== this.snowing) {
-      this.snowing = sky.snowing;
+  /**
+   * Himmel aus dem Wetter von /api/live (sky.ts): Wolken, Regen, Schneefall, Nebel und Wind; eine Schneedecke färbt
+   * Dächer und Wiesen weiß. Veraltet oder ohne Daten kommt hier CLEAR an: klarer Himmel nach Sonnenstand.
+   */
+  setLive(sky: SkyState): void {
+    const repaint = sky.snowCover !== this.skyState.snowCover;
+    this.skyState = sky;
+    if (repaint) {
       for (const tile of this.tiles.values()) {
         this.paint(tile);
       }
+      // Die Grundplatte ist die Wiese, wo keine Fläche aus OSM liegt
+      (this.plate.material as MeshStandardMaterial).color.set(sky.snowCover ? '#E3E9F2' : '#A9C77C');
     }
+    this.weather.set(sky, this.governor.level);
+    this.canvas.dataset['sky'] = skyLabel(sky);
     this.updateSun();
     this.invalidate();
   }
@@ -420,6 +430,7 @@ export class Engine {
     this.trains = null;
     this.charging.dispose();
     this.landmarks.dispose();
+    this.weather.dispose();
     this.solar?.geometry.dispose();
     this.homeSolar?.geometry.dispose();
     this.labels.domElement.remove();
@@ -572,15 +583,18 @@ export class Engine {
     this.sun.shadow.mapSize.setScalar(settings.shadowMapSize);
     this.sun.shadow.map?.dispose();
     this.sun.shadow.map = null;
+    this.weather.set(this.skyState, this.governor.level);
     this.resize();
   }
 
   private updateSun(): void {
     const direction = sunDirection(this.now(), LAT, LON);
     const up = Math.max(0, direction.y);
-    this.sun.intensity = 0.4 + 2.6 * Math.min(1, up * 3);
+    // Unter Wolken weniger direktes Licht; das Himmelslicht bleibt, damit die Stadt nicht absäuft
+    this.sun.intensity = (0.4 + 2.6 * Math.min(1, up * 3)) * daylight(this.skyState.clouds);
     this.sun.color.set(up < 0.15 ? '#FFB27A' : '#FFF6E2');
     this.sky.intensity = 0.5 + 1.0 * Math.min(1, up * 4);
+    this.weather.setLight(up);
     this.sunDirection.set(direction.x, Math.max(0.05, direction.y), direction.z).normalize();
     const glow = windowGlow(sunPosition(this.now(), LAT, LON).elevation);
     this.materials.litWindows.emissiveIntensity = 1.2 * glow;
@@ -676,6 +690,13 @@ export class Engine {
       this.updateSun();
       this.invalidate();
     }
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    // Wolken ziehen, Regen und Schnee fallen: mit eigener, gedrosselter Bildrate (sky.ts). Solche Bilder zählen nicht
+    // für die Qualitätsstufe, sonst hielte die Drosselung sie für ein langsames Gerät.
+    const weatherOnly = this.weather.update(time, this.controls.target, distance) && !this.dirty;
+    if (weatherOnly) {
+      this.dirty = true;
+    }
     if (!this.dirty) {
       this.frames = 0;
       this.secondStart = time;
@@ -685,7 +706,6 @@ export class Engine {
       return;
     }
     this.dirty = false;
-    const distance = this.camera.position.distanceTo(this.controls.target);
     // Für Tests und Fehlersuche: Abstand der Kamera zum Blickpunkt und Höhe der Kamera
     this.canvas.dataset['distance'] = distance.toFixed(1);
     this.canvas.dataset['height'] = this.camera.position.y.toFixed(1);
@@ -697,7 +717,12 @@ export class Engine {
     this.renderer.render(this.scene, this.camera);
     this.fenceFrame();
     this.labels.render(this.scene, this.camera);
-    this.countFrame(time);
+    if (weatherOnly) {
+      this.frames = 0;
+      this.secondStart = time;
+    } else {
+      this.countFrame(time);
+    }
   };
 
   /**
@@ -819,7 +844,7 @@ export class Engine {
       buffer.setAttribute('position', new BufferAttribute(data.position, 3));
       const summer = new BufferAttribute(data.color, 3);
       const winter = new BufferAttribute(data.snow, 3);
-      buffer.setAttribute('color', this.snowing ? winter : summer);
+      buffer.setAttribute('color', this.skyState.snowCover ? winter : summer);
       buffer.computeVertexNormals();
       buffer.computeBoundingSphere();
       const mesh = new Mesh(buffer, material);
@@ -876,7 +901,7 @@ export class Engine {
   private paint(tile: LoadedTile): void {
     for (const part of tile.meshes) {
       if (part.summer !== undefined && part.winter !== undefined) {
-        part.mesh.geometry.setAttribute('color', this.snowing ? part.winter : part.summer);
+        part.mesh.geometry.setAttribute('color', this.skyState.snowCover ? part.winter : part.summer);
       }
     }
   }

@@ -5,6 +5,7 @@ import type { BuildingPick } from '../../engine/pick';
 import type { HomeRoof, PlantsCollection } from '../../engine/solar';
 import type { TrainDeparture } from '../../engine/trains';
 import type { QualityLevel } from '../../engine/quality';
+import { skyState, type SkyInput } from '../../engine/sky';
 import { HOME_EVENT, loadHome, loadHomeSettings } from '../../search/house';
 import type { Engine } from '../../engine/webgl/Engine';
 
@@ -57,7 +58,7 @@ export function hasWebGl(): boolean {
  * und darunter trägt alles.
  */
 export function CityView({
-  snowing,
+  weather = null,
   target,
   trains = null,
   charging = null,
@@ -66,7 +67,8 @@ export function CityView({
   onHomeRoof,
   controls = null,
 }: {
-  snowing: boolean;
+  /** Wetter aus /api/live; null, solange nichts geladen ist. Dann und bei veralteten Daten bleibt der Himmel klar */
+  weather?: SkyInput | null;
   target: View | null;
   /** Abfahrten aus /api/live; null, solange nichts geladen ist (dann fährt kein Zug) */
   trains?: { departures: TrainDeparture[]; stale: boolean } | null;
@@ -136,8 +138,8 @@ export function CityView({
   }, [state === 'off']);
 
   useEffect(() => {
-    engine.current?.setLive({ snowing, cloudCover: null });
-  }, [snowing, state]);
+    engine.current?.setLive(skyState(weather));
+  }, [weather, state]);
 
   useEffect(() => {
     engine.current?.setTrains(trains?.departures ?? [], trains?.stale ?? true);
