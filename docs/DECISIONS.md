@@ -310,8 +310,8 @@ die Stufen selbst misst und anzeigt.
 - Eingebunden als eigener Abschnitt unter Überschrift und Werten (`CityView`): So bleibt das vom Server vorgerenderte
   Markup unverändert. Die Stadt als Vollbild hinter der Oberfläche (Plan Abschnitt 7) folgt mit Phase 6.
 - three.js lädt als eigenes Paket nach dem ersten Bild: zuerst 80 kB gzip, die Engine 150 kB. Lighthouse bleibt im Budget.
-- Gerechnet wird die Geometrie im Hauptthread nach dem Dekodieren im Worker; ruckelt das auf schwachen Geräten, wandert
-  sie in den Worker.
+- Die Geometrie wird im Worker gebaut, gleich nach dem Dekodieren; zurück gehen nur fertige Felder als Transferables.
+  Zuerst lief sie im Hauptthread; mit Fenstern und dem Ladekreis in Blickrichtung lagen dort lange Aufgaben bis 0,9 s.
 - Noch nicht übernommen aus dem Entwurf: Solarmodule, Züge, Autos, Menschen, Wolken,
   Schneefall, Laternen, Schilder, Auswahl per Klick, Standbild ohne WebGL, Umschalter der Qualität.
 
@@ -326,6 +326,20 @@ Rückmeldung des Betreibers: Am Rand ließ sich nicht hineinzoomen, der Norden b
 - Mindestabstand 20 m statt 45 m aus dem Entwurf: genug für ein einzelnes Haus, die Kamera fährt nicht in Wände.
 - Kacheln laden im Kreis um einen Punkt vor dem Blickpunkt (`tileCentre`): um den halben Radius in Blickrichtung
   verschoben, je flacher der Blick, desto weiter. Vorher lag bei flachem Blick der sichtbare Teil außerhalb des Kreises.
+
+## Bilder nur nach Fertigmeldung der Grafik (Phase 3)
+
+Im Test „Mein Haus“ hing in Docker das Neuladen der Seite bis zum Zeitlimit. Gemessen: Neuladen während der
+Kamerafahrt zum Haus 4,8 s, danach 0,35 s, ohne Haus 0,16 s. Der Server antwortete nach 2 ms, die neue Seite begann
+aber erst nach 5,6 s. Ohne Grafikkarte (SwiftShader) stapelte die Engine während der Fahrt Bilder in der Warteschlange
+der Grafik, schneller als sie gezeichnet wurden, und die alte Seite gab erst frei, als alle fertig waren. Den Kontext
+beim Verlassen der Seite freizugeben (`pagehide`) half nicht.
+
+Jetzt setzt die Engine nach jedem Bild einen Fence (WebGL2 `fenceSync`) und zeichnet das nächste erst, wenn er erreicht
+ist; das Abfragen blockiert nicht. Neuladen während der Fahrt: 0,11 s. Der Stadttest am Desktop braucht 6 s statt 33 s,
+die ganze Suite 26 s. Unter künstlicher Last (10 Worker auf 5 Kernen, jeder Test zweimal) scheitert 1 von 60 Tests
+statt 8. Mit Grafikkarte ist das vorige Bild fast immer fertig; die Bildrate misst nur gezeichnete Bilder, so sieht die
+Qualitätsregelung auch einen Stau.
 
 ## Qualität von Hand (Phase 3)
 

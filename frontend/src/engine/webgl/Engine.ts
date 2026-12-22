@@ -95,6 +95,8 @@ export class Engine {
   private snowing = false;
   private lastPlan = 0;
   private lastSun = 0;
+  /** Fence nach dem letzten Bild, siehe gpuBusy() */
+  private pendingFrame: WebGLSync | null = null;
   private frames = 0;
   private secondStart = 0;
   private disposed = false;
@@ -367,6 +369,9 @@ export class Engine {
       this.secondStart = time;
       return;
     }
+    if (this.gpuBusy()) {
+      return;
+    }
     this.dirty = false;
     const distance = this.camera.position.distanceTo(this.controls.target);
     this.camera.near = Math.min(160, Math.max(2, distance * 0.04));
@@ -374,8 +379,35 @@ export class Engine {
     this.camera.updateProjectionMatrix();
     this.placeShadow(distance);
     this.renderer.render(this.scene, this.camera);
+    this.fenceFrame();
     this.countFrame(time);
   };
+
+  /**
+   * Erst zeichnen, wenn die Grafik das vorige Bild fertig hat. Ohne Grafikkarte (SwiftShader) stapeln sich sonst bei
+   * jeder Kamerafahrt Bilder in der Warteschlange; Bedienung und Neuladen hängen dann Sekunden hinterher. Mit
+   * Grafikkarte ist das vorige Bild fast immer fertig. Das Abfragen des Fence blockiert nicht.
+   */
+  private gpuBusy(): boolean {
+    const gl = this.renderer.getContext();
+    if (this.pendingFrame === null || !(gl instanceof WebGL2RenderingContext)) {
+      return false;
+    }
+    if (gl.getSyncParameter(this.pendingFrame, gl.SYNC_STATUS) !== gl.SIGNALED) {
+      return true;
+    }
+    gl.deleteSync(this.pendingFrame);
+    this.pendingFrame = null;
+    return false;
+  }
+
+  private fenceFrame(): void {
+    const gl = this.renderer.getContext();
+    if (gl instanceof WebGL2RenderingContext) {
+      this.pendingFrame = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+    }
+  }
 
   /** Bildrate nur messen, solange durchgehend gezeichnet wird (Bewegung, Flug) */
   private countFrame(time: number): void {
