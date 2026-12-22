@@ -250,3 +250,15 @@ Auf Wunsch des Betreibers am 22.12.2026 vorgezogen, weil sie nicht vom Ergebnis 
 
 Die Punkte in `docs/PLAN.md` Phase 3 bleiben offen, bis die Engine diese Module nutzt.
 
+## Adresssuche und „Mein Haus“ (Phase 6, vorgezogen)
+
+- Gesucht wird im Browser über beide Adressdateien (`addresses-lod2.json`, `addresses-osm.json`); sie laden erst beim
+  ersten Tippen (zusammen etwa 54 kB mit gzip). Es geht keine Suchanfrage an den Server.
+- Beide Dateien verweisen oft auf dasselbe Gebäude. Je Straße und Hausnummer gibt es einen Eintrag; er nennt alle
+  Quellen, aus denen die Adresse stammt (Namensnennung LoD2 und OSM).
+- Tippfehler: ein Fehler je angefangene fünf Zeichen (Editierabstand mit Vertauschung), zusätzlich Ergänzung beim
+  Tippen und Teilwörter. „Straße“, „strasse“, „str.“, Umlaute und Bindestriche zählen gleich.
+- „Mein Haus“ speichert die gefundene Adresse samt Gebäudeverweisen unter `singoldlive-home` im `localStorage`. Die
+  Höhe kommt aus der dekodierten Kachel. Hinfliegen, eigene Module und Dachform folgen mit der Engine; der Punkt in
+  `docs/PLAN.md` bleibt bis dahin offen.
+

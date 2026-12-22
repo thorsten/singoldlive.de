@@ -363,6 +363,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Überschrift und vier Werte, serverseitig im ersten HTML
 - [ ] Ansichten für Bahnhof, Dächer, Ladesäulen und Himmel mit Erklärung und Quelle
 - [ ] Adresssuche (Tippfehler, „str.“ und „straße“), „Mein Haus“ mit Dach- und Solareinstellung in `localStorage`
+      (Suche und Merken fertig; Hinfliegen sowie Dach- und Solareinstellung kommen mit der Engine, siehe `docs/DECISIONS.md`)
 - [x] „Gerade passiert“
 - [ ] „Nur Stadt“, Vollbild, Telefonansicht mit vier sichtbaren Werten
 - **Meilenstein:** Drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug.
