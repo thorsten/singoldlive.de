@@ -28,7 +28,8 @@ function RoofSettings({ roof, settings, onChange }: { roof: HomeRoof; settings: 
         <label className="flex min-h-11 items-center gap-2 rounded-full border border-panel-line px-4">
           Eigene Solarmodule
           <select
-            value={settings.solar}
+            // Gespeichert „beide Seiten“, das Dach hat aber nur eine: Die Stadt zeichnet dann die Sonnenseite
+            value={roof.sides > 1 ? settings.solar : settings.solar & 1}
             onChange={(event) => onChange({ ...settings, solar: Number(event.target.value) as HomeSettings['solar'] })}
             className="min-h-11 bg-transparent font-bold text-panel-ink"
           >

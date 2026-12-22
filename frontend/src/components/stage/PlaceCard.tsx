@@ -21,7 +21,7 @@ export const PLACE_TEXTS: Record<LiveValue['key'], string> = {
  */
 export function PlaceCard({ value, block, onClose }: { value: LiveValue; block: Block; onClose: () => void }) {
   return (
-    <section aria-label={`Ansicht ${value.label}`} aria-live="polite" className="relative mt-3 border-t border-panel-line pr-12 pt-3">
+    <section aria-label={`Ansicht ${value.label}`} className="relative mt-3 border-t border-panel-line pr-12 pt-3">
       <p className="font-bold">
         {value.label}: {value.value}
       </p>

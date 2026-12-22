@@ -504,6 +504,10 @@ export class Engine {
     }
     event.preventDefault();
     if (command.type === 'pick') {
+      // Gehaltene Taste wählt nur einmal
+      if (event.repeat) {
+        return;
+      }
       const rect = this.canvas.getBoundingClientRect();
       this.pickAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
     } else if (command.type === 'home') {
@@ -769,6 +773,12 @@ export class Engine {
     ];
     const results = await Promise.allSettled(requests);
     if (this.disposed) {
+      return;
+    }
+    const existing = this.tiles.get(key);
+    if (existing !== undefined && results.every((result) => result.status === 'rejected')) {
+      // Neubau (gedrehtes Dach) gescheitert: Die stehende Kachel bleibt, und es wird nicht endlos neu versucht
+      existing.turned = turned.join(',');
       return;
     }
     const group = new Group();

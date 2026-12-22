@@ -105,10 +105,12 @@ describe('HouseFinder', () => {
     });
 
     it('offers only what the roof allows', () => {
-      window.localStorage.setItem(HOME_KEY, JSON.stringify(home));
+      // Gespeichert sind beide Seiten, das Dach hat nur eine
+      window.localStorage.setItem(HOME_KEY, JSON.stringify({ ...home, solar: 3 }));
       mockCity();
       const { rerender } = render(<HouseFinder roof={{ sides: 1, registered: false, turnable: false }} />);
       expect(within(screen.getByLabelText('Eigene Solarmodule')).getAllByRole('option')).toHaveLength(2);
+      expect(screen.getByLabelText('Eigene Solarmodule')).toHaveValue('1');
       expect(screen.queryByRole('button', { name: 'Dach drehen' })).not.toBeInTheDocument();
 
       rerender(<HouseFinder roof={{ sides: 2, registered: true, turnable: false }} />);
