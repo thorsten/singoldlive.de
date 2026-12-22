@@ -331,8 +331,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
   bleiben unter 700 kB (gzip).
 
 ### Phase 3: 3D-Engine
-- [ ] Engine aus `starter/stadt.js` in Module zerlegen: Kacheln, Geometrie, Kamera, Licht, Auswahl, Qualität
-      (fertig bis auf Auswahl per Klick; Module, Züge, Wolken und Schnee folgen)
+- [x] Engine aus `starter/stadt.js` in Module zerlegen: Kacheln, Geometrie, Kamera, Licht, Auswahl, Qualität
+      (Solarmodule, Züge, Wolken und Schnee folgen mit Phase 5)
 - [x] Kacheln nach Entfernung nachladen und wieder freigeben, Dekodierung im Web Worker
 - [x] Kamera mit Grenzen, Flug zu Zielen, Tastatur, Touch
 - [x] Sonnenstand und Tageslicht aus Datum und Uhrzeit, nachts beleuchtete Fenster

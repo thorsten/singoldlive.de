@@ -11,7 +11,13 @@ export interface MeshData {
   /** Farben im linearen Farbraum, wie three.js sie für vertexColors erwartet */
   color: Float32Array;
   snow: Float32Array;
+  /** Gebäude je Dreieck (siehe tag), −1 für alles andere; für die Auswahl per Klick */
+  tags: Int32Array;
 }
+
+/** Marke eines Gebäudes: LoD2-Gebäude mit ihrem Index, OSM-Gebäude dahinter */
+export const OSM_TAG = 1 << 20;
+export const NO_TAG = -1;
 
 /** sRGB-Hex nach linear (wie THREE.Color mit Farbmanagement) */
 export function rgb(hex: string): Rgb {
@@ -39,6 +45,9 @@ export class MeshBuilder {
   private readonly positions: number[] = [];
   private readonly colors: number[] = [];
   private readonly snows: number[] = [];
+  private readonly tagList: number[] = [];
+  /** Gebäude, zu dem die folgenden Dreiecke gehören */
+  tag = NO_TAG;
 
   get triangles(): number {
     return this.positions.length / 9;
@@ -56,6 +65,7 @@ export class MeshBuilder {
       this.colors.push(color[0], color[1], color[2]);
       this.snows.push(winter[0], winter[1], winter[2]);
     }
+    this.tagList.push(this.tag);
   }
 
   /** Dreieck mit Vorderseite nach oben (Boden, flache Dächer) */
@@ -94,7 +104,12 @@ export class MeshBuilder {
     if (this.positions.length === 0) {
       return null;
     }
-    return { position: new Float32Array(this.positions), color: new Float32Array(this.colors), snow: new Float32Array(this.snows) };
+    return {
+      position: new Float32Array(this.positions),
+      color: new Float32Array(this.colors),
+      snow: new Float32Array(this.snows),
+      tags: new Int32Array(this.tagList),
+    };
   }
 }
 

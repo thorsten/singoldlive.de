@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { buildIndex, distance, loadAddresses, normalizeStreet, parseQuery, search, type AddressFile } from './addressIndex';
+import { addressesOf, buildIndex, distance, loadAddresses, normalizeStreet, parseQuery, search, type AddressFile } from './addressIndex';
 
 const read = (name: string) =>
   JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'public', 'city', name), 'utf8')) as AddressFile;
@@ -82,5 +82,16 @@ describe('loadAddresses', () => {
 
     const failing = (() => Promise.resolve(new Response('', { status: 404 }))) as unknown as typeof fetch;
     await expect(loadAddresses('/city', failing)).rejects.toThrow('HTTP 404');
+  });
+});
+
+describe('addressesOf', () => {
+  it('finds the addresses of a building from its reference and nothing for an unknown one', () => {
+    const [first] = search(index, 'augsburger straße 1');
+    const ref = first?.buildings[0];
+    expect(ref).toBeDefined();
+    const found = addressesOf(index, ref ?? { set: 'lod2', i: 0, j: 0, index: 0 });
+    expect(found.map((a) => `${a.street} ${a.number}`)).toContain('Augsburger Straße 1');
+    expect(addressesOf(index, { set: 'osm', i: 99, j: 99, index: 0 })).toEqual([]);
   });
 });

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { PLACES, startView, type View } from '../../engine/camera';
+import type { BuildingPick } from '../../engine/pick';
 import type { QualityLevel } from '../../engine/quality';
+import { addressesOf, loadAddresses, type Address, type AddressIndex } from '../../search/addressIndex';
 import type { Engine } from '../../engine/webgl/Engine';
 
 const PLACE_LABELS: [keyof typeof PLACES, string][] = [
@@ -11,6 +13,29 @@ const PLACE_LABELS: [keyof typeof PLACES, string][] = [
 ];
 
 const QUALITY_LABELS: Record<QualityLevel, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
+
+const HEIGHT = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** Adressdateien nur einmal laden, erst beim ersten Klick auf ein Haus */
+let addressIndex: Promise<AddressIndex> | null = null;
+function addresses(): Promise<AddressIndex> {
+  addressIndex ??= loadAddresses().catch((error: unknown) => {
+    addressIndex = null;
+    throw error;
+  });
+  return addressIndex;
+}
+
+/** Nur für Tests: Zwischenspeicher leeren */
+export function resetAddressCache(): void {
+  addressIndex = null;
+}
+
+interface Selection {
+  pick: BuildingPick;
+  /** null: noch nicht geladen oder nicht ladbar */
+  addresses: Address[] | null;
+}
 
 /** WebGL vorhanden? jsdom und alte Browser haben es nicht; dann bleibt die Seite reiner Text */
 export function hasWebGl(): boolean {
@@ -37,6 +62,7 @@ export function CityView({ snowing, target }: { snowing: boolean; target: View |
   // Stufe von Hand nur für diesen Besuch; „auto“ überlässt sie der Bildrate
   const [quality, setQuality] = useState<QualityLevel | 'auto'>('auto');
   const [level, setLevel] = useState<QualityLevel | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
 
   useEffect(() => {
     const element = canvas.current;
@@ -47,8 +73,18 @@ export function CityView({ snowing, target }: { snowing: boolean; target: View |
     let observer: ResizeObserver | null = null;
     const failed = () => setState('off');
     const changed = (event: Event) => setLevel((event as CustomEvent<QualityLevel>).detail);
+    const picked = (event: Event) => {
+      const pick = (event as CustomEvent<BuildingPick | null>).detail;
+      setSelection(pick === null ? null : { pick, addresses: null });
+      if (pick !== null) {
+        addresses()
+          .then((index) => setSelection((current) => (current?.pick === pick ? { pick, addresses: addressesOf(index, pick) } : current)))
+          .catch(() => undefined);
+      }
+    };
     element.addEventListener('cityfailed', failed);
     element.addEventListener('qualitychange', changed);
+    element.addEventListener('buildingpick', picked);
     void import('../../engine/webgl/Engine')
       .then(async ({ Engine: EngineClass }) => {
         if (cancelled) {
@@ -69,6 +105,7 @@ export function CityView({ snowing, target }: { snowing: boolean; target: View |
       observer?.disconnect();
       element.removeEventListener('cityfailed', failed);
       element.removeEventListener('qualitychange', changed);
+      element.removeEventListener('buildingpick', picked);
       engine.current?.dispose();
       engine.current = null;
     };
@@ -104,6 +141,25 @@ export function CityView({ snowing, target }: { snowing: boolean; target: View |
       {state === 'loading' ? (
         <p className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-hero-muted">Die Stadt wird geladen …</p>
       ) : null}
+      {selection === null ? null : (
+        <div aria-live="polite" className="absolute left-3 top-16 max-w-[calc(100%-1.5rem)] rounded-2xl bg-hero/85 py-2 pl-4 pr-12 text-sm text-white backdrop-blur">
+          <p className="font-bold">
+            {selection.addresses === null
+              ? 'Haus'
+              : selection.addresses.length === 0
+                ? 'Ohne Adresse'
+                : selection.addresses.map((a) => `${a.street} ${a.number}`).join(', ')}
+          </p>
+          <p>
+            {selection.pick.estimated
+              ? `etwa ${HEIGHT.format(selection.pick.height)} m hoch (geschätzt)`
+              : `${HEIGHT.format(selection.pick.height)} m hoch`}
+          </p>
+          <button type="button" aria-label="Auswahl schließen" className="absolute right-0.5 top-0.5 h-11 w-11 rounded-full hover:bg-hero" onClick={() => setSelection(null)}>
+            ×
+          </button>
+        </div>
+      )}
       <label className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-hero/85 px-3 text-sm text-white backdrop-blur">
         Bildqualität
         <select

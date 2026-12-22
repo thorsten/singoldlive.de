@@ -1,5 +1,5 @@
 import type { Lod2Building, OsmBuilding, Tile } from '../decode';
-import { MeshBuilder, pick, rgb, seeded, type Rgb, type Vec3 } from './meshBuilder';
+import { MeshBuilder, NO_TAG, OSM_TAG, pick, rgb, seeded, type Rgb, type Vec3 } from './meshBuilder';
 import { metres, signedArea, triangulate, type Point2 } from './polygon';
 import { flat } from './ground';
 import { lod2WallWindows, windowRow, type WindowParts } from './windows';
@@ -239,9 +239,22 @@ export function osmBuilding(parts: BuildingParts, building: OsmBuilding): void {
   prism(parts, ring, 0, height, wall, pick(random, GREY_ROOFS), windows);
 }
 
+/** Folgende Dreiecke von Wänden und Dächern gehören zu diesem Gebäude */
+function tagParts(parts: BuildingParts, tag: number): void {
+  parts.walls.tag = tag;
+  parts.roofs.tag = tag;
+}
+
 export function buildBuildings(tile: Tile, parts: BuildingParts): void {
-  tile.lod2.forEach((building) => lod2Building(parts, building));
-  tile.osm.forEach((building) => osmBuilding(parts, building));
+  tile.lod2.forEach((building, index) => {
+    tagParts(parts, index);
+    lod2Building(parts, building);
+  });
+  tile.osm.forEach((building, index) => {
+    tagParts(parts, OSM_TAG + index);
+    osmBuilding(parts, building);
+  });
+  tagParts(parts, NO_TAG);
   for (const platform of tile.platforms) {
     const ring = metres(platform);
     if (ring.length >= 3) {

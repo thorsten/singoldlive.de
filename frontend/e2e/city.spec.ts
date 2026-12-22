@@ -49,3 +49,26 @@ test('stellt die Sonne nach der Uhrzeit', async ({ page }, testInfo) => {
   await page.waitForTimeout(1500);
   await shot(page, testInfo.outputPath('mittag.png'));
 });
+
+test('zeigt Adresse und Höhe eines angeklickten Hauses', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await expectWebGl(page);
+  const canvas = page.locator('canvas');
+  await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
+  // Die Suche fliegt zum Haus; danach steht es in der Bildmitte
+  await page.getByLabel('Adresse suchen').fill('augsburger strase 1');
+  await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+  await page.waitForTimeout(5000);
+  await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
+  if (box === null) {
+    throw new Error('canvas without box');
+  }
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const selection = page.locator('section[aria-label="Schwabmünchen in 3D"] [aria-live="polite"]');
+  await expect(selection).toContainText('Augsburger Straße 1');
+  await expect(selection).toContainText(/\d+,\d m hoch/);
+  await selection.getByRole('button', { name: 'Auswahl schließen' }).click();
+  await expect(selection).toHaveCount(0);
+});

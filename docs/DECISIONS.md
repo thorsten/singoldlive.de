@@ -341,6 +341,18 @@ die ganze Suite 26 s. Unter künstlicher Last (10 Worker auf 5 Kernen, jeder Tes
 statt 8. Mit Grafikkarte ist das vorige Bild fast immer fertig; die Bildrate misst nur gezeichnete Bilder, so sieht die
 Qualitätsregelung auch einen Stau.
 
+## Auswahl per Klick (Phase 3)
+
+Ein Klick oder Tippen ohne Ziehen (höchstens 6 Pixel) wählt ein Haus. Jedes Dreieck von Wand und Dach trägt die Marke
+seines Gebäudes (`tags` in `MeshBuilder`: LoD2-Index, OSM-Gebäude ab `OSM_TAG`); die Engine sucht per Raycast das
+getroffene Dreieck und meldet das Gebäude als Ereignis `buildingpick` am Canvas. Die Adresse kommt über den Verweis
+`set/i/j/index` aus den Adressdateien, die erst beim ersten Klick laden; ein Haus kann mehrere Adressen tragen.
+Angezeigt werden nur Adresse und Höhe (Plan Abschnitt 7). Häuser nur aus OSM zeigen „etwa … m hoch (geschätzt)“; das
+steht jetzt auch auf `/methodik` unter „Geschätzt“. Bäume verdecken beim Klicken nicht, der Strahl trifft das Haus
+dahinter. Das gewählte Haus wird im Bild nicht hervorgehoben.
+
+Offen: Die Suche („Mein Haus“) zeigt die Höhe ohne den Hinweis „geschätzt“, auch bei Häusern nur aus OSM.
+
 ## Qualität von Hand (Phase 3)
 
 Oben rechts in der Stadt wählt ein Auswahlfeld „Bildqualität“ zwischen automatisch, niedrig, mittel und hoch. Bei

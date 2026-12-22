@@ -15,6 +15,8 @@ export interface TileGeometry {
   litWindows: MeshData | null;
   /** Bäume als [x, z, Größe] in Metern; gezeichnet als InstancedMesh */
   trees: Float32Array;
+  /** Höhe je Gebäude in Metern, Index wie in der Kachel; für die Auswahl per Klick */
+  heights: { lod2: Float32Array; osm: Float32Array };
 }
 
 /** Alle Flächen einer Kachel, rein und ohne WebGL (im Worker oder im Test nutzbar) */
@@ -40,5 +42,9 @@ export function buildTileGeometry(tile: Tile): TileGeometry {
     windows: windows.dark.build(),
     litWindows: windows.lit.build(),
     trees,
+    heights: {
+      lod2: Float32Array.from(tile.lod2, (building) => building.height / 10),
+      osm: Float32Array.from(tile.osm, (building) => building.height / 10),
+    },
   };
 }

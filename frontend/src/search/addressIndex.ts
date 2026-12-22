@@ -160,6 +160,13 @@ export function search(index: AddressIndex, query: string, limit = 8): Address[]
   return hits.slice(0, limit).map((hit) => hit.address);
 }
 
+/** Alle Adressen eines Gebäudes (ein Haus kann mehrere tragen, Haus und Anbau dieselbe) */
+export function addressesOf(index: AddressIndex, ref: BuildingRef): Address[] {
+  return index.addresses.filter((address) =>
+    address.buildings.some((b) => b.set === ref.set && b.i === ref.i && b.j === ref.j && b.index === ref.index),
+  );
+}
+
 /** Lädt beide Adressdateien; erst bei der ersten Suche (docs/PLAN.md Phase 2) */
 export async function loadAddresses(base = '/city', fetcher: typeof fetch = fetch): Promise<AddressIndex> {
   const files = await Promise.all(

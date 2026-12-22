@@ -29,7 +29,10 @@ export function MethodologyPage() {
           </tr>
           <tr>
             <td className="font-bold">Geschätzt</td>
-            <td>Solarleistung (aus den Anlagen im Marktstammdatenregister und dem Wetter), Wetter (Modellwerte, keine Messstation)</td>
+            <td>
+              Solarleistung (aus den Anlagen im Marktstammdatenregister und dem Wetter), Wetter (Modellwerte, keine Messstation),
+              Höhe und Dach der Häuser ohne amtliches Modell (aus OpenStreetMap)
+            </td>
           </tr>
           <tr>
             <td className="font-bold">Gezeichnet</td>

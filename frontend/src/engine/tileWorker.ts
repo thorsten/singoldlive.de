@@ -15,10 +15,10 @@ export type TileResponse = { id: number; ok: true; geometry: TileGeometry } | { 
 
 /** Die großen Felder als Transferables: Sie wechseln den Thread, ohne kopiert zu werden */
 export function transferables(geometry: TileGeometry): ArrayBuffer[] {
-  const buffers: ArrayBufferLike[] = [geometry.trees.buffer];
+  const buffers: ArrayBufferLike[] = [geometry.trees.buffer, geometry.heights.lod2.buffer, geometry.heights.osm.buffer];
   for (const mesh of [geometry.walls, geometry.roofs, geometry.ground, geometry.water, geometry.steel, geometry.windows, geometry.litWindows]) {
     if (mesh !== null) {
-      buffers.push(mesh.position.buffer, mesh.color.buffer, mesh.snow.buffer);
+      buffers.push(mesh.position.buffer, mesh.color.buffer, mesh.snow.buffer, mesh.tags.buffer);
     }
   }
   return [...new Set(buffers)].filter((buffer): buffer is ArrayBuffer => buffer instanceof ArrayBuffer && buffer.byteLength > 0);

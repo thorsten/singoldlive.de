@@ -22,7 +22,9 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
+  Raycaster,
   Scene,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -30,6 +32,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BOUNDS, LIMITS, cameraPosition, clampView, fitDistance, flight, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
+import { pickBuilding } from '../pick';
 import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
@@ -63,6 +66,8 @@ interface LoadedTile {
   bounds: ManifestTile['bounds'];
   /** Fenster, nur in der Nähe sichtbar */
   windows: Mesh[];
+  /** Wände und Dächer mit der Marke des Gebäudes je Dreieck, für die Auswahl per Klick */
+  pickable: { mesh: Mesh; tags: Int32Array; heights: TileGeometry['heights'] }[];
   meshes: { mesh: Mesh | InstancedMesh; summer?: BufferAttribute; winter?: BufferAttribute }[];
 }
 
@@ -149,6 +154,8 @@ export class Engine {
     this.resize();
     this.setView(fitDistance(startView(this.aspect()), this.aspect()));
     canvas.addEventListener('webglcontextlost', this.onContextLost);
+    canvas.addEventListener('pointerdown', this.onPointerDown);
+    canvas.addEventListener('pointerup', this.onPointerUp);
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
@@ -211,6 +218,8 @@ export class Engine {
     this.disposed = true;
     cancelAnimationFrame(this.frame);
     this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    this.canvas.removeEventListener('pointerdown', this.onPointerDown);
+    this.canvas.removeEventListener('pointerup', this.onPointerUp);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.loader.dispose();
     for (const key of [...this.tiles.keys()]) {
@@ -226,6 +235,36 @@ export class Engine {
     event.preventDefault();
     this.dispose();
     this.canvas.dispatchEvent(new CustomEvent('cityfailed'));
+  };
+
+  private pressed: { x: number; y: number } | null = null;
+
+  private readonly onPointerDown = (event: PointerEvent) => {
+    this.pressed = event.isPrimary ? { x: event.clientX, y: event.clientY } : null;
+  };
+
+  /** Klick ohne Ziehen wählt ein Haus; Ergebnis als Ereignis buildingpick am Canvas (null: kein Haus getroffen) */
+  private readonly onPointerUp = (event: PointerEvent) => {
+    const pressed = this.pressed;
+    this.pressed = null;
+    if (pressed === null || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 6) {
+      return;
+    }
+    const rect = this.canvas.getBoundingClientRect();
+    const pointer = new Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    const raycaster = new Raycaster();
+    raycaster.setFromCamera(pointer, this.camera);
+    const candidates = [...this.tiles.values()].flatMap((tile) => tile.pickable);
+    const [hit] = raycaster.intersectObjects(
+      candidates.map((c) => c.mesh),
+      false,
+    );
+    const picked = candidates.find((c) => c.mesh === hit?.object);
+    const detail =
+      hit === undefined || picked === undefined || hit.faceIndex == null
+        ? null
+        : pickBuilding(picked.tags[hit.faceIndex], picked.mesh.userData['tile'] as { i: number; j: number }, picked.heights);
+    this.canvas.dispatchEvent(new CustomEvent('buildingpick', { detail }));
   };
 
   private readonly onVisibility = () => {
@@ -446,10 +485,10 @@ export class Engine {
       return;
     }
     const group = new Group();
-    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], meshes: [] };
+    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], pickable: [], meshes: [] };
     for (const result of results) {
       if (result.status === 'fulfilled') {
-        this.addTile(loaded, result.value);
+        this.addTile(loaded, result.value, entry);
       }
     }
     this.scene.add(group);
@@ -460,7 +499,7 @@ export class Engine {
     this.invalidate();
   }
 
-  private addTile(target: LoadedTile, geometry: TileGeometry): void {
+  private addTile(target: LoadedTile, geometry: TileGeometry, entry: ManifestTile): void {
     const parts: [MeshData | null, MeshStandardMaterial, boolean][] = [
       [geometry.ground, this.materials.ground, false],
       [geometry.water, this.materials.water, false],
@@ -484,6 +523,10 @@ export class Engine {
       mesh.receiveShadow = true;
       target.group.add(mesh);
       target.meshes.push({ mesh, summer, winter });
+      if (casts) {
+        mesh.userData['tile'] = { i: entry.i, j: entry.j };
+        target.pickable.push({ mesh, tags: data.tags, heights: geometry.heights });
+      }
     }
     for (const [data, material] of [
       [geometry.windows, this.materials.windows],
