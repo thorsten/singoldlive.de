@@ -216,3 +216,20 @@ Zeichenfläche: Fenster in CSS-Pixeln mal Pixeldichte; der Entwurf begrenzt die 
   Die schlechteste Sekunde (23) fiel vermutlich in den Start nach dem Neuladen; einzeln nachmessen, falls sie bleibt.
 - Noch zu messen: iPhone, Android-Telefon, iPad, älterer Laptop, je still und gedreht.
 
+## Oberfläche ohne 3D vor der Engine (Phasen 6 und 7, vorgezogen)
+
+Auf Wunsch des Betreibers am 22.12.2026 vorgezogen, weil sie nicht vom Ergebnis der Gerätemessung (Phase 1) abhängt:
+Überschrift und vier Werte im ersten HTML, Züge, Ladesäulen und „Gerade passiert“ als Text, `/methodik`, `/status` und
+der Footer mit allen Quellen. Diese Fassung bleibt die Seite ohne WebGL; die Stadt kommt mit Phase 3 darüber.
+
+- Die vier Werte formatiert nur das Backend (`App\Live\View\ValueTexts`, Block `values` in `/api/live`). Twig und React
+  drucken denselben Text, nichts wird doppelt gerechnet.
+- Das Markup von Kopf, Überschrift und Werten steht dreimal: `templates/_live_hero.html.twig` (Server),
+  `frontend/src/components/live/LiveHero.tsx` (React) und `frontend/e2e/server.mjs` (Testserver). Gleich gehalten, damit
+  React es ohne Sprung ersetzt (CLS); Lighthouse prüft das.
+- Die Startseite ist 30 Sekunden öffentlich cachebar wie `/api/live`, die übrigen Seiten fünf Minuten.
+- Die Schwellen auf `/methodik` stehen als Text und müssen bei Änderungen in `config/packages/singoldlive.yaml`
+  nachgezogen werden.
+- Die Fixtures für Vitest, Playwright und Lighthouse (`frontend/e2e/fixtures`) sind Antworten des eigenen Backends im
+  Testmodus gegen die Quell-Fixtures.
+

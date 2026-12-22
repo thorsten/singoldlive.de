@@ -360,15 +360,15 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - **Meilenstein:** Am Bahnhof stehen, die Seite öffnen: Der Zug kommt im Bild auf dem richtigen Gleis und zur gemeldeten Zeit.
 
 ### Phase 6: Oberfläche
-- [ ] Überschrift und vier Werte, serverseitig im ersten HTML
+- [x] Überschrift und vier Werte, serverseitig im ersten HTML
 - [ ] Ansichten für Bahnhof, Dächer, Ladesäulen und Himmel mit Erklärung und Quelle
 - [ ] Adresssuche (Tippfehler, „str.“ und „straße“), „Mein Haus“ mit Dach- und Solareinstellung in `localStorage`
-- [ ] „Gerade passiert“
+- [x] „Gerade passiert“
 - [ ] „Nur Stadt“, Vollbild, Telefonansicht mit vier sichtbaren Werten
 - **Meilenstein:** Drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug.
 
 ### Phase 7: Weitere Seiten, Zugänglichkeit, Recht
-- [ ] `/methodik`, `/status`, Footer mit allen Quellen und Hinweis „kein Angebot der Bahn, der BRB oder der Stadt“
+- [x] `/methodik`, `/status`, Footer mit allen Quellen und Hinweis „kein Angebot der Bahn, der BRB oder der Stadt“
 - [ ] Vollständige Bedienung mit Tastatur, Prüfung mit Screenreader und axe
 - [ ] Lighthouse-Budget in der CI
 - [ ] Vorschaubild für geteilte Links, `robots.txt`, `sitemap.xml`
