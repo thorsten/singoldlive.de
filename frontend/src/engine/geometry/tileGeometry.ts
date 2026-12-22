@@ -22,8 +22,11 @@ export interface TileGeometry {
   roofFaces: RoofFaces;
 }
 
-/** Alle Flächen einer Kachel, rein und ohne WebGL (im Worker oder im Test nutzbar) */
-export function buildTileGeometry(tile: Tile): TileGeometry {
+/**
+ * Alle Flächen einer Kachel, rein und ohne WebGL (im Worker oder im Test nutzbar). turned: OSM-Gebäude (Index in der
+ * Kachel), deren geschätztes Dach gedreht ist.
+ */
+export function buildTileGeometry(tile: Tile, turned: readonly number[] = []): TileGeometry {
   const walls = new MeshBuilder();
   const roofs = new MeshBuilder();
   const ground = new MeshBuilder();
@@ -32,7 +35,7 @@ export function buildTileGeometry(tile: Tile): TileGeometry {
   const windows = { dark: new MeshBuilder(), lit: new MeshBuilder() };
   const roofFaces = new RoofCollector();
   buildGround(tile, ground, water, steel);
-  buildBuildings(tile, { walls, roofs, windows, roofFaces });
+  buildBuildings(tile, { walls, roofs, windows, roofFaces }, new Set(turned));
   const trees = new Float32Array(tile.trees.length);
   for (let k = 0; k < tile.trees.length; k++) {
     trees[k] = (tile.trees[k] ?? 0) / 10;

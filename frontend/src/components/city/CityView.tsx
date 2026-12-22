@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { View } from '../../engine/camera';
 import type { ChargingInput } from '../../engine/charging';
 import type { BuildingPick } from '../../engine/pick';
-import type { PlantsCollection } from '../../engine/solar';
+import type { HomeRoof, PlantsCollection } from '../../engine/solar';
 import type { TrainDeparture } from '../../engine/trains';
 import type { QualityLevel } from '../../engine/quality';
-import { HOME_EVENT, loadHome } from '../../search/house';
+import { HOME_EVENT, loadHome, loadHomeSettings } from '../../search/house';
 import type { Engine } from '../../engine/webgl/Engine';
 
 const QUALITY_LABELS: Record<QualityLevel, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
@@ -67,6 +67,7 @@ export function CityView({
   charging = null,
   solarGlow = null,
   onPick,
+  onHomeRoof,
   controls = null,
 }: {
   snowing: boolean;
@@ -79,6 +80,8 @@ export function CityView({
   solarGlow?: number | null;
   /** Klick auf ein Haus (null: daneben); die Seite zeigt Adresse und Höhe in der Tafel oben links */
   onPick?: (pick: BuildingPick | null) => void;
+  /** Was sich am Dach von „Mein Haus“ einstellen lässt; null, solange das Haus nicht geladen ist */
+  onHomeRoof?: (roof: HomeRoof | null) => void;
   /** Knöpfe oben rechts vor der Bildqualität (Nur Stadt, Vollbild) */
   controls?: ReactNode;
 }) {
@@ -90,6 +93,8 @@ export function CityView({
   const [level, setLevel] = useState<QualityLevel | null>(null);
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
+  const onHomeRoofRef = useRef(onHomeRoof);
+  onHomeRoofRef.current = onHomeRoof;
 
   useEffect(() => {
     const element = canvas.current;
@@ -103,7 +108,9 @@ export function CityView({
     const picked = (event: Event) => onPickRef.current?.((event as CustomEvent<BuildingPick | null>).detail);
     element.addEventListener('cityfailed', failed);
     element.addEventListener('qualitychange', changed);
+    const homeRoof = (event: Event) => onHomeRoofRef.current?.((event as CustomEvent<HomeRoof | null>).detail);
     element.addEventListener('buildingpick', picked);
+    element.addEventListener('homeroof', homeRoof);
     void import('../../engine/webgl/Engine')
       .then(async ({ Engine: EngineClass }) => {
         if (cancelled) {
@@ -125,6 +132,7 @@ export function CityView({
       element.removeEventListener('cityfailed', failed);
       element.removeEventListener('qualitychange', changed);
       element.removeEventListener('buildingpick', picked);
+      element.removeEventListener('homeroof', homeRoof);
       engine.current?.dispose();
       engine.current = null;
     };
@@ -170,14 +178,14 @@ export function CityView({
     engine.current?.setQuality(quality === 'auto' ? null : quality);
   }, [quality, state]);
 
-  // Schild „Mein Haus“: gemerkt nur im localStorage, Änderungen meldet saveHome()
+  // Schild, eigene Module und gedrehtes Dach von „Mein Haus“: nur im localStorage, Änderungen meldet saveHome()
   useEffect(() => {
     if (state !== 'ready') {
       return undefined;
     }
     const update = () => {
       const home = loadHome();
-      engine.current?.setHome(home === null ? null : { x: home.x, z: home.z });
+      engine.current?.setHome(home === null ? null : { x: home.x, z: home.z, buildings: home.buildings, ...loadHomeSettings() });
     };
     update();
     window.addEventListener(HOME_EVENT, update);

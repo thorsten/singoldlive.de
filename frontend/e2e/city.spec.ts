@@ -165,3 +165,43 @@ test('zoomt mit dem Mausrad bis nah an die Häuser unter dem Zeiger', async ({ p
   await expect.poll(async () => Number(await canvas.getAttribute('data-distance')), { timeout: 10_000 }).toBeLessThan(21);
   expect(Number(await canvas.getAttribute('data-height'))).toBeLessThan(40);
 });
+
+test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  // Mittags, damit die Module im Bild zu erkennen sind
+  await page.clock.setFixedTime(new Date('2026-12-21T12:30:00+01:00'));
+  await page.goto('/');
+  await expectWebGl(page);
+  const canvas = page.locator('canvas');
+  await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
+  // Altmühlstraße 6 steht nur in OpenStreetMap: Satteldach geschätzt, Kachel −3/2
+  await page.getByLabel('Adresse suchen').fill('altmühlstr. 6');
+  await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+  await page.getByRole('button', { name: 'Als mein Haus merken' }).click();
+
+  // Sobald die Kachel des Hauses geladen ist, bietet die Tafel die Einstellungen an
+  const modules = page.getByLabel('Eigene Solarmodule');
+  await expect(modules).toBeVisible({ timeout: 60_000 });
+  await modules.selectOption('Sonnenseite');
+  await expect.poll(async () => Number((await canvas.getAttribute('data-home-modules')) ?? 0), { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(3000);
+  await shot(page, testInfo.outputPath('mein-haus-module.png'));
+
+  await page.getByRole('button', { name: 'Dach drehen' }).click();
+  await expect.poll(() => canvas.getAttribute('data-turned'), { timeout: 20_000 }).toBe('-3,2');
+  await expect.poll(async () => Number((await canvas.getAttribute('data-home-modules')) ?? 0), { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(3000);
+  await shot(page, testInfo.outputPath('mein-haus-gedreht.png'));
+
+  // Nur im localStorage, unter dem einen Schlüssel; nach dem Neuladen steht alles wieder da
+  expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual(['singoldlive-home']);
+  await page.reload();
+  // Auf dem Telefon beginnt die Stadt am Bahnhof; die Einstellungen kommen, sobald das Haus geladen ist
+  await page.getByRole('region', { name: 'Mein Haus' }).getByRole('button', { name: 'Zeigen' }).click();
+  await expect(page.getByLabel('Eigene Solarmodule')).toHaveValue('1', { timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'Dach gedreht' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => canvas.getAttribute('data-turned'), { timeout: 30_000 }).toBe('-3,2');
+
+  await page.getByRole('button', { name: 'Dach gedreht' }).click();
+  await expect.poll(() => canvas.getAttribute('data-turned'), { timeout: 20_000 }).toBe('');
+});

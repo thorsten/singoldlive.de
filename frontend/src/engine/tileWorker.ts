@@ -9,6 +9,8 @@ import { buildTileGeometry, type TileGeometry } from './geometry/tileGeometry';
 export interface TileRequest {
   id: number;
   url: string;
+  /** OSM-Gebäude mit gedrehtem Dach (Index in der Kachel), Einstellung von „Mein Haus“ */
+  turned?: number[];
 }
 
 export type TileResponse = { id: number; ok: true; geometry: TileGeometry } | { id: number; ok: false; error: string };
@@ -39,7 +41,7 @@ export async function handle(request: TileRequest, fetcher: typeof fetch = fetch
     if (!response.ok) {
       return { id: request.id, ok: false, error: `HTTP ${response.status}` };
     }
-    return { id: request.id, ok: true, geometry: buildTileGeometry(decodeTile(await response.arrayBuffer())) };
+    return { id: request.id, ok: true, geometry: buildTileGeometry(decodeTile(await response.arrayBuffer()), request.turned) };
   } catch (error: unknown) {
     return { id: request.id, ok: false, error: error instanceof Error ? error.message : String(error) };
   }

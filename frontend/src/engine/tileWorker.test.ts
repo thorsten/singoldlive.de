@@ -92,6 +92,29 @@ describe('TileLoader', () => {
     expect(worker.sent).toHaveLength(3);
   });
 
+  it('asks again for a tile with turned roofs and passes them to the worker', async () => {
+    const worker = new FakeWorker();
+    const loader = new TileLoader(worker);
+    // Ein Haus mit geschätztem Satteldach (Rechteck) aus der Kachel
+    const gabled = decodeTile(file('osm/x0z0.bin')).osm.findIndex((building) => building.rects.length > 0);
+    const plain = loader.load('/city/osm/x0z0.bin');
+    const turned = loader.load('/city/osm/x0z0.bin', [gabled]);
+    expect(turned).not.toBe(plain);
+    expect(loader.load('/city/osm/x0z0.bin', [gabled])).toBe(turned);
+    expect(worker.sent).toEqual([
+      { id: 1, url: '/city/osm/x0z0.bin' },
+      { id: 2, url: '/city/osm/x0z0.bin', turned: [gabled] },
+    ]);
+
+    const fetcher = vi.fn(() => Promise.resolve(new Response(file('osm/x0z0.bin'))));
+    const built = await handle(worker.sent[1] as TileRequest, fetcher as unknown as typeof fetch);
+    const same = await handle(worker.sent[0] as TileRequest, fetcher as unknown as typeof fetch);
+    expect(built.ok && same.ok && built.geometry.roofFaces.normals).not.toEqual(same.ok && same.geometry.roofFaces.normals);
+    loader.dispose();
+    await expect(plain).rejects.toThrow();
+    await expect(turned).rejects.toThrow();
+  });
+
   it('rejects open requests on dispose', async () => {
     const worker = new FakeWorker();
     const loader = new TileLoader(worker);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadAddresses, search, type Address, type AddressIndex } from '../../search/addressIndex';
-import { buildingHeight, loadHome, saveHome } from '../../search/house';
+import type { HomeRoof } from '../../engine/solar';
+import { buildingHeight, loadHome, loadHomeSettings, NO_SETTINGS, saveHome, saveHomeSettings, type HomeSettings } from '../../search/house';
 
 const HEIGHT = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const SOURCE: Record<'lod2' | 'osm', string> = {
@@ -8,18 +9,72 @@ const SOURCE: Record<'lod2' | 'osm', string> = {
   osm: '© OpenStreetMap-Mitwirkende (ODbL)',
 };
 
+const SIDES: Record<HomeSettings['solar'], string> = { 0: 'keine', 1: 'Sonnenseite', 2: 'andere Seite', 3: 'beide Seiten' };
+
+/**
+ * Dach von „Mein Haus“ selbst einstellen: eigene Module (nicht auf Dächern mit einer Anlage aus /api/plants) und der
+ * First eines geschätzten Dachs. Beides ist nur gezeichnet und liegt nur im localStorage.
+ */
+function RoofSettings({ roof, settings, onChange }: { roof: HomeRoof; settings: HomeSettings; onChange: (settings: HomeSettings) => void }) {
+  const sides = ([0, 1, 2, 3] as const).filter((side) => side < 2 || roof.sides > 1);
+  const solar = !roof.registered && roof.sides > 0;
+  if (!solar && !roof.turnable && !roof.registered) {
+    return null;
+  }
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-2 text-sm">
+      {roof.registered ? <p className="w-full">Auf diesem Dach liegt schon eine Anlage, die Singoldstrom einzeln ausweist.</p> : null}
+      {solar ? (
+        <label className="flex min-h-11 items-center gap-2 rounded-full border border-panel-line px-4">
+          Eigene Solarmodule
+          <select
+            value={settings.solar}
+            onChange={(event) => onChange({ ...settings, solar: Number(event.target.value) as HomeSettings['solar'] })}
+            className="min-h-11 bg-transparent font-bold text-panel-ink"
+          >
+            {sides.map((side) => (
+              <option key={side} value={side} className="text-panel">
+                {SIDES[side]}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {roof.turnable ? (
+        <button
+          type="button"
+          aria-pressed={settings.roofTurned}
+          className="min-h-11 rounded-full border border-panel-line px-4 font-bold aria-pressed:border-lime"
+          onClick={() => onChange({ ...settings, roofTurned: !settings.roofTurned })}
+        >
+          {settings.roofTurned ? 'Dach gedreht' : 'Dach drehen'}
+        </button>
+      ) : null}
+      {solar || roof.turnable ? (
+        <p className="w-full text-xs text-panel-soft">
+          {[solar ? 'Eigene Module sind nur gezeichnet und zählen in keinem Wert mit.' : null, roof.turnable ? 'Das Dach dieses Hauses ist geschätzt, nicht vermessen.' : null]
+            .filter((text) => text !== null)
+            .join(' ')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 type IndexState = { status: 'idle' } | { status: 'loading' } | { status: 'error' } | { status: 'ok'; index: AddressIndex };
 
 /**
  * Adresse suchen und als „Mein Haus“ merken (docs/PLAN.md Phase 6). Die Adressdateien laden erst beim ersten Tippen,
- * das gemerkte Haus liegt nur im localStorage. Mit onShow fliegt die Stadt hin.
+ * das gemerkte Haus liegt nur im localStorage. Mit onShow fliegt die Stadt hin. roof meldet die 3D-Stadt, sobald das
+ * gemerkte Haus geladen ist: Dann lassen sich eigene Module setzen und ein geschätztes Dach drehen (Plan 5.3).
  */
-export function HouseFinder({ onShow }: { onShow?: (address: Address) => void } = {}) {
+export function HouseFinder({ onShow, roof = null }: { onShow?: (address: Address) => void; roof?: HomeRoof | null } = {}) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState<IndexState>({ status: 'idle' });
   const [selected, setSelected] = useState<Address | null>(() => loadHome());
   const [home, setHome] = useState<Address | null>(() => loadHome());
   const [height, setHeight] = useState<number | null>(null);
+  const [settings, setSettings] = useState<HomeSettings>(() => loadHomeSettings());
   const started = useRef(false);
 
   const ensureIndex = () => {
@@ -106,13 +161,21 @@ export function HouseFinder({ onShow }: { onShow?: (address: Address) => void } 
               type="button"
               className="min-h-11 rounded-full bg-lime px-4 text-[15px] font-bold text-panel"
               onClick={() => {
-                const next = isHome ? null : selected;
+                // Nur die Adresse: Einstellungen eines früher gemerkten Hauses wandern nicht mit
+                const { street, number, x, z, buildings, sources } = selected;
+                const next = isHome ? null : { street, number, x, z, buildings, sources };
                 saveHome(next);
                 setHome(next);
+                setSettings(NO_SETTINGS);
               }}
             >
               {isHome ? 'Nicht mehr merken' : 'Als mein Haus merken'}
             </button>
+            {onShow === undefined ? null : (
+              <button type="button" className="min-h-11 rounded-full border border-panel-line px-4 text-[15px] font-bold" onClick={() => onShow(selected)}>
+                Zeigen
+              </button>
+            )}
             <button
               type="button"
               className="min-h-11 rounded-full border border-panel-line px-4 text-[15px] font-bold"
@@ -121,6 +184,16 @@ export function HouseFinder({ onShow }: { onShow?: (address: Address) => void } 
               Schließen
             </button>
           </div>
+          {isHome && roof !== null ? (
+            <RoofSettings
+              roof={roof}
+              settings={settings}
+              onChange={(next) => {
+                saveHomeSettings(next);
+                setSettings(next);
+              }}
+            />
+          ) : null}
           <p className="mt-2 text-xs text-panel-soft">Gemerkt wird nur in diesem Browser, nichts davon geht an uns.</p>
         </section>
       )}

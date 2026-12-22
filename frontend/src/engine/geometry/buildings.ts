@@ -219,8 +219,16 @@ function prism(
   );
 }
 
-/** Haus ohne amtliches Modell: Rechtecke mit geschätztem Dach oder Umriss mit flachem Dach */
-export function osmBuilding(parts: BuildingParts, building: OsmBuilding): void {
+/** First um 90 Grad gedreht: Länge und Breite getauscht (wie „Dach drehen“ im Entwurf) */
+export function turnedRect(rect: OsmBuilding['rects'][number]): OsmBuilding['rects'][number] {
+  return { ...rect, length: rect.width, width: rect.length, angle: rect.angle + 900 };
+}
+
+/**
+ * Haus ohne amtliches Modell: Rechtecke mit geschätztem Dach oder Umriss mit flachem Dach. turned dreht den First
+ * (Einstellung von „Mein Haus“, nur im localStorage).
+ */
+export function osmBuilding(parts: BuildingParts, building: OsmBuilding, turned = false): void {
   const cx = building.cx / 10;
   const cz = building.cz / 10;
   const height = building.height / 10;
@@ -231,7 +239,7 @@ export function osmBuilding(parts: BuildingParts, building: OsmBuilding): void {
   const windows = building.kind === KIND.garage ? null : windowRandom(cx, cz);
   if (building.rects.length > 0) {
     for (const rect of building.rects) {
-      gabled(parts, rect, height, building.kind, wall, tile, windows);
+      gabled(parts, turned ? turnedRect(rect) : rect, height, building.kind, wall, tile, windows);
     }
     return;
   }
@@ -253,14 +261,14 @@ function tagParts(parts: BuildingParts, tag: number, kind: number | null = null)
   parts.roofFaces.tag = kind !== null && WITH_WINDOWS.has(kind) ? tag : NO_TAG;
 }
 
-export function buildBuildings(tile: Tile, parts: BuildingParts): void {
+export function buildBuildings(tile: Tile, parts: BuildingParts, turned: ReadonlySet<number> = new Set()): void {
   tile.lod2.forEach((building, index) => {
     tagParts(parts, index, building.kind);
     lod2Building(parts, building);
   });
   tile.osm.forEach((building, index) => {
     tagParts(parts, OSM_TAG + index, building.kind);
-    osmBuilding(parts, building);
+    osmBuilding(parts, building, turned.has(index));
   });
   tagParts(parts, NO_TAG);
   for (const platform of tile.platforms) {

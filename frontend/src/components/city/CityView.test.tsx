@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HOME_KEY, saveHome } from '../../search/house';
+import { HOME_KEY, saveHome, saveHomeSettings } from '../../search/house';
 import { CityView, hasWebGl } from './CityView';
 
 const engine = vi.hoisted(() => ({
@@ -136,7 +136,10 @@ describe('CityView', () => {
     withWebGl();
     window.localStorage.removeItem(HOME_KEY);
     const onPick = vi.fn();
-    const { container } = render(<CityView snowing={false} target={null} onPick={onPick} controls={<button type="button">Nur Stadt</button>} />);
+    const onHomeRoof = vi.fn();
+    const { container } = render(
+      <CityView snowing={false} target={null} onPick={onPick} onHomeRoof={onHomeRoof} controls={<button type="button">Nur Stadt</button>} />,
+    );
     await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Nur Stadt' })).toBeInTheDocument();
     const pick = { set: 'lod2', i: 0, j: -2, index: 46, height: 8.44, estimated: false };
@@ -150,7 +153,17 @@ describe('CityView', () => {
     act(() => {
       saveHome({ street: 'Testweg', number: '2', x: 12, z: -34, buildings: [], sources: ['osm'] });
     });
-    expect(created?.setHome).toHaveBeenLastCalledWith({ x: 12, z: -34 });
+    expect(created?.setHome).toHaveBeenLastCalledWith({ x: 12, z: -34, buildings: [], solar: 0, roofTurned: false });
+    // Eigene Module und gedrehtes Dach gehen mit an die Stadt; sie meldet, was das Dach zulässt
+    act(() => {
+      saveHomeSettings({ solar: 2, roofTurned: true });
+    });
+    expect(created?.setHome).toHaveBeenLastCalledWith({ x: 12, z: -34, buildings: [], solar: 2, roofTurned: true });
+    const roof = { sides: 2, registered: false, turnable: true };
+    act(() => {
+      container.querySelector('canvas')?.dispatchEvent(new CustomEvent('homeroof', { detail: roof }));
+    });
+    expect(onHomeRoof).toHaveBeenLastCalledWith(roof);
     act(() => {
       saveHome(null);
     });

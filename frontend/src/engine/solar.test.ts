@@ -9,12 +9,17 @@ import {
   assignPlants,
   distanceToRoof,
   facesByBuilding,
+  homeRoofState,
   MAX_DISTANCE,
   moduleCount,
   modulesOnFace,
+  ownModules,
+  OWN_MODULES,
   placeModules,
   roofPlants,
+  roofTurnable,
   solarMesh,
+  sunnyFaces,
   sunScore,
   type PlantsCollection,
 } from './solar';
@@ -169,5 +174,63 @@ describe('assigning plants', () => {
     expect(assigned?.distance).toBe(0);
     const builder = new MeshBuilder();
     expect(placeModules(builder, roofs ?? [], 8)).toBeGreaterThan(0);
+  });
+});
+
+describe('own modules on my house', () => {
+  // Süddach (beste Seite), Ostdach (zweitbeste) und Norddach (taugt nicht)
+  const south = southRoof(12, 7);
+  const east = { points: [[20, 6, 0], [20, 6, 12], [14, 9.5, 12], [14, 9.5, 0]] as Vec3[], n: [0.5, Math.cos(Math.PI / 6), 0] as Vec3 };
+  const north = { points: south.points.map(([x, y, z]): Vec3 => [x, y, -z]), n: [0, Math.cos(Math.PI / 6), -Math.sin(Math.PI / 6)] as Vec3 };
+  const count = (sides: 0 | 1 | 2 | 3) => {
+    const builder = new MeshBuilder();
+    const placed = ownModules(builder, [north, east, south], sides);
+    return { placed, quads: (builder.build()?.position.length ?? 0) / 18 };
+  };
+
+  it('ranks the sunny sides and leaves the north side out', () => {
+    expect(sunnyFaces([north, east, south])).toEqual([south, east]);
+  });
+
+  it('puts modules on the sunny side, the other side, both or none', () => {
+    expect(count(0)).toEqual({ placed: 0, quads: 0 });
+    const sunny = count(1);
+    const other = count(2);
+    expect(sunny.placed).toBeGreaterThan(0);
+    expect(sunny.placed).toBeLessThanOrEqual(OWN_MODULES);
+    expect(sunny.quads).toBe(sunny.placed);
+    expect(other.placed).toBeGreaterThan(0);
+    expect(count(3).placed).toBe(sunny.placed + other.placed);
+  });
+
+  it('draws the sunny side to the south', () => {
+    const builder = new MeshBuilder();
+    ownModules(builder, [north, east, south], 1);
+    const position = (builder.build() as MeshData).position;
+    for (let k = 0; k < position.length; k += 3) {
+      expect(position[k + 2] as number).toBeGreaterThan(0);
+      expect(position[k] as number).toBeLessThan(13);
+    }
+  });
+
+  it('lets only estimated gabled roofs be turned', () => {
+    const flat = { points: south.points.map(([x, , z]): Vec3 => [x, 6, z]), n: [0, 1, 0] as Vec3 };
+    expect(roofTurnable('osm', [south, north])).toBe(true);
+    expect(roofTurnable('lod2', [south, north])).toBe(false);
+    expect(roofTurnable('osm', [flat])).toBe(false);
+    expect(roofTurnable('osm', [])).toBe(false);
+  });
+
+  it('sums up what can be set on the roofs of my address', () => {
+    expect(homeRoofState([])).toBeNull();
+    expect(homeRoofState([{ set: 'lod2', faces: undefined, registered: false }])).toBeNull();
+    expect(homeRoofState([{ set: 'lod2', faces: [north, east, south], registered: false }])).toEqual({ sides: 2, registered: false, turnable: false });
+    expect(
+      homeRoofState([
+        { set: 'lod2', faces: [north], registered: true },
+        { set: 'osm', faces: [south], registered: false },
+        { set: 'osm', faces: undefined, registered: false },
+      ]),
+    ).toEqual({ sides: 1, registered: true, turnable: true });
   });
 });

@@ -40,7 +40,8 @@ import { Trains } from './Trains';
 import { Charging } from './Charging';
 import { Landmarks } from './Landmarks';
 import type { ChargingInput } from '../charging';
-import { assignPlants, facesByBuilding, roofPlants, solarMesh, type PlantsCollection, type RoofPlant } from '../solar';
+import { MeshBuilder, OSM_TAG } from '../geometry/meshBuilder';
+import { assignPlants, facesByBuilding, homeRoofState, ownModules, roofPlants, solarMesh, type OwnSides, type PlantsCollection, type RoofPlant } from '../solar';
 import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
@@ -52,6 +53,15 @@ export interface EngineOptions {
   reducedMotion?: boolean;
   /** Startzeit für Sonnenstand (Tests); sonst jetzt */
   now?: () => Date;
+}
+
+/** „Mein Haus“ aus dem localStorage: Lage fürs Schild, Gebäude und eigene Einstellungen (docs/PLAN.md 5.3) */
+export interface EngineHome {
+  x: number;
+  z: number;
+  buildings: readonly { set: 'lod2' | 'osm'; i: number; j: number; index: number }[];
+  solar: OwnSides;
+  roofTurned: boolean;
 }
 
 export interface LiveSky {
@@ -79,6 +89,8 @@ interface LoadedTile {
   /** Dachflächen je Gebäude (LoD2 und OSM zusammen, Marken eindeutig) für die Solarmodule */
   roofs: ReturnType<typeof facesByBuilding>;
   meshes: { mesh: Mesh | InstancedMesh; summer?: BufferAttribute; winter?: BufferAttribute }[];
+  /** OSM-Gebäude, die mit gedrehtem Dach gebaut wurden (Indizes, mit Komma verbunden) */
+  turned: string;
 }
 
 export class Engine {
@@ -120,6 +132,10 @@ export class Engine {
   private plants: RoofPlant[] = [];
   private solar: Mesh | null = null;
   private solarDirty = false;
+  private home: EngineHome | null = null;
+  private homeSolar: Mesh | null = null;
+  /** Zuletzt gemeldeter Zustand des Dachs von „Mein Haus“ (Ereignis homeroof) */
+  private homeRoof = 'null';
   private lastSolar = 0;
   /** Schilder an Zügen und Ladesäulen: HTML über dem Canvas, scharf und für Screenreader lesbar */
   private readonly labels = new CSS2DRenderer();
@@ -218,11 +234,70 @@ export class Engine {
     }
   }
 
-  /** Schild „Mein Haus“ am gemerkten Haus (nur localStorage); null nimmt es weg */
-  setHome(home: { x: number; z: number } | null): void {
+  /**
+   * „Mein Haus“ (nur localStorage): Schild am Haus, eigene Module und gedrehtes Dach; null nimmt alles weg. Was sich am
+   * Dach einstellen lässt, meldet das Ereignis homeroof am Canvas, sobald die Kachel geladen ist.
+   */
+  setHome(home: EngineHome | null): void {
+    this.home = home;
     this.landmarks.setHome(home);
     this.landmarks.show(this.camera.position);
+    this.solarDirty = true;
+    this.lastSolar = 0;
+    this.lastPlan = 0;
     this.invalidate();
+  }
+
+  /** OSM-Gebäude einer Kachel, deren Dach „Mein Haus“ gedreht hat */
+  private turnedIn(key: string): number[] {
+    if (this.home === null || !this.home.roofTurned) {
+      return [];
+    }
+    return this.home.buildings
+      .filter((ref) => ref.set === 'osm' && `${ref.i},${ref.j}` === key)
+      .map((ref) => ref.index)
+      .sort((a, b) => a - b);
+  }
+
+  /** Eigene Module auf „Mein Haus“ legen und melden, was sich am Dach einstellen lässt */
+  private updateHome(registered: ReadonlySet<string>): void {
+    if (this.homeSolar !== null) {
+      this.scene.remove(this.homeSolar);
+      this.homeSolar.geometry.dispose();
+      this.homeSolar = null;
+    }
+    const buildings = (this.home?.buildings ?? []).map((ref) => {
+      const key = `${ref.i},${ref.j}`;
+      const tag = ref.set === 'osm' ? OSM_TAG + ref.index : ref.index;
+      // Kachel geladen, aber Gebäude ohne Dachflächen (Garage): leere Liste, nicht „noch nicht geladen“
+      const faces = this.tiles.has(key) ? (this.tiles.get(key)?.roofs.get(tag) ?? []) : undefined;
+      return { set: ref.set, faces, registered: registered.has(`${key}|${tag}`) };
+    });
+    const state = homeRoofState(buildings);
+    let modules = 0;
+    if (this.home !== null && state !== null && !state.registered && this.home.solar !== 0) {
+      const builder = new MeshBuilder();
+      for (const building of buildings) {
+        modules += ownModules(builder, building.faces ?? [], this.home.solar);
+      }
+      const data = builder.build();
+      if (data !== null) {
+        const buffer = new BufferGeometry();
+        buffer.setAttribute('position', new BufferAttribute(data.position, 3));
+        buffer.setAttribute('color', new BufferAttribute(data.color, 3));
+        buffer.computeVertexNormals();
+        buffer.computeBoundingSphere();
+        this.homeSolar = new Mesh(buffer, this.materials.solar);
+        this.homeSolar.receiveShadow = true;
+        this.scene.add(this.homeSolar);
+      }
+    }
+    this.canvas.dataset['homeModules'] = String(modules);
+    const serialized = JSON.stringify(state);
+    if (serialized !== this.homeRoof) {
+      this.homeRoof = serialized;
+      this.canvas.dispatchEvent(new CustomEvent('homeroof', { detail: state }));
+    }
   }
 
   /** Anlagen aus /api/plants (docs/PLAN.md 5.3); nur Dachanlagen kommen auf die Dächer */
@@ -250,7 +325,9 @@ export class Engine {
       this.solar = null;
     }
     const tiles = [...this.tiles].map(([key, tile]) => ({ key, buildings: tile.roofs }));
-    const data = solarMesh(assignPlants(this.plants, tiles), (key, tag) => this.tiles.get(key)?.roofs.get(tag));
+    const assignments = assignPlants(this.plants, tiles);
+    this.updateHome(new Set(assignments.map((assignment) => `${assignment.key}|${assignment.tag}`)));
+    const data = solarMesh(assignments, (key, tag) => this.tiles.get(key)?.roofs.get(tag));
     if (data !== null) {
       const buffer = new BufferGeometry();
       buffer.setAttribute('position', new BufferAttribute(data.position, 3));
@@ -344,6 +421,7 @@ export class Engine {
     this.charging.dispose();
     this.landmarks.dispose();
     this.solar?.geometry.dispose();
+    this.homeSolar?.geometry.dispose();
     this.labels.domElement.remove();
     this.renderer.dispose();
   }
@@ -672,23 +750,39 @@ export class Engine {
       this.loading.add(key);
       void this.load(tile).finally(() => this.loading.delete(key));
     }
+    // „Mein Haus“ hat sein Dach gedreht oder zurückgedreht: Kachel neu bauen; die alte bleibt stehen, bis die neue da ist
+    for (const [key, tile] of this.tiles) {
+      const entry = this.loading.has(key) || tile.turned === this.turnedIn(key).join(',') ? undefined : this.manifest.find((m) => `${m.i},${m.j}` === key);
+      if (entry !== undefined) {
+        this.loading.add(key);
+        void this.load(entry).finally(() => this.loading.delete(key));
+      }
+    }
   }
 
   private async load(entry: ManifestTile): Promise<void> {
-    const urls = [entry.lod2, entry.osm].filter((path): path is string => path !== undefined).map((path) => `${this.base}/${path}`);
-    const results = await Promise.allSettled(urls.map((url) => this.loader.load(url)));
+    const key = `${entry.i},${entry.j}`;
+    const turned = this.turnedIn(key);
+    const requests = [
+      ...(entry.lod2 === undefined ? [] : [this.loader.load(`${this.base}/${entry.lod2}`)]),
+      ...(entry.osm === undefined ? [] : [this.loader.load(`${this.base}/${entry.osm}`, turned)]),
+    ];
+    const results = await Promise.allSettled(requests);
     if (this.disposed) {
       return;
     }
     const group = new Group();
-    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], pickable: [], roofs: new Map(), meshes: [] };
+    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], pickable: [], roofs: new Map(), meshes: [], turned: turned.join(',') };
     for (const result of results) {
       if (result.status === 'fulfilled') {
         this.addTile(loaded, result.value, entry);
       }
     }
+    this.unload(key);
     this.scene.add(group);
-    this.tiles.set(`${entry.i},${entry.j}`, loaded);
+    this.tiles.set(key, loaded);
+    // Für Tests: Kacheln, in denen ein Dach gedreht gebaut ist
+    this.canvas.dataset['turned'] = [...this.tiles].filter(([, tile]) => tile.turned !== '').map(([k]) => k).join(' ');
     this.showWindows();
     this.loadedTiles = this.tiles.size;
     this.canvas.dataset['tiles'] = String(this.loadedTiles);

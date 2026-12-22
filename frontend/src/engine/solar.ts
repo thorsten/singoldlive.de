@@ -52,7 +52,7 @@ export function moduleCount(kw: number): number {
   return Math.max(4, Math.round(kw / MODULE_KW));
 }
 
-interface Face {
+export interface Face {
   points: Vec3[];
   n: Vec3;
 }
@@ -227,20 +227,80 @@ export function modulesOnFace(builder: MeshBuilder, face: Face, limit: number): 
   return placed.length;
 }
 
-/** Module einer Anlage auf die sonnigsten Flächen ihres Gebäudes; liefert die Anzahl gezeichneter Module */
-export function placeModules(builder: MeshBuilder, faces: readonly Face[], kw: number): number {
-  const ranked = faces
+/** Flächen eines Dachs, die für Module taugen, die sonnigste zuerst */
+export function sunnyFaces(faces: readonly Face[]): Face[] {
+  return faces
     .map((face) => ({ face, score: sunScore(face, area(face.points, face.n)) }))
     .filter((entry): entry is { face: Face; score: number } => entry.score !== null)
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score)
+    .map((entry) => entry.face);
+}
+
+/** Module einer Anlage auf die sonnigsten Flächen ihres Gebäudes; liefert die Anzahl gezeichneter Module */
+export function placeModules(builder: MeshBuilder, faces: readonly Face[], kw: number): number {
   let left = moduleCount(kw);
-  for (const { face } of ranked) {
+  for (const face of sunnyFaces(faces)) {
     if (left <= 0) {
       break;
     }
     left -= modulesOnFace(builder, face, left);
   }
   return moduleCount(kw) - left;
+}
+
+/** Höchstens so viele selbst gesetzte Module je Dachseite (wie im Entwurf) */
+export const OWN_MODULES = 28;
+
+/** Seiten für eigene Module als Bits: 1 Sonnenseite, 2 andere Seite, 3 beide */
+export type OwnSides = 0 | 1 | 2 | 3;
+
+/**
+ * Selbst gesetzte Module auf „Mein Haus“ (docs/PLAN.md 5.3, nur localStorage): auf der sonnigsten Fläche, der
+ * zweitbesten oder beiden. Rein gezeichnet, ohne Leistung. Liefert die Anzahl gezeichneter Module.
+ */
+export function ownModules(builder: MeshBuilder, faces: readonly Face[], sides: OwnSides, limit: number = OWN_MODULES): number {
+  let placed = 0;
+  sunnyFaces(faces)
+    .slice(0, 2)
+    .forEach((face, k) => {
+      if ((sides & (k + 1)) !== 0) {
+        placed += modulesOnFace(builder, face, limit);
+      }
+    });
+  return placed;
+}
+
+/** Was sich am Dach von „Mein Haus“ einstellen lässt; die Engine meldet es, sobald die Kachel geladen ist */
+export interface HomeRoof {
+  /** Dachseiten, die für eigene Module taugen (0 bis 2) */
+  sides: number;
+  /** Auf dem Dach liegt schon eine Anlage aus /api/plants; dann keine eigenen Module */
+  registered: boolean;
+  /** Haus nur aus OpenStreetMap mit geschätztem Satteldach: der First lässt sich um 90 Grad drehen */
+  turnable: boolean;
+}
+
+/** Geschätztes Satteldach? Nur Häuser ohne amtliches Modell, und nur wenn ihr Dach geneigte Flächen hat */
+export function roofTurnable(set: 'lod2' | 'osm', faces: readonly Face[]): boolean {
+  return set === 'osm' && faces.some((face) => face.n[1] < 0.985);
+}
+
+/**
+ * Zustand des Dachs von „Mein Haus“ über alle Gebäude der Adresse; faces fehlt, solange die Kachel nicht geladen ist.
+ * null: noch kein Gebäude geladen (dann zeigt die Seite keine Einstellungen).
+ */
+export function homeRoofState(buildings: readonly { set: 'lod2' | 'osm'; faces: readonly Face[] | undefined; registered: boolean }[]): HomeRoof | null {
+  let state: HomeRoof | null = null;
+  for (const building of buildings) {
+    if (building.faces === undefined) {
+      continue;
+    }
+    state ??= { sides: 0, registered: false, turnable: false };
+    state.sides = Math.max(state.sides, Math.min(2, sunnyFaces(building.faces).length));
+    state.registered ||= building.registered;
+    state.turnable ||= roofTurnable(building.set, building.faces);
+  }
+  return state;
 }
 
 /**

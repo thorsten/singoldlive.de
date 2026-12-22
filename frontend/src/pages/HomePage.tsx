@@ -13,6 +13,7 @@ import { SourceLine } from '../components/stage/SourceLine';
 import { ValueBar } from '../components/stage/ValueBar';
 import { houseView, PLACES, startView, type View } from '../engine/camera';
 import type { BuildingPick } from '../engine/pick';
+import type { HomeRoof } from '../engine/solar';
 import { embedded } from '../lib/format';
 
 /** Der Block in /api/live, aus dem ein Wert stammt: Quelle und Stand der Ansicht */
@@ -34,6 +35,7 @@ export function HomePage() {
   const [target, setTarget] = useState<View | null>(null);
   const [place, setPlace] = useState<LiveValue['key'] | null>(null);
   const [picked, setPicked] = useState<BuildingPick | null>(null);
+  const [homeRoof, setHomeRoof] = useState<HomeRoof | null>(null);
   const [pure, setPure] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
@@ -84,12 +86,14 @@ export function HomePage() {
           charging={data?.charging ?? null}
           solarGlow={data?.solar.glow ?? null}
           onPick={setPicked}
+          onHomeRoof={setHomeRoof}
           controls={controls}
         />
         <HeadCard headline={data === null ? 'Schwabmünchen, live' : data.headline.text} onHome={wholeTown}>
           {picked === null ? null : <PickedHouse pick={picked} onClose={() => setPicked(null)} />}
           {picked !== null || shown === undefined || data === null ? null : <PlaceCard value={shown} block={blockOf(data, shown.key)} onClose={wholeTown} />}
           <HouseFinder
+            roof={homeRoof}
             onShow={(address) => {
               setPlace(null);
               setTarget(houseView(address.x, address.z));

@@ -9,8 +9,8 @@ export interface WorkerLike {
 }
 
 /**
- * Schickt Kachel-Anfragen an den Worker und gibt je Anfrage ein Promise zurück. Eine URL wird nur einmal gleichzeitig
- * angefragt.
+ * Schickt Kachel-Anfragen an den Worker und gibt je Anfrage ein Promise zurück. Eine URL wird (je Satz gedrehter
+ * Dächer) nur einmal gleichzeitig angefragt.
  */
 export class TileLoader {
   private next = 1;
@@ -32,17 +32,18 @@ export class TileLoader {
     };
   }
 
-  load(url: string): Promise<TileGeometry> {
-    const running = this.running.get(url);
+  load(url: string, turned: readonly number[] = []): Promise<TileGeometry> {
+    const key = `${url}#${turned.join(',')}`;
+    const running = this.running.get(key);
     if (running !== undefined) {
       return running;
     }
     const id = this.next++;
     const promise = new Promise<TileGeometry>((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
-    }).finally(() => this.running.delete(url));
-    this.running.set(url, promise);
-    this.worker.postMessage({ id, url });
+    }).finally(() => this.running.delete(key));
+    this.running.set(key, promise);
+    this.worker.postMessage(turned.length === 0 ? { id, url } : { id, url, turned: [...turned] });
     return promise;
   }
 

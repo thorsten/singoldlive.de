@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mockCity } from '../test/city';
 import type { Address } from './addressIndex';
-import { HOME_KEY, buildingHeight, loadHome, saveHome } from './house';
+import { HOME_EVENT, HOME_KEY, buildingHeight, loadHome, loadHomeSettings, saveHome, saveHomeSettings } from './house';
 
 const church: Address = {
   street: 'Testweg',
@@ -13,6 +13,30 @@ const church: Address = {
 };
 
 describe('house', () => {
+  it('keeps own modules and the turned roof with the remembered house, nowhere else', () => {
+    expect(loadHomeSettings()).toEqual({ solar: 0, roofTurned: false });
+    // Ohne gemerktes Haus wird nichts gespeichert
+    saveHomeSettings({ solar: 3, roofTurned: true });
+    expect(window.localStorage.getItem(HOME_KEY)).toBeNull();
+
+    saveHome(church);
+    let events = 0;
+    const count = () => events++;
+    window.addEventListener(HOME_EVENT, count);
+    saveHomeSettings({ solar: 2, roofTurned: true });
+    window.removeEventListener(HOME_EVENT, count);
+    expect(events).toBe(1);
+    expect(loadHomeSettings()).toEqual({ solar: 2, roofTurned: true });
+    expect(loadHome()).toMatchObject({ street: 'Testweg', number: '1' });
+    expect(Object.keys(window.localStorage)).toEqual([HOME_KEY]);
+
+    // Kaputte Werte zählen als nicht gesetzt; mit dem Haus verschwinden die Einstellungen
+    window.localStorage.setItem(HOME_KEY, JSON.stringify({ ...church, solar: 9, roofTurned: 'ja' }));
+    expect(loadHomeSettings()).toEqual({ solar: 0, roofTurned: false });
+    saveHome(null);
+    expect(loadHomeSettings()).toEqual({ solar: 0, roofTurned: false });
+  });
+
   it('remembers and forgets the house in localStorage only', () => {
     expect(loadHome()).toBeNull();
     saveHome(church);

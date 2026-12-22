@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeTile, type Tile } from '../decode';
-import { newell, ridge } from './buildings';
+import { KIND, newell, ridge, turnedRect } from './buildings';
 import { band, flat, ringArea } from './ground';
-import { MeshBuilder, rgb, seeded, type MeshData } from './meshBuilder';
+import { MeshBuilder, OSM_TAG, rgb, seeded, type MeshData } from './meshBuilder';
 import { triangulate } from './polygon';
 import { buildTileGeometry } from './tileGeometry';
 
@@ -155,5 +155,31 @@ describe('tile geometry', () => {
     const b = buildTileGeometry(tile('lod2/x0z-1.bin'));
     expect(a.walls?.position).toEqual(b.walls?.position);
     expect(a.roofs?.color).toEqual(b.roofs?.color);
+  });
+
+  it('turns the ridge of one estimated roof by 90 degrees and leaves the others alone', () => {
+    const decoded = tile('osm/x0z0.bin');
+    const index = decoded.osm.findIndex((building) => building.rects.length === 1 && building.kind === KIND.house);
+    expect(index).toBeGreaterThanOrEqual(0);
+    const rect = (decoded.osm[index] as (typeof decoded.osm)[number]).rects[0] as (typeof decoded.osm)[number]['rects'][number];
+    expect(turnedRect(rect)).toEqual({ ...rect, length: rect.width, width: rect.length, angle: rect.angle + 900 });
+
+    const plain = buildTileGeometry(decoded).roofFaces;
+    const turned = buildTileGeometry(decoded, [index]).roofFaces;
+    expect(turned.tags).toEqual(plain.tags);
+    let changed = 0;
+    plain.tags.forEach((tag, k) => {
+      const before = [plain.normals[k * 3] ?? 0, plain.normals[k * 3 + 2] ?? 0] as const;
+      const after = [turned.normals[k * 3] ?? 0, turned.normals[k * 3 + 2] ?? 0] as const;
+      if (tag === OSM_TAG + index) {
+        // Die Dachflächen fallen jetzt quer zur alten Richtung
+        expect(before[0] * after[0] + before[1] * after[1]).toBeCloseTo(0, 5);
+        expect(Math.hypot(...after)).toBeGreaterThan(0.1);
+        changed++;
+      } else {
+        expect(after).toEqual(before);
+      }
+    });
+    expect(changed).toBe(2);
   });
 });

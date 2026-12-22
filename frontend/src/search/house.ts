@@ -20,6 +20,34 @@ export function loadHome(): Address | null {
   }
 }
 
+/** Eigene Einstellungen am gemerkten Haus (docs/PLAN.md 5.3), im selben Eintrag wie die Adresse */
+export interface HomeSettings {
+  /** Eigene Solarmodule als Bits: 1 Sonnenseite, 2 andere Seite */
+  solar: 0 | 1 | 2 | 3;
+  /** First des geschätzten Dachs um 90 Grad gedreht (nur Häuser ohne amtliches Modell) */
+  roofTurned: boolean;
+}
+
+export const NO_SETTINGS: HomeSettings = { solar: 0, roofTurned: false };
+
+/** Einstellungen des gemerkten Hauses; ohne Haus oder mit kaputtem Eintrag: keine */
+export function loadHomeSettings(): HomeSettings {
+  const home = loadHome() as (Address & { solar?: unknown; roofTurned?: unknown }) | null;
+  const solar = home?.solar;
+  return {
+    solar: solar === 1 || solar === 2 || solar === 3 ? solar : 0,
+    roofTurned: home?.roofTurned === true,
+  };
+}
+
+/** Schreibt die Einstellungen zum gemerkten Haus; ohne gemerktes Haus geschieht nichts */
+export function saveHomeSettings(settings: HomeSettings): void {
+  const home = loadHome();
+  if (home !== null) {
+    saveHome({ ...home, ...settings });
+  }
+}
+
 /** Ereignis am window, wenn sich das gemerkte Haus ändert (die Stadt setzt ihr Schild „Mein Haus“ neu) */
 export const HOME_EVENT = 'singoldlive-home';
 
