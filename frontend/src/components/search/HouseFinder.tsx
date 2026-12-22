@@ -13,9 +13,9 @@ type IndexState = { status: 'idle' } | { status: 'loading' } | { status: 'error'
 
 /**
  * Adresse suchen und als „Mein Haus“ merken (docs/PLAN.md Phase 6). Die Adressdateien laden erst beim ersten Tippen,
- * das gemerkte Haus liegt nur im localStorage. Hinfliegen kommt mit der Engine.
+ * das gemerkte Haus liegt nur im localStorage. Mit onShow fliegt die Stadt hin.
  */
-export function HouseFinder() {
+export function HouseFinder({ onShow }: { onShow?: (address: Address) => void } = {}) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState<IndexState>({ status: 'idle' });
   const [selected, setSelected] = useState<Address | null>(() => loadHome());
@@ -83,6 +83,7 @@ export function HouseFinder() {
                 onClick={() => {
                   setSelected(hit);
                   setQuery('');
+                  onShow?.(hit);
                 }}
               >
                 {hit.street} {hit.number}
