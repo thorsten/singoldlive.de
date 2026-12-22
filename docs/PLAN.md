@@ -339,12 +339,13 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - **Meilenstein:** Die Stadt läuft in der App ohne Live-Daten im Leistungsbudget auf den Geräten aus Phase 1.
 
 ### Phase 4: Live-Backend
-- [ ] Entities und Migrationen für `live_snapshot`, `live_metric`, `event`, `fetch_log`
-- [ ] Clients für Singoldtakt, Singoldstrom und Open-Meteo mit Timeout, Prüfung der Antwort und User-Agent mit Kontakt
+- [x] Entities und Migrationen für `live_snapshot`, `live_metric`, `event`, `fetch_log`
+- [x] Clients für Singoldtakt, Singoldstrom und Open-Meteo mit Timeout, Prüfung der Antwort und User-Agent mit Kontakt
 - [ ] Fixtures aus echten, gekürzten Antworten, alle HTTP-Aufrufe in Tests gemockt
-- [ ] `LiveCollector` mit Command und Endpunkt, Abrufabstand je Quelle nach 5.1, Sperre gegen parallele Läufe
-- [ ] `HeadlineSelector` nach 5.5 und `EventDetector` nach 5.6 als reine Klassen
-- [ ] Öffentliche Endpunkte aus Abschnitt 4
+      (gemockt: ja; echt nur Singoldtakt, Singoldstrom und Open-Meteo vorerst selbst gebaut, siehe `docs/DECISIONS.md`)
+- [x] `LiveCollector` mit Command und Endpunkt, Abrufabstand je Quelle nach 5.1, Sperre gegen parallele Läufe
+- [x] `HeadlineSelector` nach 5.5 und `EventDetector` nach 5.6 als reine Klassen
+- [x] Öffentliche Endpunkte aus Abschnitt 4
 - [ ] Cronjobs im KAS
 - **Meilenstein:** 24 Stunden Betrieb ohne Lücke in `fetch_log`; Stichprobe von zehn Zügen gegen `singoldtakt.de`.
 

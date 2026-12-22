@@ -19,6 +19,11 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke, Stichprobe von zehn Zügen gegen `singoldtakt.de`     | 4     |
 | Workflow `build-city.yml` einmal von Hand starten und den Pull Request prüfen                            | 2     |
 | `map.osm` auf `daten-lod2` legen, damit der Workflow den Stand der Prüfgrößen nutzt (sonst Overpass)     | 2     |
+| Fixtures von Singoldstrom und Open-Meteo durch echte, gekürzte Antworten ersetzen (Sandbox ohne Zugang)  | 4     |
+| `selfSufficiencyNow` von Singoldstrom: Prozent oder Anteil? Regel 4 der Überschrift nimmt Prozent an     | 4     |
+| Form von `/api/charging-stations` (`properties.live`) und `/api/plants` an einer echten Antwort prüfen   | 4     |
+| Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
+| `.env.local` im Arbeitsverzeichnis ist fehlerhaft (Zeile 14) und bricht `bin/console` im Dev-Modus; nicht angefasst | –     |
 | Phase 1 (Messung auf echten Geräten) und damit Phase 3                                                  | 1, 3  |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
@@ -127,3 +132,54 @@ In der Sandbox fehlt `ensurepip`; dort entstand die Umgebung mit `python3 -m ven
 `python3 -m pip --python var/venv/bin/python install pip -r scripts/city/requirements.txt`. Der OSM-Auszug wird mit
 der Standardbibliothek gelesen: Er ist eine vertrauenswürdige Eingabe des Builds, externe Entitäten werden nicht
 aufgelöst.
+
+## Live-Backend (Phase 4)
+
+**Fixtures.** Die Sandbox erreichte `singoldtakt.de`, `singoldstrom.de` und `api.open-meteo.com` nicht (Proxy, HTTP 403).
+Echt sind deshalb nur die Antworten von Singoldtakt (`/api/board`, `/api/meta` vom 21.12.2026, aus den Fixtures von
+Singoldtakt übernommen und gekürzt). Die Antworten von Singoldstrom und Open-Meteo sind selbst gebaut, als `synthetic-*`
+benannt und in `tests/Fixtures/sources/README.md` gekennzeichnet. Der Punkt in `docs/PLAN.md` bleibt deshalb offen.
+Angenommen und an einer echten Antwort zu prüfen: Ladesäulen als GeoJSON mit `properties.live`, ein Standort ohne
+`live` zählt mit allen Punkten als „kein Status“; `selfSufficiencyNow` in Prozent; `/api/plants` wird unverändert
+weitergereicht, geprüft wird nur die äußere Form (Liste, `features` oder `plants`).
+
+**User-Agent.** `Singoldlive/1.0 (+https://singoldlive.de)`: Kontakt über die Projektseite mit Impressum. Eine
+Mailadresse steht bewusst nicht im Code, bis der Betreiber eine nennt (`app.http.user_agent`).
+
+**Snapshots in eigener Form.** `live_snapshot.payload` speichert nicht die Rohantwort, sondern die geprüften Modelle
+(`App\Live\Model`). So lesen Sammler, Überschrift und API dieselben Felder, und eine geänderte Quelle fällt beim
+Abruf auf (`SourceException`, Eintrag in `fetch_log`), nicht erst in der Oberfläche. Ausnahme: die Anlagen.
+
+**Abrufabstand.** Maßgeblich ist der letzte Versuch je Quelle in `fetch_log`, nicht der letzte Erfolg: Eine ausgefallene
+Quelle wird so nicht bei jedem Cronlauf erneut abgefragt. 30 Sekunden Toleranz fangen das Schwanken des Crons ab.
+`--force` am Command fragt alles sofort ab. Die Sperre gegen parallele Läufe nutzt `symfony/lock` mit `flock`
+(`LOCK_DSN=flock`, Dateien in `var/`), das läuft auch bei all-inkl ohne weitere Dienste.
+
+**Veraltet.** Gemessen am Zeitstempel der Quelle (Singoldtakt: `collector.lastSuccess`, Solar: `timestamp`, Wetter:
+`current.time`), bei den Ladesäulen am eigenen Abruf, weil die Antwort keinen hat. Züge gelten zusätzlich als veraltet,
+wenn Singoldtakt selbst `collector.stale` meldet. Pflichtquellen für `/api/status` sind Züge, Solar, Ladesäulen und Wetter,
+nicht die Anlagen.
+
+**Überschrift.** Regeln in fester Reihenfolge (`TrainHeadlines` für 1, 2 und 6, `HeadlineRules` für 3 bis 5,
+`HeadlineSelector` wählt). Festgelegt, wo der Plan nichts sagt:
+- „fährt gerade ein“: 90 Sekunden vor der erwarteten Abfahrt bis zur Abfahrt, wie das Erscheinen des Zugs in 5.2.
+- „starker Regen“: ab 2,5 mm in der Viertelstunde von Open-Meteo (rund 10 mm pro Stunde, die Schwelle des DWD für
+  starken Regen); Schnee: Neuschnee oder ein Schnee-Code (WMO 71–77, 85, 86).
+- Regel 6 nennt bis 12 Uhr den nächsten Zug nach Augsburg, danach den nächsten überhaupt; ohne Zugdaten
+  „Gerade keine aktuellen Zugdaten.“, ohne Zug in der Tafel (drei Stunden) „In den nächsten Stunden fährt kein Zug“.
+- Uhrzeiten nach Plan, Ziele ohne „Hbf“ („Kempten(Allgäu)Hbf“ wird „Kempten“). Zugart und Ziel, keine Betreiber.
+- Die Zwei-Minuten-Regel gilt über Anfragen hinweg: Die letzte Überschrift liegt als Snapshot `headline` in der Datenbank.
+  Die Überschrift entsteht beim Abruf von `/api/live`, weil Texte wie „in zwölf Minuten“ von der Uhrzeit abhängen.
+
+**Ereignisse.** „Erster Solarstrom“ nur beim Wechsel von 0 auf mehr als 0, nicht beim ersten Lauf des Sammlers am
+Mittag. „Höchstwert des Tages am Abend“: ab 18 Uhr einmal der höchste Wert aus `live_metric`. Verspätung und Ausfall je
+Fahrt einmal. Sonnenauf- und -untergang aus `SunCalculator` (Formeln der NOAA), einmal je Tag, sobald vorbei.
+
+**Ersatz für `migrations-check` in der Sandbox.** Ohne MariaDB prüft `make migrations-check` das Mapping
+(`doctrine:schema:validate --skip-sync`) und `tests/Functional/Migrations/MigrationsTest.php`: Der Test erzeugt aus dem
+Mapping das DDL für MariaDB 11.8 und verlangt jede Anweisung wörtlich in genau einer Migration. Er läuft auch in der CI.
+Dass die Migrationen auf einem echten MariaDB-Server laufen, prüft nur die CI.
+
+**Stadtdaten im Sandbox-venv.** `python3 -m venv` scheitert hier (kein `ensurepip`). `var/venv` entstand mit
+`--copies --without-pip`, die Pakete mit `pip --python var/venv/bin/python install -r scripts/city/requirements.txt`.
+Das Make-Ziel `var/venv/bin/python` selbst lief hier nicht.
