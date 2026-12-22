@@ -1,4 +1,4 @@
-import type { Tile } from './decode';
+import type { TileGeometry } from './geometry/tileGeometry';
 import type { TileRequest, TileResponse } from './tileWorker';
 
 /** Was der Loader vom Worker braucht; im Test ein einfacher Ersatz */
@@ -14,8 +14,8 @@ export interface WorkerLike {
  */
 export class TileLoader {
   private next = 1;
-  private readonly pending = new Map<number, { resolve: (tile: Tile) => void; reject: (error: Error) => void }>();
-  private readonly running = new Map<string, Promise<Tile>>();
+  private readonly pending = new Map<number, { resolve: (geometry: TileGeometry) => void; reject: (error: Error) => void }>();
+  private readonly running = new Map<string, Promise<TileGeometry>>();
 
   constructor(private readonly worker: WorkerLike) {
     worker.onmessage = (event) => {
@@ -25,20 +25,20 @@ export class TileLoader {
       }
       this.pending.delete(event.data.id);
       if (event.data.ok) {
-        waiting.resolve(event.data.tile);
+        waiting.resolve(event.data.geometry);
       } else {
         waiting.reject(new Error(event.data.error));
       }
     };
   }
 
-  load(url: string): Promise<Tile> {
+  load(url: string): Promise<TileGeometry> {
     const running = this.running.get(url);
     if (running !== undefined) {
       return running;
     }
     const id = this.next++;
-    const promise = new Promise<Tile>((resolve, reject) => {
+    const promise = new Promise<TileGeometry>((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
     }).finally(() => this.running.delete(url));
     this.running.set(url, promise);

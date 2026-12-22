@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { decodeTile } from './decode';
+import { buildTileGeometry } from './geometry/tileGeometry';
 import { TileLoader, type WorkerLike } from './tileLoader';
 import { handle, transferables, type TileRequest, type TileResponse } from './tileWorker';
 
@@ -13,12 +14,15 @@ function file(path: string): ArrayBuffer {
 }
 
 describe('tile worker', () => {
-  it('fetches and decodes a tile', async () => {
+  it('fetches, decodes and builds a tile', async () => {
     const fetcher = vi.fn(() => Promise.resolve(new Response(file('lod2/x-1z-1.bin'))));
     const response = await handle({ id: 7, url: '/city/lod2/x-1z-1.bin' }, fetcher as unknown as typeof fetch);
 
     expect(fetcher).toHaveBeenCalledWith('/city/lod2/x-1z-1.bin');
-    expect(response.ok && response.tile.lod2.length).toBe(196);
+    // Wie im Hauptthread gebaut, nur fertig
+    const direct = buildTileGeometry(decodeTile(file('lod2/x-1z-1.bin')));
+    expect(response.ok && response.geometry.walls?.position).toEqual(direct.walls?.position);
+    expect(response.ok && response.geometry.litWindows?.position.length).toBe(direct.litWindows?.position.length);
     expect(response.id).toBe(7);
   });
 
@@ -34,13 +38,16 @@ describe('tile worker', () => {
   });
 
   it('hands over every big array without copying, once each', () => {
-    const tile = decodeTile(file('osm/x-1z-1.bin'));
-    const buffers = transferables(tile);
+    const osm = buildTileGeometry(decodeTile(file('osm/x-1z-1.bin')));
+    const buffers = transferables(osm);
     expect(new Set(buffers).size).toBe(buffers.length);
-    expect(buffers).toContain(tile.trees.buffer);
+    expect(buffers).toContain(osm.trees.buffer);
+    expect(buffers).toContain(osm.ground?.snow.buffer);
     expect(buffers.every((buffer) => buffer.byteLength > 0)).toBe(true);
-    const lod2 = decodeTile(file('lod2/x-1z-1.bin'));
-    expect(transferables(lod2)).toContain(lod2.lod2[0]?.vertices.buffer);
+    // Ohne Gebäude keine Wände und keine Fenster, also auch keine Felder dafür
+    expect(osm.walls === null || buffers.includes(osm.walls.position.buffer as ArrayBuffer)).toBe(true);
+    const lod2 = buildTileGeometry(decodeTile(file('lod2/x-1z-1.bin')));
+    expect(transferables(lod2)).toContain(lod2.litWindows?.color.buffer);
   });
 });
 
@@ -66,7 +73,7 @@ describe('TileLoader', () => {
   it('matches answers to requests and asks once per URL', async () => {
     const worker = new FakeWorker();
     const loader = new TileLoader(worker);
-    const tile = decodeTile(file('osm/trains.bin'));
+    const geometry = buildTileGeometry(decodeTile(file('osm/x0z0.bin')));
 
     const first = loader.load('/city/osm/trains.bin');
     const again = loader.load('/city/osm/trains.bin');
@@ -74,10 +81,10 @@ describe('TileLoader', () => {
     expect(again).toBe(first);
     expect(worker.sent.map((request) => request.id)).toEqual([1, 2]);
 
-    worker.reply({ id: 99, ok: true, tile });
+    worker.reply({ id: 99, ok: true, geometry });
     worker.reply({ id: 2, ok: false, error: 'HTTP 404' });
-    worker.reply({ id: 1, ok: true, tile });
-    await expect(first).resolves.toBe(tile);
+    worker.reply({ id: 1, ok: true, geometry });
+    await expect(first).resolves.toBe(geometry);
     await expect(other).rejects.toThrow('HTTP 404');
 
     // Erledigt: dieselbe URL wird wieder angefragt

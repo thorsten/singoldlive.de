@@ -1,29 +1,26 @@
 /**
- * Lädt und dekodiert Kacheln im Web Worker, damit der Hauptthread beim Nachladen nicht ruckelt (docs/PLAN.md Phase 3).
- * Die Logik steht in handle(), rein und testbar; der Worker selbst bindet sie nur an onmessage.
+ * Lädt, dekodiert und baut Kacheln im Web Worker, damit der Hauptthread beim Nachladen nicht ruckelt (docs/PLAN.md
+ * Phase 3). Zurück geht nur die fertige Geometrie; die Engine lädt sie direkt in den Grafikspeicher. Die Logik steht in
+ * handle(), rein und testbar; der Worker selbst bindet sie nur an onmessage.
  */
-import { decodeTile, type Tile } from './decode';
+import { decodeTile } from './decode';
+import { buildTileGeometry, type TileGeometry } from './geometry/tileGeometry';
 
 export interface TileRequest {
   id: number;
   url: string;
 }
 
-export type TileResponse = { id: number; ok: true; tile: Tile } | { id: number; ok: false; error: string };
+export type TileResponse = { id: number; ok: true; geometry: TileGeometry } | { id: number; ok: false; error: string };
 
 /** Die großen Felder als Transferables: Sie wechseln den Thread, ohne kopiert zu werden */
-export function transferables(tile: Tile): ArrayBuffer[] {
-  const buffers: ArrayBufferLike[] = [tile.trees.buffer];
-  for (const b of tile.lod2) {
-    buffers.push(b.vertices.buffer, ...b.faces.map((face) => face.indices.buffer));
+export function transferables(geometry: TileGeometry): ArrayBuffer[] {
+  const buffers: ArrayBufferLike[] = [geometry.trees.buffer];
+  for (const mesh of [geometry.walls, geometry.roofs, geometry.ground, geometry.water, geometry.steel, geometry.windows, geometry.litWindows]) {
+    if (mesh !== null) {
+      buffers.push(mesh.position.buffer, mesh.color.buffer, mesh.snow.buffer);
+    }
   }
-  for (const b of tile.osm) {
-    buffers.push(b.ring.buffer);
-  }
-  for (const area of tile.areas) {
-    buffers.push(...area.rings.map((ring) => ring.buffer));
-  }
-  buffers.push(...tile.ways.map((way) => way.line.buffer), ...tile.platforms.map((p) => p.buffer), ...tile.trains.map((t) => t.buffer));
   return [...new Set(buffers)].filter((buffer): buffer is ArrayBuffer => buffer instanceof ArrayBuffer && buffer.byteLength > 0);
 }
 
@@ -33,7 +30,7 @@ export async function handle(request: TileRequest, fetcher: typeof fetch = fetch
     if (!response.ok) {
       return { id: request.id, ok: false, error: `HTTP ${response.status}` };
     }
-    return { id: request.id, ok: true, tile: decodeTile(await response.arrayBuffer()) };
+    return { id: request.id, ok: true, geometry: buildTileGeometry(decodeTile(await response.arrayBuffer())) };
   } catch (error: unknown) {
     return { id: request.id, ok: false, error: error instanceof Error ? error.message : String(error) };
   }

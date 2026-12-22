@@ -28,9 +28,8 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BOUNDS, LIMITS, cameraPosition, clampView, fitDistance, flight, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
-import type { Tile } from '../decode';
 import type { MeshData } from '../geometry/meshBuilder';
-import { buildTileGeometry } from '../geometry/tileGeometry';
+import type { TileGeometry } from '../geometry/tileGeometry';
 import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
@@ -429,8 +428,7 @@ export class Engine {
     this.invalidate();
   }
 
-  private addTile(target: LoadedTile, tile: Tile): void {
-    const geometry = buildTileGeometry(tile);
+  private addTile(target: LoadedTile, geometry: TileGeometry): void {
     const parts: [MeshData | null, MeshStandardMaterial, boolean][] = [
       [geometry.ground, this.materials.ground, false],
       [geometry.water, this.materials.water, false],

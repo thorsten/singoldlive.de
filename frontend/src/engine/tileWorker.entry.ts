@@ -4,6 +4,6 @@ import { handle, transferables, type TileRequest } from './tileWorker';
 
 self.onmessage = (event: MessageEvent<TileRequest>) => {
   void handle(event.data).then((response) => {
-    self.postMessage(response, response.ok ? transferables(response.tile) : []);
+    self.postMessage(response, response.ok ? transferables(response.geometry) : []);
   });
 };
