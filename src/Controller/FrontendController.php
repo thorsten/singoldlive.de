@@ -11,6 +11,7 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\RouterInterface;
 
 /**
  * Renders the Twig shell for the React app. Routing inside the page is done by React (frontend/src/App.tsx).
@@ -67,6 +68,31 @@ final class FrontendController extends AbstractController
         $response->setPublic();
         // The start page shows live values: as short as the API (/api/live), the other pages five minutes
         $response->setMaxAge('home' === $name ? 30 : 300);
+
+        return $response;
+    }
+
+    /**
+     * Every page of the shell that may be indexed.
+     */
+    #[Route('/sitemap.xml', name: 'sitemap', methods: ['GET'])]
+    public function sitemap(Request $request, RouterInterface $router): Response
+    {
+        $paths = [];
+        foreach ($router->getRouteCollection() as $route) {
+            if ($route->getDefault('_controller') !== self::class . '::page') {
+                continue;
+            }
+            $paths[] = $route->getPath();
+        }
+
+        $response = $this->render('sitemap.xml.twig', [
+            'base' => $request->getSchemeAndHttpHost(),
+            'paths' => $paths,
+        ]);
+        $response->headers->set('Content-Type', 'application/xml; charset=UTF-8');
+        $response->setPublic();
+        $response->setMaxAge(86_400);
 
         return $response;
     }

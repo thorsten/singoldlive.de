@@ -35,6 +35,12 @@ final class FrontendControllerTest extends WebTestCase
         static::assertCount(1, $crawler->filter('#app'));
         static::assertCount(1, $crawler->filter('link[rel="icon"][href="/favicon.svg"]'));
         static::assertStringContainsString('public', (string) $client->getResponse()->headers->get('Cache-Control'));
+        static::assertSame(
+            'http://localhost/og-image.png',
+            $crawler->filter('meta[property="og:image"]')->attr('content'),
+        );
+        static::assertSame('summary_large_image', $crawler->filter('meta[name="twitter:card"]')->attr('content'));
+        static::assertFileExists(__DIR__ . '/../../public/og-image.png');
         // No third-party requests: every script and stylesheet comes from our own host
         foreach ($crawler->filter('script[src], link[rel="stylesheet"]') as $node) {
             static::assertStringStartsWith(
@@ -63,5 +69,36 @@ final class FrontendControllerTest extends WebTestCase
         static::assertStringContainsString('no-store', (string) $client->getResponse()->headers->get('Cache-Control'));
         $data = json_decode((string) $client->getResponse()->getContent(), true);
         static::assertSame('Singoldlive', $data['name']);
+    }
+
+    public function testSitemapListsEveryPage(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/sitemap.xml');
+
+        self::assertResponseIsSuccessful();
+        static::assertStringStartsWith(
+            'application/xml',
+            (string) $client->getResponse()->headers->get('Content-Type'),
+        );
+        $xml = simplexml_load_string((string) $client->getResponse()->getContent());
+        static::assertNotFalse($xml);
+        $nodes = $xml->xpath('//*[local-name()="loc"]');
+        static::assertIsArray($nodes);
+        $locations = array_map('strval', $nodes);
+        static::assertSame(
+            [
+                'http://localhost/',
+                'http://localhost/impressum',
+                'http://localhost/datenschutz',
+                'http://localhost/methodik',
+                'http://localhost/status',
+            ],
+            $locations,
+        );
+        static::assertStringContainsString(
+            'Sitemap: https://singoldlive.de/sitemap.xml',
+            (string) file_get_contents(__DIR__ . '/../../public/robots.txt'),
+        );
     }
 }
