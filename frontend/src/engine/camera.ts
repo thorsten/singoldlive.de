@@ -13,7 +13,8 @@ export interface View {
 
 /** Ausschnitt der Stadt in Metern (docs/PLAN.md Abschnitt 6) */
 export const BOUNDS = { x0: -2560, x1: 1000, z0: -2378, z1: 2043 } as const;
-export const LIMITS = { minDistance: 45, maxDistance: 7500, minElevation: 6, maxElevation: 84 } as const;
+/** minDistance im Entwurf 45 m; 20 m reichen für ein einzelnes Haus, ohne dass die Kamera in Wände fährt */
+export const LIMITS = { minDistance: 20, maxDistance: 7500, minElevation: 6, maxElevation: 84 } as const;
 
 /** Startblick des Entwurfs: Telefon hochkant auf den Bahnhof, sonst die ganze Stadt */
 export function startView(aspect: number): View {
@@ -38,6 +39,14 @@ export function houseView(x: number, z: number): View {
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /** Hält das Ziel im Ausschnitt und Abstand und Höhe in den Grenzen */
+/**
+ * Blickpunkt beim freien Bewegen: in der Stadt und nahe am Boden. Sonst wandert er beim Verschieben aus der Stadt oder in
+ * die Luft, und die Kamera kommt nicht mehr nah heran. Liefert die Verschiebung, die ihn zurückholt (0, wenn er passt).
+ */
+export function targetCorrection(x: number, y: number, z: number): { dx: number; dy: number; dz: number } {
+  return { dx: clamp(x, BOUNDS.x0, BOUNDS.x1) - x, dy: clamp(y, 0, 80) - y, dz: clamp(z, BOUNDS.z0, BOUNDS.z1) - z };
+}
+
 export function clampView(view: View): View {
   return {
     x: clamp(view.x, BOUNDS.x0, BOUNDS.x1),
@@ -109,4 +118,15 @@ export function viewAt(f: Flight, t: number): View {
  */
 export function tileRadius(view: View): number {
   return Math.min(5000, 600 + view.distance * 1.6);
+}
+
+/**
+ * Mitte des Ladekreises: vom Blickpunkt in Blickrichtung verschoben. Bei flachem Blick liegt das meiste Sichtbare vor dem
+ * Blickpunkt, hinter der Kamera nichts; von oben bleibt die Mitte beim Blickpunkt.
+ */
+export function tileCentre(view: View): { x: number; z: number } {
+  const elevation = (view.elevation * Math.PI) / 180;
+  const azimuth = (view.azimuth * Math.PI) / 180;
+  const shift = tileRadius(view) * 0.5 * Math.cos(elevation);
+  return { x: view.x - Math.sin(azimuth) * shift, z: view.z - Math.cos(azimuth) * shift };
 }

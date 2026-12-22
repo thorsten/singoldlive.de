@@ -315,6 +315,18 @@ die Stufen selbst misst und anzeigt.
 - Noch nicht übernommen aus dem Entwurf: Solarmodule, Züge, Autos, Menschen, Wolken,
   Schneefall, Laternen, Schilder, Auswahl per Klick, Standbild ohne WebGL, Umschalter der Qualität.
 
+## Kamera: Verschieben, Zoom und Nachladen (Phase 3)
+
+Rückmeldung des Betreibers: Am Rand ließ sich nicht hineinzoomen, der Norden blieb leer. Ursachen und Änderungen:
+- Verschieben lief in der Bildebene (Standard der OrbitControls). Nach oben ziehen hob den Blickpunkt in die Luft
+  statt ihn nach Norden zu schieben; der Mindestabstand galt dann zu einem Punkt weit über oder unter dem Boden.
+  Jetzt gleitet das Verschieben über den Boden (`screenSpacePanning: false`), und `targetCorrection` in `camera.ts`
+  hält den Blickpunkt in der Stadt und zwischen 0 und 80 m Höhe.
+- Gezoomt wird dorthin, wo Maus oder Finger sind (`zoomToCursor`), nicht zur Bildmitte.
+- Mindestabstand 20 m statt 45 m aus dem Entwurf: genug für ein einzelnes Haus, die Kamera fährt nicht in Wände.
+- Kacheln laden im Kreis um einen Punkt vor dem Blickpunkt (`tileCentre`): um den halben Radius in Blickrichtung
+  verschoben, je flacher der Blick, desto weiter. Vorher lag bei flachem Blick der sichtbare Teil außerhalb des Kreises.
+
 ## Fenster und Nacht (Phase 3)
 
 - Fenster sind gezeichnet, nicht gemessen (steht so auf `/methodik`). `frontend/src/engine/geometry/windows.ts` setzt sie

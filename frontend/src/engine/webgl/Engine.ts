@@ -27,7 +27,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { BOUNDS, LIMITS, cameraPosition, clampView, fitDistance, flight, startView, tileRadius, viewAt, type Flight, type View } from '../camera';
+import { BOUNDS, LIMITS, cameraPosition, clampView, fitDistance, flight, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
 import type { Tile } from '../decode';
 import type { MeshData } from '../geometry/meshBuilder';
 import { buildTileGeometry } from '../geometry/tileGeometry';
@@ -126,9 +126,15 @@ export class Engine {
       minPolarAngle: ((90 - LIMITS.maxElevation) * Math.PI) / 180,
       maxPolarAngle: ((90 - LIMITS.minElevation) * Math.PI) / 180,
       keyPanSpeed: 25,
+      // Zoomen dorthin, wo Maus oder Finger sind; Verschieben gleitet über den Boden statt in die Bildebene
+      zoomToCursor: true,
+      screenSpacePanning: false,
     });
     this.controls.listenToKeyEvents(canvas);
-    this.controls.addEventListener('change', () => this.invalidate());
+    this.controls.addEventListener('change', () => {
+      this.keepTargetInTown();
+      this.invalidate();
+    });
     this.controls.addEventListener('start', () => {
       this.flightState = null;
     });
@@ -256,7 +262,17 @@ export class Engine {
     this.invalidate();
   }
 
-  private applyQuality(): void {
+  /** Blickpunkt zurück in die Stadt; die Kamera rückt mit, damit sich der Blick nicht dreht */
+  private keepTargetInTown(): void {
+    const { x, y, z } = this.controls.target;
+    const { dx, dy, dz } = targetCorrection(x, y, z);
+    if (dx !== 0 || dy !== 0 || dz !== 0) {
+      this.controls.target.add(new Vector3(dx, dy, dz));
+      this.camera.position.add(new Vector3(dx, dy, dz));
+    }
+  }
+
+    private applyQuality(): void {
     const settings = QUALITY[this.governor.level];
     this.canvas.dataset['quality'] = this.governor.level;
     this.renderer.shadowMap.enabled = settings.shadows;
@@ -381,7 +397,8 @@ export class Engine {
     }
     const view = this.currentView();
     const loaded = new Set([...this.tiles.keys(), ...this.loading]);
-    const { load, unload } = planTiles(this.manifest, view.x, view.z, tileRadius(view), loaded);
+    const centre = tileCentre(view);
+    const { load, unload } = planTiles(this.manifest, centre.x, centre.z, tileRadius(view), loaded);
     unload.forEach((key) => this.unload(key));
     for (const tile of load.slice(0, 4)) {
       const key = `${tile.i},${tile.j}`;
