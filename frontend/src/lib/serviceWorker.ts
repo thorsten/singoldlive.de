@@ -9,7 +9,9 @@ export function isInstalled(win: Window = window): boolean {
  * Service Worker veraltete Module aus dem Cache liefern.
  *
  * Der erste Besuch lädt seine Programmdateien, bevor der Service Worker läuft; die Seite nennt sie ihm danach
- * („cache-assets“), sonst wäre sie erst nach dem zweiten Besuch ohne Netz zu öffnen.
+ * („cache-assets“), sonst wäre sie erst nach dem zweiten Besuch ohne Netz zu öffnen. Was in diesem Augenblick noch
+ * lädt (die nachgeladene Engine), begann ohne Service Worker und steht noch nicht in der Liste: Solche Dateien meldet
+ * die Seite nach, sobald sie fertig sind.
  * Im Browser-Tab landet im Cache, was der Besuch ohnehin lädt. Die installierte App holt zusätzlich die ganze Stadt
  * (Nachricht „cache-city“, rund 1 MB): Wer installiert, will sie auch ohne Netz, und der erste Aufruf im Browser
  * bleibt im Leistungsbudget (docs/PLAN.md Abschnitt 7).
@@ -23,8 +25,19 @@ export function registerServiceWorker(enabled: boolean, nav: Navigator = navigat
       .register('/sw.js')
       .then(() => nav.serviceWorker.ready)
       .then((registration) => {
-        const urls = performance.getEntriesByType('resource').map((entry) => entry.name);
-        registration.active?.postMessage({ type: 'cache-assets', urls });
+        const send = (urls: string[]) => registration.active?.postMessage({ type: 'cache-assets', urls });
+        send(performance.getEntriesByType('resource').map((entry) => entry.name));
+        if (typeof PerformanceObserver === 'function') {
+          new PerformanceObserver((list) => {
+            const later = list
+              .getEntries()
+              .map((entry) => entry.name)
+              .filter((name) => name.includes('/build/'));
+            if (later.length > 0) {
+              send(later);
+            }
+          }).observe({ type: 'resource' });
+        }
         if (installed) {
           registration.active?.postMessage({ type: 'cache-city' });
         }
