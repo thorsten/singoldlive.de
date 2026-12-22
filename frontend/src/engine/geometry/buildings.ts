@@ -89,6 +89,23 @@ function polygon(builder: MeshBuilder, points: readonly Vec3[], n: Vec3, color: 
   }
 }
 
+const POST = rgb('#6B7796');
+
+/** Pfosten unter einem Dach ohne Wände (Carport, Überdachung): vier Seiten vom Boden bis height, wie im Entwurf */
+function post(walls: MeshBuilder, x: number, z: number, half: number, height: number): void {
+  const centre: Vec3 = [x, height / 2, z];
+  const corners = [
+    [-half, -half],
+    [half, -half],
+    [half, half],
+    [-half, half],
+  ] as const;
+  corners.forEach(([dx, dz], k) => {
+    const [ex, ez] = corners[(k + 1) % corners.length] as readonly [number, number];
+    walls.quadOut([x + dx, 0, z + dz], [x + ex, 0, z + ez], [x + ex, height, z + ez], [x + dx, height, z + dz], centre, POST);
+  });
+}
+
 /** Amtliches Modell: Wände und Dachflächen, wie sie vermessen sind */
 export function lod2Building(parts: BuildingParts, building: Lod2Building): void {
   const cx = building.cx / 10;
@@ -133,6 +150,14 @@ export function lod2Building(parts: BuildingParts, building: Lod2Building): void
               : tile;
     polygon(parts.roofs, points, n, color, 0.94);
     parts.roofFaces.add(points, n);
+    if (building.kind === KIND.roofOnly) {
+      // Wie im Entwurf: an bis zu sechs Ecken je Dachfläche ein Pfosten, etwas zur Mitte gerückt
+      const mx = points.reduce((sum, p) => sum + p[0], 0) / points.length;
+      const mz = points.reduce((sum, p) => sum + p[2], 0) / points.length;
+      for (const p of points.slice(0, 6)) {
+        post(parts.walls, p[0] + (mx - p[0]) * 0.06, p[2] + (mz - p[2]) * 0.06, 0.11, p[1]);
+      }
+    }
   }
 }
 
@@ -249,6 +274,13 @@ export function osmBuilding(parts: BuildingParts, building: OsmBuilding, turned 
   }
   if (building.kind === KIND.roofOnly) {
     prism(parts, ring, height, 0.45, rgb('#7C89AC'), rgb('#8E9ABB'));
+    // Wie im Entwurf: etwa sechs Pfosten an den Ecken, etwas zur Mitte gerückt
+    const step = Math.max(1, Math.round(ring.length / 6));
+    ring.forEach(([x, z], k) => {
+      if (k % step === 0) {
+        post(parts.walls, x + (cx - x) * 0.12, z + (cz - z) * 0.12, 0.2, height);
+      }
+    });
     return;
   }
   prism(parts, ring, 0, height, wall, pick(random, GREY_ROOFS), windows);

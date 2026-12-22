@@ -12,6 +12,7 @@ import {
   DoubleSide,
   Group,
   HemisphereLight,
+  CylinderGeometry,
   IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
@@ -81,6 +82,8 @@ interface LoadedTile {
   bounds: ManifestTile['bounds'];
   /** Fenster, nur in der Nähe sichtbar */
   windows: Mesh[];
+  /** Baumstämme, nur ganz in der Nähe sichtbar (wie im Entwurf) */
+  trunks: InstancedMesh[];
   /** Wände und Dächer mit der Marke des Gebäudes je Dreieck, für die Auswahl per Klick */
   pickable: { mesh: Mesh; tags: Int32Array; heights: TileGeometry['heights'] }[];
   /** Dachflächen je Gebäude (LoD2 und OSM zusammen, Marken eindeutig) für die Solarmodule */
@@ -104,12 +107,14 @@ export class Engine {
     water: new MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }),
     steel: new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.5 }),
     crowns: new MeshStandardMaterial({ roughness: 1, flatShading: true }),
+    trunks: new MeshStandardMaterial({ color: '#6B4F3A' }),
     // Wie im Entwurf: blau, leuchtet nach dem Solarstrom
     solar: new MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.35, emissive: '#3F7BFF', emissiveIntensity: 0 }),
     windows: new MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }),
     litWindows: new MeshStandardMaterial({ vertexColors: true, roughness: 0.35, emissive: '#FFC55A', emissiveIntensity: 0 }),
   };
   private readonly crown = new IcosahedronGeometry(1, 1);
+  private readonly trunk = new CylinderGeometry(0.35, 0.45, 1, 5, 1, true);
   private readonly loader: TileLoader;
   private readonly tiles = new Map<string, LoadedTile>();
   private readonly loading = new Set<string>();
@@ -453,6 +458,7 @@ export class Engine {
     this.controls.dispose();
     Object.values(this.materials).forEach((material) => material.dispose());
     this.crown.dispose();
+    this.trunk.dispose();
     this.trains?.dispose();
     this.trains = null;
     this.charging.dispose();
@@ -634,16 +640,21 @@ export class Engine {
     this.trains?.setGlow(glow);
   }
 
-  /** Fenster nur in der Nähe, Reichweite nach Qualitätsstufe */
+  /** Fenster nur in der Nähe, Baumstämme nur ganz in der Nähe; Reichweite nach Qualitätsstufe */
   private showWindows(): void {
-    const reach = QUALITY[this.governor.level].detailDistance * 2;
+    const detail = QUALITY[this.governor.level].detailDistance;
     const { x, y, z } = this.camera.position;
     for (const tile of this.tiles.values()) {
-      const visible = withinReach(tile.bounds, x, y, z, reach);
-      for (const mesh of tile.windows) {
-        if (mesh.visible !== visible) {
-          mesh.visible = visible;
-          this.invalidate();
+      for (const [meshes, reach] of [
+        [tile.windows, detail * 2],
+        [tile.trunks, detail],
+      ] as const) {
+        const visible = withinReach(tile.bounds, x, y, z, reach);
+        for (const mesh of meshes) {
+          if (mesh.visible !== visible) {
+            mesh.visible = visible;
+            this.invalidate();
+          }
         }
       }
     }
@@ -840,7 +851,7 @@ export class Engine {
       return;
     }
     const group = new Group();
-    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], pickable: [], roofs: new Map(), meshes: [], turned: turned.join(',') };
+    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], trunks: [], pickable: [], roofs: new Map(), meshes: [], turned: turned.join(',') };
     for (const result of results) {
       if (result.status === 'fulfilled') {
         this.addTile(loaded, result.value, entry);
@@ -910,6 +921,7 @@ export class Engine {
     if (geometry.trees.length > 0) {
       const count = geometry.trees.length / 3;
       const trees = new InstancedMesh(this.crown, this.materials.crowns, count);
+      const trunks = new InstancedMesh(this.trunk, this.materials.trunks, count);
       const matrix = new Matrix4();
       const rotation = new Quaternion();
       const position = new Vector3();
@@ -923,7 +935,13 @@ export class Engine {
         rotation.setFromAxisAngle(up, k);
         trees.setMatrixAt(k, matrix.compose(position.set(x, r * 1.75, z), rotation, scale.set(r, r * 1.2, r)));
         trees.setColorAt(k, greens[k % greens.length] as Color);
+        trunks.setMatrixAt(k, matrix.compose(position.set(x, r * 0.5, z), rotation, scale.set(r * 0.4, r, r * 0.4)));
       }
+      // Stämme erst in der Nähe (showWindows): In der Übersicht verdecken die Kronen sie ohnehin
+      trunks.visible = false;
+      target.group.add(trunks);
+      target.trunks.push(trunks);
+      target.meshes.push({ mesh: trunks });
       trees.castShadow = true;
       trees.receiveShadow = true;
       target.group.add(trees);

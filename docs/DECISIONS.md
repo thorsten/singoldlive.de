@@ -717,3 +717,15 @@ Modulen. Kern Liebers (331,2 kW): höchstens 242 von 829.
 - **Freiflächenanlagen: offen.** `/api/plants` liefert als Solar nur `pv-roof`. Solange Singoldstrom keine
   Freiflächenanlagen einzeln ausweist, zeichnet die Stadt keine (siehe „Offen für Thorsten“).
 
+## Stämme und Pfosten aus dem Entwurf nachgetragen (Phase 3, 22.12.2026)
+
+Beim Portieren der Geometrie fehlten zwei Dinge aus `starter/stadt.js`; dem Betreiber fielen sie auf.
+
+- **Baumstämme.** Ein `InstancedMesh` je Kachel mit dem Zylinder des Entwurfs (Radius 0,35 bis 0,45, fünf Seiten,
+  Farbe `#6B4F3A`, Höhe und Dicke nach der Baumgröße). Sichtbar nur bis `detailDistance` der Qualitätsstufe (500, 800,
+  1 100 m), halb so weit wie die Fenster: In der Übersicht verdecken die Kronen sie, und jede Kachel spart einen
+  Zeichenaufruf. Nicht nachgemessen: Bildrate auf echten Telefonen mit Stämmen (mit der Nachmessung zu Phase 1).
+- **Pfosten unter Dächern ohne Wände** (Carports, Überdachungen, Bahnsteigdächer; Art `roofOnly`). Wie im Entwurf: bei
+  amtlichen Modellen an bis zu sechs Ecken je Dachfläche (0,22 m dick, 6 % zur Mitte gerückt), bei Umrissen aus OSM an
+  etwa sechs Ecken (0,4 m dick, 12 % zur Mitte). Wo die Pfosten wirklich stehen, ist nicht vermessen: gezeichnet.
+

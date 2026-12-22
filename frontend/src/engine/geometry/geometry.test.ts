@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeTile, type Tile } from '../decode';
-import { KIND, newell, ridge, turnedRect } from './buildings';
+import { KIND, lod2Building, newell, osmBuilding, ridge, turnedRect, type BuildingParts } from './buildings';
+import { RoofCollector } from './roofFaces';
 import { band, flat, ringArea } from './ground';
 import { MeshBuilder, OSM_TAG, rgb, seeded, type MeshData } from './meshBuilder';
 import { triangulate } from './polygon';
@@ -181,5 +182,43 @@ describe('tile geometry', () => {
       }
     });
     expect(changed).toBe(2);
+  });
+
+  it('puts posts under roofs without walls, as in the draft', () => {
+    const parts = (): BuildingParts => ({
+      walls: new MeshBuilder(),
+      roofs: new MeshBuilder(),
+      windows: { dark: new MeshBuilder(), lit: new MeshBuilder() },
+      roofFaces: new RoofCollector(),
+    });
+    const lowest = (mesh: MeshData | null) => Math.min(...triangles(mesh as MeshData).flatMap((t) => t.y));
+    // Selbst gebautes Beispiel: Carport aus OSM, 6 × 4 m, Dach in 2,5 m Höhe
+    const carport = { kind: KIND.roofOnly, height: 25, cx: 30, cz: 20, rects: [], ring: new Int32Array([0, 0, 60, 0, 60, 40, 0, 40]) };
+    const osm = parts();
+    osmBuilding(osm, carport);
+    const walls = osm.walls.build() as MeshData;
+    // Rand des Dachs (4 Seiten) und vier Pfosten mit je vier Seiten, zwei Dreiecke je Seite
+    expect(walls.position.length / 9).toBe((4 + 4 * 4) * 2);
+    expect(lowest(walls)).toBe(0);
+    const garage = parts();
+    osmBuilding(garage, { ...carport, kind: KIND.garage });
+    expect((garage.walls.build() as MeshData).position.length / 9).toBe(4 * 2);
+
+    // Selbst gebautes Beispiel: amtliche Überdachung mit einer Dachfläche in 3 m Höhe, ohne Wandflächen
+    const canopy = {
+      kind: KIND.roofOnly,
+      height: 30,
+      cx: 0,
+      cz: 0,
+      vertices: new Int32Array([0, 0, 30, 50, 0, 30, 50, 40, 30, 0, 40, 30]),
+      faces: [{ roof: true, indices: new Uint32Array([0, 1, 2, 3]) }],
+    };
+    const lod2 = parts();
+    lod2Building(lod2, canopy);
+    expect((lod2.walls.build() as MeshData).position.length / 9).toBe(4 * 4 * 2);
+    expect(lowest(lod2.walls.build())).toBe(0);
+    const house = parts();
+    lod2Building(house, { ...canopy, kind: KIND.house });
+    expect(house.walls.build()).toBeNull();
   });
 });
