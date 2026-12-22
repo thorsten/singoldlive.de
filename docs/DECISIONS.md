@@ -16,8 +16,8 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | `map.osm` auf `daten-lod2` legen, damit der Workflow den Stand der Prüfgrößen nutzt (sonst Overpass)     | 2     |
 | `make samples` mit Netzzugang ausführen, echte Antworten von Singoldstrom und Open-Meteo als Fixtures übernehmen | 4     |
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
+| Nachmessen mit der Engine: Android-Telefon, älterer Laptop, iPad mini 6 mit Pixeldichte 1,5               | 1, 3  |
 | Prüfung mit echtem Screenreader (VoiceOver, TalkBack) der Textfassung                                     | 7     |
-| Phase 1 (Messung auf echten Geräten) und damit Phase 3                                                  | 1, 3  |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
 
@@ -280,4 +280,21 @@ Die Punkte in `docs/PLAN.md` Phase 3 bleiben offen, bis die Engine diese Module 
   mit der Tastatur. Das ersetzt keine Prüfung mit einem echten Screenreader; die steht aus (offen, siehe oben). Die
   3D-Stadt kommt mit Phase 3 dazu und braucht dann eigene Tastaturbedienung.
 - Das Lighthouse-Budget lief schon seit Phase 0 in der CI (`.github/workflows/ci.yml`, Job „Frontend“).
+
+### Entscheidung Phase 1 (22.12.2026, Betreiber)
+
+**Ganze Stadt, kein kleinerer Startausschnitt, keine geringeren Details.** Gebremst hat auf allen Geräten die
+Pixelmenge, nicht die Geometrie: Der Mac mini M4 kam bei 12,5 MP auf 27 Bilder/s und bei 3,3 MP auf volle 60; das
+iPhone 17 Pro hält bei 0,85 MP volle 60; das iPad mini 6 (A15, wie das iPhone 13) schafft bei 2,8 MP im Mittel 43,
+fällt aber in einzelnen Sekunden auf 21.
+
+Daraus für die Engine (Phase 3):
+- Die Qualitätsstufen regeln vor allem die Pixeldichte: hoch 2, mittel 1,5, niedrig 1 (dazu Schatten, Fenster und
+  Bäume nach Plan). Begonnen wird mittel; die Stufe sinkt, wenn die Bildrate einige Sekunden unter 30 liegt, und steigt,
+  wenn sie lange bei der Bildwiederholrate liegt.
+- Eine Obergrenze für die Pixel je Bild (etwa 3 MP) verhindert große Fenster am Desktop wie im ersten Mac-Lauf.
+
+Abweichend vom Plan nicht gemessen: ein Android-Telefon und ein älterer Laptop; die Messung des iPad mini 6 mit
+Pixeldichte 1,5 steht ebenfalls aus. Der Betreiber hat das Ergebnis so akzeptiert. Nachgeholt wird mit der Engine, die
+die Stufen selbst misst und anzeigt.
 

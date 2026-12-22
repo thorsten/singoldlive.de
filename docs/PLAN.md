@@ -310,9 +310,10 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - **Meilenstein:** `singoldlive.de` zeigt die Platzhalterseite, die CI ist grün.
 
 ### Phase 1: Leistung auf echten Geräten (Abbruchkriterium)
-- [ ] Entwurf auf mindestens einem iPhone, einem Android-Telefon, einem iPad und einem älteren Laptop öffnen
-- [ ] Bildrate, Ladezeit und Speicher notieren, in `docs/DECISIONS.md` festhalten
-- [ ] Entscheiden: ganze Stadt, kleinerer Startausschnitt auf Telefonen oder weniger Details
+- [x] Entwurf auf mindestens einem iPhone, einem Android-Telefon, einem iPad und einem älteren Laptop öffnen
+      (abweichend: Mac mini, iPhone 17 Pro, iPad mini 6; Android und älterer Laptop folgen mit der Engine)
+- [x] Bildrate, Ladezeit und Speicher notieren, in `docs/DECISIONS.md` festhalten
+- [x] Entscheiden: ganze Stadt, kleinerer Startausschnitt auf Telefonen oder weniger Details
 - **Meilenstein:** Es ist belegt, welche Qualitätsstufe welches Gerät schafft. Erst danach wird die Engine gebaut.
 
 ### Phase 2: Stadtdaten
