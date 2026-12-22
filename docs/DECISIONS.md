@@ -9,9 +9,8 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 
 | Punkt                                                                                                   | Phase |
 |---------------------------------------------------------------------------------------------------------|-------|
-| Ersten Deploy wiederholen; zwei Läufe brachen beim FTP-Upload ab, der Upload setzt jetzt fort (lftp)          | 0     |
 | Kontakt im User-Agent der Abrufe: vorerst die Projekt-URL, keine Mailadresse (siehe unten)               | 4     |
-| `WATCHDOG` auf `on`; Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke, Stichprobe von zehn Zügen gegen `singoldtakt.de`     | 4     |
+| Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke (seit 22.12.2026), Stichprobe von zehn Zügen gegen `singoldtakt.de` | 4     |
 | Workflow `build-city.yml` einmal von Hand starten und den Pull Request prüfen                            | 2     |
 | `map.osm` auf `daten-lod2` legen, damit der Workflow den Stand der Prüfgrößen nutzt (sonst Overpass)     | 2     |
 | `make samples` mit Netzzugang ausführen, echte Antworten von Singoldstrom und Open-Meteo als Fixtures übernehmen | 4     |
@@ -347,7 +346,8 @@ Umgebung, nie auf der Kommandozeile), drei parallele Verbindungen, Wiederholunge
 Die Ausschlussliste ist dieselbe wie zuvor. Geprüft hier: YAML gültig, das erzeugte lftp-Skript stimmt; lftp selbst
 läuft erst in der Action (in der Sandbox nicht vorhanden).
 
-Der erste Deploy mit lftp ist am 22.12.2026 durchgelaufen (Rückmeldung des Betreibers).
+Der erste Deploy mit lftp ist am 22.12.2026 durchgelaufen (Rückmeldung des Betreibers). Am selben Tag lieferten die
+Cron-Endpunkte `live` und `daily`, von Hand aufgerufen, alle fünf Quellen; seitdem steht `WATCHDOG` auf `on`.
 
 ## Node-Container auf Debian statt Alpine
 
