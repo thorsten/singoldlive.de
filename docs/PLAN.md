@@ -336,8 +336,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Kacheln nach Entfernung nachladen und wieder freigeben, Dekodierung im Web Worker
 - [x] Kamera mit Grenzen, Flug zu Zielen, Tastatur, Touch
 - [x] Sonnenstand und Tageslicht aus Datum und Uhrzeit, nachts beleuchtete Fenster
-- [ ] Qualitätsstufen und `prefers-reduced-motion`
-      (automatisch nach Bildrate und ohne Kamerafahrten bei reduzierter Bewegung; Umschalter von Hand fehlt)
+- [x] Qualitätsstufen und `prefers-reduced-motion`
 - [ ] Standbild und Oberfläche ohne WebGL, Verhalten bei verlorenem WebGL-Kontext
       (ohne WebGL und bei verlorenem Kontext bleibt die Textfassung; Standbild fehlt)
 - [x] Unit-Tests der reinen Module, Playwright mit Screenshots (Start, Bahnhof, Nacht, Telefon)

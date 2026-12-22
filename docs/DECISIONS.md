@@ -327,6 +327,20 @@ Rückmeldung des Betreibers: Am Rand ließ sich nicht hineinzoomen, der Norden b
 - Kacheln laden im Kreis um einen Punkt vor dem Blickpunkt (`tileCentre`): um den halben Radius in Blickrichtung
   verschoben, je flacher der Blick, desto weiter. Vorher lag bei flachem Blick der sichtbare Teil außerhalb des Kreises.
 
+## Qualität von Hand (Phase 3)
+
+Oben rechts in der Stadt wählt ein Auswahlfeld „Bildqualität“ zwischen automatisch, niedrig, mittel und hoch. Bei
+„automatisch“ steht die gerade gemessene Stufe dabei (die Engine meldet jeden Wechsel als Ereignis `qualitychange` am
+Canvas). Die Wahl gilt nur für den Besuch und wird nicht gespeichert: so bleibt `localStorage` auf „Mein Haus“
+beschränkt, und an der Datenschutzerklärung ändert sich nichts.
+
+## Zwei Testläufe im selben Checkout
+
+Docker (`make e2e`) und die Arbeitsumgebung von Claude nutzen dasselbe Verzeichnis. Ein zweiter Playwright-Lauf leerte
+`e2e/.results` und baute `e2e/.build` neu, während der erste noch lief; der erste scheiterte an fehlenden Dateien.
+Port, Build und Ergebnisse lassen sich deshalb umlenken (`E2E_PORT`, `E2E_BUILD`, `E2E_RESULTS`). Agenten testen mit
+eigenen Werten, zum Beispiel `E2E_PORT=4273 E2E_BUILD=/tmp/e2e-build E2E_RESULTS=/tmp/e2e-results`.
+
 ## Fenster und Nacht (Phase 3)
 
 - Fenster sind gezeichnet, nicht gemessen (steht so auf `/methodik`). `frontend/src/engine/geometry/windows.ts` setzt sie

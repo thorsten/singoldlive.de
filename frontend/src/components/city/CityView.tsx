@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PLACES, startView, type View } from '../../engine/camera';
+import type { QualityLevel } from '../../engine/quality';
 import type { Engine } from '../../engine/webgl/Engine';
 
 const PLACE_LABELS: [keyof typeof PLACES, string][] = [
@@ -8,6 +9,8 @@ const PLACE_LABELS: [keyof typeof PLACES, string][] = [
   ['charging', 'Ladesäulen'],
   ['sky', 'Himmel'],
 ];
+
+const QUALITY_LABELS: Record<QualityLevel, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
 
 /** WebGL vorhanden? jsdom und alte Browser haben es nicht; dann bleibt die Seite reiner Text */
 export function hasWebGl(): boolean {
@@ -31,6 +34,9 @@ export function CityView({ snowing, target }: { snowing: boolean; target: View |
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'off'>(() => (hasWebGl() ? 'loading' : 'off'));
+  // Stufe von Hand nur für diesen Besuch; „auto“ überlässt sie der Bildrate
+  const [quality, setQuality] = useState<QualityLevel | 'auto'>('auto');
+  const [level, setLevel] = useState<QualityLevel | null>(null);
 
   useEffect(() => {
     const element = canvas.current;
@@ -40,7 +46,9 @@ export function CityView({ snowing, target }: { snowing: boolean; target: View |
     let cancelled = false;
     let observer: ResizeObserver | null = null;
     const failed = () => setState('off');
+    const changed = (event: Event) => setLevel((event as CustomEvent<QualityLevel>).detail);
     element.addEventListener('cityfailed', failed);
+    element.addEventListener('qualitychange', changed);
     void import('../../engine/webgl/Engine')
       .then(async ({ Engine: EngineClass }) => {
         if (cancelled) {
@@ -60,6 +68,7 @@ export function CityView({ snowing, target }: { snowing: boolean; target: View |
       cancelled = true;
       observer?.disconnect();
       element.removeEventListener('cityfailed', failed);
+      element.removeEventListener('qualitychange', changed);
       engine.current?.dispose();
       engine.current = null;
     };
@@ -76,6 +85,10 @@ export function CityView({ snowing, target }: { snowing: boolean; target: View |
     }
   }, [target]);
 
+  useEffect(() => {
+    engine.current?.setQuality(quality === 'auto' ? null : quality);
+  }, [quality, state]);
+
   if (state === 'off') {
     return null;
   }
@@ -91,6 +104,23 @@ export function CityView({ snowing, target }: { snowing: boolean; target: View |
       {state === 'loading' ? (
         <p className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-hero-muted">Die Stadt wird geladen …</p>
       ) : null}
+      <label className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-hero/85 px-3 text-sm text-white backdrop-blur">
+        Bildqualität
+        <select
+          value={quality}
+          onChange={(event) => setQuality(event.target.value as QualityLevel | 'auto')}
+          className="min-h-11 bg-transparent text-white"
+        >
+          <option value="auto" className="text-hero">
+            {level === null ? 'automatisch' : `automatisch (${QUALITY_LABELS[level]})`}
+          </option>
+          {(Object.keys(QUALITY_LABELS) as QualityLevel[]).map((key) => (
+            <option key={key} value={key} className="text-hero">
+              {QUALITY_LABELS[key]}
+            </option>
+          ))}
+        </select>
+      </label>
       <nav aria-label="Orte in der Stadt" className="absolute inset-x-0 bottom-3 flex flex-wrap justify-center gap-2 px-3">
         {PLACE_LABELS.map(([key, label]) => (
           <button

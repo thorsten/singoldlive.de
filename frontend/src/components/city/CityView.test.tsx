@@ -10,6 +10,7 @@ const engine = vi.hoisted(() => ({
     setLive: ReturnType<typeof vi.fn>;
     flyTo: ReturnType<typeof vi.fn>;
     resize: ReturnType<typeof vi.fn>;
+    setQuality: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
   }[],
   failStart: false,
@@ -21,6 +22,7 @@ vi.mock('../../engine/webgl/Engine', () => ({
     setLive = vi.fn();
     flyTo = vi.fn();
     resize = vi.fn();
+    setQuality = vi.fn();
     dispose = vi.fn();
     constructor() {
       engine.instances.push(this);
@@ -87,6 +89,27 @@ describe('CityView', () => {
 
     unmount();
     expect(created?.dispose).toHaveBeenCalled();
+  });
+
+  it('lets the visitor fix the quality and shows the automatic level', async () => {
+    withWebGl();
+    const user = userEvent.setup();
+    const { container } = render(<CityView snowing={false} target={null} />);
+    await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
+    const created = engine.instances[0];
+    expect(created?.setQuality).toHaveBeenLastCalledWith(null);
+
+    const select = screen.getByRole('combobox', { name: 'Bildqualität' });
+    expect(screen.getByRole('option', { name: 'automatisch' })).toBeInTheDocument();
+    act(() => {
+      container.querySelector('canvas')?.dispatchEvent(new CustomEvent('qualitychange', { detail: 'low' }));
+    });
+    expect(screen.getByRole('option', { name: 'automatisch (niedrig)' })).toBeInTheDocument();
+
+    await user.selectOptions(select, 'high');
+    expect(created?.setQuality).toHaveBeenLastCalledWith('high');
+    await user.selectOptions(select, 'auto');
+    expect(created?.setQuality).toHaveBeenLastCalledWith(null);
   });
 
   it('disappears when the engine cannot start or loses its context', async () => {

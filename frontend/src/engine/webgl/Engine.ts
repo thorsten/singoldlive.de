@@ -275,6 +275,7 @@ export class Engine {
     private applyQuality(): void {
     const settings = QUALITY[this.governor.level];
     this.canvas.dataset['quality'] = this.governor.level;
+    this.canvas.dispatchEvent(new CustomEvent('qualitychange', { detail: this.governor.level }));
     this.renderer.shadowMap.enabled = settings.shadows;
     this.sun.castShadow = settings.shadows;
     this.sun.shadow.mapSize.setScalar(settings.shadowMapSize);
