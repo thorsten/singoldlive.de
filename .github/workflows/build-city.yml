@@ -1,0 +1,125 @@
+name: Build city data
+
+# Von Hand gestartet: baut public/city aus LoD2 (Branch daten-lod2) und dem OSM-Auszug und öffnet einen Pull Request.
+on:
+  workflow_dispatch:
+    inputs:
+      overpass:
+        description: 'OSM-Auszug frisch von der Overpass API holen, auch wenn map.osm auf daten-lod2 liegt'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: build-city
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build tiles and open pull request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Raw data branch
+        run: git fetch --depth=1 origin daten-lod2
+
+      - name: LoD2 from daten-lod2
+        run: |
+          mkdir -p data/raw
+          git cat-file blob FETCH_HEAD:schwabmuenchen-lod2.zip > data/raw/schwabmuenchen-lod2.zip
+          sha256sum data/raw/schwabmuenchen-lod2.zip
+
+      # Gleicher Ausschnitt wie data/raw/map.osm (API-Export): Knoten in der Box, Wege daran mit allen Knoten,
+      # Relationen, die diese Knoten oder Wege enthalten. Generischer User-Agent, keine Kontaktdaten.
+      - name: OSM extract (daten-lod2 or Overpass API)
+        env:
+          FORCE_OVERPASS: ${{ inputs.overpass }}
+        run: |
+          if [ "$FORCE_OVERPASS" != "true" ] && git cat-file -e FETCH_HEAD:map.osm 2>/dev/null; then
+            git cat-file blob FETCH_HEAD:map.osm > data/raw/map.osm
+            echo "OSM_SOURCE=map.osm vom Branch daten-lod2" >> "$GITHUB_ENV"
+          else
+            query='[out:xml][timeout:300];node(48.16,10.728,48.20,10.776)->.n;way(bn.n)->.w;node(w.w)->.wn;(rel(bn.n);rel(bw.w);)->.r;(.n;.wn;.w;.r;);out meta;'
+            curl --fail --silent --show-error --retry 3 --retry-delay 30 --max-time 900 \
+              --user-agent 'singoldlive-city-build/1.0' \
+              --data-urlencode "data=${query}" \
+              --output data/raw/map.osm \
+              https://overpass-api.de/api/interpreter
+            echo "OSM_SOURCE=Overpass API, $(date -u +%Y-%m-%dT%H:%MZ)" >> "$GITHUB_ENV"
+          fi
+          grep -q '<osm' data/raw/map.osm
+          sha256sum data/raw/map.osm
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: scripts/city/requirements.txt
+
+      - run: python -m pip install -r scripts/city/requirements.txt
+
+      - name: Build public/city
+        run: |
+          mkdir -p var
+          python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip \
+            --out public/city > var/city-build.json
+          cat var/city-build.json
+
+      # Die Prüfgrößen stammen aus dem Entwurf vom 22.12.2026. Mit neueren OSM-Daten dürfen sie abweichen:
+      # Der Pull Request entsteht trotzdem, das Ergebnis steht in seiner Beschreibung, und der Lauf wird am Ende rot.
+      - name: Tests with raw data (check values, determinism, start view budget)
+        id: tests
+        continue-on-error: true
+        env:
+          CITY_RAW_DIR: data/raw
+        run: |
+          set -o pipefail
+          python -m pytest -q -rs scripts/city/tests 2>&1 | tee var/city-tests.txt
+
+      - name: Pull request description
+        env:
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+        run: |
+          {
+            echo "Stadtdaten neu gebaut mit \`.github/workflows/build-city.yml\`."
+            echo
+            echo "- LoD2: \`schwabmuenchen-lod2.zip\` vom Branch \`daten-lod2\`"
+            echo "- OSM: ${OSM_SOURCE}"
+            echo "- Tests: ${TEST_OUTCOME}"
+            echo
+            echo '<details><summary>Zählwerte und Größen</summary>'
+            echo
+            echo '```json'
+            cat var/city-build.json
+            echo '```'
+            echo '</details>'
+            echo
+            echo '<details><summary>pytest</summary>'
+            echo
+            echo '```'
+            tail -n 40 var/city-tests.txt
+            echo '```'
+            echo '</details>'
+          } > var/city-pr.md
+
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          add-paths: public/city
+          branch: city-data
+          delete-branch: true
+          commit-message: 'feat(city): update city tiles from lod2 and openstreetmap'
+          title: 'feat(city): update city tiles from lod2 and openstreetmap'
+          body-path: var/city-pr.md
+
+      - name: Fail when tests failed
+        if: steps.tests.outcome == 'failure'
+        run: |
+          echo "pytest failed, see the pull request description" >&2
+          exit 1
