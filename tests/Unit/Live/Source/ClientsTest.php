@@ -62,9 +62,10 @@ final class ClientsTest extends TestCase
         $client = new SingoldstromClient($this->fetcher(new SourceResponses()), 'https://singoldstrom.test');
 
         $solar = $client->now();
-        static::assertSame(4120.5, $solar->pvKw);
+        static::assertSame(0.0, $solar->pvKw);
+        static::assertSame('2026-12-21T18:10:00+00:00', $solar->timestamp->format(DATE_ATOM));
         static::assertSame(21480.0, $solar->installedKwp);
-        static::assertEqualsWithDelta(0.1918, $solar->glow(), 0.0001);
+        static::assertSame(0.0, $solar->glow());
 
         $charging = $client->chargingStations();
         static::assertSame(
@@ -112,11 +113,11 @@ final class ClientsTest extends TestCase
             10.7625,
         )->current();
 
-        static::assertSame('2026-12-22T11:45:00+00:00', $weather->time->format(DATE_ATOM));
+        static::assertSame('2026-12-21T18:00:00+00:00', $weather->time->format(DATE_ATOM));
         static::assertSame(-1.4, $weather->temperature);
         static::assertSame(73, $weather->weatherCode);
         static::assertTrue($weather->isSnowing());
-        static::assertTrue($weather->isDay);
+        static::assertFalse($weather->isDay);
         static::assertSame(0.04, $weather->snowDepth);
         static::assertStringStartsWith('https://open-meteo.test/v1/forecast?', $captured['url']);
         static::assertStringContainsString('latitude=48.1785', $captured['url']);

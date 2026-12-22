@@ -103,7 +103,7 @@ services:
     depends_on:
       - db
 
-  # Simuliert den all-inkl-Cronjob: ruft alle 5 Minuten den Cron-Endpoint auf.
+  # Simuliert die all-inkl-Cronjobs: daily beim Start und alle 24 Stunden, dazwischen live alle 5 Minuten.
   # Start mit: docker compose --profile cron up -d
   cron:
     image: curlimages/curl:8.24.0
@@ -112,8 +112,11 @@ services:
       CRON_TOKEN: ${CRON_TOKEN:-dev-cron-token}
     entrypoint: >
       sh -c "while true; do
-               curl -fsS \"http://nginx/api/internal/cron/live?token=$${CRON_TOKEN}\" || echo 'Cron-Aufruf fehlgeschlagen';
-               sleep 300;
+               curl -fsS \"http://nginx/api/internal/cron/daily?token=$${CRON_TOKEN}\" || echo 'Cron-Aufruf fehlgeschlagen';
+               for run in $$(seq 288); do
+                 curl -fsS \"http://nginx/api/internal/cron/live?token=$${CRON_TOKEN}\" || echo 'Cron-Aufruf fehlgeschlagen';
+                 sleep 300;
+               done;
              done"
     depends_on:
       - nginx

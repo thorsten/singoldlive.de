@@ -54,3 +54,10 @@ parameters:
     # /api/live: so viele Minuten der Abfahrtstafel ausliefern
     app.live.trains_minutes: 120
     app.live.events_limit: 20
+
+when@test:
+    parameters:
+        # Tests sprechen nie mit den echten Quellen (tests/Support/SourceResponses.php)
+        app.source.singoldtakt: 'https://singoldtakt.test'
+        app.source.singoldstrom: 'https://singoldstrom.test'
+        app.source.open_meteo: 'https://open-meteo.test'

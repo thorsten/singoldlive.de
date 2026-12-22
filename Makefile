@@ -14,7 +14,7 @@ export UID := $(shell id -u)
 export GID := $(shell id -g)
 
 .PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
-        npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build e2e lighthouse commitlint cron hooks
+        npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily
 
 help: ## Diese Hilfe anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
@@ -43,6 +43,12 @@ db-reset: ## Dev-Datenbank neu aufsetzen und migrieren
 	$(PHP) bin/console doctrine:database:drop --force --if-exists
 	$(PHP) bin/console doctrine:database:create
 	$(PHP) bin/console doctrine:migrations:migrate -n
+
+collect: ## Live-Sammler einmal laufen lassen (Züge, Solar, Ladesäulen, Wetter in die Dev-DB, wie der Cronjob)
+	$(PHP) bin/console app:live:collect
+
+daily: ## Tägliche Arbeit: Anlagen holen und alte Daten aufräumen, wie der Cronjob
+	$(PHP) bin/console app:daily
 
 test: ## PHPUnit ausführen
 	$(PHP) bin/phpunit
@@ -110,7 +116,7 @@ precommit: lint fmt-check analyze typecheck ## Schnelle Checks vor jedem Commit 
 
 check: lint fmt-check analyze migrations-check coverage typecheck npm-coverage npm-build e2e lighthouse ## Alles prüfen, was auch die CI prüft (Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
 
-cron: ## Cron-Simulation (alle 5 Minuten) mitstarten
+cron: ## Cron-Simulation (live alle 5 Minuten, daily alle 24 Stunden) mitstarten
 	$(DC) --profile cron up -d cron
 
 hooks: ## Git-Hooks aktivieren: commit-msg (commitlint), pre-commit (schnelle Checks), pre-push (make check)

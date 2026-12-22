@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Live\Model;
+
+use App\Live\Model\ChargingStatus;
+use App\Live\Model\SolarNow;
+use App\Live\Model\TrainBoard;
+use App\Live\Model\Weather;
+use App\Live\Source\Json;
+use App\Live\Source\SourceException;
+use App\Tests\Support\States;
+use PHPUnit\Framework\TestCase;
+
+final class ModelsTest extends TestCase
+{
+    public function testPayloadsRoundTrip(): void
+    {
+        $board = States::board(States::departure('2026-12-22 07:00', delayMin: 3));
+        static::assertEquals($board, TrainBoard::fromPayload($board->toPayload()));
+
+        $solar = States::solar(1234.5, 12.0);
+        static::assertEquals($solar, SolarNow::fromPayload($solar->toPayload()));
+
+        $charging = States::charging(1, 2, 3);
+        static::assertEquals($charging, ChargingStatus::fromPayload($charging->toPayload()));
+
+        $weather = States::weather(precipitation: 1.0);
+        static::assertEquals($weather, Weather::fromPayload($weather->toPayload()));
+    }
+
+    public function testGlowStaysBetweenZeroAndOne(): void
+    {
+        static::assertEqualsWithDelta(0.5, States::solar(10_740.0)->glow(), 0.0001);
+        $broken = new SolarNow(States::at('2026-12-22 12:00'), 50.0, null, null, 0.0, null);
+        static::assertSame(0.0, $broken->glow());
+        $over = new SolarNow(States::at('2026-12-22 12:00'), 50.0, null, null, 10.0, null);
+        static::assertSame(1.0, $over->glow());
+    }
+
+    public function testBoardSkipsNonObjectsAndSortsByPlannedTime(): void
+    {
+        $late = States::departure('2026-12-22 08:00')->toPayload();
+        $early = States::departure('2026-12-22 07:00')->toPayload();
+        $board = TrainBoard::fromPayload(['departures' => [$late, 'x', $early], 'collector' => ['stale' => true]]);
+
+        static::assertCount(2, $board->departures);
+        static::assertEquals(States::at('2026-12-22 07:00'), $board->departures[0]->planned);
+        static::assertTrue($board->collectorStale);
+        static::assertNull($board->collectorLastSuccess);
+    }
+
+    public function testRequiredFieldsAreChecked(): void
+    {
+        $this->expectException(SourceException::class);
+        $this->expectExceptionMessage('Field "pvKw"');
+        SolarNow::fromPayload(['timestamp' => '2026-12-22T12:00:00+00:00', 'installedKwp' => 1]);
+    }
+
+    public function testJsonReaders(): void
+    {
+        static::assertSame('12', Json::string(12));
+        static::assertNull(Json::string('  '));
+        static::assertNull(Json::string([]));
+        static::assertSame(3, Json::int(3.0));
+        static::assertNull(Json::int(3.5));
+        static::assertNull(Json::float('3'));
+        static::assertNull(Json::time('kein Datum'));
+        static::assertSame('2026-12-22T11:45:00+00:00', Json::time('2026-12-22T11:45')?->format(DATE_ATOM));
+        static::assertSame('2026-12-22T10:45:00+00:00', Json::time('2026-12-22T11:45:00+01:00')?->format(DATE_ATOM));
+        static::assertSame([], Json::listOf(['a' => 1]));
+        static::assertNull(Json::at(['a' => 1], 'a', 'b'));
+        static::assertSame([1], Json::requireList(['x' => [1]], 'x'));
+
+        $this->expectException(SourceException::class);
+        Json::requireBool(['x' => 1], 'x');
+    }
+}
