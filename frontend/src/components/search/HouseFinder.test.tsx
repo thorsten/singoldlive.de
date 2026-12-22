@@ -29,6 +29,15 @@ describe('HouseFinder', () => {
     expect(window.localStorage.getItem(HOME_KEY)).toBeNull();
   });
 
+  it('marks the height of a house known only from OpenStreetMap as estimated', async () => {
+    mockCity();
+    const user = userEvent.setup();
+    render(<HouseFinder />);
+    await user.type(screen.getByLabelText('Adresse suchen'), 'altmühlstr. 6');
+    await user.click(within(await screen.findByRole('list', { name: 'Treffer' })).getAllByRole('button')[0] as HTMLElement);
+    expect(await screen.findByText('etwa 5,7 m hoch (geschätzt)')).toBeInTheDocument();
+  });
+
   it('shows the remembered house right away and says when nothing matches', async () => {
     window.localStorage.setItem(
       HOME_KEY,

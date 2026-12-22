@@ -73,7 +73,7 @@ export function HouseFinder({ onShow, roof = null }: { onShow?: (address: Addres
   const [index, setIndex] = useState<IndexState>({ status: 'idle' });
   const [selected, setSelected] = useState<Address | null>(() => loadHome());
   const [home, setHome] = useState<Address | null>(() => loadHome());
-  const [height, setHeight] = useState<number | null>(null);
+  const [height, setHeight] = useState<{ height: number; estimated: boolean } | null>(null);
   const [settings, setSettings] = useState<HomeSettings>(() => loadHomeSettings());
   const started = useRef(false);
 
@@ -154,7 +154,7 @@ export function HouseFinder({ onShow, roof = null }: { onShow?: (address: Addres
             {selected.street} {selected.number}
             {isHome ? <span className="ml-2 text-sm font-normal text-panel-soft">(gemerkt)</span> : null}
           </p>
-          <p className="text-sm">{height === null ? 'Höhe unbekannt' : `${HEIGHT.format(height)} m hoch`}</p>
+          <p className="text-sm">{height === null ? 'Höhe unbekannt' : height.estimated ? `etwa ${HEIGHT.format(height.height)} m hoch (geschätzt)` : `${HEIGHT.format(height.height)} m hoch`}</p>
           <p className="mt-1 text-xs text-panel-soft">Adresse: {selected.sources.map((source) => SOURCE[source]).join('; ')}</p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             <button

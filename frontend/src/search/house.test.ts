@@ -61,8 +61,10 @@ describe('house', () => {
         { set: 'osm', i: 99, j: 99, index: 0 },
       ],
     });
-    expect(height).not.toBeNull();
-    expect(height).toBeGreaterThan(0);
+    expect(height?.height).toBeGreaterThan(0);
+    expect(height?.estimated).toBe(false);
     expect(await buildingHeight(church)).toBeNull();
+    // Altmühlstraße 6 steht nur in OpenStreetMap: Höhe geschätzt
+    expect(await buildingHeight({ ...church, buildings: [{ set: 'osm', i: -3, j: 2, index: 3 }] })).toEqual({ height: 5.7, estimated: true });
   });
 });

@@ -64,9 +64,16 @@ export function saveHome(address: Address | null): void {
   window.dispatchEvent(new CustomEvent(HOME_EVENT));
 }
 
-/** Höhe des höchsten Gebäudes einer Adresse in Metern, aus den Kacheln; null, wenn keine Kachel lädt */
-export async function buildingHeight(address: Address, base = '/city', fetcher: typeof fetch = fetch): Promise<number | null> {
-  let best: number | null = null;
+/**
+ * Höhe des höchsten Gebäudes einer Adresse in Metern, aus den Kacheln; null, wenn keine Kachel lädt. estimated: das
+ * Gebäude steht nur in OpenStreetMap, seine Höhe ist geschätzt (wie beim Klick auf ein Haus, engine/pick.ts).
+ */
+export async function buildingHeight(
+  address: Address,
+  base = '/city',
+  fetcher: typeof fetch = fetch,
+): Promise<{ height: number; estimated: boolean } | null> {
+  let best: { height: number; estimated: boolean } | null = null;
   for (const ref of address.buildings) {
     try {
       const response = await fetcher(`${base}/${ref.set}/x${ref.i}z${ref.j}.bin`);
@@ -75,8 +82,8 @@ export async function buildingHeight(address: Address, base = '/city', fetcher: 
       }
       const tile = decodeTile(await response.arrayBuffer());
       const building = ref.set === 'lod2' ? tile.lod2[ref.index] : tile.osm[ref.index];
-      if (building !== undefined && (best === null || building.height > best * 10)) {
-        best = building.height / 10;
+      if (building !== undefined && (best === null || building.height > best.height * 10)) {
+        best = { height: building.height / 10, estimated: ref.set === 'osm' };
       }
     } catch {
       // Kachel fehlt oder ist kaputt: Höhe bleibt offen
