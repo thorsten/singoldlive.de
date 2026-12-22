@@ -681,3 +681,13 @@ Tafel über der Stadt bekommen, ist offen.
 Dabei behoben: Zwei Züge derselben Art zur selben Minute (22.12.2026, 19:06 Uhr: BRB nach Kaufbeuren und BRB nach
 Augsburg) bekamen in der Liste denselben React-Schlüssel. Ziel und Gleis gehören jetzt dazu, bei Ereignissen der Text.
 
+## Backup und jährliche Aktualisierung (Phase 8, 22.12.2026)
+
+**Datenbank-Backup.** Kein eigenes: all-inkl sichert die Datenbank (Entscheidung des Betreibers). Es gibt deshalb
+weder einen Cron-Endpoint noch einen Workflow dafür.
+
+**Jährliche Aktualisierung.** Der Ablauf steht in `docs/CITY-DATA.md`. Festgelegt dabei: Der neue OSM-Auszug kommt
+erst nach `data/raw` und auf den Branch `daten-lod2`, der Workflow läuft danach ohne `overpass`. So baut er aus genau
+den Dateien, gegen die lokal geprüft wurde. Die Prüfgrößen im Test und in Abschnitt 6 des Plans werden mit jedem neuen
+Rohdatenstand nachgezogen; Nullpunkt, Ausschnitt, Budget des Startblicks und Bytegleichheit bleiben fest. Nicht aus
+der Sandbox geprüft: der genaue Weg zum Download der LoD2-Kacheln auf www.geodaten.bayern.de.
