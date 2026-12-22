@@ -19,6 +19,7 @@ const API = {
   '/api/live': 'live.json',
   '/api/events': 'events.json',
   '/api/status': 'status.json',
+  '/api/plants': 'plants.json',
 };
 const fixturesDir = join(here, 'fixtures');
 

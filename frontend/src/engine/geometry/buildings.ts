@@ -2,6 +2,7 @@ import type { Lod2Building, OsmBuilding, Tile } from '../decode';
 import { MeshBuilder, NO_TAG, OSM_TAG, pick, rgb, seeded, type Rgb, type Vec3 } from './meshBuilder';
 import { metres, signedArea, triangulate, type Point2 } from './polygon';
 import { flat } from './ground';
+import type { RoofCollector } from './roofFaces';
 import { lod2WallWindows, windowRow, type WindowParts } from './windows';
 
 const WALLS = ['#FBF3E2', '#F6E7C8', '#F4EFE8', '#EFD9B4', '#E9E4DA', '#F2D2B4', '#DDE3E0'].map(rgb);
@@ -16,6 +17,8 @@ export interface BuildingParts {
   walls: MeshBuilder;
   roofs: MeshBuilder;
   windows: WindowParts;
+  /** Dachflächen für Solarmodule, nur Gebäude mit Fenstern (Wohnhaus, groß, Wohnblock, Bahnhof) */
+  roofFaces: RoofCollector;
 }
 
 /** Arten mit Fenstern (im Entwurf 'hibw'): Wohnhaus, großer Bau, Wohnblock, Bahnhof */
@@ -129,6 +132,7 @@ export function lod2Building(parts: BuildingParts, building: Lod2Building): void
               ? grey
               : tile;
     polygon(parts.roofs, points, n, color, 0.94);
+    parts.roofFaces.add(points, n);
   }
 }
 
@@ -176,15 +180,14 @@ function gabled(
   const overhang = windows === null ? 0.25 : 0.6;
   const eave = height - (top * overhang) / T;
   for (const v of [-1, 1]) {
-    parts.roofs.quadOut(
+    const plane = [
       at(-W - overhang, v * (T + overhang), eave),
       at(W + overhang, v * (T + overhang), eave),
       at(W + overhang, 0, height + top),
       at(-W - overhang, 0, height + top),
-      [cx, height + top - 50, cz],
-      tile,
-      0.93,
-    );
+    ] as const;
+    parts.roofs.quadOut(...plane, [cx, height + top - 50, cz], tile, 0.93);
+    parts.roofFaces.add(plane, newell(plane).n);
   }
 }
 
@@ -210,6 +213,10 @@ function prism(
     }
   });
   flat(parts.roofs, [points], base + height, lid, 0.95);
+  parts.roofFaces.add(
+    points.map((p): Vec3 => [p[0], base + height, p[1]]),
+    [0, 1, 0],
+  );
 }
 
 /** Haus ohne amtliches Modell: Rechtecke mit geschätztem Dach oder Umriss mit flachem Dach */
@@ -240,18 +247,19 @@ export function osmBuilding(parts: BuildingParts, building: OsmBuilding): void {
 }
 
 /** Folgende Dreiecke von Wänden und Dächern gehören zu diesem Gebäude */
-function tagParts(parts: BuildingParts, tag: number): void {
+function tagParts(parts: BuildingParts, tag: number, kind: number | null = null): void {
   parts.walls.tag = tag;
   parts.roofs.tag = tag;
+  parts.roofFaces.tag = kind !== null && WITH_WINDOWS.has(kind) ? tag : NO_TAG;
 }
 
 export function buildBuildings(tile: Tile, parts: BuildingParts): void {
   tile.lod2.forEach((building, index) => {
-    tagParts(parts, index);
+    tagParts(parts, index, building.kind);
     lod2Building(parts, building);
   });
   tile.osm.forEach((building, index) => {
-    tagParts(parts, OSM_TAG + index);
+    tagParts(parts, OSM_TAG + index, building.kind);
     osmBuilding(parts, building);
   });
   tagParts(parts, NO_TAG);

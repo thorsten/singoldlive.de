@@ -22,7 +22,13 @@ export function HomePage() {
   return (
     <>
       <LiveHero live={data} />
-      <CityView snowing={data?.weather.snowing ?? false} target={target} trains={data?.trains ?? null} charging={data?.charging ?? null} />
+      <CityView
+        snowing={data?.weather.snowing ?? false}
+        target={target}
+        trains={data?.trains ?? null}
+        charging={data?.charging ?? null}
+        solarGlow={data?.solar.glow ?? null}
+      />
       <div className="container-page mt-6 grid gap-6 lg:grid-cols-2">
         {live.status === 'error' ? <p className="card font-bold text-problem">Die Live-Daten konnten nicht geladen werden.</p> : null}
         {data === null ? null : <Departures trains={data.trains} />}

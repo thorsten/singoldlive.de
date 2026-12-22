@@ -1,0 +1,153 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { decodeTile } from './decode';
+import { toLonLat } from './geo';
+import { MeshBuilder, OSM_TAG, type MeshData, type Vec3 } from './geometry/meshBuilder';
+import { buildTileGeometry } from './geometry/tileGeometry';
+import {
+  assignPlants,
+  distanceToRoof,
+  facesByBuilding,
+  MAX_DISTANCE,
+  moduleCount,
+  modulesOnFace,
+  placeModules,
+  roofPlants,
+  solarMesh,
+  sunScore,
+  type PlantsCollection,
+} from './solar';
+
+/** Satteldach-Hälfte nach Süden (+z): 10 m breit, 6 m tief, 30° geneigt */
+function southRoof(width = 10, depth = 6): { points: Vec3[]; n: Vec3 } {
+  const rise = depth * Math.sin(Math.PI / 6);
+  const run = depth * Math.cos(Math.PI / 6);
+  const points: Vec3[] = [
+    [0, 6, run],
+    [width, 6, run],
+    [width, 6 + rise, 0],
+    [0, 6 + rise, 0],
+  ];
+  return { points, n: [0, Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)] };
+}
+
+function tile(path: string) {
+  const bytes = readFileSync(join(__dirname, '..', '..', '..', 'public', 'city', path));
+  return decodeTile(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+}
+
+describe('roofPlants', () => {
+  it('keeps only roof plants with a point and power, in city metres', () => {
+    // Selbst gebautes Beispiel in der Form von /api/plants (GeoJSON wie bei Singoldstrom)
+    const { lon, lat } = toLonLat(100, -50);
+    const collection: PlantsCollection = {
+      features: [
+        { id: 'b', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { kind: 'pv-roof', kw: 9.9 } },
+        { id: 'a', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { kind: 'hydro', kw: 160 } },
+        { id: 'c', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { kind: 'pv-roof', kw: null } },
+        { id: 'd', geometry: null, properties: { kind: 'pv-roof', kw: 5 } },
+        { id: 'e', geometry: { type: 'Point', coordinates: ['x', lat] }, properties: { kind: 'pv-roof', kw: 5 } },
+        { geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { kind: 'pv-roof', kw: 2 } },
+      ],
+    };
+    const plants = roofPlants(collection);
+    expect(plants.map((p) => p.id)).toEqual([`${lon},${lat}`, 'b']);
+    expect(plants[1]?.x).toBeCloseTo(100, 6);
+    expect(plants[1]?.z).toBeCloseTo(-50, 6);
+    expect(roofPlants(null)).toEqual([]);
+  });
+
+  it('draws one module per 400 W, at least four', () => {
+    expect(moduleCount(9.9)).toBe(25);
+    expect(moduleCount(0.5)).toBe(4);
+  });
+});
+
+describe('placing modules', () => {
+  it('fills a south roof in rows, above the roof and facing up', () => {
+    const builder = new MeshBuilder();
+    const roof = southRoof();
+    // 10 m / 1,13 m → 8 Spalten, 6 m / 1,76 m → 3 Reihen; der Rand von 0,4 m lässt weniger zu
+    const placed = modulesOnFace(builder, roof, 100);
+    expect(placed).toBeGreaterThan(6);
+    expect(placed).toBeLessThan(24);
+    const mesh = builder.build() as MeshData;
+    expect(mesh.position.length / 18).toBe(placed);
+    const p = mesh.position;
+    const u = [(p[3] ?? 0) - (p[0] ?? 0), (p[4] ?? 0) - (p[1] ?? 0), (p[5] ?? 0) - (p[2] ?? 0)];
+    const v = [(p[6] ?? 0) - (p[0] ?? 0), (p[7] ?? 0) - (p[1] ?? 0), (p[8] ?? 0) - (p[2] ?? 0)];
+    expect((u[2] ?? 0) * (v[0] ?? 0) - (u[0] ?? 0) * (v[2] ?? 0)).toBeGreaterThan(0);
+    expect(modulesOnFace(new MeshBuilder(), roof, 3)).toBe(3);
+  });
+
+  it('prefers sunny faces and skips north faces and small roofs', () => {
+    const south = southRoof();
+    const north = { points: south.points.map(([x, y, z]): Vec3 => [x, y, -z]), n: [0, south.n[1], -south.n[2]] as Vec3 };
+    expect(sunScore(south, 60)).toBeGreaterThan(0.5);
+    expect(sunScore(north, 60)).toBeNull();
+    expect(sunScore(south, 10)).toBeNull();
+    expect(sunScore({ points: [], n: [0, 1, 0] }, 100)).toBe(0.2);
+    expect(sunScore({ points: [], n: [0, 1, 0] }, 20)).toBeNull();
+    // 100 Module passen nicht: so viele wie Platz ist, nur auf der Südseite
+    const builder = new MeshBuilder();
+    const placed = placeModules(builder, [north, south], 40);
+    expect(placed).toBeGreaterThan(0);
+    expect(placed).toBeLessThan(100);
+    const p = (builder.build() as MeshData).position;
+    for (let k = 2; k < p.length; k += 3) {
+      expect(p[k]).toBeGreaterThan(0);
+    }
+    expect(placeModules(new MeshBuilder(), [north], 10)).toBe(0);
+  });
+});
+
+describe('assigning plants', () => {
+  const roof = southRoof();
+  const buildings = new Map([[7, [roof]]]);
+
+  it('measures the distance to the roof from above', () => {
+    expect(distanceToRoof([roof], 5, 2)).toBe(0);
+    expect(distanceToRoof([roof], 5, -10)).toBeCloseTo(10, 6);
+    expect(distanceToRoof([roof], 13, 2)).toBeCloseTo(3, 6);
+  });
+
+  it('takes the nearest building of all tiles up to 45 m and leaves the rest out', () => {
+    const other = new Map([[OSM_TAG + 1, [{ points: roof.points.map(([x, y, z]): Vec3 => [x + 30, y, z]), n: roof.n }]]]);
+    const plants = [
+      { id: 'near', x: 37, z: 2, kw: 5 },
+      { id: 'here', x: 5, z: 2, kw: 5 },
+      { id: 'far', x: 5, z: 2 + MAX_DISTANCE + 10, kw: 5 },
+      { id: 'away', x: 5000, z: 0, kw: 5 },
+    ];
+    const assigned = assignPlants(plants, [
+      { key: 'a', buildings },
+      { key: 'b', buildings: other },
+    ]);
+    expect(assigned.map((a) => [a.plant.id, a.key, a.tag])).toEqual([
+      ['near', 'b', OSM_TAG + 1],
+      ['here', 'a', 7],
+    ]);
+    const mesh = solarMesh(assigned, (key, tag) => (key === 'a' ? buildings.get(tag) : other.get(tag)));
+    expect(mesh?.position.length).toBeGreaterThan(0);
+    expect(solarMesh([], () => undefined)).toBeNull();
+    expect(solarMesh(assigned, () => undefined)).toBeNull();
+  });
+
+  it('places a plant on a real house of the old town', () => {
+    const geometry = buildTileGeometry(tile('lod2/x-1z-1.bin'));
+    const faces = facesByBuilding(geometry.roofFaces);
+    expect(faces.size).toBeGreaterThan(100);
+    // Mitte der ersten Dachfläche eines Gebäudes mit Satteldach
+    const [tag, roofs] = [...faces].find(([, list]) => list.some((f) => f.n[1] < 0.98 && f.n[2] > 0.3)) ?? [];
+    expect(tag).toBeDefined();
+    const face = (roofs ?? [])[0] as { points: Vec3[] };
+    const x = face.points.reduce((s, p) => s + p[0], 0) / face.points.length;
+    const z = face.points.reduce((s, p) => s + p[2], 0) / face.points.length;
+    const [assigned] = assignPlants([{ id: 'p', x, z, kw: 8 }], [{ key: 'x-1z-1', buildings: faces }]);
+    expect(assigned?.tag).toBe(tag);
+    expect(assigned?.distance).toBe(0);
+    const builder = new MeshBuilder();
+    expect(placeModules(builder, roofs ?? [], 8)).toBeGreaterThan(0);
+  });
+});

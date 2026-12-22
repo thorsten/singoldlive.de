@@ -127,3 +127,18 @@ test('zeigt Ladesäulen mit Farbe und Wort', async ({ page }, testInfo) => {
   }
   await shot(page, testInfo.outputPath('ladesaeule.png'));
 });
+
+test('legt Solarmodule der Dachanlagen auf die Dächer', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  // Mittags, damit die Module im Bild zu erkennen sind
+  await page.clock.setFixedTime(new Date('2026-12-21T12:30:00+01:00'));
+  await page.goto('/');
+  await expectWebGl(page);
+  const canvas = page.locator('canvas');
+  await page.getByRole('navigation', { name: 'Orte in der Stadt' }).getByRole('button', { name: 'Bahnhof' }).click();
+  // Fixture plants.json: 9,6 kW auf einem Haus westlich des Bahnhofs, 24 Module; die anderen Anlagen liegen fern
+  // jedes Gebäudes oder sind keine Dachanlagen
+  await expect.poll(async () => Number((await canvas.getAttribute('data-modules')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(3000);
+  await shot(page, testInfo.outputPath('solar.png'));
+});

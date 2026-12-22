@@ -2,6 +2,7 @@ import type { Tile } from '../decode';
 import { buildBuildings } from './buildings';
 import { buildGround } from './ground';
 import { MeshBuilder, type MeshData } from './meshBuilder';
+import { RoofCollector, type RoofFaces } from './roofFaces';
 
 export interface TileGeometry {
   walls: MeshData | null;
@@ -17,6 +18,8 @@ export interface TileGeometry {
   trees: Float32Array;
   /** Höhe je Gebäude in Metern, Index wie in der Kachel; für die Auswahl per Klick */
   heights: { lod2: Float32Array; osm: Float32Array };
+  /** Dachflächen je Gebäude für die Solarmodule */
+  roofFaces: RoofFaces;
 }
 
 /** Alle Flächen einer Kachel, rein und ohne WebGL (im Worker oder im Test nutzbar) */
@@ -27,8 +30,9 @@ export function buildTileGeometry(tile: Tile): TileGeometry {
   const water = new MeshBuilder();
   const steel = new MeshBuilder();
   const windows = { dark: new MeshBuilder(), lit: new MeshBuilder() };
+  const roofFaces = new RoofCollector();
   buildGround(tile, ground, water, steel);
-  buildBuildings(tile, { walls, roofs, windows });
+  buildBuildings(tile, { walls, roofs, windows, roofFaces });
   const trees = new Float32Array(tile.trees.length);
   for (let k = 0; k < tile.trees.length; k++) {
     trees[k] = (tile.trees[k] ?? 0) / 10;
@@ -42,6 +46,7 @@ export function buildTileGeometry(tile: Tile): TileGeometry {
     windows: windows.dark.build(),
     litWindows: windows.lit.build(),
     trees,
+    roofFaces: roofFaces.build(),
     heights: {
       lod2: Float32Array.from(tile.lod2, (building) => building.height / 10),
       osm: Float32Array.from(tile.osm, (building) => building.height / 10),

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PLACES, startView, type View } from '../../engine/camera';
 import type { ChargingInput } from '../../engine/charging';
 import type { BuildingPick } from '../../engine/pick';
+import type { PlantsCollection } from '../../engine/solar';
 import type { TrainDeparture } from '../../engine/trains';
 import type { QualityLevel } from '../../engine/quality';
 import { addressesOf, loadAddresses, type Address, type AddressIndex } from '../../search/addressIndex';
@@ -90,6 +91,7 @@ export function CityView({
   target,
   trains = null,
   charging = null,
+  solarGlow = null,
 }: {
   snowing: boolean;
   target: View | null;
@@ -97,6 +99,8 @@ export function CityView({
   trains?: { departures: TrainDeparture[]; stale: boolean } | null;
   /** Ladesäulen aus /api/live; null, solange nichts geladen ist (dann stehen keine Säulen) */
   charging?: { sites: ChargingInput[]; stale: boolean } | null;
+  /** Leuchten der Solarmodule (pvKw / installedKwp), null: neutral */
+  solarGlow?: number | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
@@ -161,6 +165,23 @@ export function CityView({
   useEffect(() => {
     engine.current?.setTrains(trains?.departures ?? [], trains?.stale ?? true);
   }, [trains, state]);
+
+  useEffect(() => {
+    engine.current?.setSolarGlow(solarGlow);
+  }, [solarGlow, state]);
+
+  // Anlagen für die Dächer erst, wenn die Stadt läuft; ändern sich höchstens täglich
+  useEffect(() => {
+    if (state !== 'ready') {
+      return undefined;
+    }
+    const controller = new AbortController();
+    fetch('/api/plants', { signal: controller.signal, headers: { Accept: 'application/json' } })
+      .then((response) => (response.ok ? (response.json() as Promise<{ plants: PlantsCollection | null }>) : null))
+      .then((body) => engine.current?.setPlants(body?.plants ?? null))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [state]);
 
   useEffect(() => {
     engine.current?.setCharging(charging?.sites ?? [], charging?.stale ?? true);

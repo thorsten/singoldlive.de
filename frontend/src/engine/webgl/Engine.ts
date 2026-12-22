@@ -39,6 +39,7 @@ import { trackRoutes, type TrainDeparture } from '../trains';
 import { Trains } from './Trains';
 import { Charging } from './Charging';
 import type { ChargingInput } from '../charging';
+import { assignPlants, facesByBuilding, roofPlants, solarMesh, type PlantsCollection, type RoofPlant } from '../solar';
 import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
@@ -74,6 +75,8 @@ interface LoadedTile {
   windows: Mesh[];
   /** Wände und Dächer mit der Marke des Gebäudes je Dreieck, für die Auswahl per Klick */
   pickable: { mesh: Mesh; tags: Int32Array; heights: TileGeometry['heights'] }[];
+  /** Dachflächen je Gebäude (LoD2 und OSM zusammen, Marken eindeutig) für die Solarmodule */
+  roofs: ReturnType<typeof facesByBuilding>;
   meshes: { mesh: Mesh | InstancedMesh; summer?: BufferAttribute; winter?: BufferAttribute }[];
 }
 
@@ -91,6 +94,8 @@ export class Engine {
     water: new MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }),
     steel: new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.5 }),
     crowns: new MeshStandardMaterial({ roughness: 1, flatShading: true }),
+    // Wie im Entwurf: blau, leuchtet nach dem Solarstrom
+    solar: new MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.35, emissive: '#3F7BFF', emissiveIntensity: 0 }),
     windows: new MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }),
     litWindows: new MeshStandardMaterial({ vertexColors: true, roughness: 0.35, emissive: '#FFC55A', emissiveIntensity: 0 }),
   };
@@ -110,6 +115,10 @@ export class Engine {
   private trainsMoving = false;
   private trains: Trains | null = null;
   private readonly charging = new Charging(this.scene);
+  private plants: RoofPlant[] = [];
+  private solar: Mesh | null = null;
+  private solarDirty = false;
+  private lastSolar = 0;
   /** Schilder an Zügen und Ladesäulen: HTML über dem Canvas, scharf und für Screenreader lesbar */
   private readonly labels = new CSS2DRenderer();
   private departures: { list: TrainDeparture[]; stale: boolean } = { list: [], stale: true };
@@ -204,6 +213,46 @@ export class Engine {
     }
   }
 
+  /** Anlagen aus /api/plants (docs/PLAN.md 5.3); nur Dachanlagen kommen auf die Dächer */
+  setPlants(collection: PlantsCollection | null): void {
+    this.plants = roofPlants(collection);
+    this.solarDirty = true;
+  }
+
+  /** Leuchten der Module: pvKw / installedKwp aus /api/live, null (veraltet oder unbekannt) heißt neutral */
+  setSolarGlow(glow: number | null): void {
+    this.materials.solar.emissiveIntensity = 1.1 * Math.max(0, Math.min(1, glow ?? 0));
+    this.invalidate();
+  }
+
+  /** Module neu legen, wenn Anlagen oder Kacheln sich geändert haben; höchstens zweimal je Sekunde */
+  private updateSolar(time: number): void {
+    if (!this.solarDirty || time - this.lastSolar < 500) {
+      return;
+    }
+    this.solarDirty = false;
+    this.lastSolar = time;
+    if (this.solar !== null) {
+      this.scene.remove(this.solar);
+      this.solar.geometry.dispose();
+      this.solar = null;
+    }
+    const tiles = [...this.tiles].map(([key, tile]) => ({ key, buildings: tile.roofs }));
+    const data = solarMesh(assignPlants(this.plants, tiles), (key, tag) => this.tiles.get(key)?.roofs.get(tag));
+    if (data !== null) {
+      const buffer = new BufferGeometry();
+      buffer.setAttribute('position', new BufferAttribute(data.position, 3));
+      buffer.setAttribute('color', new BufferAttribute(data.color, 3));
+      buffer.computeVertexNormals();
+      buffer.computeBoundingSphere();
+      this.solar = new Mesh(buffer, this.materials.solar);
+      this.solar.receiveShadow = true;
+      this.scene.add(this.solar);
+    }
+    this.canvas.dataset['modules'] = String((data?.position.length ?? 0) / 18);
+    this.invalidate();
+  }
+
   /** Ladesäulen aus /api/live (docs/PLAN.md 5.4); veraltet heißt: alle grau */
   setCharging(sites: readonly ChargingInput[], stale: boolean): void {
     this.charging.set(sites, stale);
@@ -279,6 +328,7 @@ export class Engine {
     this.trains?.dispose();
     this.trains = null;
     this.charging.dispose();
+    this.solar?.geometry.dispose();
     this.labels.domElement.remove();
     this.renderer.dispose();
   }
@@ -453,6 +503,7 @@ export class Engine {
       if (this.charging.showLabels(this.camera.position)) {
         this.invalidate();
       }
+      this.updateSolar(time);
     }
     // Sonne und Fenster folgen der Uhr, einmal je Minute
     // Züge stellen; solange einer fährt, wird jedes Bild gezeichnet. Ein- und Aussteigen der Züge (Erscheinen,
@@ -553,7 +604,7 @@ export class Engine {
       return;
     }
     const group = new Group();
-    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], pickable: [], meshes: [] };
+    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], pickable: [], roofs: new Map(), meshes: [] };
     for (const result of results) {
       if (result.status === 'fulfilled') {
         this.addTile(loaded, result.value, entry);
@@ -568,6 +619,10 @@ export class Engine {
   }
 
   private addTile(target: LoadedTile, geometry: TileGeometry, entry: ManifestTile): void {
+    for (const [tag, faces] of facesByBuilding(geometry.roofFaces)) {
+      target.roofs.set(tag, faces);
+    }
+    this.solarDirty = true;
     const parts: [MeshData | null, MeshStandardMaterial, boolean][] = [
       [geometry.ground, this.materials.ground, false],
       [geometry.water, this.materials.water, false],
@@ -651,6 +706,7 @@ export class Engine {
       return;
     }
     this.scene.remove(tile.group);
+    this.solarDirty = true;
     for (const part of tile.meshes) {
       if (!(part.mesh instanceof InstancedMesh)) {
         part.mesh.geometry.dispose();

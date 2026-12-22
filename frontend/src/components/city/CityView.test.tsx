@@ -26,6 +26,8 @@ const engine = vi.hoisted(() => ({
     setQuality: ReturnType<typeof vi.fn>;
     setTrains: ReturnType<typeof vi.fn>;
     setCharging: ReturnType<typeof vi.fn>;
+    setSolarGlow: ReturnType<typeof vi.fn>;
+    setPlants: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
   }[],
   failStart: false,
@@ -40,6 +42,8 @@ vi.mock('../../engine/webgl/Engine', () => ({
     setQuality = vi.fn();
     setTrains = vi.fn();
     setCharging = vi.fn();
+    setSolarGlow = vi.fn();
+    setPlants = vi.fn();
     dispose = vi.fn();
     constructor() {
       engine.instances.push(this);
@@ -185,6 +189,27 @@ describe('CityView', () => {
     await waitFor(() => expect(screen.getByText('12,0 m hoch')).toBeInTheDocument());
     expect(screen.getByText('Haus')).toBeInTheDocument();
     addressFiles.fail = false;
+  });
+
+  it('loads the plants once the city runs and passes the glow of the modules', async () => {
+    withWebGl();
+    // Selbst gebautes Beispiel in der Form von /api/plants
+    const plants = { type: 'FeatureCollection', features: [] };
+    const fetcher = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ plants }), { status: 200 })));
+    vi.stubGlobal('fetch', fetcher);
+    const { rerender } = render(<CityView snowing={false} target={null} solarGlow={0.4} />);
+    await waitFor(() => expect(engine.instances[0]?.setPlants).toHaveBeenCalledWith(plants));
+    expect(fetcher).toHaveBeenCalledWith('/api/plants', expect.objectContaining({ headers: { Accept: 'application/json' } }));
+    expect(engine.instances[0]?.setSolarGlow).toHaveBeenLastCalledWith(0.4);
+    rerender(<CityView snowing={false} target={null} />);
+    expect(engine.instances[0]?.setSolarGlow).toHaveBeenLastCalledWith(null);
+  });
+
+  it('keeps the roofs empty when the plants cannot be loaded', async () => {
+    withWebGl();
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', { status: 503 }))));
+    render(<CityView snowing={false} target={null} />);
+    await waitFor(() => expect(engine.instances[0]?.setPlants).toHaveBeenCalledWith(null));
   });
 
   it('disappears when the engine cannot start or loses its context', async () => {

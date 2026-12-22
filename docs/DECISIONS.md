@@ -358,6 +358,25 @@ Qualitätsregelung auch einen Stau.
   verschwindet, und zeichnet nur dann ein Bild.
 - Die Wagen bleiben dieselben für RE und BRB; Zuglänge und Wagenzahl stehen nicht in den Daten.
 
+## Solarmodule (Phase 5)
+
+- Die Geometrie gibt je Gebäude seine Dachflächen mit (`geometry/roofFaces.ts`, nur Wohnhaus, großer Bau, Wohnblock,
+  Bahnhof; LoD2 und die geschätzten Dächer aus OSM). `engine/solar.ts` ordnet jede Dachanlage aus `/api/plants` dem
+  nächsten Gebäude aller geladenen Kacheln zu (Abstand zur Dachfläche von oben, 0 innen), höchstens 45 m, sonst fällt
+  sie weg. Gesucht wird über alle Kacheln, weil Gebäude zur Kachel ihres Ankerpunkts gehören.
+- Zahl der Module: etwa eines je 400 W (mindestens vier), so viele, wie mit 40 cm Rand auf die sonnigsten Flächen passen
+  (Süd vor Ost und West; Nordseiten nie; flache Dächer ab 30 m²). Lage und Zahl sind gezeichnet und stehen so auf
+  `/methodik`. Beispiel Bahnhofstraße 43 in der e2e-Fixture: 9,6 kW, 24 Module gewünscht, 13 passen.
+- Leuchten: alle Module gleich, `glow` aus `/api/live` (pvKw / installedKwp); bei veralteten Daten liefert das Backend
+  `null`, dann bleiben sie neutral (5.1).
+- Die Module werden neu gelegt, wenn Anlagen oder Kacheln sich ändern, höchstens etwa einmal je Sekunde.
+
+**Offen:** Die Form von `/api/plants` ist nur aus dem Code von Singoldstrom abgeleitet (selbst gebaute Fixture). Der
+Frontend-Code liest GeoJSON mit `features`, Punktgeometrie und `properties.kind === "pv-roof"` sowie `properties.kw`.
+Der Backend-Client lässt auch eine Liste oder ein Feld `plants` durch. Mit einer echten Antwort von
+`https://singoldlive.de/api/plants` abgleichen und die Fixtures (`tests/Fixtures/sources`, `frontend/e2e/fixtures`)
+ersetzen.
+
 ## Ladesäulen (Phase 5)
 
 - Je Standort aus `/api/live` eine Säule mit farbigem Kopf (`engine/charging.ts`): grün frei, rot belegt, grau kein

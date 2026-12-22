@@ -36,7 +36,10 @@ export function MethodologyPage() {
           </tr>
           <tr>
             <td className="font-bold">Gezeichnet</td>
-            <td>Farben, Fenster, Lage der Module, die meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos</td>
+            <td>
+              Farben, Fenster, Lage und Zahl der Solarmodule (etwa ein Modul je 400 W einer Anlage, so viele aufs Dach passen), die
+              meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos
+            </td>
           </tr>
         </tbody>
       </table>
