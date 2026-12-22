@@ -1,6 +1,6 @@
 {
  "format": 1,
- "dataVersion": "67e271fafeadfade",
+ "dataVersion": "77da5f7a3bd73c48",
  "dataDate": "2026-12-22",
  "origin": {
   "lat": 48.1785,
@@ -1279,6 +1279,12 @@
    "set": "osm",
    "bytes": 31,
    "sha256": "20a30194cf4937ae87bc4d9e8b3bc896c84eba6327dc75b60c28e67eefc585ac"
+  },
+  {
+   "path": "places-osm.json",
+   "set": "osm",
+   "bytes": 1180,
+   "sha256": "3cc2e283101db9320eb1f64da9385d8333888abd8b642632afdb9ee2a001ad36"
   }
  ],
  "tiles": [
@@ -2789,6 +2795,7 @@
   "lod2": "addresses-lod2.json",
   "osm": "addresses-osm.json"
  },
+ "places": "places-osm.json",
  "stats": {
   "charging_stations": 17,
   "lod2_all": 11638,

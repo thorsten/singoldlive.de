@@ -1,0 +1,34 @@
+{
+ "format": 1,
+ "set": "osm",
+ "source": "OpenStreetMap",
+ "license": "ODbL 1.0",
+ "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "attribution": "© OpenStreetMap-Mitwirkende",
+ "attributionUrl": "https://www.openstreetmap.org/copyright",
+ "modified": "Auswahl benannter Orte, Lage als Mittel der Punkte, auf Dezimeter gerundet",
+ "fields": [
+  "kind",
+  "name",
+  "x",
+  "z"
+ ],
+ "entries": [
+["pool","Freibad Singoldwelle",-8272,7135],
+["pool","Leonhard-Wagner-Welle",3353,-6431],
+["school","BRK-Berufsfachschule",-2198,-2817],
+["school","Landwirtschaftsschule Schwabmünchen – Abteilung Hauswirtschaft",-3048,2000],
+["school","Leonhard-Wagner-Mittelschule",2267,-7493],
+["school","Sankt-Ulrich-Grundschule",-722,-2229],
+["sports_hall","Dreifachturnhalle",4018,-6487],
+["sports_hall","Hans-Nebauer-Halle",-168,-2079],
+["supermarket","Aldi Süd",-1154,-20932],
+["supermarket","E-Center",-15442,6680],
+["supermarket","Lidl",-3635,9231],
+["supermarket","Netto Marken-Discount",-8793,3386],
+["supermarket","Netto Marken-Discount",-3661,14548],
+["supermarket","Norma",-5716,-15332],
+["supermarket","REWE",-2114,-4135],
+["supermarket","V-MARKT",2349,-20840]
+ ]
+}

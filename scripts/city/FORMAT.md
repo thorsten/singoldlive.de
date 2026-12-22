@@ -24,6 +24,7 @@ gegeneinander.
 | `osm/trains.bin`             | die zwei Zugwege (Süd–Nord und zurück), ganze Stadt    | ODbL 1.0   |
 | `addresses-lod2.json`        | amtliche Adressen aus LoD2 (xAL)                      | CC BY 4.0  |
 | `addresses-osm.json`         | Adressen aus OpenStreetMap, auch an LoD2-Gebäuden     | ODbL 1.0   |
+| `places-osm.json`            | benannte Orte für Schilder: Supermärkte, Schulen, Bäder, Sporthallen | ODbL 1.0 |
 
 Kacheln ohne Inhalt fehlen. LoD2 und OSM stehen nie in derselben Datei. Die Kacheldateien enthalten keine Adressen;
 die Adressdateien zeigen auf die Gebäude und werden erst bei Suche oder Klick geladen.
@@ -97,6 +98,30 @@ alles andere ist nach festen Zufallszahlen ergänzt (gezeichnet, nicht gemessen)
 Gebäude: Datei `set/x{i}z{j}.bin`, Eintrag Nummer `index` (ab 0) im Gebäudeabschnitt. Mehrere Gebäude können
 dieselbe Adresse tragen (zum Beispiel Haus und Anbau). Sortiert nach Straße, Hausnummer (numerisch), Verweis.
 
+## Orte (`places-osm.json`)
+
+```json
+{
+ "format": 1, "set": "osm", "license": "ODbL 1.0", "attribution": "…",
+ "fields": ["kind", "name", "x", "z"],
+ "entries": [["pool", "Freibad Singoldwelle", -8272, 7135], …]
+}
+```
+
+`kind` ist `pool`, `school`, `sports_hall` oder `supermarket`, `name` der Name aus OpenStreetMap, unverändert, `x, z`
+die Lage in Dezimetern. Auswahl (`scripts/city/places.py`), immer nur mit `name`:
+
+| Art           | Merkmale in OpenStreetMap                                                                  |
+|---------------|--------------------------------------------------------------------------------------------|
+| `supermarket` | `shop=supermarket`                                                                         |
+| `school`      | `amenity=school`                                                                           |
+| `pool`        | `sport=swimming` an `leisure=sports_centre`, `swimming_pool` oder `water_park`             |
+| `sports_hall` | `leisure=sports_hall`, oder `leisure=sports_centre` mit `building` (ohne `sport=swimming`) |
+
+Ein Punkt steht an seiner Koordinate, ein Weg am Mittel seiner Punkte. Gleiche Art und gleicher Name näher als 150 m
+sind ein Ort (Mittel der Lagen). Ein Gelände (Weg ohne `building`) näher als 150 m an einem Gebäude derselben Art
+bekommt keinen eigenen Eintrag. Nur Orte im Ausschnitt. Sortiert nach Art, Name, Lage.
+
 ## `manifest.json`
 
 - `format`, `dataVersion` (die ersten 16 Hexzeichen des SHA-256 über alle Pfade und Prüfsummen), `dataDate`
@@ -107,7 +132,7 @@ dieselbe Adresse tragen (zum Beispiel Haus und Anbau). Sortiert nach Straße, Ha
 - `tiles`: jede Kachel mit Inhalt, `i`, `j`, `bounds` (`[x0, z0, x1, z1]` in Metern) und die Pfade `lod2`, `osm`
   (fehlt, wenn leer).
 - `startView`: die zwei Startkameras des Entwurfs und die Kacheln, die sie zeigen (siehe `docs/DECISIONS.md`).
-- `trains`, `addresses`: Pfade der übrigen Dateien.
+- `trains`, `addresses`, `places`: Pfade der übrigen Dateien.
 - `stats`: Zählwerte des Laufs (Prüfgrößen aus Abschnitt 6 von `docs/PLAN.md`).
 
 Zwei Läufe auf denselben Eingangsdaten liefern bytegleiche Dateien.

@@ -51,6 +51,19 @@ def lod2_tiles(result: build.BuildResult) -> list[dict[str, object]]:
     return [decode_tile(f.data) for f in result.files if f.path.startswith('lod2/')]
 
 
+def test_places_for_signs(result: build.BuildResult) -> None:
+    data = json.loads(next(f.data for f in result.files if f.path == 'places-osm.json'))
+    kinds = [entry[0] for entry in data['entries']]
+    # Stand des OSM-Auszugs vom 22.12.2026: 2 Bäder, 4 Schulen, 2 Sporthallen, 8 Supermärkte
+    assert {kind: kinds.count(kind) for kind in sorted(set(kinds))} == {
+        'pool': 2,
+        'school': 4,
+        'sports_hall': 2,
+        'supermarket': 8,
+    }
+    assert ['pool', 'Freibad Singoldwelle', -8272, 7135] in data['entries']
+
+
 def test_lod2_buildings_in_all_six_tiles() -> None:
     buildings, sources = read_lod2(LOD2)
     assert len(sources) == 6

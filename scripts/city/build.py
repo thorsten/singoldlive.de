@@ -19,11 +19,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import addresses
+from . import addresses, places
 from .binary import FORMAT_VERSION
 from .geo import EXTENT, ORIGIN_LAT, ORIGIN_LON, STEPS_PER_METRE, TILE_SIZE, Extent
 from .lod2 import GmlSource, read_lod2
-from .osm import read_osm
+from .osm import OsmData, read_osm
 from .scene import Scene, build_scene
 from .startview import START_CAMERAS, start_tiles
 from .tiles import Tile, encode_lod2, encode_osm, encode_trains, split_scene, tile_box, tile_name
@@ -49,6 +49,7 @@ SETS: dict[str, dict[str, str]] = {
 
 TRAINS_FILE = 'osm/trains.bin'
 ADDRESS_FILES = {'lod2': 'addresses-lod2.json', 'osm': 'addresses-osm.json'}
+PLACES_FILE = 'places-osm.json'
 MANIFEST = 'manifest.json'
 
 
@@ -91,8 +92,9 @@ def assemble(
     extent: Extent,
     osm_input: dict[str, str],
     lod2_inputs: list[GmlSource],
+    osm: OsmData | None = None,
 ) -> BuildResult:
-    """Encode tiles, train paths and addresses and describe them in the manifest."""
+    """Encode tiles, train paths, addresses and places and describe them in the manifest."""
     result = BuildResult(scene=scene)
     tiles = split_scene(scene, extent)
     tile_entries: list[dict[str, Any]] = []
@@ -113,6 +115,10 @@ def assemble(
     for set_name, entries in addresses.collect(tiles).items():
         meta = {'format': FORMAT_VERSION, 'set': set_name, **SETS[set_name]}
         result.files.append(OutputFile(ADDRESS_FILES[set_name], set_name, addresses.encode(entries, meta)))
+    named = places.collect(osm, extent) if osm is not None else []
+    meta = {'format': FORMAT_VERSION, 'set': 'osm', **SETS['osm']}
+    meta['modified'] = 'Auswahl benannter Orte, Lage als Mittel der Punkte, auf Dezimeter gerundet'
+    result.files.append(OutputFile(PLACES_FILE, 'osm', places.encode(named, meta)))
     result.files.sort(key=lambda f: f.path)
 
     available: list[Tile] = [(e['i'], e['j']) for e in tile_entries]
@@ -150,6 +156,7 @@ def assemble(
         },
         'trains': TRAINS_FILE,
         'addresses': ADDRESS_FILES,
+        'places': PLACES_FILE,
         'stats': dict(sorted(scene.stats.items())),
     }
     return result
@@ -161,7 +168,7 @@ def build(osm_path: Path, lod2_path: Path, extent: Extent = EXTENT) -> BuildResu
     lod2, sources = read_lod2(lod2_path)
     scene = build_scene(osm, lod2, extent)
     osm_input = {'name': osm_path.name, 'sha256': _sha256_file(osm_path), 'latestTimestamp': osm.latest_timestamp}
-    return assemble(scene, extent, osm_input, sources)
+    return assemble(scene, extent, osm_input, sources, osm)
 
 
 def write(result: BuildResult, out: Path) -> None:

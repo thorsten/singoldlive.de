@@ -1,8 +1,9 @@
-import { PLACES, type View } from './camera';
+import { houseView, PLACES, type View } from './camera';
 
 /**
  * Ortsschilder in der Stadt wie im Entwurf (starter/stadt.js): Name, Punkt über dem Ort, Flugziel und bis zu welchem
- * Abstand der Kamera das Schild steht. Nur Namen öffentlicher Orte, keine Marken oder Wappen.
+ * Abstand der Kamera das Schild steht. Keine Logos oder Wappen. Dazu kommen benannte Orte aus OpenStreetMap
+ * (places-osm.json: Supermärkte, Schulen, Bäder, Sporthallen) mit ihrem Namen als Text, siehe placeLandmarks().
  */
 export interface Landmark {
   name: string;
@@ -19,7 +20,6 @@ export const LANDMARKS: readonly Landmark[] = [
   { name: 'Bahnhof', x: 401, y: 17, z: 4, view: PLACES.station, reach: 9000 },
   { name: 'Wasserturm', x: -154, y: 47, z: -175, view: { x: -154, y: 14, z: -175, distance: 190, azimuth: 40, elevation: 24 }, reach: 3200 },
   { name: 'Rathaus', x: -337, y: 18, z: -637, view: { x: -337, y: 5, z: -637, distance: 190, azimuth: 20, elevation: 30 }, reach: 3200 },
-  { name: 'Freibad', x: -820, y: 8, z: 680, view: { x: -815, y: 0, z: 690, distance: 260, azimuth: 10, elevation: 38 }, reach: 3200 },
   { name: 'TSV-Sportgelände', x: -1227, y: 10, z: -328, view: { x: -1235, y: 0, z: -380, distance: 430, azimuth: 15, elevation: 36 }, reach: 3200 },
   { name: 'Singold', x: -540, y: 4, z: -8, view: { x: -575, y: 0, z: 10, distance: 290, azimuth: -38, elevation: 32 }, reach: 3200 },
 ];
@@ -27,4 +27,46 @@ export const LANDMARKS: readonly Landmark[] = [
 /** Steht das Schild bei dieser Kameraposition? */
 export function landmarkVisible(landmark: Pick<Landmark, 'x' | 'y' | 'z' | 'reach'>, camera: { x: number; y: number; z: number }): boolean {
   return Math.hypot(camera.x - landmark.x, camera.y - landmark.y, camera.z - landmark.z) <= landmark.reach;
+}
+
+/** places-osm.json, wie scripts/city/FORMAT.md sie beschreibt */
+export interface PlacesFile {
+  entries?: unknown;
+}
+
+/** Bis zu diesem Abstand der Kamera stehen die Schilder der Orte aus OpenStreetMap: nah genug, dass die Übersicht frei bleibt */
+export const PLACE_REACH = 1600;
+/** Höhe des Schilds über dem Boden; die Höhe des Gebäudes steht nicht in der Datei */
+const PLACE_HEIGHT = 16;
+/** Bäder liegen flach und sind groß: Schild tiefer, Blick von weiter weg (wie das Freibad im Entwurf) */
+const POOL = { height: 8, distance: 260 } as const;
+
+/**
+ * Schilder aus places-osm.json: Name unverändert, Lage aus der Datei (Dezimeter), Flugziel wie bei einem Haus. Einträge,
+ * die nicht der Form [Art, Name, x, z] entsprechen, fallen weg; ein Ort, dessen Name schon auf einem festen Schild steht,
+ * ebenso.
+ */
+export function placeLandmarks(file: PlacesFile | null | undefined): Landmark[] {
+  const taken = new Set(LANDMARKS.map((landmark) => landmark.name));
+  const result: Landmark[] = [];
+  for (const entry of Array.isArray(file?.entries) ? (file.entries as unknown[]) : []) {
+    if (!Array.isArray(entry)) {
+      continue;
+    }
+    const [kind, name, x, z] = entry as unknown[];
+    if (typeof kind !== 'string' || typeof name !== 'string' || name === '' || typeof x !== 'number' || typeof z !== 'number' || taken.has(name)) {
+      continue;
+    }
+    const pool = kind === 'pool';
+    const view = houseView(x / 10, z / 10);
+    result.push({
+      name,
+      x: x / 10,
+      y: pool ? POOL.height : PLACE_HEIGHT,
+      z: z / 10,
+      view: pool ? { ...view, distance: POOL.distance } : view,
+      reach: PLACE_REACH,
+    });
+  }
+  return result;
 }

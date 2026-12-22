@@ -733,3 +733,32 @@ Beim Portieren der Geometrie fehlten zwei Dinge aus `starter/stadt.js`; dem Betr
   amtlichen Modellen an bis zu sechs Ecken je Dachfläche (0,22 m dick, 6 % zur Mitte gerückt), bei Umrissen aus OSM an
   etwa sechs Ecken (0,4 m dick, 12 % zur Mitte). Wo die Pfosten wirklich stehen, ist nicht vermessen: gezeichnet.
 
+## Ortsschilder aus OpenStreetMap (22.12.2026)
+
+Auf Wunsch des Betreibers stehen Supermärkte, Schulen, Bäder und Sporthallen als Schilder in der Stadt, wie
+„St. Michael“ und „Wasserturm“.
+
+- **Quelle.** `scripts/city/places.py` wählt benannte Orte aus dem OSM-Auszug und schreibt `public/city/places-osm.json`
+  (ODbL, eigene Datei, im Manifest unter `places`). Auswahl und Format stehen in `scripts/city/FORMAT.md`. Mit dem
+  Auszug vom 22.12.2026: 2 Bäder, 4 Schulen, 2 Sporthallen, 8 Supermärkte. Die Kacheln sind bytegleich geblieben, nur
+  das Manifest (`dataVersion`) und die neue Datei haben sich geändert. Gebaut lokal mit denselben Rohdaten wie auf
+  `daten-lod2`, nicht über `build-city.yml`.
+- **Markennamen als Text (Entscheidung des Betreibers).** Supermärkte tragen ihren Namen aus OpenStreetMap („Aldi
+  Süd“, „REWE“). Die Regel in `CLAUDE.md` ist entsprechend gefasst: Logos und Markenfarben weiter nicht, Namen als
+  Text auf Ortsschildern ja.
+- **Regeln der Auswahl.** Nur Orte mit `name`. Gleiche Art und gleicher Name näher als 150 m sind ein Ort (die
+  Sankt-Ulrich-Grundschule ist als zwei Gebäude eingetragen). Ein Gelände neben einem Gebäude derselben Art bekommt
+  kein eigenes Schild („Sankt-Ulrich-Volksschule“ ist der Schulhof neben der Grundschule). Sporthallen sind
+  `leisure=sports_hall` und Sportzentren mit Gebäude; Sportplätze ohne Halle zählen nicht.
+- **Im Bild.** Die Engine lädt die Datei nach dem Start. Die Schilder stehen bis 1 600 m Abstand der Kamera (die festen
+  bis 3 200 m oder immer), damit die Übersicht nicht zugeschildert ist; ein Klick fliegt hin. Die Höhe des Gebäudes
+  steht nicht in der Datei, das Schild schwebt deshalb fest 16 m über dem Boden, bei Bädern 8 m.
+- **Freibad.** Das feste Schild „Freibad“ aus dem Entwurf entfällt, an seiner Stelle steht „Freibad Singoldwelle“ aus
+  OpenStreetMap. Lädt die Datei nicht, fehlt das Schild.
+- **Eigene Ebene für Schilder.** Der `CSS2DRenderer` gibt jedem Schild einen `z-index` nach Abstand (1, 2, 3 …). Mit
+  16 Schildern mehr lagen einige über den Tafeln (`z-10`) und fingen Klicks auf Suchtreffer ab (vier Playwright-Tests
+  rot). Die Schicht der Schilder hat jetzt `z-index: 0` und damit eine eigene Ebene unter den Tafeln.
+- **Offen.** Lange Namen stehen ungekürzt („Landwirtschaftsschule Schwabmünchen – Abteilung Hauswirtschaft“). Nahe
+  beieinander liegende Schilder können sich überdecken (Grundschule, Hans-Nebauer-Halle, Wasserturm). Das Standbild
+  ohne WebGL zeigt keine Schilder.
+

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from shapely.geometry import Point, Polygon
 
-from scripts.city import addresses, build
+from scripts.city import addresses, build, places
 from scripts.city.binary import (
     HEADER,
     Reader,
@@ -346,6 +346,41 @@ def test_addresses_split_by_licence_and_resolve() -> None:
 
 
 # ---- start view ----------------------------------------------------------------------------------------------------
+def test_places_by_kind_merged_and_inside_the_extent(tmp_path: Path) -> None:
+    # Synthetic example: names are made up
+    osm = SyntheticOsm()
+    osm.node(100, 50, {'shop': 'supermarket', 'name': 'Markt am Bach', 'brand': 'Beispiel'})
+    osm.node(120, 50, {'shop': 'supermarket'})
+    osm.node(130, 50, {'shop': 'bakery', 'name': 'Backstube'})
+    osm.way([(0, 0), (20, 0), (20, 10), (0, 10)], {'amenity': 'school', 'name': 'Grundschule', 'building': 'school'}, closed=True)
+    osm.way([(60, 0), (80, 0), (80, 10), (60, 10)], {'amenity': 'school', 'name': 'Grundschule', 'building': 'yes'}, closed=True)
+    # schoolyard next to the school, mapped with an older name: no sign of its own
+    osm.way([(0, 20), (80, 20), (80, 60), (0, 60)], {'amenity': 'school', 'name': 'Volksschule'}, closed=True)
+    osm.way([(900, 0), (920, 0), (920, 10)], {'amenity': 'school', 'name': 'Grundschule'})
+    osm.way([(0, 200), (40, 200), (40, 220)], {'leisure': 'sports_centre', 'sport': 'swimming', 'name': 'Freibad'})
+    osm.way([(0, 300), (40, 300)], {'leisure': 'sports_centre', 'sport': 'multi', 'name': 'Sportplatz'})
+    osm.way([(0, 400), (40, 400)], {'leisure': 'sports_centre', 'sport': 'multi', 'name': 'Halle', 'building': 'yes'})
+    osm.way([(0, 700), (40, 700)], {'leisure': 'sports_hall', 'name': 'Turnhalle'})
+    osm.node(5000, 0, {'amenity': 'school', 'name': 'Schule außerhalb'})
+    path = tmp_path / 'map.osm'
+    path.write_text(osm.xml(), encoding='utf-8')
+    found = places.collect(read_osm(path), EXTENT)
+    assert found == [
+        ('pool', 'Freibad', 267, 2067),
+        # two buildings of one school, 60 m apart: one sign in the middle; the third is far away
+        ('school', 'Grundschule', 400, 50),
+        ('school', 'Grundschule', 9133, 33),
+        ('sports_hall', 'Halle', 200, 4000),
+        ('sports_hall', 'Turnhalle', 200, 7000),
+        ('supermarket', 'Markt am Bach', 1000, 500),
+    ]
+    assert places.place_kind({'leisure': 'swimming_pool', 'sport': 'swimming'}) is None
+    data = json.loads(places.encode(found, {'format': 1, 'set': 'osm'}))
+    assert data['fields'] == ['kind', 'name', 'x', 'z']
+    assert data['entries'][0] == ['pool', 'Freibad', 267, 2067]
+    assert json.loads(places.encode([], {'format': 1}))['entries'] == []
+
+
 def test_start_view_footprint_contains_target() -> None:
     for camera in START_CAMERAS:
         shape = footprint(camera)
@@ -381,6 +416,8 @@ def test_cli_writes_manifest_with_checksums(town: tuple[Path, Path], tmp_path: P
     assert manifest['sets']['lod2']['license'] == 'CC BY 4.0'
     assert manifest['sets']['osm']['license'] == 'ODbL 1.0'
     assert manifest['startView']['tiles']
+    assert manifest['places'] == 'places-osm.json'
+    assert json.loads((out / 'places-osm.json').read_text(encoding='utf-8'))['license'] == 'ODbL 1.0'
     listed = {e['path'] for e in manifest['files']}
     on_disk = {str(p.relative_to(out)) for p in out.rglob('*') if p.is_file() and p.name != 'manifest.json'}
     assert listed == on_disk

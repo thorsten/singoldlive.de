@@ -47,6 +47,11 @@ export function MethodologyPage() {
         </tbody>
       </table>
       <p>Autos und Menschen im Bild sind Dekoration. Ihre Menge ändert sich nie so, dass sie wie eine Messung wirkt.</p>
+      <p>
+        Die Schilder über Supermärkten, Schulen, Bädern und Sporthallen tragen die Namen aus OpenStreetMap, unverändert und
+        als reiner Text. Ein Schild steht an der Stelle, an der der Ort dort eingetragen ist. Fehlt ein Ort, fehlt er in
+        OpenStreetMap oder hat dort keinen Namen.
+      </p>
 
       <h2>Wann Daten als veraltet gelten</h2>
       <table className={TABLE}>

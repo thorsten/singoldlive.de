@@ -40,6 +40,7 @@ import { trackRoutes, type TrainDeparture } from '../trains';
 import { Trains } from './Trains';
 import { Charging } from './Charging';
 import { Landmarks } from './Landmarks';
+import { placeLandmarks, type PlacesFile } from '../landmarks';
 import type { ChargingInput } from '../charging';
 import { MeshBuilder, OSM_TAG } from '../geometry/meshBuilder';
 import { assignPlants, buildingId, facesByBuilding, homeRoofState, ownModules, mayOverflow, roofPlants, solarLayout, type BuildingAddresses, type OwnSides, type PlantsCollection, type RoofPlant } from '../solar';
@@ -169,7 +170,9 @@ export class Engine {
     this.renderer.shadowMap.type = PCFShadowMap;
     this.governor = new QualityGovernor(startLevel(rendererName(this.renderer)));
 
-    Object.assign(this.labels.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden' });
+    // zIndex 0: eigene Ebene. Der CSS2DRenderer zählt die Schilder nach Abstand durch (z-index 1, 2, 3 …); ohne eigene
+    // Ebene lägen sie ab dem zehnten über den Tafeln (z-10) und fingen dort Klicks ab.
+    Object.assign(this.labels.domElement.style, { position: 'absolute', inset: '0', zIndex: '0', pointerEvents: 'none', overflow: 'hidden' });
     this.labels.domElement.dataset['labels'] = '';
     // „Nur Stadt“ blendet auch die Schilder aus (Vorlage); die Seite setzt data-pure an der Bühne
     this.labels.domElement.className = 'group-data-[pure=true]:hidden';
@@ -220,11 +223,29 @@ export class Engine {
     if (!response.ok) {
       throw new Error(`manifest: HTTP ${response.status}`);
     }
-    const manifest = (await response.json()) as { tiles: ManifestTile[] };
+    const manifest = (await response.json()) as { tiles: ManifestTile[]; places?: string };
     this.manifest = manifest.tiles;
     await this.loadTrains();
+    void this.loadPlaces(manifest.places);
     this.updateSun();
     this.loop(performance.now());
+  }
+
+  /** Benannte Orte aus OpenStreetMap als Schilder; fehlt die Datei, bleiben die festen Schilder */
+  private async loadPlaces(path: string | undefined): Promise<void> {
+    if (typeof path !== 'string') {
+      return;
+    }
+    try {
+      const response = await fetch(`${this.base}/${path}`);
+      if (response.ok) {
+        this.landmarks.setPlaces(placeLandmarks((await response.json()) as PlacesFile));
+        this.landmarks.show(this.camera.position);
+        this.invalidate();
+      }
+    } catch {
+      // Ohne Netz oder mit kaputter Datei: keine zusätzlichen Schilder
+    }
   }
 
   /** Zugwege aus osm/trains.bin; fehlen sie, bleibt die Stadt ohne Züge */

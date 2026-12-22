@@ -20,7 +20,8 @@ interface Sign {
 }
 
 export class Landmarks {
-  private readonly signs: Sign[];
+  private signs: Sign[];
+  private places: Sign[] = [];
   private home: Sign | null = null;
 
   constructor(
@@ -43,6 +44,19 @@ export class Landmarks {
     return { landmark, object };
   }
 
+  /** Orte aus places-osm.json (engine/landmarks.ts); ersetzt die bisherigen */
+  setPlaces(places: readonly Landmark[]): void {
+    for (const sign of this.places) {
+      sign.object.element.remove();
+      this.scene.remove(sign.object);
+    }
+    this.places = places.map((landmark) => this.sign(landmark, landmark.name, DARK));
+  }
+
+  private all(): Sign[] {
+    return [...this.signs, ...this.places, ...(this.home === null ? [] : [this.home])];
+  }
+
   /** Gemerktes Haus aus dem localStorage; null nimmt das Schild weg */
   setHome(home: { x: number; z: number } | null): void {
     if (this.home !== null) {
@@ -59,7 +73,7 @@ export class Landmarks {
   /** Schilder nach Abstand ein- und ausblenden; true, wenn sich etwas geändert hat */
   show(camera: Vector3): boolean {
     let changed = false;
-    for (const sign of this.home === null ? this.signs : [...this.signs, this.home]) {
+    for (const sign of this.all()) {
       const visible = landmarkVisible(sign.landmark, camera);
       if (sign.object.visible !== visible) {
         sign.object.visible = visible;
@@ -70,7 +84,7 @@ export class Landmarks {
   }
 
   dispose(): void {
-    for (const sign of this.home === null ? this.signs : [...this.signs, this.home]) {
+    for (const sign of this.all()) {
       sign.object.element.remove();
       this.scene.remove(sign.object);
     }
