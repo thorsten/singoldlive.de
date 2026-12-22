@@ -313,8 +313,21 @@ die Stufen selbst misst und anzeigt.
 - three.js lädt als eigenes Paket nach dem ersten Bild: zuerst 80 kB gzip, die Engine 150 kB. Lighthouse bleibt im Budget.
 - Gerechnet wird die Geometrie im Hauptthread nach dem Dekodieren im Worker; ruckelt das auf schwachen Geräten, wandert
   sie in den Worker.
-- Noch nicht übernommen aus dem Entwurf: Fenster (auch nachts beleuchtet), Solarmodule, Züge, Autos, Menschen, Wolken,
+- Noch nicht übernommen aus dem Entwurf: Solarmodule, Züge, Autos, Menschen, Wolken,
   Schneefall, Laternen, Schilder, Auswahl per Klick, Standbild ohne WebGL, Umschalter der Qualität.
+
+## Fenster und Nacht (Phase 3)
+
+- Fenster sind gezeichnet, nicht gemessen (steht so auf `/methodik`). `frontend/src/engine/geometry/windows.ts` setzt sie
+  wie `fensterReihe()` im Entwurf: alle 3,4 m ein Fenster, alle 2,9 m ein Stockwerk, 12 % Lücken. Auf amtlichen Wänden
+  (Wohnhaus, großer Bau, Wohnblock, Bahnhof) bis zur Traufe und bei hohen Giebeln eine kurze Reihe darin; auf Häusern nur
+  aus OSM an allen Wänden außer bei Garagen. Die Zufallszahlen hängen am Ort, getrennt von denen der Farben.
+- Nachts leuchten 45 % der Fenster, immer dieselben (fest am Ort, eigenes Netz mit eigenem Material). Wie hell, folgt
+  dem Sonnenstand (`windowGlow` in `sun.ts`): ab 2° Sonnenhöhe aus, bei −6° (bürgerliche Dämmerung) voll. Der Entwurf
+  ließ alle Fenster gleich leuchten; einzelne dunkle Fenster sehen nach einer bewohnten Stadt aus.
+- Fenster sind nur in der Nähe sichtbar: Abstand der Kamera zur Kachel höchstens doppelt `detailDistance` der
+  Qualitätsstufe (niedrig 1000 m, mittel 1600 m, hoch 2200 m; im Entwurf 1300 m am Telefon, sonst 2100 m).
+- Sonne und Fenster werden jetzt einmal je Minute nach der Uhr gestellt; vorher nur beim Start und bei Wetterwechsel.
 
 ## Deploy mit lftp statt FTP-Deploy-Action (Abweichung von Singoldtakt)
 

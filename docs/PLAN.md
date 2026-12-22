@@ -331,11 +331,10 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 
 ### Phase 3: 3D-Engine
 - [ ] Engine aus `starter/stadt.js` in Module zerlegen: Kacheln, Geometrie, Kamera, Licht, Auswahl, Qualität
-      (fertig bis auf Auswahl per Klick; Fenster, Module, Züge, Wolken und Schnee folgen)
+      (fertig bis auf Auswahl per Klick; Module, Züge, Wolken und Schnee folgen)
 - [x] Kacheln nach Entfernung nachladen und wieder freigeben, Dekodierung im Web Worker
 - [x] Kamera mit Grenzen, Flug zu Zielen, Tastatur, Touch
-- [ ] Sonnenstand und Tageslicht aus Datum und Uhrzeit, nachts beleuchtete Fenster
-      (Sonne und Licht fertig; Fenster fehlen noch)
+- [x] Sonnenstand und Tageslicht aus Datum und Uhrzeit, nachts beleuchtete Fenster
 - [ ] Qualitätsstufen und `prefers-reduced-motion`
       (automatisch nach Bildrate und ohne Kamerafahrten bei reduzierter Bewegung; Umschalter von Hand fehlt)
 - [ ] Standbild und Oberfläche ohne WebGL, Verhalten bei verlorenem WebGL-Kontext
