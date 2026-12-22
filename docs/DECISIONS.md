@@ -323,6 +323,14 @@ Rückmeldung des Betreibers: Am Rand ließ sich nicht hineinzoomen, der Norden b
   Jetzt gleitet das Verschieben über den Boden (`screenSpacePanning: false`), und `targetCorrection` in `camera.ts`
   hält den Blickpunkt in der Stadt und zwischen 0 und 80 m Höhe.
 - Gezoomt wird dorthin, wo Maus oder Finger sind (`zoomToCursor`), nicht zur Bildmitte.
+- Nachtrag (Rückmeldung: nicht an jedes Haus heran, nah sehr langsam): `zoomToCursor` schiebt den Blickpunkt in der
+  Ebene senkrecht zur Blickrichtung, bei schrägem Blick also in die Luft (gemessen: bis zur Grenze von 80 m; die Kamera
+  stand dann 20 m vor dem Blickpunkt, aber 91 m über dem Boden). Verschieben richtet sich nach dem Abstand zum
+  Blickpunkt, deshalb glitt der Boden viel langsamer als die Maus. Jetzt liegt der Blickpunkt vor jedem Mausradschritt
+  hinein auf der Blickachse in der Tiefe der Fläche unter dem Zeiger (`focusAlongView`); gemessen: 20 m vor dem Haus,
+  Kamera 14 m hoch. Pinch-Zoom auf dem Telefon nutzt das noch nicht.
+- `PCFSoftShadowMap` gibt es in der verwendeten three.js-Version nicht mehr (Warnung in der Konsole der Live-Seite);
+  die Engine nutzt `PCFShadowMap`.
 - Mindestabstand 20 m statt 45 m aus dem Entwurf: genug für ein einzelnes Haus, die Kamera fährt nicht in Wände.
 - Kacheln laden im Kreis um einen Punkt vor dem Blickpunkt (`tileCentre`): um den halben Radius in Blickrichtung
   verschoben, je flacher der Blick, desto weiter. Vorher lag bei flachem Blick der sichtbare Teil außerhalb des Kreises.

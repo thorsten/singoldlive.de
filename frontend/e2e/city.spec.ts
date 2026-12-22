@@ -142,3 +142,26 @@ test('legt Solarmodule der Dachanlagen auf die Dächer', async ({ page }, testIn
   await page.waitForTimeout(3000);
   await shot(page, testInfo.outputPath('solar.png'));
 });
+
+test('zoomt mit dem Mausrad bis nah an die Häuser unter dem Zeiger', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Mausrad nur am Desktop');
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await expectWebGl(page);
+  const canvas = page.locator('canvas');
+  await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
+  await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
+  if (box === null) {
+    throw new Error('canvas without box');
+  }
+  // Ein Haus im vorderen Teil des Bildes, weit vor dem Blickpunkt in der Mitte
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.8);
+  for (let k = 0; k < 40; k++) {
+    await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(80);
+  }
+  // Bis zur Grenze von 20 m an die Fläche heran, nicht in der Luft stehen geblieben
+  await expect.poll(async () => Number(await canvas.getAttribute('data-distance')), { timeout: 10_000 }).toBeLessThan(21);
+  expect(Number(await canvas.getAttribute('data-height'))).toBeLessThan(40);
+});

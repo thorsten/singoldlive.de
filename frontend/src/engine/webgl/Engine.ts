@@ -18,7 +18,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   NeutralToneMapping,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
@@ -30,7 +30,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { BOUNDS, LIMITS, cameraPosition, clampView, fitDistance, flight, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
+import { BOUNDS, LIMITS, cameraPosition, clampView, fitDistance, flight, focusAlongView, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
 import { decodeTile } from '../decode';
@@ -142,7 +142,7 @@ export class Engine {
     this.reducedMotion = options.reducedMotion ?? false;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = NeutralToneMapping;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.shadowMap.type = PCFShadowMap;
     this.governor = new QualityGovernor(startLevel(rendererName(this.renderer)));
 
     Object.assign(this.labels.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden' });
@@ -163,6 +163,8 @@ export class Engine {
       screenSpacePanning: false,
     });
     this.controls.listenToKeyEvents(canvas);
+    // Vor den OrbitControls (Capture): beim Hineinzoomen den Blickpunkt an die Fläche unter dem Zeiger holen
+    canvas.addEventListener('wheel', this.onWheel, { capture: true, passive: true });
     this.controls.addEventListener('change', () => {
       this.keepTargetInTown();
       this.invalidate();
@@ -316,6 +318,7 @@ export class Engine {
     cancelAnimationFrame(this.frame);
     this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
     this.canvas.removeEventListener('pointerdown', this.onPointerDown);
+    this.canvas.removeEventListener('wheel', this.onWheel, { capture: true });
     this.canvas.removeEventListener('pointerup', this.onPointerUp);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.loader.dispose();
@@ -338,6 +341,32 @@ export class Engine {
     this.dispose();
     this.canvas.dispatchEvent(new CustomEvent('cityfailed'));
   };
+
+  /**
+   * Hineinzoomen bis an jedes Gebäude: zoomToCursor zoomt auf die Ebene durch den Blickpunkt und schiebt ihn dabei in
+   * dieser Ebene, bei schrägem Blick also in die Luft. Vor jedem Schritt hinein liegt er deshalb auf der Blickachse in
+   * der Tiefe der Fläche unter dem Zeiger (focusAlongView); die Ansicht springt dabei nicht.
+   */
+  private readonly onWheel = (event: WheelEvent) => {
+    if (event.deltaY >= 0) {
+      return;
+    }
+    const focus = focusAlongView(this.camera.position, this.controls.target, this.surfaceAt(event.clientX, event.clientY));
+    if (focus !== null) {
+      this.controls.target.set(focus.x, focus.y, focus.z);
+    }
+  };
+
+  /** Erste Fläche (Wand, Dach, Boden) unter einem Punkt des Bildschirms */
+  private surfaceAt(clientX: number, clientY: number): Vector3 | null {
+    const rect = this.canvas.getBoundingClientRect();
+    const pointer = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    const raycaster = new Raycaster();
+    raycaster.setFromCamera(pointer, this.camera);
+    const meshes = [...this.tiles.values()].flatMap((tile) => tile.pickable.map((p) => p.mesh));
+    const [hit] = raycaster.intersectObjects([...meshes, this.plate], false);
+    return hit?.point ?? null;
+  }
 
   private pressed: { x: number; y: number } | null = null;
 
@@ -468,10 +497,16 @@ export class Engine {
     this.sun.shadow.normalBias = half / 900;
   }
 
+  /** Grundplatte unter der ganzen Stadt; auch Ziel des Zooms, wo keine Kachel liegt */
+  private readonly plate = new Mesh(
+    new PlaneGeometry(BOUNDS.x1 - BOUNDS.x0, BOUNDS.z1 - BOUNDS.z0),
+    new MeshStandardMaterial({ color: '#A9C77C', roughness: 1 }),
+  );
+
   private addGroundPlate(): void {
     const width = BOUNDS.x1 - BOUNDS.x0;
     const depth = BOUNDS.z1 - BOUNDS.z0;
-    const plate = new Mesh(new PlaneGeometry(width, depth), new MeshStandardMaterial({ color: '#A9C77C', roughness: 1 }));
+    const plate = this.plate;
     plate.rotation.x = -Math.PI / 2;
     plate.position.set(BOUNDS.x0 + width / 2, 0, BOUNDS.z0 + depth / 2);
     plate.receiveShadow = true;
@@ -531,6 +566,9 @@ export class Engine {
     }
     this.dirty = false;
     const distance = this.camera.position.distanceTo(this.controls.target);
+    // Für Tests und Fehlersuche: Abstand der Kamera zum Blickpunkt und Höhe der Kamera
+    this.canvas.dataset['distance'] = distance.toFixed(1);
+    this.canvas.dataset['height'] = this.camera.position.y.toFixed(1);
     this.camera.near = Math.min(160, Math.max(2, distance * 0.04));
     this.camera.far = Math.max(3500, distance * 2 + 4500);
     this.camera.updateProjectionMatrix();

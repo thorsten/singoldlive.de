@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOUNDS, cameraPosition, clampView, easeInOutCubic, fitDistance, flight, houseView, PLACES, startView, targetCorrection, tileCentre, tileRadius, viewAt } from './camera';
+import { BOUNDS, cameraPosition, clampView, easeInOutCubic, fitDistance, flight, focusAlongView, houseView, PLACES, startView, targetCorrection, tileCentre, tileRadius, viewAt } from './camera';
 
 describe('camera', () => {
   it('starts on the station on a phone and on the whole town elsewhere', () => {
@@ -59,5 +59,31 @@ describe('camera', () => {
     expect(tileCentre({ x: 0, y: 0, z: 0, distance: 1000, azimuth: 90, elevation: 60 }).x).toBeCloseTo(-550, 6);
     // Von oben bleibt sie fast beim Blickpunkt
     expect(Math.abs(tileCentre({ x: 5, y: 0, z: 5, distance: 1000, azimuth: 0, elevation: 89.9 }).z - 5)).toBeLessThan(2);
+  });
+});
+
+describe('focusAlongView', () => {
+  it('puts the target on the view axis at the depth of the surface under the pointer', () => {
+    const camera = { x: 0, y: 100, z: 0 };
+    const target = { x: 0, y: 0, z: 100 };
+    // Treffer genau auf der Achse, halbe Strecke: Blickpunkt rückt heran
+    const near = focusAlongView(camera, target, { x: 0, y: 50, z: 50 });
+    expect(near?.y).toBeCloseTo(50, 6);
+    expect(near?.z).toBeCloseTo(50, 6);
+    // Treffer neben der Achse: zählt seine Tiefe entlang der Achse
+    const side = focusAlongView(camera, target, { x: 30, y: 50, z: 50 });
+    expect(side?.x).toBeCloseTo(0, 6);
+    expect(side?.y).toBeCloseTo(50, 6);
+    // Blickpunkt schwebt vor dem Boden: rückt weiter weg, auf den Boden
+    const far = focusAlongView(camera, { x: 0, y: 80, z: 20 }, { x: 0, y: 0, z: 100 });
+    expect(far?.y).toBeCloseTo(0, 6);
+    expect(far?.z).toBeCloseTo(100, 6);
+  });
+
+  it('leaves the target alone without a hit or when the surface is closer than the minimum distance', () => {
+    const camera = { x: 0, y: 100, z: 0 };
+    const target = { x: 0, y: 0, z: 100 };
+    expect(focusAlongView(camera, target, null)).toBeNull();
+    expect(focusAlongView(camera, target, { x: 0, y: 95, z: 5 }, 20)).toBeNull();
   });
 });

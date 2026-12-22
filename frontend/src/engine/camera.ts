@@ -130,3 +130,30 @@ export function tileCentre(view: View): { x: number; z: number } {
   const shift = tileRadius(view) * 0.5 * Math.cos(elevation);
   return { x: view.x - Math.sin(azimuth) * shift, z: view.z - Math.cos(azimuth) * shift };
 }
+
+/**
+ * Blickpunkt für das Hineinzoomen: auf der Blickachse in der Tiefe der Fläche unter dem Zeiger (Abstand entlang der
+ * Achse), näher oder weiter als bisher. Kamera und Blickrichtung bleiben. zoomToCursor zoomt auf die Ebene durch den
+ * Blickpunkt; liegt sie in der Tiefe des Hauses unter dem Zeiger, endet der Zoom vor diesem Haus und nicht in der Luft.
+ * null: kein Treffer oder Fläche näher als minDistance (dann würde die Kamera zurückspringen).
+ */
+export function focusAlongView(
+  camera: { x: number; y: number; z: number },
+  target: { x: number; y: number; z: number },
+  hit: { x: number; y: number; z: number } | null,
+  minDistance: number = LIMITS.minDistance,
+): { x: number; y: number; z: number } | null {
+  const dx = target.x - camera.x;
+  const dy = target.y - camera.y;
+  const dz = target.z - camera.z;
+  const distance = Math.hypot(dx, dy, dz) || 1;
+  if (hit === null) {
+    return null;
+  }
+  const depth = ((hit.x - camera.x) * dx + (hit.y - camera.y) * dy + (hit.z - camera.z) * dz) / distance;
+  if (!(depth >= minDistance)) {
+    return null;
+  }
+  const f = depth / distance;
+  return { x: camera.x + dx * f, y: camera.y + dy * f, z: camera.z + dz * f };
+}
