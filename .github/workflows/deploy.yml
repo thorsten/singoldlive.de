@@ -106,6 +106,9 @@ jobs:
           mirror -R --ignore-time --no-perms --parallel=3 vendor vendor
           mirror -R --no-perms --parallel=3 vendor/composer vendor/composer
           mirror -R --ignore-time --no-perms --parallel=3 public/build public/build
+          # Manifest und Entrypoints tragen keinen Hash im Namen und bleiben gleich groß, wenn sich nur Hashes
+          # ändern: immer ganz hoch, sonst lädt die Seite weiter die alten Dateien
+          mirror -R --no-perms --parallel=3 public/build/.vite public/build/.vite
           # Der Rest, einige hundert Dateien: immer ganz, damit jede Änderung sicher ankommt
           mirror -R --no-perms --parallel=3${exclude} . .
           SCRIPT
