@@ -1,10 +1,11 @@
 /**
  * Züge zeichnen (docs/PLAN.md 5.2). Was wann wo fährt, rechnet engine/trains.ts; hier stehen nur Wagen und Schilder.
- * Lackierung neutral, ohne Logos; Schilder nennen Zugart, Ziel und Verspätung. Wie Engine.ts von der Abdeckung
+ * Lackierung neutral, ohne Logos; Schilder (CSS2DObject, gezeichnet vom CSS2DRenderer der Engine) nennen Zugart, Ziel
+ * und Verspätung. Wie Engine.ts von der Abdeckung
  * ausgenommen und mit Playwright geprüft (docs/DECISIONS.md).
  */
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Camera, type Scene } from 'three';
-import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Scene } from 'three';
+import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { STATION, trainLabel, trainPosition, trainStates, type Route, type Track, type TrainDeparture, type TrainState } from '../trains';
 
 const CARS = 4;
@@ -22,11 +23,11 @@ interface TrackParts {
 function labelElement(className: string): HTMLDivElement {
   const element = document.createElement('div');
   element.className = className;
+  element.dataset['train'] = '';
   return element;
 }
 
 export class Trains {
-  private readonly labels = new CSS2DRenderer();
   private readonly tracks: Record<Track, TrackParts>;
   private readonly geometry = new BoxGeometry(1, 1, 1);
   private readonly materials = {
@@ -42,13 +43,9 @@ export class Trains {
 
   constructor(
     private readonly scene: Scene,
-    host: HTMLElement,
     routes: Record<Track, Route>,
     private readonly reducedMotion: boolean,
   ) {
-    Object.assign(this.labels.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
-    this.labels.domElement.dataset['trains'] = '';
-    host.appendChild(this.labels.domElement);
     this.tracks = { east: this.track(routes.east), west: this.track(routes.west) };
   }
 
@@ -98,10 +95,6 @@ export class Trains {
   /** Nachtlicht in den Fenstern wie bei den Häusern */
   setGlow(glow: number): void {
     this.materials.windows.emissiveIntensity = glow;
-  }
-
-  resize(width: number, height: number): void {
-    this.labels.setSize(width, height);
   }
 
   /**
@@ -155,15 +148,10 @@ export class Trains {
     return state.phase !== 'standing' && !this.reducedMotion;
   }
 
-  render(scene: Scene, camera: Camera): void {
-    this.labels.render(scene, camera);
-  }
-
   dispose(): void {
     for (const parts of Object.values(this.tracks)) {
       this.scene.remove(parts.train, parts.label, parts.sign);
     }
-    this.labels.domElement.remove();
     this.geometry.dispose();
     Object.values(this.materials).forEach((material) => material.dispose());
   }

@@ -356,7 +356,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 
 ### Phase 5: Die Stadt lebt
 - [x] Züge nach 5.2 auf dem richtigen Gleis, mit Verspätung am Zug
-- [ ] Ladesäulen mit Farbe und Zeichen nach 5.4
+- [x] Ladesäulen mit Farbe und Zeichen nach 5.4
 - [ ] Solaranlagen aus `/api/plants` auf die Dächer, Leuchten nach 5.3
 - [ ] Himmel: Wolken, Regen, Schnee, Nebel, Windrichtung; Schneedecke nach `snow_depth`
 - [ ] Verhalten bei veralteten Daten nach 5.1, für jede Quelle getestet

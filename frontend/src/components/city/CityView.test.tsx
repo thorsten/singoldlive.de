@@ -25,6 +25,7 @@ const engine = vi.hoisted(() => ({
     resize: ReturnType<typeof vi.fn>;
     setQuality: ReturnType<typeof vi.fn>;
     setTrains: ReturnType<typeof vi.fn>;
+    setCharging: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
   }[],
   failStart: false,
@@ -38,6 +39,7 @@ vi.mock('../../engine/webgl/Engine', () => ({
     resize = vi.fn();
     setQuality = vi.fn();
     setTrains = vi.fn();
+    setCharging = vi.fn();
     dispose = vi.fn();
     constructor() {
       engine.instances.push(this);
@@ -104,6 +106,10 @@ describe('CityView', () => {
     ];
     rerender(<CityView snowing target={null} trains={{ departures, stale: false }} />);
     expect(created?.setTrains).toHaveBeenLastCalledWith(departures, false);
+    expect(created?.setCharging).toHaveBeenLastCalledWith([], true);
+    const sites = [{ id: 'x', name: null, lon: 10.76, lat: 48.18, state: 'free' as const }];
+    rerender(<CityView snowing target={null} trains={{ departures, stale: false }} charging={{ sites, stale: false }} />);
+    expect(created?.setCharging).toHaveBeenLastCalledWith(sites, false);
 
     await user.click(screen.getByRole('button', { name: 'Bahnhof' }));
     expect(created?.flyTo).toHaveBeenLastCalledWith(PLACES.station);

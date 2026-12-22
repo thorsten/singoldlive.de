@@ -358,6 +358,17 @@ Qualitätsregelung auch einen Stau.
   verschwindet, und zeichnet nur dann ein Bild.
 - Die Wagen bleiben dieselben für RE und BRB; Zuglänge und Wagenzahl stehen nicht in den Daten.
 
+## Ladesäulen (Phase 5)
+
+- Je Standort aus `/api/live` eine Säule mit farbigem Kopf (`engine/charging.ts`): grün frei, rot belegt, grau kein
+  Status; bei veralteten Daten alle grau. Vor einer belegten Säule steht ein Auto (neutral lackiert), wie im Entwurf.
+- „Zeichen“ nach Plan ist ein Wort: In der Nähe (Kamera höchstens 450 m entfernt) steht „Ladesäule: frei“, „belegt“
+  oder „kein Status“ über der Säule, damit die Farbe nicht das einzige Merkmal ist. In der Übersicht fehlen die Wörter,
+  sonst wäre das Bild zugeschildert.
+- Ein `CSS2DRenderer` in der Engine zeichnet alle Schilder (Züge und Säulen); zwei würden sich die Schilder gegenseitig
+  wegnehmen.
+- Der Status gilt je Standort, wie ihn Singoldstrom liefert; einzelne Ladepunkte zeigt die Stadt nicht.
+
 ## Standbild ohne WebGL (Phase 3)
 
 Ohne WebGL, wenn die Engine nicht startet oder der Kontext verloren geht, zeigt die Startseite statt der 3D-Stadt ein

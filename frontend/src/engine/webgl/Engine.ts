@@ -29,6 +29,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { BOUNDS, LIMITS, cameraPosition, clampView, fitDistance, flight, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
@@ -36,6 +37,8 @@ import { decodeTile } from '../decode';
 import { pickBuilding } from '../pick';
 import { trackRoutes, type TrainDeparture } from '../trains';
 import { Trains } from './Trains';
+import { Charging } from './Charging';
+import type { ChargingInput } from '../charging';
 import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
@@ -106,6 +109,9 @@ export class Engine {
   private lastTrains = 0;
   private trainsMoving = false;
   private trains: Trains | null = null;
+  private readonly charging = new Charging(this.scene);
+  /** Schilder an Zügen und Ladesäulen: HTML über dem Canvas, scharf und für Screenreader lesbar */
+  private readonly labels = new CSS2DRenderer();
   private departures: { list: TrainDeparture[]; stale: boolean } = { list: [], stale: true };
   /** Fence nach dem letzten Bild, siehe gpuBusy() */
   private pendingFrame: WebGLSync | null = null;
@@ -129,6 +135,10 @@ export class Engine {
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.governor = new QualityGovernor(startLevel(rendererName(this.renderer)));
+
+    Object.assign(this.labels.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden' });
+    this.labels.domElement.dataset['labels'] = '';
+    canvas.parentElement?.appendChild(this.labels.domElement);
 
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, {
@@ -181,22 +191,24 @@ export class Engine {
 
   /** Zugwege aus osm/trains.bin; fehlen sie, bleibt die Stadt ohne Züge */
   private async loadTrains(): Promise<void> {
-    const host = this.canvas.parentElement;
-    if (host === null) {
-      return;
-    }
     try {
       const response = await fetch(`${this.base}/osm/trains.bin`);
       const routes = response.ok ? trackRoutes(decodeTile(await response.arrayBuffer()).trains) : null;
       if (routes === null || this.disposed) {
         return;
       }
-      this.trains = new Trains(this.scene, host, routes, this.reducedMotion);
+      this.trains = new Trains(this.scene, routes, this.reducedMotion);
       this.trains.set(this.departures.list, this.departures.stale);
-      this.trains.resize(this.canvas.clientWidth || 1, this.canvas.clientHeight || 1);
     } catch {
       // Ohne Zugwege keine Züge; der Rest der Stadt läuft weiter
     }
+  }
+
+  /** Ladesäulen aus /api/live (docs/PLAN.md 5.4); veraltet heißt: alle grau */
+  setCharging(sites: readonly ChargingInput[], stale: boolean): void {
+    this.charging.set(sites, stale);
+    this.charging.showLabels(this.camera.position);
+    this.invalidate();
   }
 
   /** Abfahrten aus /api/live (docs/PLAN.md 5.2); veraltet heißt: kein Zug fährt */
@@ -246,7 +258,7 @@ export class Engine {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.trains?.resize(width, height);
+    this.labels.setSize(width, height);
     this.invalidate();
   }
 
@@ -266,6 +278,8 @@ export class Engine {
     this.crown.dispose();
     this.trains?.dispose();
     this.trains = null;
+    this.charging.dispose();
+    this.labels.domElement.remove();
     this.renderer.dispose();
   }
 
@@ -436,6 +450,9 @@ export class Engine {
       this.lastPlan = time;
       this.planTiles();
       this.showWindows();
+      if (this.charging.showLabels(this.camera.position)) {
+        this.invalidate();
+      }
     }
     // Sonne und Fenster folgen der Uhr, einmal je Minute
     // Züge stellen; solange einer fährt, wird jedes Bild gezeichnet. Ein- und Aussteigen der Züge (Erscheinen,
@@ -469,7 +486,7 @@ export class Engine {
     this.placeShadow(distance);
     this.renderer.render(this.scene, this.camera);
     this.fenceFrame();
-    this.trains?.render(this.scene, this.camera);
+    this.labels.render(this.scene, this.camera);
     this.countFrame(time);
   };
 

@@ -96,10 +96,34 @@ test('lässt den Zug am Bahnsteig stehen, mit Zugart, Ziel und Verspätung', asy
   const canvas = page.locator('canvas');
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   await page.getByRole('navigation', { name: 'Orte in der Stadt' }).getByRole('button', { name: 'Bahnhof' }).click();
-  const labels = page.locator('[data-trains]');
+  const labels = page.locator('[data-labels]');
   await expect(labels).toContainText('RE Augsburg Hbf · +1 min');
   // Der Zug nach Kempten fährt erst um 18:33 ab und ist noch nicht im Bild
   await expect(labels).not.toContainText('Kempten');
   await page.waitForTimeout(3000);
   await shot(page, testInfo.outputPath('zug.png'));
+});
+
+test('zeigt Ladesäulen mit Farbe und Wort', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await expectWebGl(page);
+  const canvas = page.locator('canvas');
+  await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
+  // Fixture: Musterstraße 1 (frei) liegt wenige Meter neben dem Bahnhof
+  await page.getByRole('navigation', { name: 'Orte in der Stadt' }).getByRole('button', { name: 'Bahnhof' }).click();
+  await page.waitForTimeout(3000);
+  const free = page.locator('[data-charging="free"]');
+  await expect(free).toHaveText('Ladesäule: frei');
+  const label = await free.boundingBox();
+  const frame = await canvas.boundingBox();
+  expect(label).not.toBeNull();
+  expect(frame).not.toBeNull();
+  if (label !== null && frame !== null) {
+    expect(label.x).toBeGreaterThan(frame.x);
+    expect(label.x + label.width).toBeLessThan(frame.x + frame.width);
+    expect(label.y).toBeGreaterThan(frame.y);
+    expect(label.y + label.height).toBeLessThan(frame.y + frame.height);
+  }
+  await shot(page, testInfo.outputPath('ladesaeule.png'));
 });

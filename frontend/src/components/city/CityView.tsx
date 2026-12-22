@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PLACES, startView, type View } from '../../engine/camera';
+import type { ChargingInput } from '../../engine/charging';
 import type { BuildingPick } from '../../engine/pick';
 import type { TrainDeparture } from '../../engine/trains';
 import type { QualityLevel } from '../../engine/quality';
@@ -88,11 +89,14 @@ export function CityView({
   snowing,
   target,
   trains = null,
+  charging = null,
 }: {
   snowing: boolean;
   target: View | null;
   /** Abfahrten aus /api/live; null, solange nichts geladen ist (dann fährt kein Zug) */
   trains?: { departures: TrainDeparture[]; stale: boolean } | null;
+  /** Ladesäulen aus /api/live; null, solange nichts geladen ist (dann stehen keine Säulen) */
+  charging?: { sites: ChargingInput[]; stale: boolean } | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
@@ -157,6 +161,10 @@ export function CityView({
   useEffect(() => {
     engine.current?.setTrains(trains?.departures ?? [], trains?.stale ?? true);
   }, [trains, state]);
+
+  useEffect(() => {
+    engine.current?.setCharging(charging?.sites ?? [], charging?.stale ?? true);
+  }, [charging, state]);
 
   useEffect(() => {
     if (target !== null) {
