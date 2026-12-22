@@ -98,3 +98,18 @@ jobs:
         run: npm run e2e
       - name: Lighthouse budget
         run: npm run lighthouse
+
+  city:
+    name: City data (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: scripts/city/requirements.txt
+      - run: python -m pip install -r scripts/city/requirements.txt
+      # data/raw is not in the repository: the check values of PLAN section 6 are skipped, the unit tests run
+      - name: pytest
+        run: python -m pytest -q -rs scripts/city/tests
