@@ -1,0 +1,79 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "id": "ls-1",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    10.7689,
+                    48.1786
+                ]
+            },
+            "properties": {
+                "name": "Bahnhof",
+                "live": {
+                    "available": 1,
+                    "occupied": 1,
+                    "outOfService": 0,
+                    "unknown": 0
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "ls-2",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    10.7581,
+                    48.1792
+                ]
+            },
+            "properties": {
+                "name": "Stadthalle",
+                "live": {
+                    "available": 0,
+                    "occupied": 2,
+                    "outOfService": 0,
+                    "unknown": 0
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "ls-3",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    10.762,
+                    48.185
+                ]
+            },
+            "properties": {
+                "name": "Parkplatz Nord",
+                "live": {
+                    "available": 0,
+                    "occupied": 0,
+                    "outOfService": 1,
+                    "unknown": 1
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "ls-4",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    10.77,
+                    48.17
+                ]
+            },
+            "properties": {
+                "name": "Gewerbegebiet"
+            }
+        }
+    ]
+}

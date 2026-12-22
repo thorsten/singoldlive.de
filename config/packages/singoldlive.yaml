@@ -1,0 +1,55 @@
+# Fachliche Konfiguration von Singoldlive (docs/PLAN.md Abschnitte 3 bis 5)
+parameters:
+    app.timezone: 'Europe/Berlin'
+    # Nullpunkt der Stadt und Ort der Wetterabfrage (docs/PLAN.md 3.3 und 6)
+    app.location.latitude: 48.1785
+    app.location.longitude: 10.7625
+
+    # Abrufe: User-Agent mit Kontakt (Projektseite, docs/DECISIONS.md), Timeout in Sekunden
+    app.http.user_agent: 'Singoldlive/1.0 (+https://singoldlive.de)'
+    app.http.timeout: 10
+
+    app.source.singoldtakt: 'https://singoldtakt.de'
+    app.source.singoldstrom: 'https://singoldstrom.de'
+    app.source.open_meteo: 'https://api.open-meteo.com'
+
+    # Je Quelle: Abrufabstand und Grenze für „veraltet“ in Minuten (docs/PLAN.md 5.1). Pflichtquellen lassen
+    # /api/status mit 503 antworten, sobald sie veraltet sind. Die Anlagen holt der tägliche Lauf.
+    app.sources:
+        trains: { interval: 5, stale: 15, required: true, label: 'Singoldtakt (DB InfraGO AG, OpenBoards)' }
+        solar: { interval: 5, stale: 45, required: true, label: 'Singoldstrom (Marktstammdatenregister, Open-Meteo)' }
+        charging: { interval: 10, stale: 45, required: true, label: 'Singoldstrom (Ladesäulenregister)' }
+        weather: { interval: 15, stale: 90, required: true, label: 'Open-Meteo' }
+        plants: { interval: 1440, stale: 2880, required: false, label: 'Singoldstrom (Marktstammdatenregister)' }
+
+    # Überschrift (docs/PLAN.md 5.5)
+    app.headline:
+        # Regel 1: Ausfall eines Zugs in höchstens so vielen Minuten
+        cancel_window_minutes: 20
+        # Regel 2: Zug fährt ein (so viele Sekunden vor der erwarteten Zeit bis zur Abfahrt) und ist so spät
+        arrival_seconds: 90
+        delay_minutes: 5
+        # Regel 3: starker Regen ab so vielen Millimetern in der letzten Viertelstunde (Open-Meteo „precipitation“)
+        heavy_rain_mm: 2.5
+        # Regel 4: Solarstrom deckt den Verbrauch ab so viel Prozent Eigenversorgung
+        solar_full_percent: 100
+        # Eine Überschrift bleibt mindestens so viele Sekunden stehen, außer ihre Grundlage stimmt nicht mehr
+        min_seconds: 120
+        # Regel 6: Morgens (bis zu dieser Stunde) zählt der nächste Zug nach Augsburg, danach der nächste überhaupt
+        morning_until_hour: 12
+
+    # Ereignisse (docs/PLAN.md 5.6)
+    app.events:
+        delay_minutes: 5
+        # Höchstwert des Tages: ab dieser Stunde (Ortszeit) einmal melden
+        evening_hour: 18
+
+    # Aufbewahrung in Tagen (docs/PLAN.md Abschnitt 4)
+    app.retention:
+        event: 90
+        fetch_log: 30
+        live_metric: 396
+
+    # /api/live: so viele Minuten der Abfahrtstafel ausliefern
+    app.live.trains_minutes: 120
+    app.live.events_limit: 20

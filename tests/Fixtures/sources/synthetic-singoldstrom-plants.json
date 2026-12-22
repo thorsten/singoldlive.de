@@ -1,0 +1,20 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    10.7601,
+                    48.1779
+                ]
+            },
+            "properties": {
+                "kind": "roof",
+                "name": "Beispielanlage",
+                "kwp": 99.5
+            }
+        }
+    ]
+}

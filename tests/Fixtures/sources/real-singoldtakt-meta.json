@@ -1,0 +1,9 @@
+{
+    "name": "Singoldtakt",
+    "build": null,
+    "collector": {
+        "lastSuccess": "2026-12-21T18:13:00+00:00",
+        "stale": false,
+        "staleAfterMinutes": 30
+    }
+}
