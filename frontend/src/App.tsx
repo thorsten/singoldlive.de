@@ -2,8 +2,10 @@ import type { ReactElement } from 'react';
 import { PageShell } from './components/layout/PageShell';
 import { HomePage } from './pages/HomePage';
 import { ImprintPage } from './pages/ImprintPage';
+import { MethodologyPage } from './pages/MethodologyPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { StatusPage } from './pages/StatusPage';
 
 interface Route {
   title: string;
@@ -13,6 +15,8 @@ interface Route {
 /** Titel wie in src/Controller/FrontendController.php */
 const ROUTES: Record<string, Route> = {
   '/': { title: 'Singoldlive – Schwabmünchen live in 3D', render: () => <HomePage /> },
+  '/methodik': { title: 'Methodik – Singoldlive', render: () => <MethodologyPage /> },
+  '/status': { title: 'Status – Singoldlive', render: () => <StatusPage /> },
   '/impressum': { title: 'Impressum – Singoldlive', render: () => <ImprintPage /> },
   '/datenschutz': { title: 'Datenschutz – Singoldlive', render: () => <PrivacyPage /> },
 };

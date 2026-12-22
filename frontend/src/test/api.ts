@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { vi } from 'vitest';
+
+/** API-Antworten aus e2e/fixtures (README dort), je Pfad. Für einen Pfad ohne Datei antwortet der Stub mit 404. */
+const FILES: Record<string, string> = {
+  '/api/live': 'live.json',
+  '/api/events': 'events.json',
+  '/api/status': 'status.json',
+};
+
+export function fixture<T>(path: string): T {
+  const file = FILES[path];
+  if (file === undefined) {
+    throw new Error(`No fixture for ${path}`);
+  }
+  return JSON.parse(readFileSync(join(__dirname, '..', '..', 'e2e', 'fixtures', file), 'utf8')) as T;
+}
+
+/** Ersetzt fetch; overrides gehen vor (Daten oder eine HTTP-Statuszahl) */
+export function mockApi(overrides: Record<string, unknown> = {}) {
+  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+    const path = String(input);
+    const override = overrides[path];
+    if (typeof override === 'number') {
+      return Promise.resolve(new Response('{}', { status: override }));
+    }
+    const body = override ?? (FILES[path] === undefined ? undefined : fixture(path));
+    if (body === undefined) {
+      return Promise.resolve(new Response('{}', { status: 404 }));
+    }
+    return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}

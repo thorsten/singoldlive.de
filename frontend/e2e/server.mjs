@@ -13,8 +13,12 @@ const buildDir = join(here, '.build');
 const publicDir = join(here, '..', '..', 'public');
 const port = Number(process.env.E2E_PORT ?? 4173);
 
-/** Feste API-Antworten je Pfad mit Abfrage, aus e2e/fixtures (README dort). Die Platzhalterseite fragt noch nichts ab. */
-const API = {};
+/** Feste API-Antworten je Pfad mit Abfrage, aus e2e/fixtures (README dort). */
+const API = {
+  '/api/live': 'live.json',
+  '/api/events': 'events.json',
+  '/api/status': 'status.json',
+};
 const fixturesDir = join(here, 'fixtures');
 
 const TYPES = {
@@ -50,7 +54,29 @@ const FONTS = ['nunito-sans-latin-400-normal', 'nunito-sans-latin-700-normal', '
     .map(([, value]) => `/build/${value.file}`),
 );
 
-function shell() {
+const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Wie templates/_live_hero.html.twig: Kopf, Überschrift und vier Werte im ersten HTML der Startseite */
+function liveHero(live) {
+  const values = live.values
+    .map(
+      (value) => `<div class="rounded-2xl bg-hero-card p-4"><dt class="text-sm text-hero-muted">${escape(value.label)}</dt>` +
+        `<dd class="mt-1 font-display text-2xl font-bold tabular-nums ${value.stale ? 'text-hero-muted' : 'text-sun'}">${escape(value.value)}</dd>` +
+        `<dd class="mt-1 text-sm text-hero-muted">${escape(value.detail)}</dd></div>`,
+    )
+    .join('');
+  return `<div class="flex min-h-screen flex-col"><a href="#inhalt" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-hero">Zum Inhalt springen</a>` +
+    `<header class="bg-hero pt-[env(safe-area-inset-top)] text-white"><div class="container-page flex items-center py-4"><a href="/" class="inline-flex min-h-11 items-center gap-2 font-display text-xl font-bold tracking-tight"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" class="text-sun"><rect x="1" y="9" width="5" height="8" fill="currentColor"></rect><path d="M7 17V6l4-4 4 4v11z" fill="currentColor"></path></svg>Singoldlive</a></div></header>` +
+    `<main id="inhalt" class="flex-1"><section class="bg-hero pb-10 pt-6 text-white" aria-labelledby="schlagzeile"><div class="container-page"><h1 id="schlagzeile" class="font-display text-3xl font-bold sm:text-5xl" aria-live="polite">${escape(live.headline.text)}</h1>` +
+    `<dl class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">${values}</dl></div></section></main></div>`;
+}
+
+function shell(path) {
+  // Wie FrontendController: nur die Startseite bringt die Live-Daten im ersten HTML mit
+  const live = path === '/' ? JSON.parse(readFileSync(join(fixturesDir, 'live.json'), 'utf8')) : null;
+  const app = live === null
+    ? '<div id="app"></div>'
+    : `<script type="application/json" id="live-data">${JSON.stringify(live).replace(/</g, '\\u003C')}</script><div id="app">${liveHero(live)}</div>`;
   const preloads = FONTS.map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin="anonymous">`).join('\n    ');
   return `<!DOCTYPE html>
 <html lang="de">
@@ -65,7 +91,7 @@ function shell() {
     ${assetTags()}
 </head>
 <body>
-    <div id="app"></div>
+    ${app}
 </body>
 </html>`;
 }
@@ -124,7 +150,7 @@ createServer((request, response) => {
     sendFile(request, response, asset, 'no-cache');
     return;
   }
-  send(request, response, 200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' }, Buffer.from(shell()));
+  send(request, response, 200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' }, Buffer.from(shell(path)));
 }).listen(port, () => {
   console.log(`Singoldlive-Testserver auf http://127.0.0.1:${port}`);
 });

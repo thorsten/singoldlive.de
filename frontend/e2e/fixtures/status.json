@@ -1,0 +1,74 @@
+{
+    "generatedAt": "2026-12-21T18:15:00+00:00",
+    "ok": true,
+    "sources": {
+        "trains": {
+            "label": "Singoldtakt (DB InfraGO AG, OpenBoards)",
+            "required": true,
+            "stale": false,
+            "staleAfterMinutes": 15,
+            "updatedAt": "2026-12-21T18:13:00+00:00",
+            "ageMinutes": 2,
+            "lastAttempt": {
+                "at": "2026-12-21T18:15:00+00:00",
+                "status": "ok"
+            },
+            "lastError": null
+        },
+        "solar": {
+            "label": "Singoldstrom (Marktstammdatenregister, Open-Meteo)",
+            "required": true,
+            "stale": false,
+            "staleAfterMinutes": 45,
+            "updatedAt": "2026-12-21T18:10:00+00:00",
+            "ageMinutes": 5,
+            "lastAttempt": {
+                "at": "2026-12-21T18:15:00+00:00",
+                "status": "ok"
+            },
+            "lastError": null
+        },
+        "charging": {
+            "label": "Singoldstrom (Ladesäulenregister)",
+            "required": true,
+            "stale": false,
+            "staleAfterMinutes": 45,
+            "updatedAt": "2026-12-21T18:15:00+00:00",
+            "ageMinutes": 0,
+            "lastAttempt": {
+                "at": "2026-12-21T18:15:00+00:00",
+                "status": "ok"
+            },
+            "lastError": null
+        },
+        "weather": {
+            "label": "Open-Meteo",
+            "required": true,
+            "stale": false,
+            "staleAfterMinutes": 90,
+            "updatedAt": "2026-12-21T18:00:00+00:00",
+            "ageMinutes": 15,
+            "lastAttempt": {
+                "at": "2026-12-21T18:15:00+00:00",
+                "status": "ok"
+            },
+            "lastError": null
+        },
+        "plants": {
+            "label": "Singoldstrom (Marktstammdatenregister)",
+            "required": false,
+            "stale": true,
+            "staleAfterMinutes": 2880,
+            "updatedAt": null,
+            "ageMinutes": null,
+            "lastAttempt": {
+                "at": "2026-12-21T18:15:00+00:00",
+                "status": "error"
+            },
+            "lastError": {
+                "at": "2026-12-21T18:15:00+00:00",
+                "message": "https://singoldstrom.test/api/plants: CONNECT tunnel failed, response 403 for \"https://singoldstrom.test/api/plants\"."
+            }
+        }
+    }
+}

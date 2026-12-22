@@ -1,17 +1,28 @@
+import type { LiveResponse } from '../api/types';
+import { useApi } from '../api/useApi';
+import { ChargingList } from '../components/live/ChargingList';
+import { Departures } from '../components/live/Departures';
+import { EventList } from '../components/live/EventList';
+import { LiveHero } from '../components/live/LiveHero';
+import { embedded } from '../lib/format';
+
 /**
- * Platzhalter bis zur 3D-Stadt (docs/PLAN.md Phase 0). Keine Zahlen: Es gibt noch keine Live-Daten.
+ * Startseite ohne 3D: Überschrift und vier Werte (vom Server vorgerendert), darunter Züge, Ladesäulen und Ereignisse
+ * als Text. Die Stadt kommt mit der Engine (docs/PLAN.md Phase 3) darüber; dieser Text bleibt als Fassung ohne WebGL.
  */
 export function HomePage() {
+  const live = useApi<LiveResponse>('/api/live', 60_000, embedded<LiveResponse>('live-data'));
+  const data = live.status === 'ok' ? live.data : null;
+
   return (
-    <div className="bg-hero pb-20 pt-10 text-white">
-      <div className="container-page max-w-3xl space-y-6">
-        <h1 className="font-display text-4xl font-bold sm:text-5xl">Schwabmünchen, live in 3D</h1>
-        <p className="text-lg text-hero-muted">
-          Hier entsteht eine lebendige Miniatur der Stadt: Züge fahren ein, wenn sie wirklich kommen, Solardächer leuchten,
-          wenn die Sonne Strom macht, Ladesäulen zeigen, ob sie frei sind, und es schneit, wenn es schneit.
-        </p>
-        <p className="text-hero-muted">Die Seite ist im Aufbau. Noch sind hier keine Daten zu sehen.</p>
+    <>
+      <LiveHero live={data} />
+      <div className="container-page mt-6 grid gap-6 lg:grid-cols-2">
+        {live.status === 'error' ? <p className="card font-bold text-problem">Die Live-Daten konnten nicht geladen werden.</p> : null}
+        {data === null ? null : <Departures trains={data.trains} />}
+        {data === null ? null : <ChargingList charging={data.charging} />}
+        <EventList />
       </div>
-    </div>
+    </>
   );
 }

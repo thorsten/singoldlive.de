@@ -1,12 +1,18 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { mockApi } from './test/api';
 import { App, normalizePath } from './App';
 
 describe('App', () => {
+  beforeEach(() => {
+    mockApi();
+  });
+
   it.each([
-    ['/', 'Singoldlive – Schwabmünchen live in 3D', 'Schwabmünchen, live in 3D'],
     ['/impressum', 'Impressum – Singoldlive', 'Impressum'],
     ['/datenschutz/', 'Datenschutz – Singoldlive', 'Datenschutz'],
+    ['/methodik', 'Methodik – Singoldlive', 'Methodik'],
+    ['/status', 'Status – Singoldlive', 'Status'],
     ['/gibt-es-nicht', 'Seite nicht gefunden – Singoldlive', 'Seite nicht gefunden'],
   ])('renders %s', (path, title, heading) => {
     render(<App path={path} />);
@@ -14,12 +20,24 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
   });
 
-  it('shows the disclaimer and the legal links in the footer', () => {
+  it('renders the start page from the API', async () => {
     render(<App path="/" />);
+    expect(document.title).toBe('Singoldlive – Schwabmünchen live in 3D');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
+  });
+
+  it('names every source, the disclaimer and the legal links in the footer', () => {
+    render(<App path="/impressum" />);
     const footer = screen.getByRole('contentinfo');
+    expect(footer).toHaveTextContent('Quelle: DB InfraGO AG, OpenBoards');
+    expect(footer).toHaveTextContent('Marktstammdatenregister');
+    expect(footer).toHaveTextContent('Ladesäulenregister');
+    expect(footer).toHaveTextContent('Bayerische Vermessungsverwaltung');
     expect(footer).toHaveTextContent(/kein Angebot der Bahn, der BRB oder der Stadt/i);
+    expect(screen.getByRole('link', { name: '© OpenStreetMap-Mitwirkende' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
+    expect(screen.getByRole('link', { name: 'Methodik' })).toHaveAttribute('href', '/methodik');
+    expect(screen.getByRole('link', { name: 'Status' })).toHaveAttribute('href', '/status');
     expect(screen.getByRole('link', { name: 'Impressum' })).toHaveAttribute('href', '/impressum');
-    expect(screen.getByRole('link', { name: 'Datenschutz' })).toHaveAttribute('href', '/datenschutz');
   });
 
   it('normalizes trailing slashes', () => {

@@ -1,0 +1,19 @@
+{
+    "events": [
+        {
+            "type": "train_delayed",
+            "occurredAt": "2026-12-21T18:15:00+00:00",
+            "text": "Der RE 19:26 nach Kempten ist sieben Minuten zu spät."
+        },
+        {
+            "type": "sunset",
+            "occurredAt": "2026-12-21T15:25:17+00:00",
+            "text": "Sonnenuntergang um 16:25 Uhr."
+        },
+        {
+            "type": "sunrise",
+            "occurredAt": "2026-12-21T07:04:46+00:00",
+            "text": "Sonnenaufgang um 08:04 Uhr."
+        }
+    ]
+}

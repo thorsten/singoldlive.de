@@ -21,7 +21,13 @@
     {{ vite_entry_script_tags('app', { dependency: 'react' }) }}
 </head>
 <body>
+    {% if live %}
+    {# Daten für den ersten Render von React (frontend/src/pages/HomePage.tsx), ohne zweiten Abruf #}
+    <script type="application/json" id="live-data">{{ live|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_PRESERVE_ZERO_FRACTION'))|raw }}</script>
+    <div id="app">{% include '_live_hero.html.twig' %}</div>
+    {% else %}
     <div id="app"></div>
+    {% endif %}
     <noscript>
         <p style="padding:1rem;font-family:sans-serif">Singoldlive braucht JavaScript, um Schwabmünchen in 3D zu zeigen.</p>
     </noscript>

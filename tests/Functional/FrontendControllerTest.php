@@ -17,6 +17,8 @@ final class FrontendControllerTest extends WebTestCase
         yield 'home' => ['/', 'Singoldlive – Schwabmünchen live in 3D'];
         yield 'imprint' => ['/impressum', 'Impressum – Singoldlive'];
         yield 'privacy' => ['/datenschutz', 'Datenschutz – Singoldlive'];
+        yield 'methodology' => ['/methodik', 'Methodik – Singoldlive'];
+        yield 'status' => ['/status', 'Status – Singoldlive'];
     }
 
     #[DataProvider('pages')]

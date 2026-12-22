@@ -1,30 +1,56 @@
 import { expect, test } from './support';
 
-test.describe('Platzhalterseite', () => {
-  test('zeigt Überschrift und Hinweis im Footer', async ({ page }) => {
+test.describe('Startseite', () => {
+  test('zeigt Überschrift, vier Werte, Züge, Ladesäulen und Ereignisse', async ({ page }) => {
     await page.goto('/');
 
     await expect(page).toHaveTitle('Singoldlive – Schwabmünchen live in 3D');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Schwabmünchen, live in 3D');
-    await expect(page.getByRole('contentinfo')).toContainText('Kein Angebot der Bahn, der BRB oder der Stadt');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es schneit in Schwabmünchen.');
+    await expect(page.getByRole('term')).toHaveText(['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel']);
+    await expect(page.getByRole('region', { name: 'Nächste Züge' }).getByRole('row')).toHaveCount(5);
+    await expect(page.getByRole('region', { name: 'Ladesäulen' })).toContainText('Musterstraße 1');
+    await expect(page.getByRole('region', { name: 'Gerade passiert' })).toContainText('sieben Minuten zu spät');
+    await expect(page.getByRole('contentinfo')).toContainText('Quelle: DB InfraGO AG, OpenBoards');
   });
 
-  test('passt ohne waagerechtes Scrollen in die Breite', async ({ page }) => {
+  test('zeigt alle vier Werte ohne Wischen und ohne waagerechtes Scrollen', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const values = page.getByRole('definition').filter({ hasText: /^(19:26|0 kW|1 von 4 frei|−1,4 °C)$/ });
+    await expect(values).toHaveCount(4);
+    const viewport = page.viewportSize();
+    for (const value of await values.all()) {
+      const box = await value.boundingBox();
+      expect(box).not.toBeNull();
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(viewport?.height ?? 0);
+    }
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });
+});
 
-  test('führt über den Footer zu Impressum und Datenschutz', async ({ page }) => {
+test.describe('Weitere Seiten', () => {
+  test('Methodik erklärt, was echt ist', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Methodik' }).click();
+
+    await expect(page).toHaveURL(/\/methodik$/);
+    await expect(page.getByRole('heading', { level: 2, name: 'Was ist echt?' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Die Überschrift' })).toBeVisible();
+  });
+
+  test('Status nennt jede Quelle', async ({ page }) => {
+    await page.goto('/status');
+    await expect(page.getByText(/Alle Pflichtquellen sind aktuell/)).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Open-Meteo', exact: true })).toBeVisible();
+  });
+
+  test('Impressum und Datenschutz über den Footer', async ({ page }) => {
+    await page.goto('/methodik');
     await page.getByRole('contentinfo').getByRole('link', { name: 'Impressum' }).click();
-    await expect(page).toHaveURL(/\/impressum$/);
     await expect(page).toHaveTitle('Impressum – Singoldlive');
 
     await page.getByRole('contentinfo').getByRole('link', { name: 'Datenschutz' }).click();
-    await expect(page).toHaveURL(/\/datenschutz$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Datenschutz');
   });
 

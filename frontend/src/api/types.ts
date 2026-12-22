@@ -1,0 +1,77 @@
+/** Antworten der eigenen API (src/Controller/Api), soweit die Oberfläche sie nutzt */
+
+export interface Block {
+  updatedAt: string | null;
+  stale: boolean;
+  source: string;
+}
+
+export interface LiveValue {
+  key: 'station' | 'roofs' | 'charging' | 'sky';
+  label: string;
+  value: string;
+  detail: string;
+  stale: boolean;
+}
+
+export interface Departure {
+  time: string;
+  planned: string;
+  expected: string | null;
+  delayMin: number;
+  canceled: boolean;
+  type: string;
+  line: string | null;
+  destination: string;
+  direction: string | null;
+  platform: string | null;
+  track: 'east' | 'west';
+}
+
+export interface ChargingSite {
+  id: string;
+  name: string | null;
+  lon: number;
+  lat: number;
+  state: 'free' | 'occupied' | 'unknown';
+}
+
+export interface LiveResponse {
+  headline: { text: string; rule: number; since: string };
+  values: LiveValue[];
+  trains: Block & { departures: Departure[] };
+  solar: Block & { pvKw: number | null; installedKwp: number | null; todayKwh: number | null; glow: number | null };
+  charging: Block & {
+    available: number | null;
+    occupied: number | null;
+    withoutStatus: number | null;
+    sites: ChargingSite[];
+  };
+  weather: Block & {
+    temperature: number | null;
+    weatherCode: number | null;
+    snowing: boolean | null;
+    sun: { elevation: number; azimuth: number; sunrise: string | null; sunset: string | null };
+  };
+}
+
+export interface EventsResponse {
+  events: { type: string; occurredAt: string; text: string }[];
+}
+
+export interface SourceStatus {
+  label: string;
+  required: boolean;
+  stale: boolean;
+  staleAfterMinutes: number;
+  updatedAt: string | null;
+  ageMinutes: number | null;
+  lastAttempt: { at: string; status: string } | null;
+  lastError: { at: string; message: string | null } | null;
+}
+
+export interface StatusResponse {
+  generatedAt: string;
+  ok: boolean;
+  sources: Record<string, SourceStatus>;
+}

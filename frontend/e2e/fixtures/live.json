@@ -1,0 +1,164 @@
+{
+    "headline": {
+        "text": "Es schneit in Schwabmünchen.",
+        "rule": 3,
+        "since": "2026-12-21T18:15:00+00:00"
+    },
+    "values": [
+        {
+            "key": "station",
+            "stale": false,
+            "label": "Bahnhof",
+            "value": "19:26",
+            "detail": "RE nach Kempten, sieben Minuten später"
+        },
+        {
+            "key": "roofs",
+            "stale": false,
+            "label": "Dächer",
+            "value": "0 kW",
+            "detail": "Solarstrom, geschätzt, 0 % der Leistung"
+        },
+        {
+            "key": "charging",
+            "stale": false,
+            "label": "Ladesäulen",
+            "value": "1 von 4 frei",
+            "detail": "4 Ladepunkte melden keinen Status"
+        },
+        {
+            "key": "sky",
+            "stale": false,
+            "label": "Himmel",
+            "value": "−1,4 °C",
+            "detail": "Schneefall, Wind 11 km/h"
+        }
+    ],
+    "trains": {
+        "updatedAt": "2026-12-21T18:13:00+00:00",
+        "stale": false,
+        "source": "Singoldtakt (DB InfraGO AG, OpenBoards)",
+        "departures": [
+            {
+                "time": "19:26",
+                "planned": "2026-12-21T18:26:00+00:00",
+                "expected": "2026-12-21T18:33:00+00:00",
+                "delayMin": 7,
+                "canceled": false,
+                "type": "RE",
+                "line": "RE79",
+                "destination": "Kempten(Allgäu)Hbf",
+                "direction": "sued",
+                "platform": "1",
+                "track": "west"
+            },
+            {
+                "time": "19:29",
+                "planned": "2026-12-21T18:29:00+00:00",
+                "expected": "2026-12-21T18:30:00+00:00",
+                "delayMin": 1,
+                "canceled": false,
+                "type": "RE",
+                "line": "RE79",
+                "destination": "Augsburg Hbf",
+                "direction": "augsburg",
+                "platform": "3",
+                "track": "east"
+            },
+            {
+                "time": "19:48",
+                "planned": "2026-12-21T18:48:00+00:00",
+                "expected": "2026-12-21T18:48:00+00:00",
+                "delayMin": 0,
+                "canceled": false,
+                "type": "BRB",
+                "line": "RB77",
+                "destination": "Augsburg Hbf",
+                "direction": "augsburg",
+                "platform": "3",
+                "track": "east"
+            },
+            {
+                "time": "20:08",
+                "planned": "2026-12-21T19:08:00+00:00",
+                "expected": "2026-12-21T19:08:00+00:00",
+                "delayMin": 0,
+                "canceled": false,
+                "type": "BRB",
+                "line": "RB77",
+                "destination": "Buchloe",
+                "direction": "sued",
+                "platform": "1",
+                "track": "west"
+            }
+        ]
+    },
+    "solar": {
+        "updatedAt": "2026-12-21T18:10:00+00:00",
+        "stale": false,
+        "source": "Singoldstrom (Marktstammdatenregister, Open-Meteo)",
+        "pvKw": 0.0,
+        "installedKwp": 21480.0,
+        "todayKwh": 9850.0,
+        "glow": 0.0
+    },
+    "charging": {
+        "updatedAt": "2026-12-21T18:15:00+00:00",
+        "stale": false,
+        "source": "Singoldstrom (Ladesäulenregister)",
+        "available": 1,
+        "occupied": 3,
+        "withoutStatus": 4,
+        "sites": [
+            {
+                "id": "900001",
+                "name": "Musterstraße 1",
+                "lon": 10.7689,
+                "lat": 48.1786,
+                "state": "free"
+            },
+            {
+                "id": "900002",
+                "name": "Musterstraße 2",
+                "lon": 10.7581,
+                "lat": 48.1792,
+                "state": "occupied"
+            },
+            {
+                "id": "900003",
+                "name": "Musterstraße 3",
+                "lon": 10.77,
+                "lat": 48.17,
+                "state": "unknown"
+            },
+            {
+                "id": "live-L1",
+                "name": "Lindenweg",
+                "lon": 10.762,
+                "lat": 48.185,
+                "state": "unknown"
+            }
+        ]
+    },
+    "weather": {
+        "updatedAt": "2026-12-21T18:00:00+00:00",
+        "stale": false,
+        "source": "Open-Meteo",
+        "temperature": -1.4,
+        "weatherCode": 73,
+        "cloudCover": 100.0,
+        "precipitation": 0.3,
+        "snowfall": 0.21,
+        "snowing": true,
+        "snowDepth": 0.04,
+        "windSpeed": 11.2,
+        "windDirection": 250.0,
+        "visibility": 4200.0,
+        "sun": {
+            "elevation": -27.02,
+            "azimuth": 264.28,
+            "sunrise": "2026-12-21T07:04:46+00:00",
+            "sunset": "2026-12-21T15:25:17+00:00"
+        }
+    }
+}
