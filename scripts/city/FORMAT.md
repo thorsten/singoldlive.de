@@ -24,7 +24,7 @@ gegeneinander.
 | `osm/trains.bin`             | die zwei Zugwege (Süd–Nord und zurück), ganze Stadt    | ODbL 1.0   |
 | `addresses-lod2.json`        | amtliche Adressen aus LoD2 (xAL)                      | CC BY 4.0  |
 | `addresses-osm.json`         | Adressen aus OpenStreetMap, auch an LoD2-Gebäuden     | ODbL 1.0   |
-| `places-osm.json`            | benannte Orte für Schilder: Supermärkte, Schulen, Bäder, Sporthallen | ODbL 1.0 |
+| `places-osm.json`            | Orte für Schilder: Supermärkte, Schulen, Bäder, Sporthallen, Spielplätze | ODbL 1.0 |
 
 Kacheln ohne Inhalt fehlen. LoD2 und OSM stehen nie in derselben Datei. Die Kacheldateien enthalten keine Adressen;
 die Adressdateien zeigen auf die Gebäude und werden erst bei Suche oder Klick geladen.
@@ -108,8 +108,8 @@ dieselbe Adresse tragen (zum Beispiel Haus und Anbau). Sortiert nach Straße, Ha
 }
 ```
 
-`kind` ist `pool`, `school`, `sports_hall` oder `supermarket`, `name` der Name aus OpenStreetMap, unverändert, `x, z`
-die Lage in Dezimetern. Auswahl (`scripts/city/places.py`), immer nur mit `name`:
+`kind` ist `playground`, `pool`, `school`, `sports_hall` oder `supermarket`, `name` der Name aus OpenStreetMap,
+unverändert, `x, z` die Lage in Dezimetern. Auswahl (`scripts/city/places.py`), außer bei Spielplätzen nur mit `name`:
 
 | Art           | Merkmale in OpenStreetMap                                                                  |
 |---------------|--------------------------------------------------------------------------------------------|
@@ -117,10 +117,12 @@ die Lage in Dezimetern. Auswahl (`scripts/city/places.py`), immer nur mit `name`
 | `school`      | `amenity=school`                                                                           |
 | `pool`        | `sport=swimming` an `leisure=sports_centre`, `swimming_pool` oder `water_park`             |
 | `sports_hall` | `leisure=sports_hall`, oder `leisure=sports_centre` mit `building` (ohne `sport=swimming`) |
+| `playground`  | `leisure=playground`, nicht mit `access=private` oder `no`; auch ohne `name` (dann `""`)   |
 
 Ein Punkt steht an seiner Koordinate, ein Weg am Mittel seiner Punkte. Gleiche Art und gleicher Name näher als 150 m
 sind ein Ort (Mittel der Lagen). Ein Gelände (Weg ohne `building`) näher als 150 m an einem Gebäude derselben Art
-bekommt keinen eigenen Eintrag. Nur Orte im Ausschnitt. Sortiert nach Art, Name, Lage.
+bekommt keinen eigenen Eintrag. Spielplätze werden weder zusammengefasst noch als Gelände weggelassen: Jeder
+eingetragene hat einen Eintrag. Nur Orte im Ausschnitt. Sortiert nach Art, Name, Lage.
 
 ## `manifest.json`
 

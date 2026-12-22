@@ -1,6 +1,6 @@
 {
  "format": 1,
- "dataVersion": "77da5f7a3bd73c48",
+ "dataVersion": "faecbef3583d27cf",
  "dataDate": "2026-12-22",
  "origin": {
   "lat": 48.1785,
@@ -1283,8 +1283,8 @@
   {
    "path": "places-osm.json",
    "set": "osm",
-   "bytes": 1180,
-   "sha256": "3cc2e283101db9320eb1f64da9385d8333888abd8b642632afdb9ee2a001ad36"
+   "bytes": 1916,
+   "sha256": "9de0699b5dbcfad113d914d055a07e59fbcee27cffc89ecce034c351cf5757bd"
   }
  ],
  "tiles": [

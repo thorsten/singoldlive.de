@@ -54,14 +54,16 @@ def lod2_tiles(result: build.BuildResult) -> list[dict[str, object]]:
 def test_places_for_signs(result: build.BuildResult) -> None:
     data = json.loads(next(f.data for f in result.files if f.path == 'places-osm.json'))
     kinds = [entry[0] for entry in data['entries']]
-    # Stand des OSM-Auszugs vom 22.12.2026: 2 Bäder, 4 Schulen, 2 Sporthallen, 8 Supermärkte
+    # Stand des OSM-Auszugs vom 22.12.2026: 21 Spielplätze (5 mit Namen), 2 Bäder, 4 Schulen, 2 Sporthallen, 8 Supermärkte
     assert {kind: kinds.count(kind) for kind in sorted(set(kinds))} == {
+        'playground': 21,
         'pool': 2,
         'school': 4,
         'sports_hall': 2,
         'supermarket': 8,
     }
     assert ['pool', 'Freibad Singoldwelle', -8272, 7135] in data['entries']
+    assert sum(1 for entry in data['entries'] if entry[0] == 'playground' and entry[1] != '') == 5
 
 
 def test_lod2_buildings_in_all_six_tiles() -> None:

@@ -3,7 +3,7 @@ import { houseView, PLACES, type View } from './camera';
 /**
  * Ortsschilder in der Stadt wie im Entwurf (starter/stadt.js): Name, Punkt über dem Ort, Flugziel und bis zu welchem
  * Abstand der Kamera das Schild steht. Keine Logos oder Wappen. Dazu kommen benannte Orte aus OpenStreetMap
- * (places-osm.json: Supermärkte, Schulen, Bäder, Sporthallen) mit ihrem Namen als Text, siehe placeLandmarks().
+ * (places-osm.json: Supermärkte, Schulen, Bäder, Sporthallen, Spielplätze) mit ihrem Namen als Text, siehe placeLandmarks().
  */
 export interface Landmark {
   name: string;
@@ -40,11 +40,13 @@ export const PLACE_REACH = 1600;
 const PLACE_HEIGHT = 16;
 /** Bäder liegen flach und sind groß: Schild tiefer, Blick von weiter weg (wie das Freibad im Entwurf) */
 const POOL = { height: 8, distance: 260 } as const;
+/** Spielplätze sind klein und viele: Schild tief und erst aus der Nähe, damit das Viertel nicht zugeschildert ist */
+export const PLAYGROUND = { height: 8, reach: 800, name: 'Spielplatz' } as const;
 
 /**
  * Schilder aus places-osm.json: Name unverändert, Lage aus der Datei (Dezimeter), Flugziel wie bei einem Haus. Einträge,
  * die nicht der Form [Art, Name, x, z] entsprechen, fallen weg; ein Ort, dessen Name schon auf einem festen Schild steht,
- * ebenso.
+ * ebenso. Ein Spielplatz ohne Namen in OpenStreetMap trägt die Art als Aufschrift: „Spielplatz“.
  */
 export function placeLandmarks(file: PlacesFile | null | undefined): Landmark[] {
   const taken = new Set(LANDMARKS.map((landmark) => landmark.name));
@@ -53,7 +55,9 @@ export function placeLandmarks(file: PlacesFile | null | undefined): Landmark[] 
     if (!Array.isArray(entry)) {
       continue;
     }
-    const [kind, name, x, z] = entry as unknown[];
+    const [kind, mapped, x, z] = entry as unknown[];
+    const playground = kind === 'playground';
+    const name = playground && mapped === '' ? PLAYGROUND.name : mapped;
     if (typeof kind !== 'string' || typeof name !== 'string' || name === '' || typeof x !== 'number' || typeof z !== 'number' || taken.has(name)) {
       continue;
     }
@@ -62,10 +66,10 @@ export function placeLandmarks(file: PlacesFile | null | undefined): Landmark[] 
     result.push({
       name,
       x: x / 10,
-      y: pool ? POOL.height : PLACE_HEIGHT,
+      y: pool ? POOL.height : playground ? PLAYGROUND.height : PLACE_HEIGHT,
       z: z / 10,
       view: pool ? { ...view, distance: POOL.distance } : view,
-      reach: PLACE_REACH,
+      reach: playground ? PLAYGROUND.reach : PLACE_REACH,
     });
   }
   return result;

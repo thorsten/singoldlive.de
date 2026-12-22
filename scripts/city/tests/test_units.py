@@ -362,10 +362,18 @@ def test_places_by_kind_merged_and_inside_the_extent(tmp_path: Path) -> None:
     osm.way([(0, 400), (40, 400)], {'leisure': 'sports_centre', 'sport': 'multi', 'name': 'Halle', 'building': 'yes'})
     osm.way([(0, 700), (40, 700)], {'leisure': 'sports_hall', 'name': 'Turnhalle'})
     osm.node(5000, 0, {'amenity': 'school', 'name': 'Schule außerhalb'})
+    # playgrounds: with or without a name, never merged, not when private
+    osm.node(300, 900, {'leisure': 'playground'})
+    osm.way([(310, 900), (330, 900), (330, 920)], {'leisure': 'playground'})
+    osm.way([(400, 900), (420, 900)], {'leisure': 'playground', 'name': 'Spielplatz am Bach', 'access': 'yes'})
+    osm.node(500, 900, {'leisure': 'playground', 'access': 'private'})
     path = tmp_path / 'map.osm'
     path.write_text(osm.xml(), encoding='utf-8')
     found = places.collect(read_osm(path), EXTENT)
     assert found == [
+        ('playground', '', 3000, 9000),
+        ('playground', '', 3233, 9067),
+        ('playground', 'Spielplatz am Bach', 4100, 9000),
         ('pool', 'Freibad', 267, 2067),
         # two buildings of one school, 60 m apart: one sign in the middle; the third is far away
         ('school', 'Grundschule', 400, 50),
@@ -377,7 +385,7 @@ def test_places_by_kind_merged_and_inside_the_extent(tmp_path: Path) -> None:
     assert places.place_kind({'leisure': 'swimming_pool', 'sport': 'swimming'}) is None
     data = json.loads(places.encode(found, {'format': 1, 'set': 'osm'}))
     assert data['fields'] == ['kind', 'name', 'x', 'z']
-    assert data['entries'][0] == ['pool', 'Freibad', 267, 2067]
+    assert data['entries'][0] == ['playground', '', 3000, 9000]
     assert json.loads(places.encode([], {'format': 1}))['entries'] == []
 
 

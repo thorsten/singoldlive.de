@@ -50,7 +50,8 @@ export function MethodologyPage() {
       <p>
         Die Schilder über Supermärkten, Schulen, Bädern und Sporthallen tragen die Namen aus OpenStreetMap, unverändert und
         als reiner Text. Ein Schild steht an der Stelle, an der der Ort dort eingetragen ist. Fehlt ein Ort, fehlt er in
-        OpenStreetMap oder hat dort keinen Namen.
+        OpenStreetMap oder hat dort keinen Namen. Spielplätze stehen alle im Bild, soweit sie dort eingetragen und nicht
+        als privat gekennzeichnet sind; hat einer keinen Namen, steht auf seinem Schild „Spielplatz“.
       </p>
 
       <h2>Wann Daten als veraltet gelten</h2>

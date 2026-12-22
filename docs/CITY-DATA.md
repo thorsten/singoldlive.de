@@ -60,6 +60,6 @@ liest nur den jüngsten Stand des Branches.
 - Startseite auf Telefon und Desktop: Bahnhof, Gleise und Bahnsteige liegen, wo die Züge fahren. Der Lauf warnt, wenn
   ein Zugweg nicht verbunden ist oder ein Silo oder Schlot außerhalb des Ausschnitts liegt; Warnungen im Protokoll lesen.
 - Adresssuche mit einer Adresse aus einem Neubaugebiet.
-- Ortsschilder (`public/city/places-osm.json`): Die Liste ansehen. Neue oder umbenannte Supermärkte, Schulen, Bäder
-  und Sporthallen kommen aus OpenStreetMap; die Zahl je Art steht als Prüfgröße in `test_check_values.py`.
+- Ortsschilder (`public/city/places-osm.json`): Die Liste ansehen. Neue oder umbenannte Supermärkte, Schulen, Bäder,
+  Sporthallen und Spielplätze kommen aus OpenStreetMap; die Zahl je Art steht als Prüfgröße in `test_check_values.py`.
 - Quellenangaben im Footer und auf `/methodik`: Hat eine Quelle Wortlaut oder Lizenz geändert, dort nachziehen.

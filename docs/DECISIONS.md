@@ -762,3 +762,23 @@ Auf Wunsch des Betreibers stehen Supermärkte, Schulen, Bäder und Sporthallen a
   beieinander liegende Schilder können sich überdecken (Grundschule, Hans-Nebauer-Halle, Wasserturm). Das Standbild
   ohne WebGL zeigt keine Schilder.
 
+## Ortsschilder für Spielplätze (22.12.2026)
+
+Auf Wunsch des Betreibers bekommt jeder Spielplatz ein Ortsschild.
+
+- **Alle, auch ohne Namen.** Im OSM-Auszug vom 22.12.2026 stehen 21 Spielplätze (`leisure=playground`), nur 5 mit
+  `name`. Anders als bei den übrigen Arten zählt deshalb auch ein Eintrag ohne Namen; in `places-osm.json` bleibt sein
+  Name leer, die Engine schreibt die Art aufs Schild: „Spielplatz“. Das ist kein erfundener Name, sondern die Art des
+  Orts; es steht so auf `/methodik`.
+- **Namen wie eingetragen.** Auch „Tischtennis“, „Seniorenfitnessplatz“ und „Niedrigseilgarten“ sind in OpenStreetMap
+  als Spielplatz eingetragen und stehen unverändert da.
+- **Kein Zusammenfassen.** Spielplätze werden weder nach Name und Abstand zusammengelegt noch als Gelände weggelassen;
+  mit den Regeln der übrigen Arten wären es 17 statt 21 gewesen. Einträge mit `access=private` oder `no` bekommen kein
+  Schild (im Auszug gibt es keinen).
+- **Im Bild.** Schild 8 m über dem Boden, sichtbar bis 800 m Abstand der Kamera (übrige Orte 1 600 m), damit 21
+  Schilder mehr die Viertel nicht zuschildern.
+- **Daten.** Lokal gebaut mit denselben Rohdaten wie auf `daten-lod2`; geändert haben sich nur `places-osm.json` und
+  das Manifest.
+- **Offen.** Drei namenlose Spielplätze liegen rund 90 bis 140 m auseinander; ihre Schilder „Spielplatz“ können sich
+  überdecken.
+

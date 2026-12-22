@@ -53,7 +53,7 @@ Referenz-Entwurf: https://claude.ai/artifact/5SJUYxJb6vcp64WuFeQE1d, Code des En
 - Solaranlagen einzeln nur aus `/api/plants` von Singoldstrom, nie private. Eigene Module nur im `localStorage`.
 - Keine Cookies, kein Tracking, keine Drittanbieter-Skripte, keine extern geladenen Fonts, kein CDN für three.js.
 - Keine Logos der Bahn, der BRB, der Stadt oder von Geschäften, auch nicht an Gebäuden. Kein Stadtwappen.
-  Namen von Orten (Supermärkte, Schulen, Bäder, Sporthallen) stehen als Text auf Ortsschildern, so wie OpenStreetMap
+  Namen von Orten (Supermärkte, Schulen, Bäder, Sporthallen, Spielplätze) stehen als Text auf Ortsschildern, so wie OpenStreetMap
   sie nennt: ohne Logo, ohne Markenfarben, in der Schrift der Seite.
   Footer-Hinweis „kein Angebot der Bahn, der BRB oder der Stadt“.
 - Interne Endpoints (`/api/internal/*`) nur mit Token; Tokenvergleich mit `hash_equals`.
