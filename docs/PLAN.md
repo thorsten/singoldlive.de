@@ -316,14 +316,15 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - **Meilenstein:** Es ist belegt, welche Qualitätsstufe welches Gerät schafft. Erst danach wird die Engine gebaut.
 
 ### Phase 2: Stadtdaten
-- [ ] `starter/lies.py`, `lod2.py`, `baue.py` nach `scripts/city/` überführen: Pfade als Argumente, feste Zufallszahlen,
+- [x] `starter/lies.py`, `lod2.py`, `baue.py` nach `scripts/city/` überführen: Pfade als Argumente, feste Zufallszahlen,
       englische Bezeichner, Typen, pytest
-- [ ] Ausgabe als quantisierte Binärkacheln (400 m) mit `manifest.json` (Version, Prüfsummen, Grenzen, Lizenzen);
-      Gebäude (CC BY 4.0) und OSM (ODbL) getrennt
-- [ ] Adressverzeichnis als eigene Datei, die erst bei der Suche lädt
-- [ ] Anlagen und Ladesäulen nicht mehr einbacken, sie kommen aus der API
-- [ ] Prüfgrößen aus Abschnitt 6 als Test
-- [ ] Workflow `build-city.yml`, von Hand gestartet, liest `daten-lod2` und öffnet einen Pull Request mit den Kacheln
+- [x] Ausgabe als quantisierte Binärkacheln (400 m) mit `manifest.json` (Version, Prüfsummen, Grenzen, Lizenzen);
+      Gebäude (CC BY 4.0) und OSM (ODbL) getrennt (Format in `scripts/city/FORMAT.md`)
+- [x] Adressverzeichnis als eigene Datei, die erst bei der Suche lädt (zwei Dateien, je Lizenz eine)
+- [x] Anlagen und Ladesäulen nicht mehr einbacken, sie kommen aus der API
+- [x] Prüfgrößen aus Abschnitt 6 als Test
+- [x] Workflow `build-city.yml`, von Hand gestartet, liest `daten-lod2` und öffnet einen Pull Request mit den Kacheln
+      (geschrieben und mit actionlint geprüft; der erste Lauf auf GitHub steht aus, siehe `docs/DECISIONS.md`)
 - **Meilenstein:** Zwei Läufe liefern bytegleiche Dateien, alle Prüfgrößen stimmen, die Kacheln des Startblicks
   bleiben unter 700 kB (gzip).
 
