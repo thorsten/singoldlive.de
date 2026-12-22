@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Live;
 
+use App\Tests\Support\SourceResponses;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Lock\LockFactory;
 
 final class CommandsTest extends LiveTestCase
@@ -59,5 +62,27 @@ final class CommandsTest extends LiveTestCase
         static::assertSame(0, $tester->execute([]));
         static::assertMatchesRegularExpression('/plants\s+ok/', $tester->getDisplay());
         static::assertStringContainsString('deleted   live_metric: 0', $tester->getDisplay());
+    }
+
+    public function testFetchSamplesShortensLists(): void
+    {
+        $this->boot(new SourceResponses([
+            'https://singoldstrom.test/api/plants' => new MockResponse('', ['http_code' => 500]),
+        ]));
+        $directory = sys_get_temp_dir() . '/singoldlive-samples-' . bin2hex(random_bytes(4));
+
+        try {
+            $tester = $this->tester('app:live:fetch-samples');
+            static::assertSame(1, $tester->execute(['--dir' => $directory]));
+            static::assertStringContainsString('HTTP 500', $tester->getDisplay());
+
+            $board = json_decode((string) file_get_contents($directory . '/real-singoldtakt-board.json'), true);
+            static::assertIsArray($board);
+            static::assertCount(4, $board['departures']);
+            static::assertFileExists($directory . '/real-open-meteo-current.json');
+            static::assertFileDoesNotExist($directory . '/real-singoldstrom-plants.json');
+        } finally {
+            new Filesystem()->remove($directory);
+        }
     }
 }

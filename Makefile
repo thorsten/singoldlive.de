@@ -14,7 +14,7 @@ export UID := $(shell id -u)
 export GID := $(shell id -g)
 
 .PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
-        npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily \
+        npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily samples \
         city city-test
 
 help: ## Diese Hilfe anzeigen
@@ -47,6 +47,9 @@ db-reset: ## Dev-Datenbank neu aufsetzen und migrieren
 
 collect: ## Live-Sammler einmal laufen lassen (Züge, Solar, Ladesäulen, Wetter in die Dev-DB, wie der Cronjob)
 	$(PHP) bin/console app:live:collect
+
+samples: ## Echte, gekürzte Antworten aller Quellen nach var/samples speichern (Rohmaterial für Fixtures)
+	$(PHP) bin/console app:live:fetch-samples
 
 daily: ## Tägliche Arbeit: Anlagen holen und alte Daten aufräumen, wie der Cronjob
 	$(PHP) bin/console app:daily

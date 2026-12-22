@@ -19,7 +19,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke, Stichprobe von zehn Zügen gegen `singoldtakt.de`     | 4     |
 | Workflow `build-city.yml` einmal von Hand starten und den Pull Request prüfen                            | 2     |
 | `map.osm` auf `daten-lod2` legen, damit der Workflow den Stand der Prüfgrößen nutzt (sonst Overpass)     | 2     |
-| Fixtures von Singoldstrom und Open-Meteo durch echte, gekürzte Antworten ersetzen (Sandbox ohne Zugang)  | 4     |
+| `make samples` mit Netzzugang ausführen, echte Antworten von Singoldstrom und Open-Meteo als Fixtures übernehmen | 4     |
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
 | `.env.local` im Arbeitsverzeichnis ist fehlerhaft (Zeile 14) und bricht `bin/console` im Dev-Modus; nicht angefasst | –     |
 | Phase 1 (Messung auf echten Geräten) und damit Phase 3                                                  | 1, 3  |

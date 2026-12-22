@@ -24,4 +24,6 @@ Die **Form** folgt dem Code von Singoldstrom (öffentliches Repository `thorsten
 - `synthetic-open-meteo-current.json`: `GET /v1/forecast?current=…&timezone=UTC`; Kopf (Koordinaten, Höhe) wie in den
   echten Open-Meteo-Antworten in den Fixtures von Singoldstrom.
 
-Offen (`docs/DECISIONS.md`): durch echte, gekürzte Antworten ersetzen, sobald eine Umgebung mit Zugang sie abrufen kann.
+Offen (`docs/DECISIONS.md`): durch echte, gekürzte Antworten ersetzen. `make samples` legt sie in `var/samples` ab
+(Listen auf vier Einträge gekürzt); danach die Dateien hierher kopieren, die `synthetic-*`-Dateien löschen und die
+Tests auf die echten Werte anpassen.
