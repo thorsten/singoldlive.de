@@ -28,6 +28,7 @@ const PILL = 'min-h-11 rounded-full bg-panel px-4 text-[15px] font-bold text-pan
 /**
  * Startseite wie die Vorlage aus Claude Design (docs/PLAN.md Abschnitt 7): die Stadt füllt den ersten Bildschirm, oben
  * links Überschrift und Suche, oben rechts „Nur Stadt“ und „Vollbild“, unten die vier Werte und die Quellenzeile.
+ * Auf dem Telefon bleibt die Stadt frei: Suche hinter der Lupe, Werte in einer Zeile, keine Auswahl der Bildqualität.
  * Überschrift und Werte schreibt der Server ins erste HTML. Darunter Züge, Ladesäulen und Ereignisse als Text: Sie
  * stehen immer im HTML (docs/PLAN.md Abschnitt 7), sichtbar aber nur ohne 3D-Stadt oder wenn die Live-Daten fehlen.
  * Läuft die Stadt, zeigt sie dasselbe im Bild, und der Text bleibt für Screenreader. Ohne WebGL steht statt der Stadt
@@ -46,6 +47,8 @@ export function HomePage() {
   const [homeRoof, setHomeRoof] = useState<HomeRoof | null>(null);
   const [pure, setPure] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  // Telefon: Das Suchfeld klappt erst mit der Lupe auf, damit die Tafel die Stadt nicht verdeckt
+  const [searching, setSearching] = useState(false);
   // Ohne 3D-Stadt trägt der Text unter dem Bild Züge und Ladesäulen auch für Sehende
   const [flat, setFlat] = useState(() => !hasWebGl());
   const stage = useRef<HTMLDivElement>(null);
@@ -100,10 +103,29 @@ export function HomePage() {
           onOff={() => setFlat(true)}
           controls={controls}
         />
-        <HeadCard headline={data === null ? 'Schwabmünchen, live' : data.headline.text} onHome={wholeTown}>
+        <HeadCard
+          headline={data === null ? 'Schwabmünchen, live' : data.headline.text}
+          onHome={wholeTown}
+          action={
+            <button
+              type="button"
+              aria-expanded={searching}
+              aria-controls="adresse"
+              aria-label={searching ? 'Suche schließen' : 'Suche öffnen'}
+              className="grid size-11 place-items-center rounded-full sm:hidden"
+              onClick={() => setSearching((value) => !value)}
+            >
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m15.5 15.5 5 5" />
+              </svg>
+            </button>
+          }
+        >
           {picked === null ? null : <PickedHouse pick={picked} onClose={() => setPicked(null)} />}
           {picked !== null || shown === undefined || data === null ? null : <PlaceCard value={shown} block={blockOf(data, shown.key)} onClose={wholeTown} />}
           <HouseFinder
+            open={searching}
             roof={homeRoof}
             onShow={(address) => {
               setPlace(null);

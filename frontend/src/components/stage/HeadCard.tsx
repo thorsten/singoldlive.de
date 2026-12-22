@@ -15,10 +15,11 @@ export function useClock(): string {
 }
 
 /**
- * Tafel oben links wie in der Vorlage: Zeichen, Uhrzeit, Überschrift, darunter Suche und gewähltes Haus. Das gleiche
+ * Tafel oben links wie in der Vorlage: Zeichen, Uhrzeit (davor action, die Lupe am Telefon), Überschrift, darunter Suche
+ * und gewähltes Haus. Das gleiche
  * Markup schreibt der Server ins erste HTML (templates/_live_hero.html.twig, frontend/e2e/server.mjs).
  */
-export function HeadCard({ headline, onHome, children }: { headline: string; onHome?: () => void; children?: ReactNode }) {
+export function HeadCard({ headline, onHome, action, children }: { headline: string; onHome?: () => void; action?: ReactNode; children?: ReactNode }) {
   const clock = useClock();
   return (
     <section
@@ -37,7 +38,10 @@ export function HeadCard({ headline, onHome, children }: { headline: string; onH
             <Brand />
           </button>
         )}
-        <span className="font-display text-lg font-semibold tabular-nums">{clock}</span>
+        <span className="flex items-center gap-1">
+          {action}
+          <span className="font-display text-lg font-semibold tabular-nums">{clock}</span>
+        </span>
       </div>
       <h1 id="schlagzeile" aria-live="polite" className="mt-1 text-balance font-display text-xl font-semibold leading-tight sm:text-2xl">
         {headline}

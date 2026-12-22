@@ -214,10 +214,10 @@ export function CityView({
   }, [state]);
 
   const toolbar = (
-    <div className="absolute bottom-[268px] right-2.5 z-10 flex flex-col items-end gap-2 sm:bottom-auto sm:right-4 sm:top-4">
+    <div className="absolute bottom-[124px] right-2.5 z-10 flex flex-col items-end gap-2 sm:bottom-auto sm:right-4 sm:top-4">
       <div className="flex gap-2">{controls}</div>
       {state === 'off' ? null : (
-        <label className="flex items-center gap-2 rounded-full bg-panel px-4 text-sm text-panel-soft group-data-[pure=true]:hidden">
+        <label className="hidden items-center gap-2 rounded-full bg-panel px-4 text-sm text-panel-soft group-data-[pure=true]:hidden sm:flex">
           Bildqualität
           <select
             value={quality}

@@ -45,6 +45,21 @@ describe('HomePage', () => {
     expect(await within(events).findByText('Der RE 19:26 nach Kempten ist sieben Minuten zu spät.')).toBeInTheDocument();
   });
 
+  it('keeps the search behind the magnifier on a phone and focuses the field when it opens', async () => {
+    mockApi();
+    render(<HomePage />);
+
+    const field = screen.getByLabelText('Adresse suchen');
+    expect(field).toHaveClass('max-sm:hidden');
+    await userEvent.click(screen.getByRole('button', { name: 'Suche öffnen' }));
+    expect(field).not.toHaveClass('max-sm:hidden');
+    expect(field).toHaveFocus();
+    const close = screen.getByRole('button', { name: 'Suche schließen' });
+    expect(close).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(close);
+    expect(field).toHaveClass('max-sm:hidden');
+  });
+
   it('explains a view with its source and returns to the whole town', async () => {
     mockApi();
     render(<HomePage />);

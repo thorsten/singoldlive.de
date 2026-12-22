@@ -68,8 +68,9 @@ type IndexState = { status: 'idle' } | { status: 'loading' } | { status: 'error'
  * Adresse suchen und als „Mein Haus“ merken (docs/PLAN.md Phase 6). Die Adressdateien laden erst beim ersten Tippen,
  * das gemerkte Haus liegt nur im localStorage. Mit onShow fliegt die Stadt hin. roof meldet die 3D-Stadt, sobald das
  * gemerkte Haus geladen ist: Dann lassen sich eigene Module setzen und ein geschätztes Dach drehen (Plan 5.3).
+ * Auf dem Telefon steht das Suchfeld nur mit open (die Lupe der Startseite); ab sm steht es immer.
  */
-export function HouseFinder({ onShow, roof = null }: { onShow?: (address: Address) => void; roof?: HomeRoof | null } = {}) {
+export function HouseFinder({ onShow, roof = null, open = true }: { onShow?: (address: Address) => void; roof?: HomeRoof | null; open?: boolean } = {}) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState<IndexState>({ status: 'idle' });
   const [selected, setSelected] = useState<Address | null>(() => loadHome());
@@ -77,6 +78,16 @@ export function HouseFinder({ onShow, roof = null }: { onShow?: (address: Addres
   const [height, setHeight] = useState<{ height: number; estimated: boolean } | null>(null);
   const [settings, setSettings] = useState<HomeSettings>(() => loadHomeSettings());
   const started = useRef(false);
+  const field = useRef<HTMLInputElement>(null);
+  const wasOpen = useRef(open);
+
+  // Aufgeklappt mit der Lupe: gleich tippen können
+  useEffect(() => {
+    if (open && !wasOpen.current) {
+      field.current?.focus();
+    }
+    wasOpen.current = open;
+  }, [open]);
 
   const ensureIndex = () => {
     if (started.current) {
@@ -109,8 +120,9 @@ export function HouseFinder({ onShow, roof = null }: { onShow?: (address: Addres
   const isHome = selected !== null && home !== null && selected.street === home.street && selected.number === home.number;
 
   return (
-    <div className="mt-2.5">
+    <div>
       <input
+        ref={field}
         id="adresse"
         type="search"
         autoComplete="off"
@@ -122,7 +134,7 @@ export function HouseFinder({ onShow, roof = null }: { onShow?: (address: Addres
           ensureIndex();
           setQuery(event.target.value);
         }}
-        className="min-h-11 w-full rounded-full border border-panel-line bg-panel-field px-3.5 text-panel-ink placeholder:text-panel-soft focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-lime"
+        className={`mt-2.5 min-h-11 w-full rounded-full border border-panel-line bg-panel-field px-3.5 text-panel-ink placeholder:text-panel-soft focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-lime ${open ? '' : 'max-sm:hidden'}`}
       />
       {index.status === 'loading' ? <p className="mt-2 px-3.5 text-sm text-panel-soft">Adressen laden …</p> : null}
       {index.status === 'error' ? <p className="mt-2 px-3.5 text-sm text-panel-soft">Die Adressen konnten nicht geladen werden.</p> : null}

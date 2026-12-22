@@ -782,3 +782,21 @@ Auf Wunsch des Betreibers bekommt jeder Spielplatz ein Ortsschild.
 - **Offen.** Drei namenlose Spielplätze liegen rund 90 bis 140 m auseinander; ihre Schilder „Spielplatz“ können sich
   überdecken.
 
+## Startseite auf dem Telefon: weniger Tafel, mehr Stadt (22.12.2026)
+
+Auf dem iPhone verdeckten die Tafeln mehr als die Hälfte der Stadt. Entscheidung des Betreibers, nur unter 640 px
+Breite (`sm`), der Desktop bleibt wie in der Vorlage:
+
+- **Werte in einer Zeile.** Die vier Werte stehen nebeneinander, nur Bezeichnung und Zahl (15 px statt 21 px). Die
+  Zeile darunter („BRB nach Buchloe, pünktlich“) war am Telefon ohnehin abgeschnitten; sie steht weiter in der Tafel
+  des Orts nach dem Antippen und im Text für Screenreader. Passt ein Wert nicht, wird er mit „…“ gekürzt; bei 320 px
+  Breite passen die Werte der Fixtures ungekürzt.
+- **Keine Auswahl der Bildqualität.** Am Telefon gilt immer „automatisch“ (die Bildrate regelt die Stufe). „Nur Stadt“
+  und, wo der Browser es kann, „Vollbild“ stehen in einer Zeile über den Werten.
+- **Suche hinter der Lupe.** Neben der Uhr steht eine Lupe („Suche öffnen“); erst sie klappt das Suchfeld auf und setzt
+  den Fokus hinein. Das erste HTML des Servers (`templates/_live_hero.html.twig`, `frontend/e2e/server.mjs`) trägt
+  dasselbe Markup. Die Tafel „Mein Haus“ bleibt wie bisher sichtbar, sobald ein Haus gewählt oder gemerkt ist; der
+  offene Punkt dazu (Phase 6) besteht weiter.
+- **Zeitlimit dreier Tests.** Die Vitest-Fälle, die alle Kacheln lesen (`decode`, `geometry`, `solar`), haben 30 s statt
+  5 s: Unter Coverage in Docker brauchten zwei davon über 5 s, und `make check` brach beim Push ab.
+

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from './support';
+import { expect, searchField, test } from './support';
 
 /** axe nach WCAG 2.1 A und AA (docs/PLAN.md Phase 7). Eine Prüfung mit echtem Screenreader ersetzt das nicht. */
 for (const path of ['/', '/methodik', '/status', '/impressum', '/datenschutz']) {
@@ -24,7 +24,7 @@ test('bedienbar nur mit der Tastatur', async ({ page, browserName }) => {
   await expect(page.getByRole('link', { name: 'Zum Inhalt springen' })).toBeFocused();
 
   // Suche: tippen, mit Tab zum ersten Treffer, Enter wählt ihn
-  await page.getByLabel('Adresse suchen').focus();
+  await (await searchField(page)).focus();
   await page.keyboard.type('Amselweg 1');
   const first = page.getByRole('list', { name: 'Treffer' }).getByRole('button').first();
   await expect(first).toBeVisible();
@@ -49,7 +49,7 @@ test('die 3D-Stadt ist nur mit der Tastatur bedienbar', async ({ page, browserNa
   const number = async (name: string) => Number(await canvas.getAttribute(name));
 
   // Die Suche fliegt zum Haus (mit der Tastatur geprüft im Test davor); danach nur noch Tasten in der Stadt
-  await page.getByLabel('Adresse suchen').fill('augsburger strase 1');
+  await (await searchField(page)).fill('augsburger strase 1');
   await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
   await expect.poll(() => number('data-distance'), { timeout: 20_000 }).toBeLessThan(250);
   await page.waitForTimeout(3000);

@@ -1,4 +1,4 @@
-import { expect, test } from './support';
+import { expect, searchField, test } from './support';
 
 test.describe('Startseite', () => {
   test('zeigt Überschrift, vier Werte, Züge, Ladesäulen und Ereignisse', async ({ page }) => {
@@ -32,7 +32,7 @@ test.describe('Startseite', () => {
 test.describe('Mein Haus', () => {
   test('sucht eine Adresse mit Tippfehler und merkt sie über das Neuladen hinweg', async ({ page }) => {
     await page.goto('/');
-    await page.getByLabel('Adresse suchen').fill('augsburger strase 1');
+    await (await searchField(page)).fill('augsburger strase 1');
     await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
 
     const house = page.getByRole('region', { name: 'Mein Haus' });

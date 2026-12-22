@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support';
+import { expect, searchField, test, type Page } from './support';
 
 /** Ohne WebGL zeigt die Seite keine Stadt; dann soll der Test das klar sagen statt nur das Canvas zu vermissen */
 async function expectWebGl(page: Page) {
@@ -61,7 +61,7 @@ test('zeigt Adresse und Höhe eines angeklickten Hauses', async ({ page }) => {
   const canvas = page.locator('canvas');
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   // Die Suche fliegt zum Haus; danach steht es in der Bildmitte
-  await page.getByLabel('Adresse suchen').fill('augsburger strase 1');
+  await (await searchField(page)).fill('augsburger strase 1');
   await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
   await page.waitForTimeout(5000);
   await canvas.scrollIntoViewIfNeeded();
@@ -182,7 +182,7 @@ test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', 
   const canvas = page.locator('canvas');
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   // Altmühlstraße 6 steht nur in OpenStreetMap: Satteldach geschätzt, Kachel −3/2
-  await page.getByLabel('Adresse suchen').fill('altmühlstr. 6');
+  await (await searchField(page)).fill('altmühlstr. 6');
   await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
   await page.getByRole('button', { name: 'Als mein Haus merken' }).click();
 

@@ -33,3 +33,12 @@ export const test = base.extend<{ problems: string[] }>({
 
 export { expect };
 export type { Page } from '@playwright/test';
+
+/** Das Suchfeld der Startseite; auf dem Telefon klappt es erst mit der Lupe auf */
+export async function searchField(page: import('@playwright/test').Page) {
+  const open = page.getByRole('button', { name: 'Suche öffnen' });
+  if (await open.isVisible()) {
+    await open.click();
+  }
+  return page.getByLabel('Adresse suchen');
+}
