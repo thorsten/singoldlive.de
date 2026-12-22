@@ -24,7 +24,6 @@ final class EventRepository extends ServiceEntityRepository
      */
     public function latest(int $limit): array
     {
-        /** @var list<Event> */
         return $this->findBy([], ['occurredAt' => 'DESC', 'id' => 'DESC'], $limit);
     }
 

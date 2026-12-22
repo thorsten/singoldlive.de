@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Migrations;
 
-use Doctrine\DBAL\Platforms\MariaDB110700Platform;
+use Doctrine\DBAL\Connection\StaticServerVersionProvider;
+use Doctrine\DBAL\Driver\PDO\MySQL\Driver;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -25,7 +26,9 @@ final class MigrationsTest extends KernelTestCase
         $schema = new SchemaTool($entityManager)->getSchemaFromMetadata(
             $entityManager->getMetadataFactory()->getAllMetadata(),
         );
-        $statements = $schema->toSql(new MariaDB110700Platform());
+        // Same server version as DATABASE_URL in .env and the CI
+        $platform = new Driver()->getDatabasePlatform(new StaticServerVersionProvider('11.8.2-MariaDB'));
+        $statements = $schema->toSql($platform);
         static::assertNotEmpty($statements);
 
         $files = glob(__DIR__ . '/../../../src/Migrations/Version*.php');
