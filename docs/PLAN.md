@@ -337,8 +337,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Kamera mit Grenzen, Flug zu Zielen, Tastatur, Touch
 - [x] Sonnenstand und Tageslicht aus Datum und Uhrzeit, nachts beleuchtete Fenster
 - [x] Qualitätsstufen und `prefers-reduced-motion`
-- [ ] Standbild und Oberfläche ohne WebGL, Verhalten bei verlorenem WebGL-Kontext
-      (ohne WebGL und bei verlorenem Kontext bleibt die Textfassung; Standbild fehlt)
+- [x] Standbild und Oberfläche ohne WebGL, Verhalten bei verlorenem WebGL-Kontext
 - [x] Unit-Tests der reinen Module, Playwright mit Screenshots (Start, Bahnhof, Nacht, Telefon)
 - **Meilenstein:** Die Stadt läuft in der App ohne Live-Daten im Leistungsbudget auf den Geräten aus Phase 1.
 

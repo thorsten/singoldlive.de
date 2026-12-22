@@ -72,3 +72,17 @@ test('zeigt Adresse und Höhe eines angeklickten Hauses', async ({ page }) => {
   await selection.getByRole('button', { name: 'Auswahl schließen' }).click();
   await expect(selection).toHaveCount(0);
 });
+
+test('zeigt ohne WebGL das Standbild', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.startsWith('webgl') ? null : (original as (...args: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+    } as typeof original;
+  });
+  await page.goto('/');
+  const still = page.getByRole('img', { name: /Standbild von Schwabmünchen/ });
+  await still.scrollIntoViewIfNeeded();
+  await expect.poll(() => still.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1600);
+  await expect(page.locator('canvas')).toHaveCount(0);
+});

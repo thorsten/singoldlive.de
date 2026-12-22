@@ -9,7 +9,8 @@
     "build:e2e": "vite build --outDir e2e/.build --emptyOutDir",
     "e2e": "npm run build:e2e && playwright test",
     "lighthouse": "npm run build:e2e && lhci autorun",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "still": "node scripts/still.mjs"
   },
   "dependencies": {
     "@fontsource/nunito-sans": "^5.3.1",

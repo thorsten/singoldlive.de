@@ -31,7 +31,8 @@ Der Workflow startet nach grüner CI auf `main` oder manuell. Aufbau wie bei Sin
 7. **Watchdog:** Sobald die Cronjobs laufen, in GitHub die Repository-Variable `WATCHDOG` auf `on` setzen. Dann prüft
    `.github/workflows/watchdog.yml` alle 30 Minuten `/api/status` und schlägt fehl, wenn eine Pflichtquelle veraltet ist.
 8. **Stadtdaten:** Der Workflow `.github/workflows/build-city.yml` wird von Hand gestartet. Er liest die Rohdaten vom
-   Branch `daten-lod2` und den OSM-Auszug, baut `public/city/` und öffnet einen Pull Request. Die Kacheln gehen mit dem
+   Branch `daten-lod2` und den OSM-Auszug, baut `public/city/` samt Standbild für Browser ohne WebGL
+   (`public/city/still.webp`) und öffnet einen Pull Request. Die Kacheln gehen mit dem
    nächsten Deploy auf den Server.
 
 ## Ablauf eines Deploys

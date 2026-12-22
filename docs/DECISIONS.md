@@ -341,6 +341,25 @@ die ganze Suite 26 s. Unter künstlicher Last (10 Worker auf 5 Kernen, jeder Tes
 statt 8. Mit Grafikkarte ist das vorige Bild fast immer fertig; die Bildrate misst nur gezeichnete Bilder, so sieht die
 Qualitätsregelung auch einen Stau.
 
+## Standbild ohne WebGL (Phase 3)
+
+Ohne WebGL, wenn die Engine nicht startet oder der Kontext verloren geht, zeigt die Startseite statt der 3D-Stadt ein
+Standbild der Startansicht (`public/city/still.webp`, 1600 × 680, etwa 230 kB) mit dem Hinweis „Standbild: Dieser
+Browser zeigt die Stadt nicht in 3D“. Überschrift, Werte und Listen bleiben wie sonst. Das Bild lädt nur in diesem Fall
+und erst, wenn es in die Nähe des Sichtfelds kommt (`loading="lazy"`); fehlt es, bleibt die Seite reiner Text.
+Lighthouse lädt es nicht (der Browser dort hat WebGL), das Budget bleibt unverändert.
+
+Gezeichnet wird es mit der eigenen Engine von `frontend/scripts/still.mjs`: Startansicht, Qualität hoch, Sommer
+vormittag (21.6., 10:30 Uhr), ohne Live-Daten, also ohne Schnee; Bedienelemente ausgeblendet; WebP kodiert der Browser.
+Auf Wunsch des Betreibers entsteht es im Workflow `build-city.yml` nach den Kacheln und kommt mit in den Pull Request;
+von Hand mit `npm run still` (Voraussetzung: Build in `E2E_BUILD`). Anders als die Kacheln ist es nicht bytegleich
+reproduzierbar (Software-Rendering, WebP-Kodierung); es zeigt nur, was die Kacheln enthalten. Das erste Bild ist am
+22.12.2026 in der Arbeitsumgebung entstanden.
+
+Nebenbefund: Der Testserver bettet die Live-Daten der Fixture ins HTML ein (`id="live-data"`), und die meldet Schnee.
+Alle Bildschirmfotos der e2e-Tests zeigen deshalb die Winterfarben (weiße Dächer, graue Felder). Das Skript entfernt die
+eingebetteten Daten.
+
 ## Auswahl per Klick (Phase 3)
 
 Ein Klick oder Tippen ohne Ziehen (höchstens 6 Pixel) wählt ein Haus. Jedes Dreieck von Wand und Dach trägt die Marke

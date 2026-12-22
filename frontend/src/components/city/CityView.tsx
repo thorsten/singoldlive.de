@@ -37,6 +37,34 @@ interface Selection {
   addresses: Address[] | null;
 }
 
+/**
+ * Ohne WebGL oder nach verlorenem Kontext: Standbild der Startansicht (public/city/still.webp, gebaut von
+ * scripts/still.mjs im Workflow build-city.yml). Fehlt das Bild, bleibt die Seite reiner Text.
+ */
+function Still() {
+  const [missing, setMissing] = useState(false);
+  if (missing) {
+    return null;
+  }
+  return (
+    <section aria-label="Schwabmünchen als Standbild" className="relative bg-hero">
+      <img
+        src="/city/still.webp"
+        width={1600}
+        height={680}
+        loading="lazy"
+        decoding="async"
+        alt="Standbild von Schwabmünchen aus Süden: Häuser, Straßen, die Singold, die Bahnlinie und Felder"
+        className="block h-auto w-full"
+        onError={() => setMissing(true)}
+      />
+      <p className="absolute inset-x-3 bottom-3 text-center text-sm text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
+        Standbild: Dieser Browser zeigt die Stadt nicht in 3D.
+      </p>
+    </section>
+  );
+}
+
 /** WebGL vorhanden? jsdom und alte Browser haben es nicht; dann bleibt die Seite reiner Text */
 export function hasWebGl(): boolean {
   if (typeof window.WebGLRenderingContext === 'undefined') {
@@ -52,7 +80,7 @@ export function hasWebGl(): boolean {
 
 /**
  * Die Stadt in 3D (docs/PLAN.md Phase 3). three.js lädt erst nach dem ersten Bild als eigenes Paket, damit Überschrift
- * und Werte nicht darauf warten. Ohne WebGL oder bei verlorenem Kontext verschwindet der Abschnitt; der Text darüber
+ * und Werte nicht darauf warten. Ohne WebGL oder bei verlorenem Kontext erscheint das Standbild; der Text darüber
  * und darunter trägt alles.
  */
 export function CityView({ snowing, target }: { snowing: boolean; target: View | null }) {
@@ -127,7 +155,7 @@ export function CityView({ snowing, target }: { snowing: boolean; target: View |
   }, [quality, state]);
 
   if (state === 'off') {
-    return null;
+    return <Still />;
   }
 
   return (

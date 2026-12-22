@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLACES } from '../../engine/camera';
@@ -64,9 +64,14 @@ describe('CityView', () => {
     vi.unstubAllGlobals();
   });
 
-  it('stays away without WebGL', () => {
+  it('shows the still image without WebGL and nothing when it is missing', () => {
     expect(hasWebGl()).toBe(false);
     const { container } = render(<CityView snowing={false} target={null} />);
+    const image = screen.getByRole('img', { name: /Standbild von Schwabmünchen/ });
+    expect(image).toHaveAttribute('src', '/city/still.webp');
+    expect(screen.getByText('Standbild: Dieser Browser zeigt die Stadt nicht in 3D.')).toBeInTheDocument();
+    expect(container.querySelector('canvas')).toBeNull();
+    fireEvent.error(image);
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -171,7 +176,8 @@ describe('CityView', () => {
     withWebGl();
     engine.failStart = true;
     const { container } = render(<CityView snowing={false} target={null} />);
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    await waitFor(() => expect(screen.getByRole('img', { name: /Standbild/ })).toBeInTheDocument());
+    expect(container.querySelector('canvas')).toBeNull();
 
     engine.failStart = false;
     const second = render(<CityView snowing={false} target={null} />);
@@ -180,6 +186,7 @@ describe('CityView', () => {
     act(() => {
       canvas?.dispatchEvent(new CustomEvent('cityfailed'));
     });
-    expect(second.container).toBeEmptyDOMElement();
+    expect(second.container.querySelector('canvas')).toBeNull();
+    expect(second.container.querySelector('img')).not.toBeNull();
   });
 });
