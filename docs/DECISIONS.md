@@ -9,19 +9,14 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 
 | Punkt                                                                                                   | Phase |
 |---------------------------------------------------------------------------------------------------------|-------|
-| `build` prüfen und nach `main` bringen; `main` auf GitHub als Standardbranch setzen (Push nur durch ihn) | 0     |
-| Domain `singoldlive.de`, PHP 8.5 und Document Root `public/` im KAS, MariaDB anlegen, `.env.local` per FTP | 0     |
-| GitHub-Secrets im Environment `production`: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `IMPORT_TOKEN` | 0     |
-| Ersten Deploy aus der Action auslösen und den Smoke-Test abwarten (Meilenstein Phase 0)                  | 0     |
+| Ersten Deploy wiederholen: Lauf vom 22.12.2026 brach beim FTP-Upload ab (`ECONNRESET` am Datenkanal)       | 0     |
 | Kontaktadresse im Impressum: vorerst `thorsten@singoldtakt.de`, eigene Adresse für `singoldlive.de`?     | 0     |
-| Kürzester Cron-Abstand im KAS (Plan, Abschnitt 10); Cronjobs `live` und `daily` einrichten               | 4     |
 | Kontakt im User-Agent der Abrufe: vorerst die Projekt-URL, keine Mailadresse (siehe unten)               | 4     |
-| Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke, Stichprobe von zehn Zügen gegen `singoldtakt.de`     | 4     |
+| `WATCHDOG` auf `on`; Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke, Stichprobe von zehn Zügen gegen `singoldtakt.de`     | 4     |
 | Workflow `build-city.yml` einmal von Hand starten und den Pull Request prüfen                            | 2     |
 | `map.osm` auf `daten-lod2` legen, damit der Workflow den Stand der Prüfgrößen nutzt (sonst Overpass)     | 2     |
 | `make samples` mit Netzzugang ausführen, echte Antworten von Singoldstrom und Open-Meteo als Fixtures übernehmen | 4     |
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
-| `.env.local` im Arbeitsverzeichnis ist fehlerhaft (Zeile 14) und bricht `bin/console` im Dev-Modus; nicht angefasst | –     |
 | Phase 1 (Messung auf echten Geräten) und damit Phase 3                                                  | 1, 3  |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
@@ -130,6 +125,15 @@ In der Sandbox fehlt `ensurepip`; dort entstand die Umgebung mit `python3 -m ven
 `python3 -m pip --python var/venv/bin/python install pip -r scripts/city/requirements.txt`. Der OSM-Auszug wird mit
 der Standardbibliothek gelesen: Er ist eine vertrauenswürdige Eingabe des Builds, externe Entitäten werden nicht
 aufgelöst.
+
+## Stand der Einrichtung (22.12.2026)
+
+Der Betreiber hat `build` nach `main` gebracht und gepusht, `main` auf GitHub als Standard gesetzt, Domain, PHP,
+Datenbank, `.env.local` auf dem Server und die Secrets eingerichtet und die Cronjobs `live` und `daily` im KAS angelegt.
+Der erste Deploy brach beim FTP-Upload ab (`Client is closed because read ECONNRESET (data socket)` beim Anlegen von
+`bin/`), nach erfolgreicher Anmeldung. Zu prüfen: Lauf wiederholen, `FTP_SERVER` nur als Hostname, Startverzeichnis des
+FTP-Benutzers (`FTP_SERVER_DIR`), gleichzeitige FTP-Verbindungen des Kontos. Die Meldung zur fehlerhaften `.env.local`
+im Arbeitsverzeichnis war vorübergehend; die Datei ist in Ordnung.
 
 ## Zusammengesetzte Punkte im Plan aufgeteilt (Phasen 0 und 4)
 

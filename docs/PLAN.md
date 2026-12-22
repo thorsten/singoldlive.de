@@ -298,15 +298,15 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 ## 8. Phasen
 
 ### Phase 0: Gerüst
-- [ ] `main` als Hauptbranch anlegen und auf GitHub als Standard setzen; `daten-lod2` bleibt reiner Datenbranch
+- [x] `main` als Hauptbranch anlegen und auf GitHub als Standard setzen; `daten-lod2` bleibt reiner Datenbranch
 - [x] Gerüst aus Singoldtakt übernehmen (Symfony, Docker Compose, Makefile, Mago, PHPUnit, Vite, Hooks, commitlint,
       CI-, Deploy- und Watchdog-Workflow), alles Fachliche entfernen
 - [x] `CLAUDE.md` nach dem Vorbild der Schwestern mit den Scopes und Regeln dieses Projekts
 - [x] `docs/DECISIONS.md`, `docs/DEPLOYMENT.md`, `docs/DESIGN.md` anlegen
 - [x] `make check` läuft grün auf dem leeren Gerüst
-- [ ] Domain, Datenbank, FTP-Zugang und GitHub-Secrets einrichten
+- [x] Domain, Datenbank, FTP-Zugang und GitHub-Secrets einrichten
 - [x] Platzhalterseite mit Impressum und Datenschutz, Deploy-Workflow für die Action
-- [ ] Erster Deploy aus der Action (braucht Domain und Secrets, siehe `docs/DECISIONS.md`)
+- [ ] Erster Deploy aus der Action (erster Lauf am 22.12.2026 beim FTP-Upload abgebrochen, siehe `docs/DECISIONS.md`)
 - **Meilenstein:** `singoldlive.de` zeigt die Platzhalterseite, die CI ist grün.
 
 ### Phase 1: Leistung auf echten Geräten (Abbruchkriterium)
@@ -348,7 +348,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] `LiveCollector` mit Command und Endpunkt, Abrufabstand je Quelle nach 5.1, Sperre gegen parallele Läufe
 - [x] `HeadlineSelector` nach 5.5 und `EventDetector` nach 5.6 als reine Klassen
 - [x] Öffentliche Endpunkte aus Abschnitt 4
-- [ ] Cronjobs im KAS
+- [x] Cronjobs im KAS
 - **Meilenstein:** 24 Stunden Betrieb ohne Lücke in `fetch_log`; Stichprobe von zehn Zügen gegen `singoldtakt.de`.
 
 ### Phase 5: Die Stadt lebt
