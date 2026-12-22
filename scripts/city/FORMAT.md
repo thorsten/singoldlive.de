@@ -1,0 +1,113 @@
+# Format der Stadtdaten (`public/city/`)
+
+Erzeugt von `python -m scripts.city.build` (siehe `Makefile`, Ziel `city`). Formatversion **1**.
+Die Python-Referenz zum Lesen ist `decode_tile` in `scripts/city/tiles.py`; die Tests prüfen Schreiben und Lesen
+gegeneinander.
+
+## Koordinaten
+
+- Nullpunkt 48,1785 N, 10,7625 E. `x` zeigt nach Osten, `z` nach Süden, Einheit Meter.
+  Umrechnung wie im Entwurf: `x = (lon − 10,7625) · 111320 · cos(48,1785°)`, `z = (48,1785 − lat) · 110574`.
+  LoD2 kommt in UTM 32 (EPSG:25832) und wird mit pyproj erst nach WGS84 und dann so umgerechnet.
+- Alle Koordinaten sind ganze **Dezimeter** (Quantisierung 0,1 m, gerundet wie Pythons `round`).
+- Ausschnitt `x` −2560 bis 1000, `z` −2378 bis 2043 Meter.
+- Kachel `(i, j)` deckt `x` von `i·400` bis `(i+1)·400` und `z` von `j·400` bis `(j+1)·400` Meter ab
+  (`i = floor(x / 400)`, wie `kachel()` im Entwurf). Ursprung einer Kachel in Dezimetern: `(i·4000, j·4000)`.
+
+## Dateien
+
+| Datei                        | Inhalt                                                | Lizenz     |
+|------------------------------|-------------------------------------------------------|------------|
+| `manifest.json`              | Version, Prüfsummen, Grenzen, Kacheln, Lizenzen, Startblick | beides, je Datei getrennt ausgewiesen |
+| `lod2/x{i}z{j}.bin`          | LoD2-Gebäude einer Kachel                             | CC BY 4.0  |
+| `osm/x{i}z{j}.bin`           | OSM-Gebäude, Flächen, Wege, Bahnsteige, Bäume, Silos, Schlote einer Kachel | ODbL 1.0 |
+| `osm/trains.bin`             | die zwei Zugwege (Süd–Nord und zurück), ganze Stadt    | ODbL 1.0   |
+| `addresses-lod2.json`        | amtliche Adressen aus LoD2 (xAL)                      | CC BY 4.0  |
+| `addresses-osm.json`         | Adressen aus OpenStreetMap, auch an LoD2-Gebäuden     | ODbL 1.0   |
+
+Kacheln ohne Inhalt fehlen. LoD2 und OSM stehen nie in derselben Datei. Die Kacheldateien enthalten keine Adressen;
+die Adressdateien zeigen auf die Gebäude und werden erst bei Suche oder Klick geladen.
+
+## Binärdateien (`*.bin`)
+
+Feste Felder sind **little-endian**. Variable Ganzzahlen sind LEB128 (`uvar`: je Byte 7 Bit, niederwertige zuerst,
+oberstes Bit = es folgt ein Byte). Vorzeichenbehaftete Zahlen (`svar`) sind vorher Zickzack-kodiert
+(`0, −1, 1, −2, …` → `0, 1, 2, 3, …`, Rückweg: `(n >>> 1) ^ −(n & 1)`).
+
+### Kopf (12 Byte)
+
+| Offset | Typ     | Inhalt                                      |
+|--------|---------|---------------------------------------------|
+| 0      | 4 Byte  | `SLCT`                                      |
+| 4      | u8      | Formatversion (1)                           |
+| 5      | u8      | Datensatz: 1 = LoD2, 2 = OSM                |
+| 6      | u16     | reserviert, 0                               |
+| 8      | i16     | Kachel `i`                                  |
+| 10     | i16     | Kachel `j` (`trains.bin`: 0, 0)             |
+
+### Abschnitte
+
+Danach folgen Abschnitte bis zum Dateiende, jeweils `u8 Typ`, `uvar Anzahl Einträge`, `uvar Länge in Byte`, Nutzdaten.
+Unbekannte Typen lassen sich über die Länge überspringen. Leere Abschnitte werden nicht geschrieben.
+
+**Linienzug** (`polyline`): `uvar n`, dann `n`-mal `svar dx, svar dz`. Der erste Punkt ist relativ zu einem Bezugspunkt
+(steht beim Abschnitt), jeder weitere relativ zum vorigen. Ringe sind offen (letzter Punkt ≠ erster).
+
+| Typ | Abschnitt          | Eintrag                                                                                              |
+|-----|--------------------|------------------------------------------------------------------------------------------------------|
+| 1   | LoD2-Gebäude       | `u8 Art`, `uvar Höhe`, `svar cx`, `svar cz` (zum Kachelursprung), `uvar nv`, `nv`-mal `svar dx, svar dz, svar dy` (Ecke minus vorige Ecke, die erste minus `(0, 0, 0)`; Ecken relativ zu `cx, cz`, `y` über Grund), `uvar nf`, je Fläche `uvar k` (`k >> 1` Ecken, Bit 0 = Dachfläche), dann `k >> 1`-mal `svar` Eckindex minus vorigem Eckindex (fortlaufend über alle Flächen, Start 0) |
+| 2   | OSM-Gebäude        | `u8 Art`, `uvar Höhe`, `svar cx`, `svar cz` (zum Kachelursprung), `uvar nr`; bei `nr > 0` je Rechteck `svar mx − cx`, `svar mz − cz`, `uvar Länge`, `uvar Breite`, `uvar Richtung` (Zehntelgrad 0–1799, Richtung der Länge, Winkel von +x nach +z); bei `nr = 0` ein Linienzug (Umriss) mit Bezugspunkt `cx, cz` |
+| 3   | Flächen            | `u8 Art`, `uvar Ringe`, je Ring ein Linienzug zum Kachelursprung; der erste Ring ist außen und läuft gegen den Uhrzeigersinn in (x, z) (positive Fläche), Löcher andersherum |
+| 4   | Wege               | `u8 Art`, `uvar Breite` (nur Gewässer, sonst 0 = Standardbreite der Art), Linienzug zum Kachelursprung |
+| 5   | Bahnsteige         | Linienzug (Ring) zum Kachelursprung                                                                   |
+| 6   | Bäume              | `svar dx`, `svar dz`, `uvar Größe`; nach `z`, dann `x` sortiert, erster zum Kachelursprung, sonst zum vorigen Baum |
+| 7   | Silos              | `svar x`, `svar z` (zum Kachelursprung), `uvar Radius`                                                |
+| 8   | Schlote            | `svar x`, `svar z` (zum Kachelursprung)                                                               |
+| 9   | Zugwege            | Linienzug zum Nullpunkt; Eintrag 0 fährt von Süden nach Norden, Eintrag 1 zurück                       |
+
+Höhe, Radius und Größe sind ebenfalls Dezimeter. Gebäude, Bäume, Silos und Schlote gehören zur Kachel ihres
+Ankerpunkts (Gebäude: `representative_point` des Grundrisses) und können über den Kachelrand ragen. Flächen,
+Bahnsteige und Wege sind am Kachelrand abgeschnitten.
+
+**Gebäudearten:** 1 Wohnhaus, 2 Garage oder Schuppen, 3 groß (Gewerbe, Halle, Schule), 4 Mehrfamilienhaus,
+5 Kirche, 6 Bahnhof, 7 nur Dach (Überdachung), 8 Wasserturm.
+
+**Flächenarten** (Reihenfolge = Zeichenreihenfolge, unten zuerst): 0 Acker, 1 Wiese, 2 bebaut/grau,
+3 Grün (Park, Friedhof, Garten), 4 Parkplatz, 5 Wald, 6 Gebüsch, 7 Sand (Spielplatz), 8 Sportplatz,
+9 Rasenplatz (Fußball), 10 Hartplatz (Tennis, Tartan), 11 Wasser, 12 Becken.
+
+**Wegarten:** 1 Hauptstraße (secondary), 2 Kreisstraße (tertiary), 3 Ortsstraße, 4 Zufahrt (service),
+5 Feldweg (track), 6 Fuß- und Radweg, 7 Gleis, 8 Gewässer.
+
+**Bäume:** Größe in Dezimetern. 28 = Baumreihe aus OSM, 32 = einzeln gemessener Baum aus OSM (`natural=tree`),
+alles andere ist nach festen Zufallszahlen ergänzt (gezeichnet, nicht gemessen).
+
+## Adressdateien (`addresses-*.json`)
+
+```json
+{
+ "format": 1, "set": "osm", "license": "ODbL 1.0", "attribution": "…",
+ "fields": ["street", "number", "x", "z", "set", "i", "j", "index"],
+ "streets": ["Am Bach", "…"],
+ "entries": [[0, "12a", -3230, -200, "lod2", -1, -1, 57], …]
+}
+```
+
+`street` ist ein Index in `streets`, `x, z` die Gebäudemitte in Dezimetern, `set, i, j, index` verweisen auf das
+Gebäude: Datei `set/x{i}z{j}.bin`, Eintrag Nummer `index` (ab 0) im Gebäudeabschnitt. Mehrere Gebäude können
+dieselbe Adresse tragen (zum Beispiel Haus und Anbau). Sortiert nach Straße, Hausnummer (numerisch), Verweis.
+
+## `manifest.json`
+
+- `format`, `dataVersion` (die ersten 16 Hexzeichen des SHA-256 über alle Pfade und Prüfsummen), `dataDate`
+  (jüngster Zeitstempel im OSM-Auszug).
+- `origin`, `quantization` (0,1), `bounds`, `tileSize` (400).
+- `sets`: je Datensatz Quelle, Lizenz, Namensnennung, Hinweis „bearbeitet“ und die Eingangsdateien mit SHA-256.
+- `files`: jede Datei mit `path`, `set`, `bytes`, `sha256`.
+- `tiles`: jede Kachel mit Inhalt, `i`, `j`, `bounds` (`[x0, z0, x1, z1]` in Metern) und die Pfade `lod2`, `osm`
+  (fehlt, wenn leer).
+- `startView`: die zwei Startkameras des Entwurfs und die Kacheln, die sie zeigen (siehe `docs/DECISIONS.md`).
+- `trains`, `addresses`: Pfade der übrigen Dateien.
+- `stats`: Zählwerte des Laufs (Prüfgrößen aus Abschnitt 6 von `docs/PLAN.md`).
+
+Zwei Läufe auf denselben Eingangsdaten liefern bytegleiche Dateien.
