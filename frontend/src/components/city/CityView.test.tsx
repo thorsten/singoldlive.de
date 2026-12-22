@@ -24,6 +24,7 @@ const engine = vi.hoisted(() => ({
     flyTo: ReturnType<typeof vi.fn>;
     resize: ReturnType<typeof vi.fn>;
     setQuality: ReturnType<typeof vi.fn>;
+    setTrains: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
   }[],
   failStart: false,
@@ -36,6 +37,7 @@ vi.mock('../../engine/webgl/Engine', () => ({
     flyTo = vi.fn();
     resize = vi.fn();
     setQuality = vi.fn();
+    setTrains = vi.fn();
     dispose = vi.fn();
     constructor() {
       engine.instances.push(this);
@@ -95,6 +97,13 @@ describe('CityView', () => {
 
     rerender(<CityView snowing target={null} />);
     expect(created?.setLive).toHaveBeenLastCalledWith({ snowing: true, cloudCover: null });
+    expect(created?.setTrains).toHaveBeenLastCalledWith([], true);
+    // Selbst gebautes Beispiel in der Form von Departure aus /api/live
+    const departures = [
+      { planned: '2026-12-22T12:00:00+01:00', expected: null, delayMin: 0, canceled: false, type: 'RE', destination: 'Augsburg Hbf', track: 'east' as const },
+    ];
+    rerender(<CityView snowing target={null} trains={{ departures, stale: false }} />);
+    expect(created?.setTrains).toHaveBeenLastCalledWith(departures, false);
 
     await user.click(screen.getByRole('button', { name: 'Bahnhof' }));
     expect(created?.flyTo).toHaveBeenLastCalledWith(PLACES.station);

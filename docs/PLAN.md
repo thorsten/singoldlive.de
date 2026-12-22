@@ -355,7 +355,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - **Meilenstein:** 24 Stunden Betrieb ohne Lücke in `fetch_log`; Stichprobe von zehn Zügen gegen `singoldtakt.de`.
 
 ### Phase 5: Die Stadt lebt
-- [ ] Züge nach 5.2 auf dem richtigen Gleis, mit Verspätung am Zug
+- [x] Züge nach 5.2 auf dem richtigen Gleis, mit Verspätung am Zug
 - [ ] Ladesäulen mit Farbe und Zeichen nach 5.4
 - [ ] Solaranlagen aus `/api/plants` auf die Dächer, Leuchten nach 5.3
 - [ ] Himmel: Wolken, Regen, Schnee, Nebel, Windrichtung; Schneedecke nach `snow_depth`

@@ -86,3 +86,20 @@ test('zeigt ohne WebGL das Standbild', async ({ page }) => {
   await expect.poll(() => still.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1600);
   await expect(page.locator('canvas')).toHaveCount(0);
 });
+
+test('lässt den Zug am Bahnsteig stehen, mit Zugart, Ziel und Verspätung', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  // 20 Sekunden vor der Abfahrt des RE nach Augsburg (Fixture: erwartet 18:30 UTC, eine Minute später)
+  await page.clock.setFixedTime(new Date('2026-12-21T18:29:40Z'));
+  await page.goto('/');
+  await expectWebGl(page);
+  const canvas = page.locator('canvas');
+  await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
+  await page.getByRole('navigation', { name: 'Orte in der Stadt' }).getByRole('button', { name: 'Bahnhof' }).click();
+  const labels = page.locator('[data-trains]');
+  await expect(labels).toContainText('RE Augsburg Hbf · +1 min');
+  // Der Zug nach Kempten fährt erst um 18:33 ab und ist noch nicht im Bild
+  await expect(labels).not.toContainText('Kempten');
+  await page.waitForTimeout(3000);
+  await shot(page, testInfo.outputPath('zug.png'));
+});

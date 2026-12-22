@@ -341,6 +341,23 @@ die ganze Suite 26 s. Unter künstlicher Last (10 Worker auf 5 Kernen, jeder Tes
 statt 8. Mit Grafikkarte ist das vorige Bild fast immer fertig; die Bildrate misst nur gezeichnete Bilder, so sieht die
 Qualitätsregelung auch einen Stau.
 
+## Züge (Phase 5)
+
+- Rechnen in `frontend/src/engine/trains.ts` (rein, getestet), Zeichnen in `engine/webgl/Trains.ts`. Je Gleis höchstens
+  ein Zug: die Abfahrt, deren Zeit (`expected`, sonst `planned`) am nächsten liegt. 90 s vor der Abfahrt fährt er ein
+  (45 s, gebremst), steht bis zur Abfahrtszeit und fährt in 40 s aus dem Bild. Mit reduzierter Bewegung steht er nur am
+  Bahnsteig, ohne Fahrt. Bei veralteten Daten (`trains.stale`) fährt nichts.
+- Das Gleis kommt aus dem Backend (`track` in `/api/live`, aus `platform`, sonst aus der Richtung). Welcher der zwei
+  Zugwege aus `osm/trains.bin` östlich liegt, entscheidet die Lage am Bahnhof, nicht die Reihenfolge in der Datei.
+- Gehalten wird mit der Zugmitte am Bahnhofspunkt des Entwurfs (494, −112). Mit der Spitze dort, wie im Entwurf, ragte
+  der Zug nach Süden 39 m über den Bahnsteig hinaus.
+- Vier Wagen, Lackierung neutral (weiß, grauer Streifen), keine Logos. Schild über dem zweiten Wagen: Zugart, Ziel,
+  „pünktlich“ oder „+n min“. Ausgefallene Züge fahren nicht; am Bahnsteig steht „RE … fällt aus“ bis zur Abfahrtszeit.
+- Schilder sind HTML über dem Canvas (`CSS2DRenderer` aus three.js), also scharf und für den Screenreader lesbar.
+- Gezeichnet wird nur, solange ein Zug fährt; sonst prüft die Engine einmal je Sekunde, ob ein Zug erscheint oder
+  verschwindet, und zeichnet nur dann ein Bild.
+- Die Wagen bleiben dieselben für RE und BRB; Zuglänge und Wagenzahl stehen nicht in den Daten.
+
 ## Standbild ohne WebGL (Phase 3)
 
 Ohne WebGL, wenn die Engine nicht startet oder der Kontext verloren geht, zeigt die Startseite statt der 3D-Stadt ein

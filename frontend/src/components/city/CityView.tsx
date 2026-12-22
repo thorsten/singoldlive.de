@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PLACES, startView, type View } from '../../engine/camera';
 import type { BuildingPick } from '../../engine/pick';
+import type { TrainDeparture } from '../../engine/trains';
 import type { QualityLevel } from '../../engine/quality';
 import { addressesOf, loadAddresses, type Address, type AddressIndex } from '../../search/addressIndex';
 import type { Engine } from '../../engine/webgl/Engine';
@@ -83,7 +84,16 @@ export function hasWebGl(): boolean {
  * und Werte nicht darauf warten. Ohne WebGL oder bei verlorenem Kontext erscheint das Standbild; der Text darüber
  * und darunter trägt alles.
  */
-export function CityView({ snowing, target }: { snowing: boolean; target: View | null }) {
+export function CityView({
+  snowing,
+  target,
+  trains = null,
+}: {
+  snowing: boolean;
+  target: View | null;
+  /** Abfahrten aus /api/live; null, solange nichts geladen ist (dann fährt kein Zug) */
+  trains?: { departures: TrainDeparture[]; stale: boolean } | null;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'off'>(() => (hasWebGl() ? 'loading' : 'off'));
@@ -143,6 +153,10 @@ export function CityView({ snowing, target }: { snowing: boolean; target: View |
   useEffect(() => {
     engine.current?.setLive({ snowing, cloudCover: null });
   }, [snowing, state]);
+
+  useEffect(() => {
+    engine.current?.setTrains(trains?.departures ?? [], trains?.stale ?? true);
+  }, [trains, state]);
 
   useEffect(() => {
     if (target !== null) {

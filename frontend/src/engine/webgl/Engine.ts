@@ -32,7 +32,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BOUNDS, LIMITS, cameraPosition, clampView, fitDistance, flight, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
+import { decodeTile } from '../decode';
 import { pickBuilding } from '../pick';
+import { trackRoutes, type TrainDeparture } from '../trains';
+import { Trains } from './Trains';
 import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
@@ -100,6 +103,10 @@ export class Engine {
   private snowing = false;
   private lastPlan = 0;
   private lastSun = 0;
+  private lastTrains = 0;
+  private trainsMoving = false;
+  private trains: Trains | null = null;
+  private departures: { list: TrainDeparture[]; stale: boolean } = { list: [], stale: true };
   /** Fence nach dem letzten Bild, siehe gpuBusy() */
   private pendingFrame: WebGLSync | null = null;
   private frames = 0;
@@ -167,8 +174,36 @@ export class Engine {
     }
     const manifest = (await response.json()) as { tiles: ManifestTile[] };
     this.manifest = manifest.tiles;
+    await this.loadTrains();
     this.updateSun();
     this.loop(performance.now());
+  }
+
+  /** Zugwege aus osm/trains.bin; fehlen sie, bleibt die Stadt ohne Züge */
+  private async loadTrains(): Promise<void> {
+    const host = this.canvas.parentElement;
+    if (host === null) {
+      return;
+    }
+    try {
+      const response = await fetch(`${this.base}/osm/trains.bin`);
+      const routes = response.ok ? trackRoutes(decodeTile(await response.arrayBuffer()).trains) : null;
+      if (routes === null || this.disposed) {
+        return;
+      }
+      this.trains = new Trains(this.scene, host, routes, this.reducedMotion);
+      this.trains.set(this.departures.list, this.departures.stale);
+      this.trains.resize(this.canvas.clientWidth || 1, this.canvas.clientHeight || 1);
+    } catch {
+      // Ohne Zugwege keine Züge; der Rest der Stadt läuft weiter
+    }
+  }
+
+  /** Abfahrten aus /api/live (docs/PLAN.md 5.2); veraltet heißt: kein Zug fährt */
+  setTrains(departures: TrainDeparture[], stale: boolean): void {
+    this.departures = { list: departures, stale };
+    this.trains?.set(departures, stale);
+    this.invalidate();
   }
 
   /** Wetter aus /api/live: Schnee färbt Dächer und Wiesen weiß */
@@ -211,6 +246,7 @@ export class Engine {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.trains?.resize(width, height);
     this.invalidate();
   }
 
@@ -228,6 +264,8 @@ export class Engine {
     this.controls.dispose();
     Object.values(this.materials).forEach((material) => material.dispose());
     this.crown.dispose();
+    this.trains?.dispose();
+    this.trains = null;
     this.renderer.dispose();
   }
 
@@ -331,7 +369,9 @@ export class Engine {
     this.sun.color.set(up < 0.15 ? '#FFB27A' : '#FFF6E2');
     this.sky.intensity = 0.5 + 1.0 * Math.min(1, up * 4);
     this.sunDirection.set(direction.x, Math.max(0.05, direction.y), direction.z).normalize();
-    this.materials.litWindows.emissiveIntensity = 1.2 * windowGlow(sunPosition(this.now(), LAT, LON).elevation);
+    const glow = windowGlow(sunPosition(this.now(), LAT, LON).elevation);
+    this.materials.litWindows.emissiveIntensity = 1.2 * glow;
+    this.trains?.setGlow(glow);
   }
 
   /** Fenster nur in der Nähe, Reichweite nach Qualitätsstufe */
@@ -398,6 +438,16 @@ export class Engine {
       this.showWindows();
     }
     // Sonne und Fenster folgen der Uhr, einmal je Minute
+    // Züge stellen; solange einer fährt, wird jedes Bild gezeichnet. Ein- und Aussteigen der Züge (Erscheinen,
+    // Verschwinden) prüft die Schleife einmal je Sekunde, auch wenn sich sonst nichts bewegt.
+    if (this.trains !== null && (this.trainsMoving || time - this.lastTrains > 1000)) {
+      this.lastTrains = time;
+      const { moving, changed } = this.trains.update(this.now());
+      if (moving || changed || this.trainsMoving) {
+        this.dirty = true;
+      }
+      this.trainsMoving = moving;
+    }
     if (time - this.lastSun > 60_000) {
       this.lastSun = time;
       this.updateSun();
@@ -419,6 +469,7 @@ export class Engine {
     this.placeShadow(distance);
     this.renderer.render(this.scene, this.camera);
     this.fenceFrame();
+    this.trains?.render(this.scene, this.camera);
     this.countFrame(time);
   };
 
