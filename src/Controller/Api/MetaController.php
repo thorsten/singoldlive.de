@@ -4,18 +4,47 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use JsonException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Basic facts about the deployment. The deploy workflow uses it as smoke test.
+ * Version, state of the city data, sources and licences (docs/PLAN.md section 4). The deploy workflow uses it as smoke
+ * test.
  */
 final readonly class MetaController
 {
+    /** Sources and licences as the footer names them (CLAUDE.md); exact wording still open (docs/DECISIONS.md) */
+    public const array SOURCES = [
+        ['name' => 'Züge', 'attribution' => 'Quelle: DB InfraGO AG, OpenBoards', 'via' => 'singoldtakt.de'],
+        ['name' => 'Solarstrom und Anlagen', 'attribution' => 'Marktstammdatenregister', 'via' => 'singoldstrom.de'],
+        ['name' => 'Ladesäulen', 'attribution' => 'Ladesäulenregister', 'via' => 'singoldstrom.de'],
+        [
+            'name' => 'Wetter',
+            'attribution' => 'Open-Meteo',
+            'license' => 'CC BY 4.0',
+            'url' => 'https://open-meteo.com',
+        ],
+        [
+            'name' => 'Karte und Adressen',
+            'attribution' => '© OpenStreetMap-Mitwirkende',
+            'license' => 'ODbL 1.0',
+            'url' => 'https://www.openstreetmap.org/copyright',
+        ],
+        [
+            'name' => 'Gebäude',
+            'attribution' => 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (bearbeitet)',
+            'license' => 'CC BY 4.0',
+            'url' => 'https://www.geodaten.bayern.de',
+        ],
+    ];
+
     public function __construct(
         #[Autowire(env: 'default::APP_BUILD_ID')]
         private ?string $buildId,
+        #[Autowire('%kernel.project_dir%/public/city/manifest.json')]
+        private string $cityManifest,
     ) {}
 
     #[Route('/api/meta', name: 'api_meta', methods: ['GET'])]
@@ -24,9 +53,38 @@ final readonly class MetaController
         $response = new JsonResponse([
             'name' => 'Singoldlive',
             'build' => null === $this->buildId || '' === $this->buildId ? null : $this->buildId,
+            'city' => $this->city(),
+            'sources' => self::SOURCES,
         ]);
         $response->headers->set('Cache-Control', 'no-store');
 
         return $response;
+    }
+
+    /**
+     * Version and date of the city data from public/city/manifest.json, null before the first build.
+     *
+     * @return array{version: mixed, date: mixed}|null
+     */
+    private function city(): ?array
+    {
+        $content = is_file($this->cityManifest) ? file_get_contents($this->cityManifest) : false;
+        if (false === $content) {
+            return null;
+        }
+        try {
+            $manifest = json_decode($content, true, 16, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
+
+        return (
+            is_array($manifest)
+                ? [
+                    'version' => $manifest['version'] ?? null,
+                    'date' => $manifest['date'] ?? $manifest['generated'] ?? null,
+                ]
+                : null
+        );
     }
 }

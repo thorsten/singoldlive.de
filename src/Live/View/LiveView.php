@@ -1,0 +1,231 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Live\View;
+
+use App\Entity\LiveSnapshot;
+use App\Live\Collector\LiveStore;
+use App\Live\Collector\Sources;
+use App\Live\Model\ChargingSite;
+use App\Live\Model\ChargingStatus;
+use App\Live\Model\Departure;
+use App\Live\Model\SolarNow;
+use App\Live\Model\TrainBoard;
+use App\Live\Model\Weather;
+use App\Live\Rule\SunCalculator;
+use App\Live\Source\SourceException;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * Builds the answer of GET /api/live (docs/PLAN.md section 4): headline, trains, solar, charging and weather, each block
+ * with updatedAt, stale and source. Stale data is handled after docs/PLAN.md 5.1.
+ */
+final readonly class LiveView
+{
+    public function __construct(
+        private LiveStore $store,
+        private Sources $sources,
+        private HeadlineService $headlines,
+        #[Autowire('%app.timezone%')]
+        private string $timezone,
+        #[Autowire('%app.location.latitude%')]
+        private float $latitude,
+        #[Autowire('%app.location.longitude%')]
+        private float $longitude,
+        #[Autowire('%app.live.trains_minutes%')]
+        private int $trainsMinutes,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function build(DateTimeImmutable $now): array
+    {
+        $headline = $this->headlines->current($now);
+
+        return [
+            'headline' => [
+                'text' => $headline->text,
+                'rule' => $headline->rule,
+                'since' => $headline->since->format(DateTimeInterface::ATOM),
+            ],
+            'trains' => $this->trains($now),
+            'solar' => $this->solar($now),
+            'charging' => $this->charging($now),
+            'weather' => $this->weather($now),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function block(string $source, DateTimeImmutable $now): array
+    {
+        $snapshot = $this->store->snapshot($source);
+
+        return [
+            'updatedAt' => $snapshot?->dataTime()->format(DateTimeInterface::ATOM),
+            'stale' => $this->store->isStale($source, $now),
+            'source' => $this->sources->label($source),
+        ];
+    }
+
+    /**
+     * Stale: no train moves (docs/PLAN.md 5.1), so the list stays empty.
+     *
+     * @return array<string, mixed>
+     */
+    private function trains(DateTimeImmutable $now): array
+    {
+        $block = $this->block(Sources::TRAINS, $now);
+        $board = $this->store->isStale(Sources::TRAINS, $now)
+            ? null
+            : $this->read(Sources::TRAINS, TrainBoard::fromPayload(...));
+        $until = $now->modify(sprintf('+%d minutes', $this->trainsMinutes));
+        $departures = array_values(array_filter(
+            $board->departures ?? [],
+            static fn(Departure $departure): bool => (
+                $departure->time() >= $now->modify('-2 minutes')
+                && $departure->planned <= $until
+            ),
+        ));
+
+        return $block + ['departures' => array_map($this->departure(...), $departures)];
+    }
+
+    /**
+     * @return array<string, scalar|null>
+     */
+    private function departure(Departure $departure): array
+    {
+        $zone = new DateTimeZone($this->timezone);
+
+        return [
+            'time' => $departure->planned->setTimezone($zone)->format('H:i'),
+            'planned' => $departure->planned->format(DateTimeInterface::ATOM),
+            'expected' => $departure->expected?->format(DateTimeInterface::ATOM),
+            'delayMin' => $departure->delayMin,
+            'canceled' => $departure->canceled,
+            'type' => $departure->type,
+            'line' => $departure->line,
+            'destination' => $departure->destination,
+            'direction' => $departure->direction,
+            'platform' => $departure->platform,
+            // Right-hand traffic: platform 3 (east) to Augsburg, platform 1 (west) to the south; the platform from the
+            // data wins, the direction is only the fallback (docs/PLAN.md 5.2)
+            'track' => match ($departure->platform) {
+                '3' => 'east',
+                '1' => 'west',
+                default => 'augsburg' === $departure->direction ? 'east' : 'west',
+            },
+        ];
+    }
+
+    /**
+     * Stale: modules neutral, the value stays with its time (docs/PLAN.md 5.1).
+     *
+     * @return array<string, mixed>
+     */
+    private function solar(DateTimeImmutable $now): array
+    {
+        $block = $this->block(Sources::SOLAR, $now);
+        $stale = $this->store->isStale(Sources::SOLAR, $now);
+        $solar = $this->read(Sources::SOLAR, SolarNow::fromPayload(...));
+
+        return $block
+        + [
+            'pvKw' => $solar?->pvKw,
+            'installedKwp' => $solar?->installedKwp,
+            'todayKwh' => $solar?->todayKwh,
+            'glow' => null === $solar || $stale ? null : round($solar->glow(), 3),
+        ];
+    }
+
+    /**
+     * Only points with a known state count; the rest is named. Stale: every site grey (docs/PLAN.md 5.1 and 5.4).
+     *
+     * @return array<string, mixed>
+     */
+    private function charging(DateTimeImmutable $now): array
+    {
+        $block = $this->block(Sources::CHARGING, $now);
+        $charging = $this->read(Sources::CHARGING, ChargingStatus::fromPayload(...));
+        $stale = $this->store->isStale(Sources::CHARGING, $now);
+
+        return $block
+        + [
+            'available' => $stale ? null : $charging?->available(),
+            'occupied' => $stale ? null : $charging?->occupied(),
+            'withoutStatus' => $stale ? null : $charging?->withoutStatus(),
+            'sites' => array_map(static fn(ChargingSite $site): array => [
+                'id' => $site->id,
+                'name' => $site->name,
+                'lon' => $site->lon,
+                'lat' => $site->lat,
+                'state' => $stale ? ChargingSite::UNKNOWN : $site->state(),
+            ], $charging->sites ?? []),
+        ];
+    }
+
+    /**
+     * Stale: no values ("keine aktuellen Daten"), the sky follows the sun alone (docs/PLAN.md 5.1).
+     *
+     * @return array<string, mixed>
+     */
+    private function weather(DateTimeImmutable $now): array
+    {
+        $block = $this->block(Sources::WEATHER, $now);
+        $weather = $this->store->isStale(Sources::WEATHER, $now)
+            ? null
+            : $this->read(Sources::WEATHER, Weather::fromPayload(...));
+        $position = SunCalculator::position($now, $this->latitude, $this->longitude);
+        $times = SunCalculator::times($now, $this->latitude, $this->longitude, $this->timezone) ?? [
+            'sunrise' => null,
+            'sunset' => null,
+        ];
+
+        return $block
+        + [
+            'temperature' => $weather?->temperature,
+            'weatherCode' => $weather?->weatherCode,
+            'cloudCover' => $weather?->cloudCover,
+            'precipitation' => $weather?->precipitation,
+            'snowfall' => $weather?->snowfall,
+            'snowing' => $weather?->isSnowing(),
+            'snowDepth' => $weather?->snowDepth,
+            'windSpeed' => $weather?->windSpeed,
+            'windDirection' => $weather?->windDirection,
+            'visibility' => $weather?->visibility,
+            'sun' => [
+                'elevation' => round($position['elevation'], 2),
+                'azimuth' => round($position['azimuth'], 2),
+                'sunrise' => $times['sunrise']?->format(DateTimeInterface::ATOM),
+                'sunset' => $times['sunset']?->format(DateTimeInterface::ATOM),
+            ],
+        ];
+    }
+
+    /**
+     * @template T
+     *
+     * @param callable(array<array-key, mixed>): T $reader
+     *
+     * @return T|null
+     */
+    private function read(string $source, callable $reader): mixed
+    {
+        $snapshot = $this->store->snapshot($source);
+        if (!$snapshot instanceof LiveSnapshot) {
+            return null;
+        }
+        try {
+            return $reader($snapshot->payload);
+        } catch (SourceException) {
+            return null;
+        }
+    }
+}
