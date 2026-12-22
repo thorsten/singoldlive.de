@@ -306,7 +306,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] `make check` läuft grün auf dem leeren Gerüst
 - [x] Domain, Datenbank, FTP-Zugang und GitHub-Secrets einrichten
 - [x] Platzhalterseite mit Impressum und Datenschutz, Deploy-Workflow für die Action
-- [ ] Erster Deploy aus der Action (erster Lauf am 22.12.2026 beim FTP-Upload abgebrochen, siehe `docs/DECISIONS.md`)
+- [x] Erster Deploy aus der Action (am 22.12.2026 mit `lftp mirror`, nach zwei abgebrochenen Läufen mit der
+      FTP-Deploy-Action, siehe `docs/DECISIONS.md`)
 - **Meilenstein:** `singoldlive.de` zeigt die Platzhalterseite, die CI ist grün.
 
 ### Phase 1: Leistung auf echten Geräten (Abbruchkriterium)

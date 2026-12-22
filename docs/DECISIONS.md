@@ -347,6 +347,8 @@ Umgebung, nie auf der Kommandozeile), drei parallele Verbindungen, Wiederholunge
 Die Ausschlussliste ist dieselbe wie zuvor. Geprüft hier: YAML gültig, das erzeugte lftp-Skript stimmt; lftp selbst
 läuft erst in der Action (in der Sandbox nicht vorhanden).
 
+Der erste Deploy mit lftp ist am 22.12.2026 durchgelaufen (Rückmeldung des Betreibers).
+
 ## Node-Container auf Debian statt Alpine
 
 Die Tests der 3D-Stadt brauchen WebGL. Ohne Grafikkarte rendert Chromium es in Software (SwiftShader über ANGLE,
