@@ -72,11 +72,20 @@ export class Trains {
     train.visible = false;
     this.scene.add(train);
     const label = new CSS2DObject(
-      labelElement('rounded-full bg-hero/90 px-3 py-1 text-center text-xs leading-tight text-white shadow whitespace-nowrap'),
+      labelElement(
+        'relative -mt-[22px] whitespace-nowrap rounded-lg bg-train px-2.5 py-1 text-sm font-bold text-panel shadow after:absolute after:left-1/2 after:top-full after:-ml-[5px] after:border-[5px] after:border-transparent after:border-t-train after:content-[""]',
+      ),
     );
-    const sign = new CSS2DObject(labelElement('rounded bg-problem px-2 py-1 text-xs font-bold text-white shadow whitespace-nowrap'));
+    const sign = new CSS2DObject(
+      labelElement(
+        'relative -mt-[22px] whitespace-nowrap rounded-lg bg-problem px-2.5 py-1 text-sm font-bold text-white shadow after:absolute after:left-1/2 after:top-full after:-ml-[5px] after:border-[5px] after:border-transparent after:border-t-problem after:content-[""]',
+      ),
+    );
     label.visible = false;
     sign.visible = false;
+    // Nur Anzeige: Ziehen und Klicken gehen an die Stadt darunter
+    label.element.style.pointerEvents = 'none';
+    sign.element.style.pointerEvents = 'none';
     this.scene.add(label, sign);
     // Die Spitze hält so, dass die Zugmitte am Bahnhof steht (sonst ragt der Zug nach Süden über den Bahnsteig hinaus)
     const middle = route.nearest(STATION.x, STATION.z);

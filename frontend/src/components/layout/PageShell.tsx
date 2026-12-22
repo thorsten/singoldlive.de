@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
-export function PageShell({ children }: { children: ReactNode }) {
+/** bare: ohne Kopfzeile (Startseite, dort steht das Zeichen in der Tafel über der Stadt) */
+export function PageShell({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -11,7 +12,7 @@ export function PageShell({ children }: { children: ReactNode }) {
       >
         Zum Inhalt springen
       </a>
-      <Header />
+      {bare ? null : <Header />}
       <main id="inhalt" className="flex-1">
         {children}
       </main>

@@ -60,10 +60,13 @@ export class Charging {
       car.visible = marker.car;
       group.add(car);
       const element = document.createElement('div');
-      element.className = 'rounded-full bg-hero/90 px-2 py-0.5 text-xs text-white shadow whitespace-nowrap';
+      element.className =
+        'relative -mt-[18px] whitespace-nowrap rounded-lg bg-panel px-2 py-0.5 text-xs font-bold text-panel-ink shadow after:absolute after:left-1/2 after:top-full after:-ml-[4px] after:border-4 after:border-transparent after:border-t-panel after:content-[""]';
       element.dataset['charging'] = marker.state;
       element.textContent = `Ladesäule: ${marker.word}`;
       const label = new CSS2DObject(element);
+      // Nur Anzeige: Ziehen und Klicken gehen an die Stadt darunter
+      element.style.pointerEvents = 'none';
       label.position.set(0, 7.5, 0);
       group.add(label);
       this.scene.add(group);

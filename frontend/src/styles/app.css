@@ -51,6 +51,15 @@
   --sg-hero-line: #3a4d92;
   --sg-hero-muted: #c2cbe6;
   --sg-sun: #abc950;
+  /* Tafeln über der Stadt, wie in der Vorlage aus Claude Design (docs/DESIGN.md) */
+  --sg-panel: #0b1330;
+  --sg-panel-raise: #1c2957;
+  --sg-panel-field: #111b42;
+  --sg-panel-line: #56659a;
+  --sg-panel-ink: #e8ecf7;
+  --sg-panel-soft: #b9c3e0;
+  --sg-lime: #c3d66b;
+  --sg-train: #ffc94d;
   --sg-problem: #c93a32;
   --sg-link: #0a69ce;
   --sg-track: #e9edf5;
@@ -70,6 +79,14 @@
   --color-hero-line: var(--sg-hero-line);
   --color-hero-muted: var(--sg-hero-muted);
   --color-sun: var(--sg-sun);
+  --color-panel: var(--sg-panel);
+  --color-panel-raise: var(--sg-panel-raise);
+  --color-panel-field: var(--sg-panel-field);
+  --color-panel-line: var(--sg-panel-line);
+  --color-panel-ink: var(--sg-panel-ink);
+  --color-panel-soft: var(--sg-panel-soft);
+  --color-lime: var(--sg-lime);
+  --color-train: var(--sg-train);
   --color-problem: var(--sg-problem);
   --color-link: var(--sg-link);
   --color-track: var(--sg-track);

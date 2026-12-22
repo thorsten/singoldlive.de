@@ -61,17 +61,22 @@ const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;
 
 /** Wie templates/_live_hero.html.twig: Kopf, Überschrift und vier Werte im ersten HTML der Startseite */
 function liveHero(live) {
+  const clock = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' }).format(new Date());
   const values = live.values
     .map(
-      (value) => `<div class="rounded-2xl bg-hero-card p-4"><dt class="text-sm text-hero-muted">${escape(value.label)}</dt>` +
-        `<dd class="mt-1 font-display text-2xl font-bold tabular-nums ${value.stale ? 'text-hero-muted' : 'text-sun'}">${escape(value.value)}</dd>` +
-        `<dd class="mt-1 text-sm text-hero-muted">${escape(value.detail)}</dd></div>`,
+      (value) =>
+        `<div class="relative border-t-4 px-4 pb-3 pt-2.5 border-transparent"><dt class="text-sm text-panel-soft">${escape(value.label)}</dt>` +
+        `<dd class="whitespace-nowrap font-display text-[21px] font-semibold leading-snug tabular-nums ${value.stale ? 'text-panel-soft' : ''}">${escape(value.value)}</dd>` +
+        `<dd class="truncate text-xs text-panel-soft">${escape(value.detail)}</dd></div>`,
     )
     .join('');
-  return `<div class="flex min-h-screen flex-col"><a href="#inhalt" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-hero">Zum Inhalt springen</a>` +
-    `<header class="bg-hero pt-[env(safe-area-inset-top)] text-white"><div class="container-page flex items-center py-4"><a href="/" class="inline-flex min-h-11 items-center gap-2 font-display text-xl font-bold tracking-tight"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" class="text-sun"><rect x="1" y="9" width="5" height="8" fill="currentColor"></rect><path d="M7 17V6l4-4 4 4v11z" fill="currentColor"></path></svg>Singoldlive</a></div></header>` +
-    `<main id="inhalt" class="flex-1"><section class="bg-hero pb-10 pt-6 text-white" aria-labelledby="schlagzeile"><div class="container-page"><h1 id="schlagzeile" class="font-display text-3xl font-bold sm:text-5xl" aria-live="polite">${escape(live.headline.text)}</h1>` +
-    `<dl class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">${values}</dl></div></section></main></div>`;
+  return `<div class="flex min-h-screen flex-col"><a href="#inhalt" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-hero">Zum Inhalt springen</a><main id="inhalt" class="flex-1">` +
+    `<div data-pure="false" class="group relative h-[100svh] min-h-[560px] overflow-hidden bg-panel text-panel-ink">` +
+    `<section aria-labelledby="schlagzeile" class="absolute left-2.5 right-2.5 top-2.5 z-10 rounded-[14px] bg-panel px-3.5 pb-3 pt-2 text-panel-ink group-data-[pure=true]:hidden sm:left-4 sm:right-auto sm:top-4 sm:w-[400px] sm:px-[18px] sm:pb-4 sm:pt-3"><div class="flex items-center justify-between gap-3"><span class="flex min-h-11 items-center gap-2 font-display text-lg font-semibold"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 26 26"><circle cx="13" cy="8" r="5" fill="#E5484D"></circle><path d="M2 18q5.5-4 11 0t11 0M2 24q5.5-4 11 0t11 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></svg>Singoldlive</span><span class="font-display text-lg font-semibold tabular-nums">${clock}</span></div>` +
+    `<h1 id="schlagzeile" aria-live="polite" class="mt-1 text-balance font-display text-xl font-semibold leading-tight sm:text-2xl">${escape(live.headline.text)}</h1>` +
+    `<div class="mt-2.5"><input id="adresse" type="search" autocomplete="off" aria-label="Adresse suchen" placeholder="Straße und Hausnummer suchen" value="" class="min-h-11 w-full rounded-full border border-panel-line bg-panel-field px-3.5 text-panel-ink placeholder:text-panel-soft focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-lime"></div></section>` +
+    `<dl class="absolute bottom-14 left-2.5 right-2.5 z-10 grid grid-cols-2 overflow-hidden rounded-[14px] bg-panel text-panel-ink group-data-[pure=true]:hidden sm:bottom-[34px] sm:left-1/2 sm:right-auto sm:w-[min(940px,calc(100vw-2rem))] sm:-translate-x-1/2 sm:grid-cols-4">${values}</dl>` +
+    `<p class="absolute bottom-1 left-1/2 z-10 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 rounded-xl bg-panel/90 px-3 pb-0.5 pt-px text-center text-xs text-panel-soft group-data-[pure=true]:hidden sm:text-[13px]">Karte © <a class="text-lime underline-offset-2 hover:underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> · Gebäude: Bayerische Vermessungsverwaltung, <a class="text-lime underline-offset-2 hover:underline" href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet</p></div></main></div>`;
 }
 
 function shell(path) {

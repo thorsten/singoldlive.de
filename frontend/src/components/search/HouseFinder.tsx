@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadAddresses, search, type Address, type AddressIndex } from '../../search/addressIndex';
 import { buildingHeight, loadHome, saveHome } from '../../search/house';
-import { Section } from '../live/Section';
 
 const HEIGHT = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const SOURCE: Record<'lod2' | 'osm', string> = {
@@ -54,32 +53,30 @@ export function HouseFinder({ onShow }: { onShow?: (address: Address) => void } 
   const isHome = selected !== null && home !== null && selected.street === home.street && selected.number === home.number;
 
   return (
-    <Section id="haus" title="Mein Haus">
-      <label htmlFor="adresse" className="block text-sm text-muted">
-        Adresse suchen
-      </label>
+    <div className="mt-2.5">
       <input
         id="adresse"
         type="search"
         autoComplete="off"
-        placeholder="z. B. Augsburger Str. 1"
+        aria-label="Adresse suchen"
+        placeholder="Straße und Hausnummer suchen"
         value={query}
         onFocus={ensureIndex}
         onChange={(event) => {
           ensureIndex();
           setQuery(event.target.value);
         }}
-        className="mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-3"
+        className="min-h-11 w-full rounded-full border border-panel-line bg-panel-field px-3.5 text-panel-ink placeholder:text-panel-soft focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-lime"
       />
-      {index.status === 'loading' ? <p className="mt-2 text-sm text-muted">Adressen laden …</p> : null}
-      {index.status === 'error' ? <p className="mt-2 text-sm text-problem">Die Adressen konnten nicht geladen werden.</p> : null}
+      {index.status === 'loading' ? <p className="mt-2 px-3.5 text-sm text-panel-soft">Adressen laden …</p> : null}
+      {index.status === 'error' ? <p className="mt-2 px-3.5 text-sm text-panel-soft">Die Adressen konnten nicht geladen werden.</p> : null}
       {hits.length > 0 ? (
-        <ul aria-label="Treffer" className="mt-2 divide-y divide-line">
+        <ul aria-label="Treffer" className="mt-1 max-h-[40svh] overflow-y-auto">
           {hits.map((hit) => (
             <li key={`${hit.street}-${hit.number}`}>
               <button
                 type="button"
-                className="min-h-11 w-full text-left hover:underline"
+                className="min-h-11 w-full rounded-[10px] px-3.5 text-left hover:bg-panel-raise focus-visible:bg-panel-raise"
                 onClick={() => {
                   setSelected(hit);
                   setQuery('');
@@ -93,31 +90,40 @@ export function HouseFinder({ onShow }: { onShow?: (address: Address) => void } 
         </ul>
       ) : null}
       {index.status === 'ok' && query.trim().length >= 2 && hits.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">Keine Adresse gefunden.</p>
+        <p className="mt-2 px-3.5 text-sm text-panel-soft">Keine Adresse gefunden.</p>
       ) : null}
 
       {selected === null ? null : (
-        <div className="mt-4 rounded-xl bg-page p-4">
+        <section id="haus" aria-label="Mein Haus" className="mt-3 border-t border-panel-line pt-3">
           <p className="font-bold">
             {selected.street} {selected.number}
-            {isHome ? <span className="ml-2 text-sm font-normal text-muted">(gemerkt)</span> : null}
+            {isHome ? <span className="ml-2 text-sm font-normal text-panel-soft">(gemerkt)</span> : null}
           </p>
           <p className="text-sm">{height === null ? 'Höhe unbekannt' : `${HEIGHT.format(height)} m hoch`}</p>
-          <p className="mt-1 text-xs text-muted">Adresse: {selected.sources.map((source) => SOURCE[source]).join('; ')}</p>
-          <button
-            type="button"
-            className="mt-3 min-h-11 rounded-full bg-hero px-4 text-white"
-            onClick={() => {
-              const next = isHome ? null : selected;
-              saveHome(next);
-              setHome(next);
-            }}
-          >
-            {isHome ? 'Nicht mehr merken' : 'Als mein Haus merken'}
-          </button>
-          <p className="mt-2 text-xs text-muted">Gemerkt wird nur in diesem Browser, nichts davon geht an uns.</p>
-        </div>
+          <p className="mt-1 text-xs text-panel-soft">Adresse: {selected.sources.map((source) => SOURCE[source]).join('; ')}</p>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="min-h-11 rounded-full bg-lime px-4 text-[15px] font-bold text-panel"
+              onClick={() => {
+                const next = isHome ? null : selected;
+                saveHome(next);
+                setHome(next);
+              }}
+            >
+              {isHome ? 'Nicht mehr merken' : 'Als mein Haus merken'}
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-full border border-panel-line px-4 text-[15px] font-bold"
+              onClick={() => setSelected(null)}
+            >
+              Schließen
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-panel-soft">Gemerkt wird nur in diesem Browser, nichts davon geht an uns.</p>
+        </section>
       )}
-    </Section>
+    </div>
   );
 }

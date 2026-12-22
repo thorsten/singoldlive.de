@@ -35,7 +35,7 @@ test('zeichnet die Stadt und fliegt zum Bahnhof', async ({ page }, testInfo) => 
   await page.waitForTimeout(1500);
   await shot(page, testInfo.outputPath('start.png'));
 
-  await page.getByRole('navigation', { name: 'Orte in der Stadt' }).getByRole('button', { name: 'Bahnhof' }).click();
+  await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
   await page.waitForTimeout(3000);
   await shot(page, testInfo.outputPath('bahnhof.png'));
 });
@@ -66,7 +66,7 @@ test('zeigt Adresse und Höhe eines angeklickten Hauses', async ({ page }) => {
     throw new Error('canvas without box');
   }
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  const selection = page.locator('section[aria-label="Schwabmünchen in 3D"] [aria-live="polite"]');
+  const selection = page.getByRole('region', { name: 'Gewähltes Haus' });
   await expect(selection).toContainText('Augsburger Straße 1');
   await expect(selection).toContainText(/\d+,\d m hoch/);
   await selection.getByRole('button', { name: 'Auswahl schließen' }).click();
@@ -95,7 +95,7 @@ test('lässt den Zug am Bahnsteig stehen, mit Zugart, Ziel und Verspätung', asy
   await expectWebGl(page);
   const canvas = page.locator('canvas');
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
-  await page.getByRole('navigation', { name: 'Orte in der Stadt' }).getByRole('button', { name: 'Bahnhof' }).click();
+  await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
   const labels = page.locator('[data-labels]');
   await expect(labels).toContainText('RE Augsburg Hbf · +1 min');
   // Der Zug nach Kempten fährt erst um 18:33 ab und ist noch nicht im Bild
@@ -111,7 +111,7 @@ test('zeigt Ladesäulen mit Farbe und Wort', async ({ page }, testInfo) => {
   const canvas = page.locator('canvas');
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   // Fixture: Musterstraße 1 (frei) liegt wenige Meter neben dem Bahnhof
-  await page.getByRole('navigation', { name: 'Orte in der Stadt' }).getByRole('button', { name: 'Bahnhof' }).click();
+  await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
   await page.waitForTimeout(3000);
   const free = page.locator('[data-charging="free"]');
   await expect(free).toHaveText('Ladesäule: frei');
@@ -135,7 +135,7 @@ test('legt Solarmodule der Dachanlagen auf die Dächer', async ({ page }, testIn
   await page.goto('/');
   await expectWebGl(page);
   const canvas = page.locator('canvas');
-  await page.getByRole('navigation', { name: 'Orte in der Stadt' }).getByRole('button', { name: 'Bahnhof' }).click();
+  await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
   // Fixture plants.json: 9,6 kW auf einem Haus westlich des Bahnhofs, 24 Module; die anderen Anlagen liegen fern
   // jedes Gebäudes oder sind keine Dachanlagen
   await expect.poll(async () => Number((await canvas.getAttribute('data-modules')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(0);

@@ -1,21 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PLACES } from '../../engine/camera';
-import { CityView, hasWebGl, resetAddressCache } from './CityView';
-
-const addressFiles = vi.hoisted(() => ({ fail: false }));
-vi.mock('../../search/addressIndex', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../../search/addressIndex')>();
-  const { readFileSync } = await import('node:fs');
-  const { join } = await import('node:path');
-  const read = (name: string) => JSON.parse(readFileSync(join(__dirname, '..', '..', '..', '..', 'public', 'city', name), 'utf8')) as Parameters<typeof original.buildIndex>[0][number];
-  return {
-    ...original,
-    loadAddresses: () =>
-      addressFiles.fail ? Promise.reject(new Error('offline')) : Promise.resolve(original.buildIndex([read('addresses-lod2.json'), read('addresses-osm.json')])),
-  };
-});
+import { HOME_KEY, saveHome } from '../../search/house';
+import { CityView, hasWebGl } from './CityView';
 
 const engine = vi.hoisted(() => ({
   instances: [] as {
@@ -28,6 +15,7 @@ const engine = vi.hoisted(() => ({
     setCharging: ReturnType<typeof vi.fn>;
     setSolarGlow: ReturnType<typeof vi.fn>;
     setPlants: ReturnType<typeof vi.fn>;
+    setHome: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
   }[],
   failStart: false,
@@ -44,6 +32,7 @@ vi.mock('../../engine/webgl/Engine', () => ({
     setCharging = vi.fn();
     setSolarGlow = vi.fn();
     setPlants = vi.fn();
+    setHome = vi.fn();
     dispose = vi.fn();
     constructor() {
       engine.instances.push(this);
@@ -80,7 +69,7 @@ describe('CityView', () => {
     expect(screen.getByText('Standbild: Dieser Browser zeigt die Stadt nicht in 3D.')).toBeInTheDocument();
     expect(container.querySelector('canvas')).toBeNull();
     fireEvent.error(image);
-    expect(container).toBeEmptyDOMElement();
+    expect(container.querySelector('img')).toBeNull();
   });
 
   it('treats a failing context as no WebGL', () => {
@@ -91,9 +80,8 @@ describe('CityView', () => {
     expect(hasWebGl()).toBe(false);
   });
 
-  it('starts the engine, passes the weather and flies to places, houses and back', async () => {
+  it('starts the engine, passes the weather and flies to houses', async () => {
     withWebGl();
-    const user = userEvent.setup();
     const { rerender, unmount } = render(<CityView snowing={false} target={null} />);
 
     expect(screen.getByText('Die Stadt wird geladen …')).toBeInTheDocument();
@@ -114,11 +102,6 @@ describe('CityView', () => {
     const sites = [{ id: 'x', name: null, lon: 10.76, lat: 48.18, state: 'free' as const }];
     rerender(<CityView snowing target={null} trains={{ departures, stale: false }} charging={{ sites, stale: false }} />);
     expect(created?.setCharging).toHaveBeenLastCalledWith(sites, false);
-
-    await user.click(screen.getByRole('button', { name: 'Bahnhof' }));
-    expect(created?.flyTo).toHaveBeenLastCalledWith(PLACES.station);
-    await user.click(screen.getByRole('button', { name: 'Ganze Stadt' }));
-    expect(created?.flyTo).toHaveBeenCalledTimes(2);
 
     const house = { x: 1, y: 3, z: 2, distance: 125, azimuth: 24, elevation: 34 };
     rerender(<CityView snowing target={house} />);
@@ -149,46 +132,29 @@ describe('CityView', () => {
     expect(created?.setQuality).toHaveBeenLastCalledWith(null);
   });
 
-  it('shows address and height of a clicked house and closes again', async () => {
+  it('reports clicked houses, shows the buttons it is given and puts up the sign of my house', async () => {
     withWebGl();
-    resetAddressCache();
-    const user = userEvent.setup();
-    const { container } = render(<CityView snowing={false} target={null} />);
+    window.localStorage.removeItem(HOME_KEY);
+    const onPick = vi.fn();
+    const { container } = render(<CityView snowing={false} target={null} onPick={onPick} controls={<button type="button">Nur Stadt</button>} />);
     await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
-    const canvas = container.querySelector('canvas') as HTMLCanvasElement;
-    const pick = (detail: unknown) =>
-      act(() => {
-        canvas.dispatchEvent(new CustomEvent('buildingpick', { detail }));
-      });
-
-    // Erster Eintrag in addresses-lod2.json: Adolph-Kolping-Straße 1, Gebäude 46 der LoD2-Kachel x0z-2
-    pick({ set: 'lod2', i: 0, j: -2, index: 46, height: 8.44, estimated: false });
-    expect(await screen.findByText('Adolph-Kolping-Straße 1')).toBeInTheDocument();
-    expect(screen.getByText('8,4 m hoch')).toBeInTheDocument();
-
-    pick({ set: 'osm', i: 9, j: 9, index: 0, height: 6, estimated: true });
-    expect(await screen.findByText('Ohne Adresse')).toBeInTheDocument();
-    expect(screen.getByText('etwa 6,0 m hoch (geschätzt)')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Auswahl schließen' }));
-    expect(screen.queryByText('Ohne Adresse')).not.toBeInTheDocument();
-
-    pick(null);
-    expect(screen.queryByText(/m hoch/)).not.toBeInTheDocument();
-  });
-
-  it('keeps the height when the addresses cannot be loaded', async () => {
-    withWebGl();
-    resetAddressCache();
-    addressFiles.fail = true;
-    const { container } = render(<CityView snowing={false} target={null} />);
-    await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Nur Stadt' })).toBeInTheDocument();
+    const pick = { set: 'lod2', i: 0, j: -2, index: 46, height: 8.44, estimated: false };
     act(() => {
-      container.querySelector('canvas')?.dispatchEvent(new CustomEvent('buildingpick', { detail: { set: 'lod2', i: 0, j: 0, index: 0, height: 12, estimated: false } }));
+      container.querySelector('canvas')?.dispatchEvent(new CustomEvent('buildingpick', { detail: pick }));
     });
-    await waitFor(() => expect(screen.getByText('12,0 m hoch')).toBeInTheDocument());
-    expect(screen.getByText('Haus')).toBeInTheDocument();
-    addressFiles.fail = false;
+    expect(onPick).toHaveBeenLastCalledWith(pick);
+
+    const created = engine.instances[0];
+    expect(created?.setHome).toHaveBeenLastCalledWith(null);
+    act(() => {
+      saveHome({ street: 'Testweg', number: '2', x: 12, z: -34, buildings: [], sources: ['osm'] });
+    });
+    expect(created?.setHome).toHaveBeenLastCalledWith({ x: 12, z: -34 });
+    act(() => {
+      saveHome(null);
+    });
+    expect(created?.setHome).toHaveBeenLastCalledWith(null);
   });
 
   it('loads the plants once the city runs and passes the glow of the modules', async () => {

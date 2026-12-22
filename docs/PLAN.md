@@ -365,10 +365,11 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 ### Phase 6: Oberfläche
 - [x] Überschrift und vier Werte, serverseitig im ersten HTML
 - [ ] Ansichten für Bahnhof, Dächer, Ladesäulen und Himmel mit Erklärung und Quelle
+      (Flug zu den Orten über die vier Werte fertig; Erklärung und Quelle je Ansicht fehlen)
 - [ ] Adresssuche (Tippfehler, „str.“ und „straße“), „Mein Haus“ mit Dach- und Solareinstellung in `localStorage`
       (Suche und Merken fertig; Hinfliegen sowie Dach- und Solareinstellung kommen mit der Engine, siehe `docs/DECISIONS.md`)
 - [x] „Gerade passiert“
-- [ ] „Nur Stadt“, Vollbild, Telefonansicht mit vier sichtbaren Werten
+- [x] „Nur Stadt“, Vollbild, Telefonansicht mit vier sichtbaren Werten
 - **Meilenstein:** Drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug.
 
 ### Phase 7: Weitere Seiten, Zugänglichkeit, Recht

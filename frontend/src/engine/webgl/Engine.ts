@@ -38,6 +38,7 @@ import { pickBuilding } from '../pick';
 import { trackRoutes, type TrainDeparture } from '../trains';
 import { Trains } from './Trains';
 import { Charging } from './Charging';
+import { Landmarks } from './Landmarks';
 import type { ChargingInput } from '../charging';
 import { assignPlants, facesByBuilding, roofPlants, solarMesh, type PlantsCollection, type RoofPlant } from '../solar';
 import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
@@ -115,6 +116,7 @@ export class Engine {
   private trainsMoving = false;
   private trains: Trains | null = null;
   private readonly charging = new Charging(this.scene);
+  private readonly landmarks = new Landmarks(this.scene, (view) => this.flyTo(view));
   private plants: RoofPlant[] = [];
   private solar: Mesh | null = null;
   private solarDirty = false;
@@ -147,6 +149,8 @@ export class Engine {
 
     Object.assign(this.labels.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden' });
     this.labels.domElement.dataset['labels'] = '';
+    // „Nur Stadt“ blendet auch die Schilder aus (Vorlage); die Seite setzt data-pure an der Bühne
+    this.labels.domElement.className = 'group-data-[pure=true]:hidden';
     canvas.parentElement?.appendChild(this.labels.domElement);
 
     this.controls = new OrbitControls(this.camera, canvas);
@@ -213,6 +217,13 @@ export class Engine {
     } catch {
       // Ohne Zugwege keine Züge; der Rest der Stadt läuft weiter
     }
+  }
+
+  /** Schild „Mein Haus“ am gemerkten Haus (nur localStorage); null nimmt es weg */
+  setHome(home: { x: number; z: number } | null): void {
+    this.landmarks.setHome(home);
+    this.landmarks.show(this.camera.position);
+    this.invalidate();
   }
 
   /** Anlagen aus /api/plants (docs/PLAN.md 5.3); nur Dachanlagen kommen auf die Dächer */
@@ -331,6 +342,7 @@ export class Engine {
     this.trains?.dispose();
     this.trains = null;
     this.charging.dispose();
+    this.landmarks.dispose();
     this.solar?.geometry.dispose();
     this.labels.domElement.remove();
     this.renderer.dispose();
@@ -535,7 +547,7 @@ export class Engine {
       this.lastPlan = time;
       this.planTiles();
       this.showWindows();
-      if (this.charging.showLabels(this.camera.position)) {
+      if (this.charging.showLabels(this.camera.position) || this.landmarks.show(this.camera.position)) {
         this.invalidate();
       }
       this.updateSolar(time);

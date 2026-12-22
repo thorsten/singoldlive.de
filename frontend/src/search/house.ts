@@ -20,6 +20,9 @@ export function loadHome(): Address | null {
   }
 }
 
+/** Ereignis am window, wenn sich das gemerkte Haus ändert (die Stadt setzt ihr Schild „Mein Haus“ neu) */
+export const HOME_EVENT = 'singoldlive-home';
+
 export function saveHome(address: Address | null): void {
   try {
     if (address === null) {
@@ -30,6 +33,7 @@ export function saveHome(address: Address | null): void {
   } catch {
     // Privater Modus ohne Speicher: dann eben nicht gemerkt
   }
+  window.dispatchEvent(new CustomEvent(HOME_EVENT));
 }
 
 /** Höhe des höchsten Gebäudes einer Adresse in Metern, aus den Kacheln; null, wenn keine Kachel lädt */

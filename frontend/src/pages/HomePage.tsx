@@ -1,40 +1,107 @@
-import { useState } from 'react';
-import type { LiveResponse } from '../api/types';
+import { useEffect, useRef, useState } from 'react';
+import type { LiveResponse, LiveValue } from '../api/types';
 import { useApi } from '../api/useApi';
 import { CityView } from '../components/city/CityView';
 import { ChargingList } from '../components/live/ChargingList';
 import { Departures } from '../components/live/Departures';
 import { EventList } from '../components/live/EventList';
 import { HouseFinder } from '../components/search/HouseFinder';
-import { LiveHero } from '../components/live/LiveHero';
-import { houseView, type View } from '../engine/camera';
+import { HeadCard } from '../components/stage/HeadCard';
+import { PickedHouse } from '../components/stage/PickedHouse';
+import { SourceLine } from '../components/stage/SourceLine';
+import { ValueBar } from '../components/stage/ValueBar';
+import { houseView, PLACES, startView, type View } from '../engine/camera';
+import type { BuildingPick } from '../engine/pick';
 import { embedded } from '../lib/format';
 
+const PILL = 'min-h-11 rounded-full bg-panel px-4 text-[15px] font-bold text-panel-ink';
+
 /**
- * Startseite: Überschrift und vier Werte (vom Server vorgerendert), die Stadt in 3D, darunter Züge, Ladesäulen,
- * Ereignisse und „Mein Haus“ als Text. Ohne WebGL bleibt nur der Text, er trägt alles.
+ * Startseite wie die Vorlage aus Claude Design (docs/PLAN.md Abschnitt 7): die Stadt füllt den ersten Bildschirm, oben
+ * links Überschrift und Suche, oben rechts „Nur Stadt“ und „Vollbild“, unten die vier Werte und die Quellenzeile.
+ * Überschrift und Werte schreibt der Server ins erste HTML. Darunter Züge, Ladesäulen und Ereignisse als Text; ohne
+ * WebGL steht statt der Stadt ein Standbild.
  */
 export function HomePage() {
   const live = useApi<LiveResponse>('/api/live', 60_000, embedded<LiveResponse>('live-data'));
   const data = live.status === 'ok' ? live.data : null;
   const [target, setTarget] = useState<View | null>(null);
+  const [place, setPlace] = useState<LiveValue['key'] | null>(null);
+  const [picked, setPicked] = useState<BuildingPick | null>(null);
+  const [pure, setPure] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const changed = () => setFullscreen(document.fullscreenElement !== null);
+    document.addEventListener('fullscreenchange', changed);
+    return () => document.removeEventListener('fullscreenchange', changed);
+  }, []);
+
+  const wholeTown = () => {
+    setPlace(null);
+    setTarget(startView(window.innerWidth / Math.max(1, window.innerHeight)));
+  };
+
+  const controls = (
+    <>
+      <button type="button" aria-pressed={pure} className={PILL} onClick={() => setPure((value) => !value)}>
+        Nur Stadt
+      </button>
+      {document.fullscreenEnabled ? (
+        <button
+          type="button"
+          className={`${PILL} group-data-[pure=true]:hidden`}
+          onClick={() => {
+            if (document.fullscreenElement === null) {
+              void stage.current?.requestFullscreen();
+            } else {
+              void document.exitFullscreen();
+            }
+          }}
+        >
+          {fullscreen ? 'Vollbild beenden' : 'Vollbild'}
+        </button>
+      ) : null}
+    </>
+  );
 
   return (
     <>
-      <LiveHero live={data} />
-      <CityView
-        snowing={data?.weather.snowing ?? false}
-        target={target}
-        trains={data?.trains ?? null}
-        charging={data?.charging ?? null}
-        solarGlow={data?.solar.glow ?? null}
-      />
+      <div ref={stage} data-pure={pure} className="group relative h-[100svh] min-h-[560px] overflow-hidden bg-panel text-panel-ink">
+        <CityView
+          snowing={data?.weather.snowing ?? false}
+          target={target}
+          trains={data?.trains ?? null}
+          charging={data?.charging ?? null}
+          solarGlow={data?.solar.glow ?? null}
+          onPick={setPicked}
+          controls={controls}
+        />
+        <HeadCard headline={data === null ? 'Schwabmünchen, live' : data.headline.text} onHome={wholeTown}>
+          {picked === null ? null : <PickedHouse pick={picked} onClose={() => setPicked(null)} />}
+          <HouseFinder
+            onShow={(address) => {
+              setPlace(null);
+              setTarget(houseView(address.x, address.z));
+            }}
+          />
+        </HeadCard>
+        <ValueBar
+          values={data?.values ?? []}
+          active={place}
+          onSelect={(key) => {
+            setPlace(key);
+            setTarget({ ...PLACES[key] });
+          }}
+        />
+        <SourceLine />
+      </div>
       <div className="container-page mt-6 grid gap-6 lg:grid-cols-2">
         {live.status === 'error' ? <p className="card font-bold text-problem">Die Live-Daten konnten nicht geladen werden.</p> : null}
         {data === null ? null : <Departures trains={data.trains} />}
         {data === null ? null : <ChargingList charging={data.charging} />}
         <EventList />
-        <HouseFinder onShow={(address) => setTarget(houseView(address.x, address.z))} />
       </div>
     </>
   );

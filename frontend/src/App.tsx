@@ -34,5 +34,5 @@ export function App({ path }: { path: string }) {
   const route = resolve(path);
   document.title = route.title;
 
-  return <PageShell>{route.render()}</PageShell>;
+  return <PageShell bare={normalizePath(path) === '/'}>{route.render()}</PageShell>;
 }

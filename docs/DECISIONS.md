@@ -366,6 +366,26 @@ Qualitätsregelung auch einen Stau.
   verschwindet, und zeichnet nur dann ein Bild.
 - Die Wagen bleiben dieselben für RE und BRB; Zuglänge und Wagenzahl stehen nicht in den Daten.
 
+## Startseite nach der Vorlage (Phase 6)
+
+Rückmeldung des Betreibers mit Screenshot der Vorlage aus Claude Design: Die Seite sah nicht so aus. Bis dahin stand
+die Stadt als Abschnitt unter Überschrift und Werten (Entscheidung aus Phase 3). Jetzt wie die Vorlage und Plan
+Abschnitt 7, Einzelheiten in `docs/DESIGN.md`:
+- Die Stadt füllt den ersten Bildschirm, Tafeln liegen darüber (`components/stage/`). Die Seite scrollt weiter zu
+  Zügen, Ladesäulen, Ereignissen und Footer; der Text trägt alles auch ohne 3D.
+- Der Server schreibt Bühne, Tafel mit Überschrift und Uhrzeit, Suchfeld, Werte und Quellenzeile ins erste HTML
+  (`templates/_live_hero.html.twig`, gleich in `frontend/e2e/server.mjs`). Lighthouse: LCP höchstens 2,0 s, CLS 0,006.
+- Die Leiste „Orte in der Stadt“ entfällt; die vier Werte sind Knöpfe („Bahnhof zeigen“ …), ein Klick aufs Zeichen
+  zeigt die ganze Stadt. Die Knöpfe stehen in eigenen `dd`, weil in einer `dl` nur `dt` und `dd` erlaubt sind.
+- Das angeklickte Haus erscheint in der Tafel oben links (`PickedHouse`), nicht mehr über der Stadt.
+- Ortsschilder aus dem Entwurf (`engine/landmarks.ts`) und „Mein Haus“ als Knöpfe über der Stadt; „Nur Stadt“ blendet
+  Tafeln und Schilder aus (`data-pure` an der Bühne).
+- Abweichend von der Vorlage: Unter jedem Wert steht die Erklärzeile (Plan 5.4 verlangt bei den Ladesäulen, dass die
+  Punkte ohne Status genannt werden); die Werte sind dadurch höher, auf dem Telefon stehen die Knöpfe oben rechts
+  deshalb höher als in der Vorlage. Eine Unterzeile unter der Überschrift („Dafür scheint die Sonne.“) gibt es nicht,
+  weil die Überschrift nach Plan 5.5 nur einen Satz liefert. Die Bildqualität steht unter „Nur Stadt“ und „Vollbild“,
+  wo in der Vorlage die Vorführknöpfe für die Tageszeit standen.
+
 ## Solarmodule (Phase 5)
 
 - Die Geometrie gibt je Gebäude seine Dachflächen mit (`geometry/roofFaces.ts`, nur Wohnhaus, großer Bau, Wohnblock,

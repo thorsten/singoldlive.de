@@ -1,44 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { PLACES, startView, type View } from '../../engine/camera';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { View } from '../../engine/camera';
 import type { ChargingInput } from '../../engine/charging';
 import type { BuildingPick } from '../../engine/pick';
 import type { PlantsCollection } from '../../engine/solar';
 import type { TrainDeparture } from '../../engine/trains';
 import type { QualityLevel } from '../../engine/quality';
-import { addressesOf, loadAddresses, type Address, type AddressIndex } from '../../search/addressIndex';
+import { HOME_EVENT, loadHome } from '../../search/house';
 import type { Engine } from '../../engine/webgl/Engine';
 
-const PLACE_LABELS: [keyof typeof PLACES, string][] = [
-  ['station', 'Bahnhof'],
-  ['roofs', 'Dächer'],
-  ['charging', 'Ladesäulen'],
-  ['sky', 'Himmel'],
-];
-
 const QUALITY_LABELS: Record<QualityLevel, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
-
-const HEIGHT = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-/** Adressdateien nur einmal laden, erst beim ersten Klick auf ein Haus */
-let addressIndex: Promise<AddressIndex> | null = null;
-function addresses(): Promise<AddressIndex> {
-  addressIndex ??= loadAddresses().catch((error: unknown) => {
-    addressIndex = null;
-    throw error;
-  });
-  return addressIndex;
-}
-
-/** Nur für Tests: Zwischenspeicher leeren */
-export function resetAddressCache(): void {
-  addressIndex = null;
-}
-
-interface Selection {
-  pick: BuildingPick;
-  /** null: noch nicht geladen oder nicht ladbar */
-  addresses: Address[] | null;
-}
 
 /**
  * Ohne WebGL oder nach verlorenem Kontext: Standbild der Startansicht (public/city/still.webp, gebaut von
@@ -50,7 +20,7 @@ function Still() {
     return null;
   }
   return (
-    <section aria-label="Schwabmünchen als Standbild" className="relative bg-hero">
+    <figure aria-label="Schwabmünchen als Standbild" className="absolute inset-0 m-0">
       <img
         src="/city/still.webp"
         width={1600}
@@ -58,13 +28,13 @@ function Still() {
         loading="lazy"
         decoding="async"
         alt="Standbild von Schwabmünchen aus Süden: Häuser, Straßen, die Singold, die Bahnlinie und Felder"
-        className="block h-auto w-full"
+        className="h-full w-full object-cover"
         onError={() => setMissing(true)}
       />
-      <p className="absolute inset-x-3 bottom-3 text-center text-sm text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
+      <figcaption className="absolute right-2.5 top-[170px] rounded-xl bg-panel/90 px-3 py-1 text-sm text-panel-soft sm:right-4 sm:top-4">
         Standbild: Dieser Browser zeigt die Stadt nicht in 3D.
-      </p>
-    </section>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -92,6 +62,8 @@ export function CityView({
   trains = null,
   charging = null,
   solarGlow = null,
+  onPick,
+  controls = null,
 }: {
   snowing: boolean;
   target: View | null;
@@ -101,6 +73,10 @@ export function CityView({
   charging?: { sites: ChargingInput[]; stale: boolean } | null;
   /** Leuchten der Solarmodule (pvKw / installedKwp), null: neutral */
   solarGlow?: number | null;
+  /** Klick auf ein Haus (null: daneben); die Seite zeigt Adresse und Höhe in der Tafel oben links */
+  onPick?: (pick: BuildingPick | null) => void;
+  /** Knöpfe oben rechts vor der Bildqualität (Nur Stadt, Vollbild) */
+  controls?: ReactNode;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
@@ -108,7 +84,8 @@ export function CityView({
   // Stufe von Hand nur für diesen Besuch; „auto“ überlässt sie der Bildrate
   const [quality, setQuality] = useState<QualityLevel | 'auto'>('auto');
   const [level, setLevel] = useState<QualityLevel | null>(null);
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const onPickRef = useRef(onPick);
+  onPickRef.current = onPick;
 
   useEffect(() => {
     const element = canvas.current;
@@ -119,15 +96,7 @@ export function CityView({
     let observer: ResizeObserver | null = null;
     const failed = () => setState('off');
     const changed = (event: Event) => setLevel((event as CustomEvent<QualityLevel>).detail);
-    const picked = (event: Event) => {
-      const pick = (event as CustomEvent<BuildingPick | null>).detail;
-      setSelection(pick === null ? null : { pick, addresses: null });
-      if (pick !== null) {
-        addresses()
-          .then((index) => setSelection((current) => (current?.pick === pick ? { pick, addresses: addressesOf(index, pick) } : current)))
-          .catch(() => undefined);
-      }
-    };
+    const picked = (event: Event) => onPickRef.current?.((event as CustomEvent<BuildingPick | null>).detail);
     element.addEventListener('cityfailed', failed);
     element.addEventListener('qualitychange', changed);
     element.addEventListener('buildingpick', picked);
@@ -197,79 +166,66 @@ export function CityView({
     engine.current?.setQuality(quality === 'auto' ? null : quality);
   }, [quality, state]);
 
+  // Schild „Mein Haus“: gemerkt nur im localStorage, Änderungen meldet saveHome()
+  useEffect(() => {
+    if (state !== 'ready') {
+      return undefined;
+    }
+    const update = () => {
+      const home = loadHome();
+      engine.current?.setHome(home === null ? null : { x: home.x, z: home.z });
+    };
+    update();
+    window.addEventListener(HOME_EVENT, update);
+    return () => window.removeEventListener(HOME_EVENT, update);
+  }, [state]);
+
+  const toolbar = (
+    <div className="absolute bottom-[268px] right-2.5 z-10 flex flex-col items-end gap-2 sm:bottom-auto sm:right-4 sm:top-4">
+      <div className="flex gap-2">{controls}</div>
+      {state === 'off' ? null : (
+        <label className="flex items-center gap-2 rounded-full bg-panel px-4 text-sm text-panel-soft group-data-[pure=true]:hidden">
+          Bildqualität
+          <select
+            value={quality}
+            onChange={(event) => setQuality(event.target.value as QualityLevel | 'auto')}
+            className="min-h-11 bg-transparent font-bold text-panel-ink"
+          >
+            <option value="auto" className="text-panel">
+              {level === null ? 'automatisch' : `automatisch (${QUALITY_LABELS[level]})`}
+            </option>
+            {(Object.keys(QUALITY_LABELS) as QualityLevel[]).map((key) => (
+              <option key={key} value={key} className="text-panel">
+                {QUALITY_LABELS[key]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
+  );
+
   if (state === 'off') {
-    return <Still />;
+    return (
+      <>
+        <Still />
+        {toolbar}
+      </>
+    );
   }
 
   return (
-    <section aria-label="Schwabmünchen in 3D" className="relative bg-hero">
+    <>
       <canvas
         ref={canvas}
         tabIndex={0}
         aria-label="3D-Ansicht von Schwabmünchen. Ziehen, zoomen und drehen mit Maus, Finger oder Pfeiltasten."
-        className="block h-[68svh] min-h-[420px] w-full touch-none outline-offset-[-4px]"
+        className="absolute inset-0 block h-full w-full touch-none outline-offset-[-4px]"
       />
       {state === 'loading' ? (
-        <p className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-hero-muted">Die Stadt wird geladen …</p>
+        <p className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-panel-soft">Die Stadt wird geladen …</p>
       ) : null}
-      {selection === null ? null : (
-        <div aria-live="polite" className="absolute left-3 top-16 max-w-[calc(100%-1.5rem)] rounded-2xl bg-hero/85 py-2 pl-4 pr-12 text-sm text-white backdrop-blur">
-          <p className="font-bold">
-            {selection.addresses === null
-              ? 'Haus'
-              : selection.addresses.length === 0
-                ? 'Ohne Adresse'
-                : selection.addresses.map((a) => `${a.street} ${a.number}`).join(', ')}
-          </p>
-          <p>
-            {selection.pick.estimated
-              ? `etwa ${HEIGHT.format(selection.pick.height)} m hoch (geschätzt)`
-              : `${HEIGHT.format(selection.pick.height)} m hoch`}
-          </p>
-          <button type="button" aria-label="Auswahl schließen" className="absolute right-0.5 top-0.5 h-11 w-11 rounded-full hover:bg-hero" onClick={() => setSelection(null)}>
-            ×
-          </button>
-        </div>
-      )}
-      <label className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-hero/85 px-3 text-sm text-white backdrop-blur">
-        Bildqualität
-        <select
-          value={quality}
-          onChange={(event) => setQuality(event.target.value as QualityLevel | 'auto')}
-          className="min-h-11 bg-transparent text-white"
-        >
-          <option value="auto" className="text-hero">
-            {level === null ? 'automatisch' : `automatisch (${QUALITY_LABELS[level]})`}
-          </option>
-          {(Object.keys(QUALITY_LABELS) as QualityLevel[]).map((key) => (
-            <option key={key} value={key} className="text-hero">
-              {QUALITY_LABELS[key]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <nav aria-label="Orte in der Stadt" className="absolute inset-x-0 bottom-3 flex flex-wrap justify-center gap-2 px-3">
-        {PLACE_LABELS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            className="min-h-11 rounded-full bg-hero/85 px-4 text-sm text-white backdrop-blur hover:bg-hero"
-            onClick={() => engine.current?.flyTo(PLACES[key])}
-          >
-            {label}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="min-h-11 rounded-full bg-hero/85 px-4 text-sm text-white backdrop-blur hover:bg-hero"
-          onClick={() => {
-            const element = canvas.current;
-            engine.current?.flyTo(startView((element?.clientWidth ?? 1) / (element?.clientHeight ?? 1)));
-          }}
-        >
-          Ganze Stadt
-        </button>
-      </nav>
-    </section>
+      {toolbar}
+    </>
   );
 }
