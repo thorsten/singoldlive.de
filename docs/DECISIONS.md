@@ -315,6 +315,11 @@ Daraus für die Engine (Phase 3):
   Bäume nach Plan). Begonnen wird mittel; die Stufe sinkt, wenn die Bildrate einige Sekunden unter 30 liegt, und steigt,
   wenn sie lange bei der Bildwiederholrate liegt.
 - Eine Obergrenze für die Pixel je Bild (etwa 3 MP) verhindert große Fenster am Desktop wie im ersten Mac-Lauf.
+- Seit 22.12.2026 hat jede Stufe ihre eigene Obergrenze: niedrig 1,5 MP, mittel 3 MP, hoch 6 MP. Mit einer Grenze für
+  alle landeten im großen Fenster (2560×1222) alle drei Stufen bei Pixeldichte 0,98; die Auswahl „Bildqualität“ änderte
+  dort sichtbar nichts (Meldung des Betreibers). Mittel, die Stufe zum Start, bleibt bei 3 MP. 6 MP sind nicht
+  gemessen: Aus den zwei Messpunkten des Mac mini geschätzt liegen sie über 30 Bildern/s; reicht es auf einem Gerät
+  nicht, senkt die Automatik die Stufe. Nachmessen mit den übrigen Geräten (offen, siehe oben).
 
 Abweichend vom Plan nicht gemessen: ein Android-Telefon und ein älterer Laptop; die Messung des iPad mini 6 mit
 Pixeldichte 1,5 steht ebenfalls aus. Der Betreiber hat das Ergebnis so akzeptiert. Nachgeholt wird mit der Engine, die

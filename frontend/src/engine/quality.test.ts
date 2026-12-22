@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PIXELS, pixelRatio, QUALITY, QualityGovernor, startLevel } from './quality';
+import { pixelRatio, QUALITY, QualityGovernor, startLevel } from './quality';
 
 describe('quality', () => {
   it('lowers the pixel density by level and caps big windows', () => {
@@ -7,9 +7,11 @@ describe('quality', () => {
     expect(pixelRatio('medium', 3, 402, 690)).toBe(1.5);
     expect(pixelRatio('low', 3, 402, 690)).toBe(1);
     expect(pixelRatio('high', 1, 800, 600)).toBe(1);
-    // Mac mini aus Phase 1: 2560 × 1222 bei hoch wäre 12,5 MP
-    const capped = pixelRatio('high', 2, 2560, 1222);
-    expect(2560 * 1222 * capped ** 2).toBeLessThanOrEqual(MAX_PIXELS + 1);
+    // Mac mini aus Phase 1: 2560 × 1222 bei hoch wäre 12,5 MP. Jede Stufe hat ihr eigenes Budget, sonst sähen in
+    // einem so großen Fenster alle drei gleich aus
+    const pixels = (['low', 'medium', 'high'] as const).map((level) => 2560 * 1222 * pixelRatio(level, 2, 2560, 1222) ** 2);
+    expect(pixels.map((count) => Math.round(count / 100_000) / 10)).toEqual([1.5, 3, 6]);
+    expect(pixels[2]).toBeLessThanOrEqual(QUALITY.high.maxPixels + 1);
     expect(pixelRatio('low', 1, 100_000, 100_000)).toBe(0.5);
     expect(QUALITY.low.shadows).toBe(false);
   });

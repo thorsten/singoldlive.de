@@ -205,3 +205,27 @@ test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', 
   await page.getByRole('button', { name: 'Dach gedreht' }).click();
   await expect.poll(() => canvas.getAttribute('data-turned'), { timeout: 20_000 }).toBe('');
 });
+
+test.describe('im großen Fenster', () => {
+  // Fenster des Mac mini aus Phase 1 (docs/DECISIONS.md): Dort sahen alle Stufen gleich aus, weil eine Obergrenze für alle galt
+  test.use({ viewport: { width: 2560, height: 1222 }, deviceScaleFactor: 2, isMobile: false });
+
+  test('ändert die Bildqualität die Pixelmenge', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto('/');
+    await expectWebGl(page);
+    const canvas = page.locator('canvas');
+    const megapixels = async () => {
+      const size = await canvas.evaluate((element: HTMLCanvasElement) => element.width * element.height);
+      return Math.round(size / 100_000) / 10;
+    };
+    const select = page.getByLabel('Bildqualität');
+    const seen: number[] = [];
+    for (const [value, level] of [['low', 'low'], ['medium', 'medium'], ['high', 'high']] as const) {
+      await select.selectOption(value);
+      await expect(canvas).toHaveAttribute('data-quality', level);
+      seen.push(await megapixels());
+    }
+    expect(seen).toEqual([1.5, 3, 6]);
+  });
+});

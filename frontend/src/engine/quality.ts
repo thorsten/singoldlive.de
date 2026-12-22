@@ -7,6 +7,11 @@ export type QualityLevel = 'low' | 'medium' | 'high';
 
 export interface QualitySettings {
   pixelRatio: number;
+  /**
+   * Höchstens so viele Pixel je Bild, damit große Fenster nicht einbrechen (Mac mini mit 12,5 MP: 27 Bilder/s, mit
+   * 3,3 MP volle 60). Je Stufe verschieden: Mit einer Grenze für alle sähen in einem großen Fenster alle Stufen gleich aus.
+   */
+  maxPixels: number;
   shadows: boolean;
   shadowMapSize: number;
   /** Bis zu diesem Abstand werden Fenster gezeichnet, Bäume als feine Kronen */
@@ -14,18 +19,15 @@ export interface QualitySettings {
 }
 
 export const QUALITY: Record<QualityLevel, QualitySettings> = {
-  low: { pixelRatio: 1, shadows: false, shadowMapSize: 1024, detailDistance: 500 },
-  medium: { pixelRatio: 1.5, shadows: true, shadowMapSize: 2048, detailDistance: 800 },
-  high: { pixelRatio: 2, shadows: true, shadowMapSize: 4096, detailDistance: 1100 },
+  low: { pixelRatio: 1, maxPixels: 1_500_000, shadows: false, shadowMapSize: 1024, detailDistance: 500 },
+  medium: { pixelRatio: 1.5, maxPixels: 3_000_000, shadows: true, shadowMapSize: 2048, detailDistance: 800 },
+  high: { pixelRatio: 2, maxPixels: 6_000_000, shadows: true, shadowMapSize: 4096, detailDistance: 1100 },
 };
 
-/** Höchstens so viele Pixel je Bild, damit große Fenster nicht einbrechen (Mac mini mit 12,5 MP: 27 Bilder/s) */
-export const MAX_PIXELS = 3_000_000;
-
-/** Tatsächliche Pixeldichte: Stufe, Gerät und Obergrenze */
+/** Tatsächliche Pixeldichte: Stufe, Gerät und Obergrenze der Stufe */
 export function pixelRatio(level: QualityLevel, devicePixelRatio: number, width: number, height: number): number {
   const wanted = Math.min(QUALITY[level].pixelRatio, devicePixelRatio);
-  const cap = Math.sqrt(MAX_PIXELS / Math.max(1, width * height));
+  const cap = Math.sqrt(QUALITY[level].maxPixels / Math.max(1, width * height));
   return Math.max(0.5, Math.min(wanted, cap));
 }
 
