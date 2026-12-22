@@ -18,6 +18,7 @@ make db-reset       # Dev-Datenbank anlegen und migrieren
 ```
 
 Prüfen wie die CI: `make check` (Mago, Migrationen gegen MariaDB mit `doctrine:schema:validate`, PHPUnit mit Coverage ≥ 80 %, `tsc`, Vitest mit Coverage ≥ 80 %, Vite-Build, Playwright, Lighthouse-Budget).
+Nach einem bestandenen Lauf bei sauberem Arbeitsbaum merkt sich `make check` den Stand; `git push` prüft genau diesen Stand dann nicht noch einmal. In `make check` läuft Lighthouse je Seite einmal (`LH_RUNS=3 make check` für drei Läufe wie in der CI).
 Einzeln: `make e2e` (Playwright, Desktop und Mobil) und `make lighthouse`. Beide bauen das Frontend nach `frontend/e2e/.build` und starten dafür einen kleinen Testserver (`frontend/e2e/server.mjs`), ohne PHP und Datenbank.
 Commit-Nachrichten: `make commitlint MSG=<Datei>` oder `make commitlint FROM=<sha> TO=<sha>`.
 Ohne Docker, z. B. in einer Sandbox: `LOCAL=1` an `make` bzw. an `git commit`/`git push` hängen.

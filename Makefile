@@ -14,7 +14,7 @@ export UID := $(shell id -u)
 export GID := $(shell id -g)
 
 .PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
-        npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily samples \
+        npm-install npm-test npm-coverage typecheck check check-browser precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily samples \
         city city-test prototype prototype-serve og-image
 
 help: ## Diese Hilfe anzeigen
@@ -142,7 +142,20 @@ commitlint: ## Commit-Nachrichten wie die CI prüfen: MSG=<Datei relativ zum Rep
 
 precommit: lint fmt-check analyze typecheck ## Schnelle Checks vor jedem Commit (Git-Hook pre-commit)
 
-check: lint fmt-check analyze migrations-check coverage typecheck npm-coverage city-test npm-build e2e lighthouse ## Alles prüfen, was auch die CI prüft (Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
+# Lighthouse-Läufe je Seite in make check; die CI nimmt die drei aus frontend/lighthouserc.json
+LH_RUNS ?= 1
+
+check-browser: ## Vite-Build einmal, darauf Playwright und das Lighthouse-Budget (in make check; einzeln: make e2e, make lighthouse)
+	$(NODE) npm run build:e2e
+	$(NODE) npx playwright test
+	$(NODE) npx lhci autorun --collect.numberOfRuns=$(LH_RUNS)
+
+# Merkt sich nach Erfolg den geprüften Stand (Tree von HEAD) in var/check-passed; der Hook pre-push überspringt
+# make check, wenn genau dieser Stand gepusht wird. Nur bei sauberem Arbeitsbaum und nicht mit LOCAL=1 (Ersatzchecks).
+check: lint fmt-check analyze migrations-check coverage typecheck npm-coverage city-test check-browser ## Alles prüfen, was auch die CI prüft (Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
+ifndef LOCAL
+	@mkdir -p var; if [ -z "$$(git status --porcelain)" ]; then git rev-parse 'HEAD^{tree}' > var/check-passed; echo "✓ make check: Stand gemerkt, der nächste Push dieses Stands prüft nicht noch einmal"; else rm -f var/check-passed; echo "✓ make check (Arbeitsbaum nicht sauber: Stand nicht gemerkt)"; fi
+endif
 
 cron: ## Cron-Simulation (live alle 5 Minuten, daily alle 24 Stunden) mitstarten
 	$(DC) --profile cron up -d cron

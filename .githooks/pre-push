@@ -2,11 +2,16 @@
 # Vor jedem Push alles, was die CI prüft: commitlint über die neuen Commits und make check
 # (Mago, Migrationen gegen MariaDB mit schema:validate, PHPUnit mit Coverage, tsc, Vitest mit Coverage, Vite-Build,
 # Playwright und Lighthouse-Budget).
+# Hat make check genau den gepushten Stand schon bestanden, läuft es nicht noch einmal: Der Lauf dauert Minuten, und
+# GitHub schließt die wartende SSH-Verbindung. Also erst make check, dann git push.
 # Ohne Docker: LOCAL=1 git push …   Notfall: git push --no-verify
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 zero=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+# Stand, den make check zuletzt bei sauberem Arbeitsbaum bestanden hat (Makefile, Ziel check)
+passed=$(cat var/check-passed 2>/dev/null || true)
+checked=1
 
 while read -r _local_ref local_sha _remote_ref remote_sha; do
   # Branch wird gelöscht: nichts zu prüfen
@@ -23,7 +28,15 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
     echo "→ commitlint $from..$local_sha"
     make --no-print-directory commitlint FROM="$from" TO="$local_sha"
   fi
+  if [ -z "$passed" ] || [ "$(git rev-parse "$local_sha^{tree}")" != "$passed" ]; then
+    checked=0
+  fi
 done
+
+if [ "$checked" = 1 ] && [ -n "$passed" ]; then
+  echo "✓ make check hat diesen Stand schon bestanden (var/check-passed), kein zweiter Lauf"
+  exit 0
+fi
 
 echo "→ make check"
 if ! make --no-print-directory check; then

@@ -541,6 +541,21 @@ läuft erst in der Action (in der Sandbox nicht vorhanden).
 Der erste Deploy mit lftp ist am 22.12.2026 durchgelaufen (Rückmeldung des Betreibers). Am selben Tag lieferten die
 Cron-Endpunkte `live` und `daily`, von Hand aufgerufen, alle fünf Quellen; seitdem steht `WATCHDOG` auf `on`.
 
+## Schnellerer Hook vor dem Push
+
+Der Hook `pre-push` lief minutenlang, während Git die SSH-Verbindung zu GitHub schon offen hielt; am 22.12.2026 schloss
+GitHub sie, bevor der Push begann (`Connection to github.com closed by remote host`), obwohl `make check` grün war.
+
+- `make check` schreibt nach Erfolg den Tree von `HEAD` nach `var/check-passed`, aber nur bei sauberem Arbeitsbaum und
+  nicht mit `LOCAL=1` (Ersatzchecks ohne Docker). Der Hook überspringt `make check`, wenn jeder gepushte Stand genau
+  diesen Tree hat; commitlint läuft immer. Geprüft wird also weiterhin jeder Stand, nur nicht zweimal.
+- In `make check` baut Vite einmal (`check-browser`: Build nach `frontend/e2e/.build`, darauf Playwright und Lighthouse)
+  statt dreimal. Der getrennte Build in ein temporäres Verzeichnis (`make npm-build`) entfällt dort; es ist derselbe
+  Build mit anderem Ziel.
+- Lighthouse läuft in `make check` je Seite einmal statt dreimal (`LH_RUNS`). Die CI behält drei Läufe. Ein einzelner
+  Lauf streut mehr; scheitert er knapp am Budget, `LH_RUNS=3 make check`.
+- Nicht gemacht: Schritte parallel. Playwright und Lighthouse rendern die Stadt beide in Software und stören sich.
+
 ## Node-Container auf Debian statt Alpine
 
 Die Tests der 3D-Stadt brauchen WebGL. Ohne Grafikkarte rendert Chromium es in Software (SwiftShader über ANGLE,

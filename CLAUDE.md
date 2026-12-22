@@ -36,7 +36,7 @@ Referenz-Entwurf: https://claude.ai/artifact/5SJUYxJb6vcp64WuFeQE1d, Code des En
 - Lokal läuft alles, was die CI prüft, bevor es dort landet. Die Git-Hooks (`make hooks`) erzwingen das für Menschen und Agenten:
   - `commit-msg`: commitlint
   - `pre-commit`: `make precommit` (Mago lint, format, analyze, `tsc --noEmit`)
-  - `pre-push`: commitlint über die neuen Commits und `make check` (zusätzlich Migrationen gegen MariaDB mit `doctrine:schema:validate`, PHPUnit und Vitest mit Coverage ≥ 80 %, pytest der Stadtdaten, Vite-Build, Playwright mit `make e2e` und das Lighthouse-Budget mit `make lighthouse`)
+  - `pre-push`: commitlint über die neuen Commits und `make check` (zusätzlich Migrationen gegen MariaDB mit `doctrine:schema:validate`, PHPUnit und Vitest mit Coverage ≥ 80 %, pytest der Stadtdaten, Vite-Build, Playwright und das Lighthouse-Budget; einzeln `make e2e` und `make lighthouse`). Hat `make check` genau den gepushten Stand bei sauberem Arbeitsbaum schon bestanden (`var/check-passed`), läuft es im Hook nicht noch einmal: also erst `make check`, dann pushen.
 - Agenten führen diese Checks selbst aus: `make precommit` vor jedem Commit, `make check` und commitlint vor jedem Merge, Push oder „fertig“. Kommt ein neuer Check in `.github/workflows/ci.yml` dazu, gehört er auch in `make check`.
 - Kann ein Check in der Umgebung nicht laufen (z. B. MariaDB oder Docker in einer Sandbox), ihn mit dem nächstbesten Ersatz ausführen und im Bericht ausdrücklich nennen, was nicht geprüft wurde. `--no-verify` nur in diesem Fall und nie stillschweigend.
 - Im Frontend kein `any`.
