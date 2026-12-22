@@ -1,0 +1,159 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { decodeTile, type Tile } from '../decode';
+import { newell, ridge } from './buildings';
+import { band, flat, ringArea } from './ground';
+import { MeshBuilder, rgb, seeded, type MeshData } from './meshBuilder';
+import { triangulate } from './polygon';
+import { buildTileGeometry } from './tileGeometry';
+
+function tile(path: string): Tile {
+  const bytes = readFileSync(join(__dirname, '..', '..', '..', '..', 'public', 'city', path));
+  return decodeTile(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+}
+
+/** Normale (nicht normiert) und Fläche je Dreieck */
+function triangles(mesh: MeshData): { ny: number; area: number; y: number[] }[] {
+  const p = mesh.position;
+  const out = [];
+  for (let k = 0; k < p.length; k += 9) {
+    const u = [(p[k + 3] ?? 0) - (p[k] ?? 0), (p[k + 4] ?? 0) - (p[k + 1] ?? 0), (p[k + 5] ?? 0) - (p[k + 2] ?? 0)];
+    const v = [(p[k + 6] ?? 0) - (p[k] ?? 0), (p[k + 7] ?? 0) - (p[k + 1] ?? 0), (p[k + 8] ?? 0) - (p[k + 2] ?? 0)];
+    const n = [
+      (u[1] ?? 0) * (v[2] ?? 0) - (u[2] ?? 0) * (v[1] ?? 0),
+      (u[2] ?? 0) * (v[0] ?? 0) - (u[0] ?? 0) * (v[2] ?? 0),
+      (u[0] ?? 0) * (v[1] ?? 0) - (u[1] ?? 0) * (v[0] ?? 0),
+    ];
+    const length = Math.hypot(n[0] ?? 0, n[1] ?? 0, n[2] ?? 0);
+    out.push({ ny: (n[1] ?? 0) / (length || 1), area: length / 2, y: [p[k + 1] ?? 0, p[k + 4] ?? 0, p[k + 7] ?? 0] });
+  }
+  return out;
+}
+
+describe('MeshBuilder', () => {
+  it('turns ground up and walls outward', () => {
+    const builder = new MeshBuilder();
+    const white = rgb('#FFFFFF');
+    builder.triUp([0, 0, 0], [1, 0, 0], [0, 0, 1], white);
+    builder.triOut([1, 0, 0], [1, 0, 1], [1, 1, 0], [0, 0.5, 0.5], white);
+    const mesh = builder.build();
+    expect(mesh).not.toBeNull();
+    const [ground] = triangles(mesh as MeshData);
+    expect(ground?.ny).toBeCloseTo(1, 6);
+    // Wand bei x = 1, Mitte bei x = 0: die Normale zeigt nach +x
+    const p = (mesh as MeshData).position;
+    const nx = ((p[13] ?? 0) - (p[10] ?? 0)) * ((p[17] ?? 0) - (p[11] ?? 0)) - ((p[14] ?? 0) - (p[11] ?? 0)) * ((p[16] ?? 0) - (p[10] ?? 0));
+    expect(nx).toBeGreaterThan(0);
+    expect(new MeshBuilder().build()).toBeNull();
+  });
+
+  it('mixes the winter colour towards snow and keeps sRGB to linear right', () => {
+    expect(rgb('#FFFFFF')).toEqual([1, 1, 1]);
+    expect(rgb('#000000')).toEqual([0, 0, 0]);
+    expect(rgb('#808080')[0]).toBeCloseTo(0.2159, 4);
+    const builder = new MeshBuilder();
+    builder.tri([0, 0, 0], [1, 0, 0], [0, 0, 1], rgb('#000000'), 1);
+    const mesh = builder.build() as MeshData;
+    expect(mesh.color[0]).toBe(0);
+    expect(mesh.snow[0]).toBeGreaterThan(0.8);
+  });
+
+  it('gives the same random numbers for the same place', () => {
+    const a = seeded(12.3, -45.6);
+    const b = seeded(12.3, -45.6);
+    expect([a(), a(), a()]).toEqual([b(), b(), b()]);
+    expect(seeded(0, 0)()).toBeGreaterThan(0);
+  });
+});
+
+describe('polygons', () => {
+  it('keeps the area when triangulating, holes included', () => {
+    const outer = [[0, 0], [10, 0], [10, 10], [0, 10]] as const;
+    const hole = [[4, 4], [4, 6], [6, 6], [6, 4]] as const;
+    const builder = new MeshBuilder();
+    flat(builder, [outer, hole], 1, rgb('#FFFFFF'), 0);
+    const parts = triangles(builder.build() as MeshData);
+    expect(parts.reduce((sum, t) => sum + t.area, 0)).toBeCloseTo(100 - 4, 6);
+    expect(parts.every((t) => t.ny > 0.999 && t.y.every((y) => y === 1))).toBe(true);
+    expect(triangulate(outer).triangles).toHaveLength(2);
+    expect(ringArea(outer)).toBe(100);
+  });
+
+  it('draws a band as wide as asked', () => {
+    const builder = new MeshBuilder();
+    band(builder, [[0, 0], [10, 0]], 2, 1, rgb('#FFFFFF'), 0);
+    const parts = triangles(builder.build() as MeshData);
+    // Rechteck 10 × 2 plus zwei Gelenke als Sechseck mit Radius 1 (Fläche 3·√3/2)
+    const total = parts.reduce((sum, t) => sum + t.area, 0);
+    expect(total).toBeCloseTo(20 + 3 * Math.sqrt(3), 6);
+  });
+
+  it('finds the normal of a plane and the ridge height', () => {
+    const { n, area } = newell([[0, 0, 0], [0, 0, 2], [2, 0, 2], [2, 0, 0]]);
+    expect(Math.abs(n[1])).toBeCloseTo(1, 6);
+    expect(area).toBeCloseTo(4, 6);
+    expect(ridge(1, 10)).toBeCloseTo(4.2, 6);
+    expect(ridge(2, 10)).toBe(1.5);
+    expect(ridge(3, 10)).toBeCloseTo(1.6, 6);
+    expect(ridge(4, 10)).toBeCloseTo(3.4, 6);
+  });
+});
+
+describe('tile geometry', () => {
+  it('builds the official buildings of the old town up to the tower of St. Michael', () => {
+    const geometry = buildTileGeometry(tile('lod2/x-1z-1.bin'));
+    const walls = triangles(geometry.walls as MeshData);
+    const roofs = triangles(geometry.roofs as MeshData);
+    expect(walls.length).toBeGreaterThan(1000);
+    expect(roofs.length).toBeGreaterThan(1000);
+    // Dächer zeigen nach oben. Nicht ganz ebene LoD2-Dachflächen ergeben einzelne Splitter unter 0,5 m² (hier zwei,
+    // 0,2 und 0,3 m²), die beim Zerlegen kippen; Dächer werden beidseitig gezeichnet, im Bild fällt das nicht auf.
+    expect(roofs.filter((t) => t.area > 0.5 && t.ny < -0.1).length).toBe(0);
+    const highest = Math.max(...roofs.flatMap((t) => t.y));
+    expect(highest).toBeCloseTo(68.8, 0);
+    expect(geometry.ground).toBeNull();
+  });
+
+  it('builds ground, ways, water and trees of an OSM tile flat on the ground', () => {
+    const geometry = buildTileGeometry(tile('osm/x-1z-1.bin'));
+    const ground = triangles(geometry.ground as MeshData);
+    expect(ground.length).toBeGreaterThan(100);
+    expect(ground.filter((t) => t.area > 0.001 && t.ny < 0.999).length).toBe(0);
+    expect(Math.max(...ground.flatMap((t) => t.y))).toBeLessThanOrEqual(1.6);
+    expect(geometry.trees.length % 3).toBe(0);
+    expect(geometry.trees.length).toBeGreaterThan(0);
+    // Alle Punkte in der Nähe der Kachel (Gebäude und Bäume dürfen etwas überstehen)
+    const p = (geometry.ground as MeshData).position;
+    for (let k = 0; k < p.length; k += 3) {
+      expect(p[k]).toBeGreaterThan(-400 - 15);
+      expect(p[k]).toBeLessThan(15);
+    }
+  });
+
+  it('builds the estimated houses, platforms and rails', () => {
+    const osm = readdirSync(join(__dirname, '..', '..', '..', '..', 'public', 'city', 'osm'))
+      .filter((name) => name !== 'trains.bin')
+      .map((name) => tile(`osm/${name}`));
+    // Bahnhof: Bahnsteige und Gleise
+    const station = osm.find((t) => t.platforms.length > 0 && t.ways.some((w) => w.kind === 7));
+    expect(station).toBeDefined();
+    const geometry = buildTileGeometry(station as Tile);
+    expect(geometry.steel).not.toBeNull();
+    // Häuser nur aus OSM: Satteldach und flaches Dach
+    const houses = osm.filter((t) => t.osm.length > 0);
+    expect(houses.reduce((sum, t) => sum + t.osm.length, 0)).toBe(135);
+    for (const t of houses) {
+      const built = buildTileGeometry(t);
+      expect((built.walls as MeshData).position.length).toBeGreaterThan(0);
+      expect(triangles(built.roofs as MeshData).filter((r) => r.area > 0.01 && r.ny < -0.1).length).toBe(0);
+    }
+  });
+
+  it('builds the same geometry twice', () => {
+    const a = buildTileGeometry(tile('lod2/x0z-1.bin'));
+    const b = buildTileGeometry(tile('lod2/x0z-1.bin'));
+    expect(a.walls?.position).toEqual(b.walls?.position);
+    expect(a.roofs?.color).toEqual(b.roofs?.color);
+  });
+});

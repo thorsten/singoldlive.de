@@ -1,0 +1,116 @@
+import type { Tile } from '../decode';
+import { MeshBuilder, pick, rgb, seeded, type Rgb } from './meshBuilder';
+import { metres, signedArea, triangulate, type Point2 } from './polygon';
+
+/** Flächenarten in Zeichenreihenfolge (scripts/city/FORMAT.md) mit Farben aus dem Entwurf */
+const AREA_COLORS: readonly (readonly Rgb[])[] = [
+  ['#D6C88C', '#C7C07C', '#B4BD74', '#CBB680', '#BFC985'], // Acker
+  ['#93BE66', '#9CC46E'], // Wiese
+  ['#C6C9BE'], // bebaut
+  ['#8FBC63'], // Grün
+  ['#B4B7BF'], // Parkplatz
+  ['#5F8C42'], // Wald
+  ['#7FA955'], // Gebüsch
+  ['#E3D3A4'], // Sand
+  ['#7FA7A0'], // Sportplatz
+  ['#6FB04A'], // Rasenplatz
+  ['#C97B52'], // Hartplatz
+  ['#4FA3D1'], // Wasser
+  ['#3FC1E8'], // Becken
+].map((list) => list.map(rgb));
+const WATER = new Set([11, 12]);
+
+/** Wegarten (FORMAT.md): Breite, Höhe über Grund, Farbe, Schnee */
+const WAYS: Record<number, { width: number; y: number; color: Rgb; snow: number }> = {
+  1: { width: 10, y: 1.4, color: rgb('#9FA3AF'), snow: 0.3 },
+  2: { width: 9, y: 1.35, color: rgb('#A6A9B4'), snow: 0.35 },
+  3: { width: 6, y: 1.25, color: rgb('#CFCDC8'), snow: 0.5 },
+  4: { width: 3.6, y: 1.15, color: rgb('#D2D0CA'), snow: 0.7 },
+  5: { width: 2.8, y: 1.1, color: rgb('#C9B58E'), snow: 0.8 },
+  6: { width: 1.7, y: 1.05, color: rgb('#E3DCCB'), snow: 0.8 },
+  7: { width: 5.4, y: 1.3, color: rgb('#9C9184'), snow: 0.5 },
+  8: { width: 2.6, y: 0.98, color: rgb('#4FA3D1'), snow: 0.05 },
+};
+
+export const RAIL = 7;
+
+/** Ebene Fläche in Höhe y, Vorderseite oben */
+export function flat(builder: MeshBuilder, rings: readonly (readonly Point2[])[], y: number, color: Rgb, snow: number): void {
+  const [outer, ...holes] = rings;
+  if (outer === undefined || outer.length < 3) {
+    return;
+  }
+  const { points, triangles } = triangulate(outer, holes);
+  for (const [i, j, k] of triangles) {
+    const a = points[i ?? 0] as Point2;
+    const b = points[j ?? 0] as Point2;
+    const c = points[k ?? 0] as Point2;
+    builder.triUp([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], color, snow);
+  }
+}
+
+/** Band entlang eines Linienzugs mit runden Gelenken (Straßen, Bäche), wie band() im Entwurf */
+export function band(builder: MeshBuilder, points: readonly Point2[], width: number, y: number, color: Rgb, snow: number): void {
+  const r = width / 2;
+  const segments = width > 5 ? 10 : 6;
+  points.forEach(([x, z], index) => {
+    if (width > 1) {
+      for (let k = 0; k < segments; k++) {
+        const a = (k / segments) * Math.PI * 2;
+        const b = ((k + 1) / segments) * Math.PI * 2;
+        builder.triUp([x, y, z], [x + Math.cos(b) * r, y, z + Math.sin(b) * r], [x + Math.cos(a) * r, y, z + Math.sin(a) * r], color, snow);
+      }
+    }
+    if (index === 0) {
+      return;
+    }
+    const [u, w] = points[index - 1] as Point2;
+    const length = Math.hypot(x - u, z - w) || 1;
+    const nx = (-(z - w) / length) * r;
+    const nz = ((x - u) / length) * r;
+    builder.quadUp([u + nx, y, w + nz], [x + nx, y, z + nz], [x - nx, y, z - nz], [u - nx, y, w - nz], color, snow);
+  });
+}
+
+/** Zwei Schienen je Gleis, seitlich versetzt */
+export function rails(builder: MeshBuilder, points: readonly Point2[]): void {
+  const steel = rgb('#596073');
+  for (const side of [-0.75, 0.75]) {
+    const shifted = points.map(([x, z], k): Point2 => {
+      const [a, b] = points[Math.max(0, k - 1)] as Point2;
+      const [c, d] = points[Math.min(points.length - 1, k + 1)] as Point2;
+      const length = Math.hypot(c - a, d - b) || 1;
+      return [x - ((d - b) / length) * side, z + ((c - a) / length) * side];
+    });
+    band(builder, shifted, 0.3, 1.55, steel, 0.1);
+  }
+}
+
+export function buildGround(tile: Tile, ground: MeshBuilder, water: MeshBuilder, steel: MeshBuilder): void {
+  for (const area of tile.areas) {
+    const rings = area.rings.map(metres);
+    const first = rings[0]?.[0] ?? [0, 0];
+    const random = seeded(first[0], first[1]);
+    const colors = AREA_COLORS[area.kind] ?? AREA_COLORS[2] ?? [];
+    const wet = WATER.has(area.kind);
+    // Gleiche Lage wie im Entwurf: jede Art ein paar Zentimeter über der vorigen, damit nichts flimmert
+    flat(wet ? water : ground, rings, 0.12 + area.kind * 0.06, pick(random, colors), wet ? 0.1 : area.kind === 4 ? 0.7 : 0.93);
+  }
+  for (const way of tile.ways) {
+    const style = WAYS[way.kind];
+    if (style === undefined) {
+      continue;
+    }
+    const points = metres(way.line);
+    const width = way.width > 0 ? way.width / 10 : style.width;
+    band(way.kind === 8 ? water : ground, points, width, style.y, style.color, style.snow);
+    if (way.kind === RAIL) {
+      rails(steel, points);
+    }
+  }
+}
+
+/** Fläche eines Rings, für Tests und Auswahl */
+export function ringArea(points: readonly Point2[]): number {
+  return Math.abs(signedArea(points));
+}

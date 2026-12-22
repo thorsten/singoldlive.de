@@ -1,0 +1,30 @@
+import type { Tile } from '../decode';
+import { buildBuildings } from './buildings';
+import { buildGround } from './ground';
+import { MeshBuilder, type MeshData } from './meshBuilder';
+
+export interface TileGeometry {
+  walls: MeshData | null;
+  roofs: MeshData | null;
+  ground: MeshData | null;
+  water: MeshData | null;
+  steel: MeshData | null;
+  /** Bäume als [x, z, Größe] in Metern; gezeichnet als InstancedMesh */
+  trees: Float32Array;
+}
+
+/** Alle Flächen einer Kachel, rein und ohne WebGL (im Worker oder im Test nutzbar) */
+export function buildTileGeometry(tile: Tile): TileGeometry {
+  const walls = new MeshBuilder();
+  const roofs = new MeshBuilder();
+  const ground = new MeshBuilder();
+  const water = new MeshBuilder();
+  const steel = new MeshBuilder();
+  buildGround(tile, ground, water, steel);
+  buildBuildings(tile, { walls, roofs });
+  const trees = new Float32Array(tile.trees.length);
+  for (let k = 0; k < tile.trees.length; k++) {
+    trees[k] = (tile.trees[k] ?? 0) / 10;
+  }
+  return { walls: walls.build(), roofs: roofs.build(), ground: ground.build(), water: water.build(), steel: steel.build(), trees };
+}
