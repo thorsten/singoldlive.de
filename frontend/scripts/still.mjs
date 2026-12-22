@@ -10,7 +10,11 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.STILL_PORT ?? 4373);
-const target = join(here, '..', '..', 'public', 'city', 'still.webp');
+// Anderes Ziel über STILL_OUT, um das Bild zu prüfen, ohne public/city anzufassen
+const target = process.env.STILL_OUT ?? join(here, '..', '..', 'public', 'city', 'still.webp');
+// Format des Bildes; CityView.tsx nennt dieselben Maße am <img>
+const WIDTH = 1600;
+const HEIGHT = 680;
 const base = `http://127.0.0.1:${port}`;
 
 const server = spawn('node', [join(here, '..', 'e2e', 'server.mjs')], {
@@ -37,7 +41,7 @@ try {
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'],
     ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
   });
-  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+  const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
   // Ohne Live-Daten: keine Schneedecke, nichts, was wie ein Messwert aussieht. Der Testserver bettet sie auch ins HTML
   // ein (id="live-data", mit Schnee aus der Fixture); die fliegen hier raus.
   await page.route('**/api/**', (route) => route.abort());
@@ -64,12 +68,17 @@ try {
   if (last <= 0) {
     throw new Error('keine Kacheln geladen (WebGL?)');
   }
-  await page.addStyleTag({ content: 'section[aria-label="Schwabmünchen in 3D"] > :not(canvas) { display: none !important; }' });
+  // Nur die Stadt: Die Bühne füllt den Bildschirm, Überschrift, Knöpfe und Schilder liegen über dem Canvas. Unsichtbar
+  // statt entfernt, damit sich am Layout nichts ändert; unabhängig davon, wie die Seite verschachtelt ist.
+  await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
   await page.waitForTimeout(1500);
   await canvas.scrollIntoViewIfNeeded();
   const box = await canvas.boundingBox();
   if (box === null) {
     throw new Error('canvas without box');
+  }
+  if (Math.round(box.width) !== WIDTH || Math.round(box.height) !== HEIGHT) {
+    throw new Error(`canvas is ${Math.round(box.width)} × ${Math.round(box.height)}, expected ${WIDTH} × ${HEIGHT}`);
   }
   const png = await page.screenshot({ clip: box });
   // WebP kodiert der Browser selbst, ohne weiteres Paket
