@@ -9,7 +9,8 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const buildDir = join(here, '.build');
+// Eigenes Verzeichnis über E2E_BUILD, damit zwei Läufe im selben Checkout sich nicht stören (Docker und Agent)
+const buildDir = process.env.E2E_BUILD ?? join(here, '.build');
 const publicDir = join(here, '..', '..', 'public');
 const port = Number(process.env.E2E_PORT ?? 4173);
 
