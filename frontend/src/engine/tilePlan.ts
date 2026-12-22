@@ -31,3 +31,12 @@ export function planTiles(
   const unload = [...loaded].filter((name) => !keep.has(name)).sort();
   return { load, unload };
 }
+
+/**
+ * Ob die feinen Teile einer Kachel (Fenster) zu sehen sein sollen: Abstand der Kamera zum Rechteck der Kachel am Boden
+ * höchstens reach. Wie im Entwurf: Fenster nur in der Nähe.
+ */
+export function withinReach(bounds: ManifestTile['bounds'], x: number, y: number, z: number, reach: number): boolean {
+  const [x0, z0, x1, z1] = bounds;
+  return Math.hypot(Math.max(x0 - x, 0, x - x1), y, Math.max(z0 - z, 0, z - z1)) <= reach;
+}

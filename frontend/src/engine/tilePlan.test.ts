@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { planTiles, type ManifestTile } from './tilePlan';
+import { planTiles, withinReach, type ManifestTile } from './tilePlan';
 
 const manifest = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'public', 'city', 'manifest.json'), 'utf8')) as {
   tiles: ManifestTile[];
@@ -29,5 +29,16 @@ describe('planTiles', () => {
 
     const far = planTiles(manifest.tiles, 2000, 2000, 300, loaded);
     expect(far.unload).toEqual(['-1,-1', '-5,4', '0,0']);
+  });
+});
+
+describe('withinReach', () => {
+  it('measures from the camera to the nearest point of the tile on the ground', () => {
+    const bounds: ManifestTile['bounds'] = [0, 0, 400, 400];
+    expect(withinReach(bounds, 200, 300, 200, 300)).toBe(true);
+    expect(withinReach(bounds, 200, 301, 200, 300)).toBe(false);
+    // 300 m östlich und 400 m hoch: 500 m
+    expect(withinReach(bounds, 700, 400, 200, 500)).toBe(true);
+    expect(withinReach(bounds, 700, 400, -10, 500)).toBe(false);
   });
 });

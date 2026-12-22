@@ -32,9 +32,9 @@ import type { Tile } from '../decode';
 import type { MeshData } from '../geometry/meshBuilder';
 import { buildTileGeometry } from '../geometry/tileGeometry';
 import { pixelRatio, QUALITY, QualityGovernor, type QualityLevel } from '../quality';
-import { sunDirection } from '../sun';
+import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
-import { planTiles, type ManifestTile } from '../tilePlan';
+import { planTiles, withinReach, type ManifestTile } from '../tilePlan';
 
 export interface EngineOptions {
   /** Basis der Stadtdaten, Standard /city */
@@ -54,6 +54,9 @@ const LON = 10.7625;
 
 interface LoadedTile {
   group: Group;
+  bounds: ManifestTile['bounds'];
+  /** Fenster, nur in der Nähe sichtbar */
+  windows: Mesh[];
   meshes: { mesh: Mesh | InstancedMesh; summer?: BufferAttribute; winter?: BufferAttribute }[];
 }
 
@@ -71,6 +74,8 @@ export class Engine {
     water: new MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }),
     steel: new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.5 }),
     crowns: new MeshStandardMaterial({ roughness: 1, flatShading: true }),
+    windows: new MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }),
+    litWindows: new MeshStandardMaterial({ vertexColors: true, roughness: 0.35, emissive: '#FFC55A', emissiveIntensity: 0 }),
   };
   private readonly crown = new IcosahedronGeometry(1, 1);
   private readonly loader: TileLoader;
@@ -83,6 +88,7 @@ export class Engine {
   private dirty = true;
   private snowing = false;
   private lastPlan = 0;
+  private lastSun = 0;
   private frames = 0;
   private secondStart = 0;
   private disposed = false;
@@ -260,6 +266,22 @@ export class Engine {
     this.sun.color.set(up < 0.15 ? '#FFB27A' : '#FFF6E2');
     this.sky.intensity = 0.5 + 1.0 * Math.min(1, up * 4);
     this.sunDirection.set(direction.x, Math.max(0.05, direction.y), direction.z).normalize();
+    this.materials.litWindows.emissiveIntensity = 1.2 * windowGlow(sunPosition(this.now(), LAT, LON).elevation);
+  }
+
+  /** Fenster nur in der Nähe, Reichweite nach Qualitätsstufe */
+  private showWindows(): void {
+    const reach = QUALITY[this.governor.level].detailDistance * 2;
+    const { x, y, z } = this.camera.position;
+    for (const tile of this.tiles.values()) {
+      const visible = withinReach(tile.bounds, x, y, z, reach);
+      for (const mesh of tile.windows) {
+        if (mesh.visible !== visible) {
+          mesh.visible = visible;
+          this.invalidate();
+        }
+      }
+    }
   }
 
   private readonly sunDirection = new Vector3(0.3, 0.8, 0.5);
@@ -308,6 +330,13 @@ export class Engine {
     if (time - this.lastPlan > 400) {
       this.lastPlan = time;
       this.planTiles();
+      this.showWindows();
+    }
+    // Sonne und Fenster folgen der Uhr, einmal je Minute
+    if (time - this.lastSun > 60_000) {
+      this.lastSun = time;
+      this.updateSun();
+      this.invalidate();
     }
     if (!this.dirty) {
       this.frames = 0;
@@ -360,7 +389,7 @@ export class Engine {
       return;
     }
     const group = new Group();
-    const loaded: LoadedTile = { group, meshes: [] };
+    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], meshes: [] };
     for (const result of results) {
       if (result.status === 'fulfilled') {
         this.addTile(loaded, result.value);
@@ -368,6 +397,7 @@ export class Engine {
     }
     this.scene.add(group);
     this.tiles.set(`${entry.i},${entry.j}`, loaded);
+    this.showWindows();
     this.loadedTiles = this.tiles.size;
     this.canvas.dataset['tiles'] = String(this.loadedTiles);
     this.invalidate();
@@ -398,6 +428,23 @@ export class Engine {
       mesh.receiveShadow = true;
       target.group.add(mesh);
       target.meshes.push({ mesh, summer, winter });
+    }
+    for (const [data, material] of [
+      [geometry.windows, this.materials.windows],
+      [geometry.litWindows, this.materials.litWindows],
+    ] as const) {
+      if (data === null) {
+        continue;
+      }
+      const buffer = new BufferGeometry();
+      buffer.setAttribute('position', new BufferAttribute(data.position, 3));
+      buffer.setAttribute('color', new BufferAttribute(data.color, 3));
+      buffer.computeVertexNormals();
+      buffer.computeBoundingSphere();
+      const mesh = new Mesh(buffer, material);
+      target.group.add(mesh);
+      target.windows.push(mesh);
+      target.meshes.push({ mesh });
     }
     if (geometry.trees.length > 0) {
       const count = geometry.trees.length / 3;

@@ -2,6 +2,7 @@ import type { Lod2Building, OsmBuilding, Tile } from '../decode';
 import { MeshBuilder, pick, rgb, seeded, type Rgb, type Vec3 } from './meshBuilder';
 import { metres, signedArea, triangulate, type Point2 } from './polygon';
 import { flat } from './ground';
+import { lod2WallWindows, windowRow, type WindowParts } from './windows';
 
 const WALLS = ['#FBF3E2', '#F6E7C8', '#F4EFE8', '#EFD9B4', '#E9E4DA', '#F2D2B4', '#DDE3E0'].map(rgb);
 const TILES = ['#B4533A', '#A4482F', '#C0623F', '#9A4A3A', '#8E5546', '#77656A'].map(rgb);
@@ -14,6 +15,25 @@ export const KIND = { house: 1, garage: 2, large: 3, flats: 4, church: 5, statio
 export interface BuildingParts {
   walls: MeshBuilder;
   roofs: MeshBuilder;
+  windows: WindowParts;
+}
+
+/** Arten mit Fenstern (im Entwurf 'hibw'): Wohnhaus, großer Bau, Wohnblock, Bahnhof */
+const WITH_WINDOWS: ReadonlySet<number> = new Set([KIND.house, KIND.large, KIND.flats, KIND.station]);
+
+/** Eigene Zufallsfolge für Fenster, damit Farben der Häuser gleich bleiben */
+function windowRandom(cx: number, cz: number): () => number {
+  return seeded(cz, cx);
+}
+
+/** Waagrechte Richtung aus der Wand p–o heraus, weg vom Punkt centre */
+function outwardOf(p: Point2, o: Point2, centre: Point2): Point2 {
+  const length = Math.hypot(o[0] - p[0], o[1] - p[1]) || 1;
+  const nx = (o[1] - p[1]) / length;
+  const nz = -(o[0] - p[0]) / length;
+  const side = (p[0] + o[0]) / 2 - centre[0];
+  const depth = (p[1] + o[1]) / 2 - centre[1];
+  return nx * side + nz * depth < 0 ? [-nx, -nz] : [nx, nz];
 }
 
 function wallColor(kind: number, random: () => number): Rgb {
@@ -74,6 +94,7 @@ export function lod2Building(parts: BuildingParts, building: Lod2Building): void
   const wall = wallColor(building.kind, random);
   const tile = building.kind === KIND.station || building.kind === KIND.church ? rgb('#A4482F') : pick(random, TILES);
   const grey = pick(random, GREY_ROOFS);
+  const windows = WITH_WINDOWS.has(building.kind) ? windowRandom(cx, cz) : null;
   const v = building.vertices;
   const corner = (index: number): Vec3 => [cx + (v[index * 3] ?? 0) / 10, (v[index * 3 + 2] ?? 0) / 10, cz + (v[index * 3 + 1] ?? 0) / 10];
 
@@ -82,10 +103,14 @@ export function lod2Building(parts: BuildingParts, building: Lod2Building): void
     if (points.length < 3) {
       continue;
     }
-    let { n } = newell(points);
+    const plane = newell(points);
+    let { n } = plane;
     if (!face.roof) {
       if (building.kind !== KIND.roofOnly) {
         polygon(parts.walls, points, n, wall, 0);
+      }
+      if (windows !== null) {
+        lod2WallWindows(parts.windows, points, n, plane.area, windows);
       }
       continue;
     }
@@ -115,8 +140,16 @@ export function ridge(kind: number, width: number): number {
   return Math.min(6.5, width * 0.42);
 }
 
-/** Rechteck mit Satteldach (Haus nur aus OpenStreetMap), wie haus() im Entwurf, ohne Fenster und Module */
-function gabled(parts: BuildingParts, rect: OsmBuilding['rects'][number], height: number, kind: number, wall: Rgb, tile: Rgb): void {
+/** Rechteck mit Satteldach (Haus nur aus OpenStreetMap), wie haus() im Entwurf, ohne Module */
+function gabled(
+  parts: BuildingParts,
+  rect: OsmBuilding['rects'][number],
+  height: number,
+  kind: number,
+  wall: Rgb,
+  tile: Rgb,
+  windows: (() => number) | null,
+): void {
   const cx = rect.mx / 10;
   const cz = rect.mz / 10;
   const length = rect.length / 10;
@@ -133,11 +166,14 @@ function gabled(parts: BuildingParts, rect: OsmBuilding['rects'][number], height
   corners.forEach((p, k) => {
     const o = corners[(k + 1) % 4] as Vec3;
     parts.walls.quadOut(p, o, [o[0], height, o[2]], [p[0], height, p[2]], centre, wall);
+    if (windows !== null) {
+      windowRow(parts.windows, [p[0], p[2]], [o[0], o[2]], outwardOf([p[0], p[2]], [o[0], o[2]], [cx, cz]), 0, height, windows);
+    }
   });
   for (const u of [-W, W]) {
     parts.walls.triOut(at(u, -T, height), at(u, T, height), at(u, 0, height + top), centre, wall);
   }
-  const overhang = kind === KIND.garage ? 0.25 : 0.6;
+  const overhang = windows === null ? 0.25 : 0.6;
   const eave = height - (top * overhang) / T;
   for (const v of [-1, 1]) {
     parts.roofs.quadOut(
@@ -153,7 +189,15 @@ function gabled(parts: BuildingParts, rect: OsmBuilding['rects'][number], height
 }
 
 /** Prisma aus einem Umriss mit flachem Deckel */
-function prism(parts: BuildingParts, ring: readonly Point2[], base: number, height: number, wall: Rgb, lid: Rgb): void {
+function prism(
+  parts: BuildingParts,
+  ring: readonly Point2[],
+  base: number,
+  height: number,
+  wall: Rgb,
+  lid: Rgb,
+  windows: (() => number) | null = null,
+): void {
   const points = signedArea(ring) < 0 ? [...ring].reverse() : [...ring];
   const cx = points.reduce((sum, p) => sum + p[0], 0) / points.length;
   const cz = points.reduce((sum, p) => sum + p[1], 0) / points.length;
@@ -161,6 +205,9 @@ function prism(parts: BuildingParts, ring: readonly Point2[], base: number, heig
   points.forEach((p, k) => {
     const o = points[(k + 1) % points.length] as Point2;
     parts.walls.quadOut([p[0], base, p[1]], [o[0], base, o[1]], [o[0], base + height, o[1]], [p[0], base + height, p[1]], centre, wall);
+    if (windows !== null) {
+      windowRow(parts.windows, p, o, outwardOf(p, o, [cx, cz]), base, height, windows);
+    }
   });
   flat(parts.roofs, [points], base + height, lid, 0.95);
 }
@@ -173,9 +220,11 @@ export function osmBuilding(parts: BuildingParts, building: OsmBuilding): void {
   const random = seeded(cx, cz);
   const wall = wallColor(building.kind, random);
   const tile = building.kind === KIND.station ? rgb('#A4482F') : pick(random, TILES);
+  // Wie im Entwurf: alles außer Garagen bekommt Fenster
+  const windows = building.kind === KIND.garage ? null : windowRandom(cx, cz);
   if (building.rects.length > 0) {
     for (const rect of building.rects) {
-      gabled(parts, rect, height, building.kind, wall, tile);
+      gabled(parts, rect, height, building.kind, wall, tile, windows);
     }
     return;
   }
@@ -187,7 +236,7 @@ export function osmBuilding(parts: BuildingParts, building: OsmBuilding): void {
     prism(parts, ring, height, 0.45, rgb('#7C89AC'), rgb('#8E9ABB'));
     return;
   }
-  prism(parts, ring, 0, height, wall, pick(random, GREY_ROOFS));
+  prism(parts, ring, 0, height, wall, pick(random, GREY_ROOFS), windows);
 }
 
 export function buildBuildings(tile: Tile, parts: BuildingParts): void {

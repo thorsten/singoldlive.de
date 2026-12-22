@@ -58,3 +58,17 @@ export function sunDirection(time: Date, latitude: number, longitude: number): {
   const a = azimuth * RAD;
   return { x: Math.cos(e) * Math.sin(a), y: Math.sin(e), z: -Math.cos(e) * Math.cos(a) };
 }
+
+/**
+ * Wie hell die Fenster leuchten, nach dem Sonnenstand in Grad: tagsüber 0, ab Sonnenuntergang heller, ab der
+ * bürgerlichen Dämmerung (−6°) voll.
+ */
+export function windowGlow(sunElevation: number): number {
+  if (sunElevation >= 2) {
+    return 0;
+  }
+  if (sunElevation <= -6) {
+    return 1;
+  }
+  return (2 - sunElevation) / 8;
+}

@@ -9,6 +9,10 @@ export interface TileGeometry {
   ground: MeshData | null;
   water: MeshData | null;
   steel: MeshData | null;
+  /** Fenster, die nachts dunkel bleiben */
+  windows: MeshData | null;
+  /** Fenster, die nachts leuchten */
+  litWindows: MeshData | null;
   /** Bäume als [x, z, Größe] in Metern; gezeichnet als InstancedMesh */
   trees: Float32Array;
 }
@@ -20,11 +24,21 @@ export function buildTileGeometry(tile: Tile): TileGeometry {
   const ground = new MeshBuilder();
   const water = new MeshBuilder();
   const steel = new MeshBuilder();
+  const windows = { dark: new MeshBuilder(), lit: new MeshBuilder() };
   buildGround(tile, ground, water, steel);
-  buildBuildings(tile, { walls, roofs });
+  buildBuildings(tile, { walls, roofs, windows });
   const trees = new Float32Array(tile.trees.length);
   for (let k = 0; k < tile.trees.length; k++) {
     trees[k] = (tile.trees[k] ?? 0) / 10;
   }
-  return { walls: walls.build(), roofs: roofs.build(), ground: ground.build(), water: water.build(), steel: steel.build(), trees };
+  return {
+    walls: walls.build(),
+    roofs: roofs.build(),
+    ground: ground.build(),
+    water: water.build(),
+    steel: steel.build(),
+    windows: windows.dark.build(),
+    litWindows: windows.lit.build(),
+    trees,
+  };
 }
