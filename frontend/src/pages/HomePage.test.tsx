@@ -62,6 +62,24 @@ describe('HomePage', () => {
     expect(screen.getByRole('button', { name: 'Himmel zeigen' })).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('lists two trains of the same kind at the same minute without mixing them up', async () => {
+    const live = fixture<LiveResponse>('/api/live');
+    const first = live.trains.departures[0];
+    if (first === undefined) {
+      throw new Error('fixture without departures');
+    }
+    // Wie am 22.12.2026 um 19:06 Uhr: BRB nach Kaufbeuren und BRB nach Augsburg, selbe Minute
+    const twin = { ...first, destination: 'Augsburg Hbf', direction: 'augsburg', platform: '2', track: 'east' as const };
+    mockApi({ '/api/live': { ...live, trains: { ...live.trains, departures: [first, twin] } } });
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<HomePage />);
+
+    const trains = await screen.findByRole('region', { name: 'Nächste Züge' });
+    expect(within(trains).getAllByRole('row')).toHaveLength(3);
+    expect(within(trains).getByText('RE nach Augsburg Hbf')).toBeInTheDocument();
+    expect(errors.mock.calls.filter((call) => String(call[0]).includes('same key'))).toEqual([]);
+  });
+
   it('marks an answer nobody replaced for more than five minutes as an old state', async () => {
     // Offline liefert der Service Worker die letzte Antwort; hier steht sie im ersten HTML, und es ist 20 Minuten später
     mockApi({ '/api/live': 503 });

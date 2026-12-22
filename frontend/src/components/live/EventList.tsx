@@ -11,7 +11,7 @@ export function EventList() {
       {events.status === 'ok' && events.data.events.length > 0 ? (
         <ol className="space-y-1">
           {events.data.events.map((event) => (
-            <li key={`${event.type}-${event.occurredAt}`} className="flex gap-3">
+            <li key={`${event.type}-${event.occurredAt}-${event.text}`} className="flex gap-3">
               <span className="tabular-nums text-muted">{clock(event.occurredAt)}</span>
               <span>{event.text}</span>
             </li>

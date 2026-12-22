@@ -31,7 +31,8 @@ export function Departures({ trains }: { trains: Block & { departures: Departure
           </thead>
           <tbody>
             {trains.departures.map((departure) => (
-              <tr key={`${departure.planned}-${departure.type}`} className="border-t border-line">
+              // Zwei Züge derselben Art können zur selben Minute fahren (BRB 19:06 nach Kaufbeuren und nach Augsburg)
+              <tr key={`${departure.planned}-${departure.type}-${departure.destination}-${departure.platform ?? ''}`} className="border-t border-line">
                 <td className="py-2 pr-3 font-bold tabular-nums">{departure.time}</td>
                 <td className="py-2 pr-3">
                   {departure.type} nach {departure.destination}
