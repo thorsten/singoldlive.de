@@ -327,6 +327,12 @@ die Stufen selbst misst und anzeigt.
 - Fenster sind nur in der Nähe sichtbar: Abstand der Kamera zur Kachel höchstens doppelt `detailDistance` der
   Qualitätsstufe (niedrig 1000 m, mittel 1600 m, hoch 2200 m; im Entwurf 1300 m am Telefon, sonst 2100 m).
 - Sonne und Fenster werden jetzt einmal je Minute nach der Uhr gestellt; vorher nur beim Start und bei Wetterwechsel.
+- Ohne Grafikkarte startet die Engine in der Stufe niedrig statt mittel (`startLevel` in `quality.ts`, erkannt am Namen
+  des Renderers: SwiftShader, llvmpipe, Basic Render Driver). Anlass: Mit den Fenstern liefen in Docker zwei
+  Playwright-Tests in ihr Zeitlimit, weil jede Seite die Stadt in Software rendert und die parallelen Tests sich die
+  CPU teilen. Unter künstlicher Last (10 Worker auf 5 Kernen, jeder Test zweimal) scheiterten vor den Fenstern 8 von 60
+  Tests, mit Fenstern 18, mit Startstufe niedrig wieder 8. Echte Rechner ohne Grafikkarte profitieren genauso. Die
+  Stufe steht für Tests im Attribut `data-quality` des Canvas.
 
 ## Deploy mit lftp statt FTP-Deploy-Action (Abweichung von Singoldtakt)
 

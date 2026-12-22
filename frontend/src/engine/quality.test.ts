@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PIXELS, pixelRatio, QUALITY, QualityGovernor } from './quality';
+import { MAX_PIXELS, pixelRatio, QUALITY, QualityGovernor, startLevel } from './quality';
 
 describe('quality', () => {
   it('lowers the pixel density by level and caps big windows', () => {
@@ -40,5 +40,16 @@ describe('quality', () => {
     governor.set(null);
     for (let k = 0; k < 19; k++) governor.second(60);
     expect(governor.second(60)).toBe('medium');
+  });
+});
+
+describe('startLevel', () => {
+  it('starts low when the CPU renders and medium on a graphics card', () => {
+    expect(startLevel('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)')).toBe('low');
+    expect(startLevel('llvmpipe (LLVM 19.1.7, 256 bits)')).toBe('low');
+    expect(startLevel('ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe('low');
+    expect(startLevel('ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)')).toBe('medium');
+    expect(startLevel('Apple GPU')).toBe('medium');
+    expect(startLevel('')).toBe('medium');
   });
 });

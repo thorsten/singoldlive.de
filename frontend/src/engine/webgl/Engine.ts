@@ -31,7 +31,7 @@ import { BOUNDS, LIMITS, cameraPosition, clampView, fitDistance, flight, startVi
 import type { Tile } from '../decode';
 import type { MeshData } from '../geometry/meshBuilder';
 import { buildTileGeometry } from '../geometry/tileGeometry';
-import { pixelRatio, QUALITY, QualityGovernor, type QualityLevel } from '../quality';
+import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
 import { planTiles, withinReach, type ManifestTile } from '../tilePlan';
@@ -51,6 +51,13 @@ export interface LiveSky {
 
 const LAT = 48.1785;
 const LON = 10.7625;
+
+/** Name des Renderers, ungefiltert, wenn der Browser ihn nennt (Chromium tut es ohne Erweiterung nicht) */
+function rendererName(renderer: WebGLRenderer): string {
+  const gl = renderer.getContext();
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  return String(gl.getParameter(info === null ? gl.RENDERER : info.UNMASKED_RENDERER_WEBGL) ?? '');
+}
 
 interface LoadedTile {
   group: Group;
@@ -108,7 +115,7 @@ export class Engine {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
-    this.governor = new QualityGovernor('medium');
+    this.governor = new QualityGovernor(startLevel(rendererName(this.renderer)));
 
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, {
@@ -251,6 +258,7 @@ export class Engine {
 
   private applyQuality(): void {
     const settings = QUALITY[this.governor.level];
+    this.canvas.dataset['quality'] = this.governor.level;
     this.renderer.shadowMap.enabled = settings.shadows;
     this.sun.castShadow = settings.shadows;
     this.sun.shadow.mapSize.setScalar(settings.shadowMapSize);

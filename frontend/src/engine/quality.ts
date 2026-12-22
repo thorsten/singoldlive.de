@@ -78,3 +78,11 @@ export class QualityGovernor {
     return level;
   }
 }
+
+/**
+ * Stufe zum Start nach dem Namen des Renderers: Ohne Grafikkarte rechnet die CPU jedes Pixel (SwiftShader in Chromium,
+ * llvmpipe unter Linux, Microsofts Basic Render Driver). Dann gleich niedrig, sonst mittel (docs/DECISIONS.md).
+ */
+export function startLevel(renderer: string): QualityLevel {
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer) ? 'low' : 'medium';
+}
