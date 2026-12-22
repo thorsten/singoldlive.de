@@ -23,7 +23,7 @@ final class HeadlineSelectorTest extends TestCase
                 'delay_minutes' => 5,
                 'morning_until_hour' => 12,
             ], 'Europe/Berlin'),
-            new HeadlineRules(['heavy_rain_mm' => 2.5, 'solar_full_percent' => 100]),
+            new HeadlineRules(['heavy_rain_mm' => 2.5, 'solar_full_share' => 1.0]),
             120,
         );
     }
@@ -36,7 +36,7 @@ final class HeadlineSelectorTest extends TestCase
                 States::departure('2026-12-22 06:50', delayMin: 6),
                 States::departure('2026-12-22 07:00', canceled: true),
             ),
-            States::solar(5000.0, 120.0),
+            States::solar(5000.0, 1.2),
             States::charging(0, 3),
             States::weather(snowfall: 0.5),
         );
@@ -106,12 +106,12 @@ final class HeadlineSelectorTest extends TestCase
     {
         $now = States::at('2026-12-22 12:00');
 
-        $full = $this->selector()->select(new LiveState($now, solar: States::solar(9000.0, 104.0)));
+        $full = $this->selector()->select(new LiveState($now, solar: States::solar(9000.0, 1.04)));
         static::assertSame('Die Sonne versorgt gerade die ganze Stadt.', $full->text);
 
         static::assertSame(
             HeadlineSelector::TIME_OF_DAY,
-            $this->selector()->select(new LiveState($now, solar: States::solar(9000.0, 99.9)))->rule,
+            $this->selector()->select(new LiveState($now, solar: States::solar(9000.0, 0.999)))->rule,
         );
         static::assertSame(
             HeadlineSelector::TIME_OF_DAY,
@@ -181,7 +181,7 @@ final class HeadlineSelectorTest extends TestCase
         $selector = $this->selector();
         $board = States::board(States::departure('2026-12-22 12:30'));
         $first = $selector->select(
-            new LiveState(States::at('2026-12-22 12:00'), $board, solar: States::solar(9000.0, 101.0)),
+            new LiveState(States::at('2026-12-22 12:00'), $board, solar: States::solar(9000.0, 1.01)),
         );
         static::assertSame(HeadlineSelector::SOLAR, $first->rule);
 
@@ -190,7 +190,7 @@ final class HeadlineSelectorTest extends TestCase
             new LiveState(
                 States::at('2026-12-22 12:01'),
                 $board,
-                solar: States::solar(9000.0, 101.0),
+                solar: States::solar(9000.0, 1.01),
                 weather: States::weather(snowfall: 0.2),
             ),
             $first,
@@ -203,7 +203,7 @@ final class HeadlineSelectorTest extends TestCase
             new LiveState(
                 States::at('2026-12-22 12:02'),
                 $board,
-                solar: States::solar(9000.0, 101.0),
+                solar: States::solar(9000.0, 1.01),
                 weather: States::weather(snowfall: 0.2),
             ),
             $kept,
@@ -223,7 +223,7 @@ final class HeadlineSelectorTest extends TestCase
         );
 
         $next = $selector->select(
-            new LiveState(States::at('2026-12-22 12:00:30'), solar: States::solar(2000.0, 40.0)),
+            new LiveState(States::at('2026-12-22 12:00:30'), solar: States::solar(2000.0, 0.4)),
             $previous,
         );
 

@@ -66,16 +66,18 @@ final class ClientsTest extends TestCase
         static::assertSame('2026-12-21T18:10:00+00:00', $solar->timestamp->format(DATE_ATOM));
         static::assertSame(21480.0, $solar->installedKwp);
         static::assertSame(0.0, $solar->glow());
+        static::assertSame(0.0, $solar->selfSufficiencyNow);
 
         $charging = $client->chargingStations();
         static::assertSame(
-            ['ls-1', 'ls-2', 'ls-3', 'ls-4'],
+            ['900001', '900002', '900003', 'live-L1'],
             array_map(static fn(ChargingSite $site): string => $site->id, $charging->sites),
         );
         static::assertSame(1, $charging->available());
         static::assertSame(3, $charging->occupied());
-        // ls-3: one out of service, one unknown; ls-4 reports nothing at all
-        static::assertSame(3, $charging->withoutStatus());
+        // 900003 reports nothing (live: null), so both its points count; live-L1: one out of service, one unknown
+        static::assertSame(4, $charging->withoutStatus());
+        static::assertSame('Musterstraße 1', $charging->sites[0]->name);
         static::assertSame(
             [ChargingSite::FREE, ChargingSite::OCCUPIED, ChargingSite::UNKNOWN, ChargingSite::UNKNOWN],
             array_map(static fn(ChargingSite $site): string => $site->state(), $charging->sites),

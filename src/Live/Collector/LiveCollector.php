@@ -152,7 +152,9 @@ class LiveCollector
     private function storeSolar(SolarNow $solar, DateTimeImmutable $fetchedAt): void
     {
         $this->snapshots->store(Sources::SOLAR, $fetchedAt, $solar->timestamp, $solar->toPayload());
-        $this->metrics->add(self::SOLAR_METRIC, $solar->timestamp, $solar->pvKw);
+        if (null !== $solar->pvKw) {
+            $this->metrics->add(self::SOLAR_METRIC, $solar->timestamp, $solar->pvKw);
+        }
         if (null !== $solar->selfSufficiencyNow) {
             $this->metrics->add('solar.self_sufficiency', $solar->timestamp, $solar->selfSufficiencyNow);
         }

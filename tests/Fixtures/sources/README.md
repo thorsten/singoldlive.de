@@ -12,13 +12,16 @@ Alle HTTP-Aufrufe in Tests sind gemockt (`MockHttpClient`). Die Dateien hier sin
 ## Selbst gebaut (`synthetic-*`)
 
 Die Arbeitsumgebung, in der Phase 4 entstand, erreichte `singoldstrom.de` und `api.open-meteo.com` nicht (Proxy).
-Diese Dateien sind deshalb **selbst gebaute Beispiele** nach der Feldliste in `docs/PLAN.md` 3.2 und 3.3 und der
-Dokumentation von Open-Meteo, keine echten Antworten. Die Zahlen sind erfunden und nur für Tests.
+Diese Dateien sind deshalb **selbst gebaute Beispiele**, keine echten Antworten. Die Zahlen und Namen sind erfunden.
+Die **Form** folgt dem Code von Singoldstrom (öffentliches Repository `thorsten/singoldstrom.de`, Stand 22.12.2026:
+`src/Api/NowProvider.php`, `src/Api/ChargingProvider.php`, Typen in `frontend/src/api/types.ts`, Beispiele in
+`frontend/src/test/fixtures.ts`) und der Dokumentation von Open-Meteo.
 
-- `synthetic-singoldstrom-now.json`: Form von `GET /api/now`.
-- `synthetic-singoldstrom-charging-stations.json`: GeoJSON wie `GET /api/charging-stations`, je Standort `live`;
-  ein Standort ohne `live` steht für eine Säule ohne Status. Lage der Felder (`properties.live`) angenommen.
-- `synthetic-singoldstrom-plants.json`: angenommene Form von `GET /api/plants` (GeoJSON).
-- `synthetic-open-meteo-current.json`: Form von `GET /v1/forecast?current=…&timezone=UTC`.
+- `synthetic-singoldstrom-now.json`: `GET /api/now`; `selfSufficiencyNow` ist ein Anteil (1 = 100 %), Werte können null sein.
+- `synthetic-singoldstrom-charging-stations.json`: `GET /api/charging-stations`, GeoJSON; `properties.live` ist null bei
+  Standorten ohne Status, sonst Zählung je Zustand mit `points`; dazu ein Standort `origin: live` ohne Hausnummer.
+- `synthetic-singoldstrom-plants.json`: `GET /api/plants`, GeoJSON mit `aggregate`.
+- `synthetic-open-meteo-current.json`: `GET /v1/forecast?current=…&timezone=UTC`; Kopf (Koordinaten, Höhe) wie in den
+  echten Open-Meteo-Antworten in den Fixtures von Singoldstrom.
 
 Offen (`docs/DECISIONS.md`): durch echte, gekürzte Antworten ersetzen, sobald eine Umgebung mit Zugang sie abrufen kann.

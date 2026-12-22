@@ -25,8 +25,9 @@ class SingoldstromClient
     }
 
     /**
-     * GeoJSON with one feature per site; the state per site is in properties.live. Sites without a usable position
-     * are skipped, because they could not be drawn anyway.
+     * GeoJSON with one feature per site (Singoldstrom ChargingProvider): properties.live holds the points per state, or
+     * is null when the site reports nothing; then all its chargePoints count as unknown. Named by street, without the
+     * operator. Sites without a usable position are skipped, because they could not be drawn anyway.
      */
     public function chargingStations(): ChargingStatus
     {
@@ -42,20 +43,16 @@ class SingoldstromClient
             $properties = Json::at($feature, 'properties');
             $live = Json::at($properties, 'live');
             $sites[] = [
-                'id' =>
-                    Json::string(Json::at($feature, 'id'))
-                    ?? Json::string(Json::at($properties, 'id'))
-                    ?? sprintf('%.5f,%.5f', $lat, $lon),
-                'name' => Json::string(Json::at($properties, 'name')),
+                'id' => Json::string(Json::at($feature, 'id')) ?? sprintf('%.5f,%.5f', $lat, $lon),
+                'name' => Json::string(Json::at($properties, 'street')),
                 'lon' => $lon,
                 'lat' => $lat,
                 'available' => Json::int(Json::at($live, 'available')) ?? 0,
                 'occupied' => Json::int(Json::at($live, 'occupied')) ?? 0,
                 'outOfService' => Json::int(Json::at($live, 'outOfService')) ?? 0,
-                // A site without live block reports nothing: all its points count as unknown
                 'unknown' => is_array($live)
                     ? Json::int(Json::at($live, 'unknown')) ?? 0
-                    : max(1, Json::int(Json::at($properties, 'points')) ?? 1),
+                    : max(1, Json::int(Json::at($properties, 'chargePoints')) ?? 1),
             ];
         }
         usort($sites, static fn(array $a, array $b): int => strcmp($a['id'], $b['id']));

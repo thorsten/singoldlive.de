@@ -101,7 +101,7 @@ final readonly class EventDetector
         $events = [];
         $local = $solar->timestamp->setTimezone(new DateTimeZone($this->timezone));
         // First power of the day: only on the change from nothing to something, not when the collector starts at noon
-        if ($solar->pvKw > 0.0 && null !== $previous->solar && $previous->solar->pvKw <= 0.0) {
+        if (($solar->pvKw ?? 0.0) > 0.0 && null !== $previous->solar && ($previous->solar->pvKw ?? 0.0) <= 0.0) {
             $events[] = new Event(self::SOLAR_FIRST, $solar->timestamp, 'solar-first:' . $local->format('Y-m-d'), [
                 'kw' => $solar->pvKw,
             ]);

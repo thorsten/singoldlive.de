@@ -14,7 +14,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final readonly class HeadlineRules
 {
     /**
-     * @param array{heavy_rain_mm: float, solar_full_percent: float, ...} $config
+     * @param array{heavy_rain_mm: float, solar_full_share: float, ...} $config
      */
     public function __construct(
         #[Autowire('%app.headline%')]
@@ -42,7 +42,7 @@ final readonly class HeadlineRules
     public function solar(LiveState $state): ?Headline
     {
         $share = $state->solar?->selfSufficiencyNow;
-        if (null === $share || $share < $this->config['solar_full_percent']) {
+        if (null === $share || $share < $this->config['solar_full_share']) {
             return null;
         }
 

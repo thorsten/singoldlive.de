@@ -34,7 +34,7 @@ final class ModelsTest extends TestCase
     {
         static::assertEqualsWithDelta(0.5, States::solar(10_740.0)->glow(), 0.0001);
         $broken = new SolarNow(States::at('2026-12-22 12:00'), 50.0, null, null, 0.0, null);
-        static::assertSame(0.0, $broken->glow());
+        static::assertNull($broken->glow());
         $over = new SolarNow(States::at('2026-12-22 12:00'), 50.0, null, null, 10.0, null);
         static::assertSame(1.0, $over->glow());
     }
@@ -53,11 +53,20 @@ final class ModelsTest extends TestCase
 
     public function testRequiredFieldsAreChecked(): void
     {
+        // Singoldstrom sends null for values it cannot estimate yet
+        $night = SolarNow::fromPayload([
+            'timestamp' => '2026-12-22T06:00:00+01:00',
+            'pvKw' => null,
+            'installedKwp' => null,
+        ]);
+        static::assertNull($night->pvKw);
+        static::assertNull($night->glow());
+
         try {
-            SolarNow::fromPayload(['timestamp' => '2026-12-22T12:00:00+00:00', 'installedKwp' => 1]);
+            SolarNow::fromPayload(['pvKw' => 1.0]);
             static::fail('Missing field must throw');
         } catch (SourceException $exception) {
-            static::assertStringContainsString('Field "pvKw"', $exception->getMessage());
+            static::assertStringContainsString('Field "timestamp"', $exception->getMessage());
         }
     }
 

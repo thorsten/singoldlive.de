@@ -51,7 +51,7 @@ final class ApiTest extends LiveTestCase
         static::assertSame(0.0, $live['solar']['glow']);
         static::assertSame(1, $live['charging']['available']);
         static::assertSame(3, $live['charging']['occupied']);
-        static::assertSame(3, $live['charging']['withoutStatus']);
+        static::assertSame(4, $live['charging']['withoutStatus']);
         static::assertSame(
             ['free', 'occupied', 'unknown', 'unknown'],
             array_column($live['charging']['sites'], 'state'),

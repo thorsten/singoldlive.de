@@ -1,11 +1,11 @@
 {
     "latitude": 48.18,
     "longitude": 10.76,
-    "generationtime_ms": 0.06,
+    "generationtime_ms": 0.5,
     "utc_offset_seconds": 0,
     "timezone": "GMT",
     "timezone_abbreviation": "GMT",
-    "elevation": 551.0,
+    "elevation": 548.0,
     "current_units": {
         "time": "iso8601",
         "interval": "seconds",

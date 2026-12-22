@@ -3,18 +3,64 @@
     "features": [
         {
             "type": "Feature",
+            "id": "SEE900000000301",
             "geometry": {
                 "type": "Point",
                 "coordinates": [
                     10.7601,
-                    48.1779
+                    48.1711
                 ]
             },
             "properties": {
-                "kind": "roof",
-                "name": "Beispielanlage",
-                "kwp": 99.5
+                "kind": "pv-roof",
+                "kw": 120,
+                "kwh": null,
+                "commissioned": "2021-03",
+                "name": "Stadt Schwabmünchen",
+                "municipal": true,
+                "fuel": null,
+                "renewable": true
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "SEE900000000201",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    10.7522,
+                    48.1801
+                ]
+            },
+            "properties": {
+                "kind": "hydro",
+                "kw": 160,
+                "kwh": null,
+                "commissioned": "1952-06",
+                "name": "Fiktive Wasserkraft GmbH",
+                "municipal": false,
+                "fuel": null,
+                "renewable": true
             }
         }
-    ]
+    ],
+    "aggregate": {
+        "pv": {
+            "units": 1980,
+            "kw": 18240.5
+        },
+        "storage": {
+            "units": 902,
+            "kw": 7100,
+            "kwh": 9800.4
+        },
+        "hydro": {
+            "units": 3,
+            "kw": 62
+        },
+        "generation": {
+            "units": 18,
+            "kw": 4330
+        }
+    }
 }

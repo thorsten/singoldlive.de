@@ -141,7 +141,7 @@ final readonly class LiveView
             'pvKw' => $solar?->pvKw,
             'installedKwp' => $solar?->installedKwp,
             'todayKwh' => $solar?->todayKwh,
-            'glow' => null === $solar || $stale ? null : round($solar->glow(), 3),
+            'glow' => $stale ? null : self::rounded($solar?->glow()),
         ];
     }
 
@@ -207,6 +207,11 @@ final readonly class LiveView
                 'sunset' => $times['sunset']?->format(DateTimeInterface::ATOM),
             ],
         ];
+    }
+
+    private static function rounded(?float $value): ?float
+    {
+        return null === $value ? null : round($value, 3);
     }
 
     /**

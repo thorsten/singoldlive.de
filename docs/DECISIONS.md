@@ -20,8 +20,6 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Workflow `build-city.yml` einmal von Hand starten und den Pull Request prüfen                            | 2     |
 | `map.osm` auf `daten-lod2` legen, damit der Workflow den Stand der Prüfgrößen nutzt (sonst Overpass)     | 2     |
 | Fixtures von Singoldstrom und Open-Meteo durch echte, gekürzte Antworten ersetzen (Sandbox ohne Zugang)  | 4     |
-| `selfSufficiencyNow` von Singoldstrom: Prozent oder Anteil? Regel 4 der Überschrift nimmt Prozent an     | 4     |
-| Form von `/api/charging-stations` (`properties.live`) und `/api/plants` an einer echten Antwort prüfen   | 4     |
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
 | `.env.local` im Arbeitsverzeichnis ist fehlerhaft (Zeile 14) und bricht `bin/console` im Dev-Modus; nicht angefasst | –     |
 | Phase 1 (Messung auf echten Geräten) und damit Phase 3                                                  | 1, 3  |
@@ -139,9 +137,15 @@ aufgelöst.
 Echt sind deshalb nur die Antworten von Singoldtakt (`/api/board`, `/api/meta` vom 21.12.2026, aus den Fixtures von
 Singoldtakt übernommen und gekürzt). Die Antworten von Singoldstrom und Open-Meteo sind selbst gebaut, als `synthetic-*`
 benannt und in `tests/Fixtures/sources/README.md` gekennzeichnet. Der Punkt in `docs/PLAN.md` bleibt deshalb offen.
-Angenommen und an einer echten Antwort zu prüfen: Ladesäulen als GeoJSON mit `properties.live`, ein Standort ohne
-`live` zählt mit allen Punkten als „kein Status“; `selfSufficiencyNow` in Prozent; `/api/plants` wird unverändert
-weitergereicht, geprüft wird nur die äußere Form (Liste, `features` oder `plants`).
+Die Form der Antworten von Singoldstrom ist dagegen belegt: Sie folgt dem Code im öffentlichen Repository
+`thorsten/singoldstrom.de` (Stand 22.12.2026, `NowProvider`, `ChargingProvider`, `frontend/src/api/types.ts`), das über
+GitHub erreichbar war. Daraus folgt:
+- `selfSufficiencyNow` ist ein Anteil (Solar durch Verbrauch, 1 = 100 %, auch darüber). Regel 4 greift ab 1,0
+  (`solar_full_share`). Ein erster Entwurf hatte Prozent angenommen; die Regel hätte nie gegriffen.
+- `pvKw`, `installedKwp` und die übrigen Werte können `null` sein. Dann gibt es kein Leuchten und keinen Messwert.
+- Ladesäulen: GeoJSON, `properties.live` ist `null` bei Standorten ohne Status; dann zählen alle `chargePoints` als
+  „kein Status“. Benannt wird ein Standort nach `street`, nicht nach dem Betreiber.
+- `/api/plants` ist GeoJSON mit `aggregate` und wird unverändert weitergereicht.
 
 **User-Agent.** `Singoldlive/1.0 (+https://singoldlive.de)`: Kontakt über die Projektseite mit Impressum. Eine
 Mailadresse steht bewusst nicht im Code, bis der Betreiber eine nennt (`app.http.user_agent`).

@@ -54,7 +54,7 @@ final class States
         return new TrainBoard(array_values($departures), null, false);
     }
 
-    public static function solar(float $pvKw, ?float $selfSufficiency = 20.0, string $at = '2026-12-22 12:00'): SolarNow
+    public static function solar(float $pvKw, ?float $selfSufficiency = 0.2, string $at = '2026-12-22 12:00'): SolarNow
     {
         return new SolarNow(self::at($at), $pvKw, null, null, 21_480.0, $selfSufficiency);
     }
