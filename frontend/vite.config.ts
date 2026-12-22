@@ -1,0 +1,43 @@
+/// <reference types="vitest/config" />
+import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import symfony from 'vite-plugin-symfony';
+
+const devOrigin = process.env.VITE_DEV_SERVER_ORIGIN ?? 'http://localhost:5173';
+
+export default defineConfig({
+  plugins: [react(), tailwindcss(), symfony({ originOverride: devOrigin })],
+  base: '/build/',
+  build: {
+    outDir: '../public/build',
+    emptyOutDir: true,
+    manifest: true,
+    rollupOptions: {
+      input: { app: './src/main.tsx' },
+    },
+  },
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+    strictPort: true,
+    origin: devOrigin,
+    cors: true,
+  },
+  test: {
+    environment: 'jsdom',
+    globals: false,
+    setupFiles: ['./src/test/setup.ts'],
+    css: false,
+    // e2e/*.spec.ts gehören Playwright (npm run e2e)
+    exclude: [...configDefaults.exclude, 'e2e/**'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/main.tsx', 'src/test/**', 'src/**/*.test.{ts,tsx}', 'src/vite-env.d.ts'],
+      reporter: ['text-summary', 'text', 'lcov'],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
+  },
+});

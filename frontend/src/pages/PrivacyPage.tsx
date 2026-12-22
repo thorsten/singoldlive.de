@@ -1,0 +1,33 @@
+import { ProsePage } from './ProsePage';
+
+export function PrivacyPage() {
+  return (
+    <ProsePage title="Datenschutz">
+      <p>
+        Singoldlive kommt ohne Cookies, ohne Tracking, ohne Analyse-Werkzeuge und ohne Skripte oder Schriften von Drittanbietern
+        aus. Deshalb gibt es auch keinen Cookie-Banner.
+      </p>
+      <h2>Verantwortlicher</h2>
+      <p>
+        Verantwortlich im Sinne der DSGVO ist der im <a href="/impressum">Impressum</a> genannte Betreiber.
+      </p>
+      <h2>Server-Logfiles</h2>
+      <p>
+        Beim Aufruf der Seite verarbeitet unser Hoster (ALL-INKL.COM – Neue Medien Münnich, Friedersdorf) technisch notwendige
+        Daten wie IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browserkennung in Server-Logfiles. Rechtsgrundlage ist Art. 6
+        Abs. 1 lit. f DSGVO (sicherer und stabiler Betrieb). Die Logfiles werden nach kurzer Zeit gelöscht. Mit dem Hoster
+        besteht ein Vertrag zur Auftragsverarbeitung.
+      </p>
+      <h2>Daten anderer Quellen</h2>
+      <p>
+        Zugzeiten, Solarstrom, Ladesäulen und Wetter ruft unser Server selbst ab und liefert sie aus. Ihr Browser baut dafür
+        keine Verbindung zu anderen Anbietern auf.
+      </p>
+      <h2>Ihre Rechte</h2>
+      <p>
+        Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Widerspruch sowie das Recht auf
+        Beschwerde bei einer Aufsichtsbehörde, in Bayern beim Bayerischen Landesamt für Datenschutzaufsicht (BayLDA).
+      </p>
+    </ProsePage>
+  );
+}

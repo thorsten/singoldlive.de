@@ -1,0 +1,146 @@
+@import 'tailwindcss';
+
+/* Selbst gehostete Schriften (nur latin), keine Requests an Google Fonts */
+@import '@fontsource/prompt/latin-700.css';
+@import '@fontsource/nunito-sans/latin-400.css';
+@import '@fontsource/nunito-sans/latin-600.css';
+@import '@fontsource/nunito-sans/latin-700.css';
+
+/*
+ * Ersatzschriften in der Laufweite der Webfonts. Bis Prompt und Nunito Sans geladen sind, zeigt der Browser Arial
+ * (unter Linux Liberation Sans); ohne Anpassung bricht der Text beim Wechsel neu um und verschiebt die Seite.
+ * size-adjust = Breite des Webfonts ÷ Breite von Arial bei gleichem Text, gemessen je Schnitt (21.12.2026).
+ * Android hat kein Arial: Dort greift weiter die Systemschrift ohne Anpassung.
+ */
+@font-face {
+  font-family: 'Prompt Fallback';
+  font-weight: 700;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Helvetica Bold');
+  size-adjust: 103.8%;
+}
+@font-face {
+  font-family: 'Nunito Sans Fallback';
+  font-weight: 400;
+  src: local('Arial'), local('Liberation Sans'), local('Helvetica');
+  size-adjust: 101.1%;
+}
+@font-face {
+  font-family: 'Nunito Sans Fallback';
+  font-weight: 600;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Helvetica Bold');
+  size-adjust: 96.2%;
+}
+@font-face {
+  font-family: 'Nunito Sans Fallback';
+  font-weight: 700;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Helvetica Bold');
+  size-adjust: 98.2%;
+}
+
+/* Design-Tokens wie bei Singoldstrom und Singoldtakt (docs/DESIGN.md). Die Stadt ist dunkel, die Textseiten hell. */
+:root {
+  color-scheme: light;
+  --sg-page: #f4f6fa;
+  --sg-surface: #ffffff;
+  --sg-card-line: transparent;
+  --sg-line: #dce1ec;
+  --sg-text: #121a33;
+  --sg-muted: #4a5570;
+  --sg-hero: #1b2a5e;
+  --sg-hero-card: #26387a;
+  --sg-hero-line: #3a4d92;
+  --sg-hero-muted: #c2cbe6;
+  --sg-sun: #abc950;
+  --sg-problem: #c93a32;
+  --sg-link: #0a69ce;
+  --sg-track: #e9edf5;
+  --sg-bar: #1b2a5e;
+  --sg-card-shadow: 0 1px 2px rgba(18, 26, 51, 0.06), 0 8px 24px rgba(18, 26, 51, 0.07);
+}
+
+@theme inline {
+  --color-page: var(--sg-page);
+  --color-surface: var(--sg-surface);
+  --color-card-line: var(--sg-card-line);
+  --color-line: var(--sg-line);
+  --color-text: var(--sg-text);
+  --color-muted: var(--sg-muted);
+  --color-hero: var(--sg-hero);
+  --color-hero-card: var(--sg-hero-card);
+  --color-hero-line: var(--sg-hero-line);
+  --color-hero-muted: var(--sg-hero-muted);
+  --color-sun: var(--sg-sun);
+  --color-problem: var(--sg-problem);
+  --color-link: var(--sg-link);
+  --color-track: var(--sg-track);
+  --color-bar: var(--sg-bar);
+  --shadow-card: var(--sg-card-shadow);
+}
+
+@theme {
+  --font-display: 'Prompt', 'Prompt Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Nunito Sans', 'Nunito Sans Fallback', ui-sans-serif, system-ui, sans-serif;
+  /* Uhrzeiten und Zahlen: Textschrift mit gleich breiten Ziffern (Klasse tabular-nums dazu) */
+  --font-figures: 'Nunito Sans', 'Nunito Sans Fallback', ui-sans-serif, system-ui, sans-serif;
+
+  --text-h2: 22px;
+  --radius-card: 22px;
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  html {
+    background-color: var(--color-page);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .container-page {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1280px;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  @media (min-width: 640px) {
+    .container-page {
+      padding-left: max(32px, env(safe-area-inset-left));
+      padding-right: max(32px, env(safe-area-inset-right));
+    }
+  }
+
+  .card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-card-line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 20px;
+  }
+
+  @media (min-width: 640px) {
+    .card {
+      padding: 28px;
+    }
+  }
+}
