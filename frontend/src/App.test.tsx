@@ -40,6 +40,11 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Impressum' })).toHaveAttribute('href', '/impressum');
   });
 
+  it('names the contact address of this site in the imprint', () => {
+    render(<App path="/impressum" />);
+    expect(screen.getByRole('link', { name: 'thorsten@singoldlive.de' })).toHaveAttribute('href', 'mailto:thorsten@singoldlive.de');
+  });
+
   it('normalizes trailing slashes', () => {
     expect(normalizePath('')).toBe('/');
     expect(normalizePath('/impressum//')).toBe('/impressum');

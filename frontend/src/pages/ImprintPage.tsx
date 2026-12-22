@@ -13,7 +13,7 @@ export function ImprintPage() {
       </p>
       <h2>Kontakt</h2>
       <p>
-        E-Mail: <a href="mailto:thorsten@singoldtakt.de">thorsten@singoldtakt.de</a>
+        E-Mail: <a href="mailto:thorsten@singoldlive.de">thorsten@singoldlive.de</a>
       </p>
       <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
       <p>Thorsten Rinne, Anschrift wie oben</p>

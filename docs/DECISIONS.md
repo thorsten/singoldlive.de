@@ -10,7 +10,6 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Punkt                                                                                                   | Phase |
 |---------------------------------------------------------------------------------------------------------|-------|
 | Ersten Deploy wiederholen: Lauf vom 22.12.2026 brach beim FTP-Upload ab (`ECONNRESET` am Datenkanal)       | 0     |
-| Kontaktadresse im Impressum: vorerst `thorsten@singoldtakt.de`, eigene Adresse für `singoldlive.de`?     | 0     |
 | Kontakt im User-Agent der Abrufe: vorerst die Projekt-URL, keine Mailadresse (siehe unten)               | 4     |
 | `WATCHDOG` auf `on`; Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke, Stichprobe von zehn Zügen gegen `singoldtakt.de`     | 4     |
 | Workflow `build-city.yml` einmal von Hand starten und den Pull Request prüfen                            | 2     |
@@ -47,7 +46,7 @@ schützt die Migration. Getrennte Werte begrenzen den Schaden, falls die Cron-UR
 ## Impressum und Datenschutz schon in Phase 0
 
 Die Platzhalterseite ist öffentlich und braucht deshalb Impressum (§ 5 DDG) und Datenschutzerklärung, übernommen aus
-Singoldtakt. Die Kontaktadresse ist vorerst die von Singoldtakt, bis es eine eigene gibt (offen, siehe oben).
+Singoldtakt. Kontaktadresse seit dem 22.12.2026 `thorsten@singoldlive.de`.
 Der Abschnitt zu `localStorage` für „Mein Haus“ kommt mit Phase 6 dazu.
 
 ## Prüfen ohne Docker (Sandbox)
