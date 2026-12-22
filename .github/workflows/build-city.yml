@@ -56,7 +56,7 @@ jobs:
           grep -q '<osm' data/raw/map.osm
           sha256sum data/raw/map.osm
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
           cache: pip
@@ -125,7 +125,7 @@ jobs:
           } > var/city-pr.md
 
       - name: Open pull request
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           add-paths: |
             public/city
