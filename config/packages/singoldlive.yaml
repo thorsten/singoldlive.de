@@ -33,10 +33,11 @@ parameters:
         heavy_rain_mm: 2.5
         # Regel 4: Solarstrom deckt den Verbrauch ab so viel Prozent Eigenversorgung
         solar_full_percent: 100
-        # Eine Überschrift bleibt mindestens so viele Sekunden stehen, außer ihre Grundlage stimmt nicht mehr
-        min_seconds: 120
         # Regel 6: Morgens (bis zu dieser Stunde) zählt der nächste Zug nach Augsburg, danach der nächste überhaupt
         morning_until_hour: 12
+
+    # Eine Überschrift bleibt mindestens so viele Sekunden stehen, außer ihre Grundlage stimmt nicht mehr
+    app.headline_min_seconds: 120
 
     # Ereignisse (docs/PLAN.md 5.6)
     app.events:
