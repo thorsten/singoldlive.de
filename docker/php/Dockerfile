@@ -1,4 +1,4 @@
-FROM php:8.5-fpm-alpine
+FROM php:8.6-fpm-alpine
 
 # PHP-Erweiterungen über den mlocati-Installer (kümmert sich um Build-Abhängigkeiten)
 COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
