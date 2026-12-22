@@ -15,7 +15,7 @@ export GID := $(shell id -g)
 
 .PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
         npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily samples \
-        city city-test
+        city city-test prototype prototype-serve
 
 help: ## Diese Hilfe anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
@@ -66,6 +66,13 @@ city: var/venv/bin/python ## Stadtdaten aus data/raw (OSM und LoD2) nach public/
 
 city-test: var/venv/bin/python ## pytest der Stadtdaten (Prüfgrößen aus Abschnitt 6 nur mit data/raw)
 	var/venv/bin/python -m pytest -q scripts/city/tests
+
+prototype: var/venv/bin/python ## Entwurf aus starter/ mit den echten Rohdaten bauen (var/prototype, für Phase 1)
+	var/venv/bin/python -m scripts.prototype.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out var/prototype
+
+prototype-serve: ## Entwurf im WLAN ausliefern: http://<IP dieses Rechners>:8090 auf Telefon und Tablet öffnen
+	@echo "Im WLAN: http://$$(ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | cut -d' ' -f1):8090"
+	python3 -m http.server 8090 --bind 0.0.0.0 --directory var/prototype/seite
 
 test: ## PHPUnit ausführen
 	$(PHP) bin/phpunit
