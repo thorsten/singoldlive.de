@@ -39,3 +39,49 @@ test('bedienbar nur mit der Tastatur', async ({ page, browserName }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Nicht mehr merken' })).toBeVisible();
 });
+
+test('die 3D-Stadt ist nur mit der Tastatur bedienbar', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium');
+  test.setTimeout(90_000);
+  await page.goto('/');
+  const canvas = page.locator('canvas');
+  await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
+  const number = async (name: string) => Number(await canvas.getAttribute(name));
+
+  // Die Suche fliegt zum Haus (mit der Tastatur geprüft im Test davor); danach nur noch Tasten in der Stadt
+  await page.getByLabel('Adresse suchen').fill('augsburger strase 1');
+  await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+  await expect.poll(() => number('data-distance'), { timeout: 20_000 }).toBeLessThan(250);
+  await page.waitForTimeout(3000);
+
+  await canvas.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('region', { name: 'Gewähltes Haus' })).toContainText('Augsburger Straße 1');
+  // Die Belegung steht sichtbar da, sobald die Stadt per Tastatur den Fokus hat
+  await expect(page.getByText(/^Pfeiltasten verschieben/)).toBeVisible();
+
+  const distance = await number('data-distance');
+  await page.keyboard.press('-');
+  await expect.poll(() => number('data-distance')).toBeGreaterThan(distance * 1.2);
+  await page.keyboard.press('+');
+  await expect.poll(() => number('data-distance')).toBeLessThan(distance * 1.05);
+
+  const azimuth = await number('data-azimuth');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect.poll(async () => Math.abs((await number('data-azimuth')) - azimuth)).toBeGreaterThan(10);
+
+  // Verschieben: Das Haus ist nicht mehr in der Bildmitte
+  for (let k = 0; k < 6; k++) {
+    await page.keyboard.press('ArrowRight');
+  }
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('Enter');
+  // Dort steht ein anderes Haus oder keines
+  await expect(page.getByRole('region', { name: 'Gewähltes Haus' }).filter({ hasText: 'Augsburger Straße 1' })).toHaveCount(0);
+
+  // Pos1 zeigt wieder die ganze Stadt, Tab verlässt sie
+  await page.keyboard.press('Home');
+  await expect.poll(() => number('data-distance'), { timeout: 20_000 }).toBeGreaterThan(250);
+  await page.keyboard.press('Tab');
+  await expect(canvas).not.toBeFocused();
+});

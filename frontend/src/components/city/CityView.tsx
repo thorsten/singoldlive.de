@@ -10,6 +10,10 @@ import type { Engine } from '../../engine/webgl/Engine';
 
 const QUALITY_LABELS: Record<QualityLevel, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
 
+/** Belegung der Tasten in der Stadt (engine/camera.ts, keyCommand); steht auch auf /methodik */
+export const KEY_HELP =
+  'Pfeiltasten verschieben, Umschalt und Pfeiltasten drehen und neigen, Plus und Minus zoomen, Pos1 zeigt die ganze Stadt, die Eingabetaste wählt das Haus in der Bildmitte.';
+
 /**
  * Ohne WebGL oder nach verlorenem Kontext: Standbild der Startansicht (public/city/still.webp, gebaut von
  * scripts/still.mjs im Workflow build-city.yml). Fehlt das Bild, bleibt die Seite reiner Text.
@@ -219,9 +223,18 @@ export function CityView({
       <canvas
         ref={canvas}
         tabIndex={0}
-        aria-label="3D-Ansicht von Schwabmünchen. Ziehen, zoomen und drehen mit Maus, Finger oder Pfeiltasten."
-        className="absolute inset-0 block h-full w-full touch-none outline-offset-[-4px]"
+        aria-label="3D-Ansicht von Schwabmünchen. Ziehen, zoomen und drehen mit Maus, Finger oder Tastatur."
+        aria-describedby="stadt-tasten"
+        className="peer absolute inset-0 block h-full w-full touch-none outline-offset-[-4px]"
       />
+      {/* Nur bei Bedienung mit der Tastatur: Marke in der Bildmitte (dort wählt die Eingabetaste) und die Belegung */}
+      <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-lime shadow peer-focus-visible:block" />
+      <p
+        id="stadt-tasten"
+        className="pointer-events-none absolute left-1/2 top-[calc(50%+2.25rem)] z-10 hidden w-max max-w-[min(92vw,30rem)] -translate-x-1/2 rounded-xl bg-panel/95 px-3 py-1.5 text-center text-sm text-panel-ink peer-focus-visible:block"
+      >
+        {KEY_HELP}
+      </p>
       {state === 'loading' ? (
         <p className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-panel-soft">Die Stadt wird geladen …</p>
       ) : null}

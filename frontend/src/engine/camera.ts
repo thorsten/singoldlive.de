@@ -75,6 +75,61 @@ export function cameraPosition(view: View): { x: number; y: number; z: number } 
   };
 }
 
+/** Was eine Taste in der Stadt auslöst (docs/PLAN.md Phase 7): alles, was Maus und Finger können, geht auch so */
+export type KeyCommand =
+  | { type: 'pan'; right: number; forward: number }
+  | { type: 'rotate'; azimuth: number; elevation: number }
+  | { type: 'zoom'; factor: number }
+  | { type: 'home' }
+  | { type: 'pick' };
+
+const ARROWS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+
+/**
+ * Tastenbelegung: Pfeile verschieben, Umschalt + Pfeile drehen und neigen, + und − zoomen, Pos1 oder 0 zeigt die ganze
+ * Stadt, Eingabe oder Leertaste wählt das Haus in der Bildmitte. null: Taste gehört der Seite (Tab, Kürzel des Browsers).
+ */
+export function keyCommand(key: string, shift = false): KeyCommand | null {
+  const arrow = ARROWS[key];
+  if (arrow !== undefined) {
+    return shift ? { type: 'rotate', azimuth: 0 - arrow[0] * 15, elevation: arrow[1] * 5 } : { type: 'pan', right: arrow[0], forward: arrow[1] };
+  }
+  switch (key) {
+    case '+':
+    case '=':
+      return { type: 'zoom', factor: 0.8 };
+    case '-':
+    case '_':
+      return { type: 'zoom', factor: 1.25 };
+    case 'Home':
+    case '0':
+      return { type: 'home' };
+    case 'Enter':
+    case ' ':
+      return { type: 'pick' };
+    default:
+      return null;
+  }
+}
+
+/** Blick nach einem Tastendruck; Verschieben in Schritten von einem Achtel des Abstands, immer in den Grenzen */
+export function applyKey(view: View, command: Exclude<KeyCommand, { type: 'home' } | { type: 'pick' }>): View {
+  if (command.type === 'zoom') {
+    return clampView({ ...view, distance: view.distance * command.factor });
+  }
+  if (command.type === 'rotate') {
+    return clampView({ ...view, azimuth: view.azimuth + command.azimuth, elevation: view.elevation + command.elevation });
+  }
+  const azimuth = (view.azimuth * Math.PI) / 180;
+  const step = view.distance / 8;
+  // Die Kamera steht bei (sin, cos) vom Ziel aus; vorwärts ist von ihr weg, rechts quer dazu
+  return clampView({
+    ...view,
+    x: view.x + (Math.cos(azimuth) * command.right - Math.sin(azimuth) * command.forward) * step,
+    z: view.z + (-Math.sin(azimuth) * command.right - Math.cos(azimuth) * command.forward) * step,
+  });
+}
+
 /** Glatt anfahren und abbremsen */
 export function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;

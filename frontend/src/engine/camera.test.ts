@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { BOUNDS, cameraPosition, clampView, easeInOutCubic, fitDistance, flight, focusAlongView, houseView, PLACES, startView, targetCorrection, tileCentre, tileRadius, viewAt } from './camera';
+import {
+  applyKey,
+  BOUNDS,
+  cameraPosition,
+  clampView,
+  easeInOutCubic,
+  fitDistance,
+  flight,
+  focusAlongView,
+  houseView,
+  keyCommand,
+  LIMITS,
+  PLACES,
+  startView,
+  targetCorrection,
+  tileCentre,
+  tileRadius,
+  viewAt,
+} from './camera';
 
 describe('camera', () => {
   it('starts on the station on a phone and on the whole town elsewhere', () => {
@@ -85,5 +103,44 @@ describe('focusAlongView', () => {
     const target = { x: 0, y: 0, z: 100 };
     expect(focusAlongView(camera, target, null)).toBeNull();
     expect(focusAlongView(camera, target, { x: 0, y: 95, z: 5 }, 20)).toBeNull();
+  });
+});
+
+describe('keyboard', () => {
+  const view = { x: 0, y: 0, z: 0, distance: 800, azimuth: 0, elevation: 30 };
+
+  it('maps keys to commands and leaves other keys to the page', () => {
+    expect(keyCommand('ArrowUp')).toEqual({ type: 'pan', right: 0, forward: 1 });
+    expect(keyCommand('ArrowLeft', true)).toEqual({ type: 'rotate', azimuth: 15, elevation: 0 });
+    expect(keyCommand('ArrowUp', true)).toEqual({ type: 'rotate', azimuth: 0, elevation: 5 });
+    expect(keyCommand('+')).toEqual({ type: 'zoom', factor: 0.8 });
+    expect(keyCommand('=')).toEqual(keyCommand('+'));
+    expect(keyCommand('-')).toEqual({ type: 'zoom', factor: 1.25 });
+    expect(keyCommand('_')).toEqual(keyCommand('-'));
+    expect(keyCommand('Home')).toEqual({ type: 'home' });
+    expect(keyCommand('0')).toEqual({ type: 'home' });
+    expect(keyCommand('Enter')).toEqual({ type: 'pick' });
+    expect(keyCommand(' ')).toEqual({ type: 'pick' });
+    expect(keyCommand('Tab')).toBeNull();
+    expect(keyCommand('a')).toBeNull();
+  });
+
+  it('pans along the view direction: up is away from the camera, right is to its right', () => {
+    // Blick von Süden (Kamera bei +z): vorwärts ist Norden (−z), rechts Osten (+x)
+    expect(applyKey(view, { type: 'pan', right: 0, forward: 1 })).toMatchObject({ x: 0, z: -100 });
+    expect(applyKey(view, { type: 'pan', right: 1, forward: 0 })).toMatchObject({ x: 100, z: 0 });
+    // Blick von Osten (Kamera bei +x): vorwärts ist Westen, rechts Norden
+    const east = applyKey({ ...view, azimuth: 90 }, { type: 'pan', right: 1, forward: 0 });
+    expect(east.x).toBeCloseTo(0);
+    expect(east.z).toBeCloseTo(-100);
+    expect(applyKey({ ...view, azimuth: 90 }, { type: 'pan', right: 0, forward: 1 }).x).toBeCloseTo(-100);
+  });
+
+  it('zooms, turns and tilts within the limits', () => {
+    expect(applyKey(view, { type: 'zoom', factor: 0.8 }).distance).toBe(640);
+    expect(applyKey({ ...view, distance: 22 }, { type: 'zoom', factor: 0.8 }).distance).toBe(LIMITS.minDistance);
+    expect(applyKey(view, { type: 'rotate', azimuth: 15, elevation: 0 }).azimuth).toBe(15);
+    expect(applyKey({ ...view, elevation: 82 }, { type: 'rotate', azimuth: 0, elevation: 5 }).elevation).toBe(LIMITS.maxElevation);
+    expect(applyKey({ ...view, x: BOUNDS.x1 - 10, azimuth: 0 }, { type: 'pan', right: 1, forward: 0 }).x).toBe(BOUNDS.x1);
   });
 });

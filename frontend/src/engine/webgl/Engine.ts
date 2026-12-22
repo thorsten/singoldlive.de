@@ -30,7 +30,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { BOUNDS, LIMITS, cameraPosition, clampView, fitDistance, flight, focusAlongView, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
+import { BOUNDS, LIMITS, applyKey, cameraPosition, clampView, fitDistance, flight, focusAlongView, keyCommand, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
 import { decodeTile } from '../decode';
@@ -161,12 +161,11 @@ export class Engine {
       maxDistance: LIMITS.maxDistance,
       minPolarAngle: ((90 - LIMITS.maxElevation) * Math.PI) / 180,
       maxPolarAngle: ((90 - LIMITS.minElevation) * Math.PI) / 180,
-      keyPanSpeed: 25,
       // Zoomen dorthin, wo Maus oder Finger sind; Verschieben gleitet über den Boden statt in die Bildebene
       zoomToCursor: true,
       screenSpacePanning: false,
     });
-    this.controls.listenToKeyEvents(canvas);
+    canvas.addEventListener('keydown', this.onKeyDown);
     // Vor den OrbitControls (Capture): beim Hineinzoomen den Blickpunkt an die Fläche unter dem Zeiger holen
     canvas.addEventListener('wheel', this.onWheel, { capture: true, passive: true });
     this.controls.addEventListener('change', () => {
@@ -329,6 +328,7 @@ export class Engine {
     cancelAnimationFrame(this.frame);
     this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
     this.canvas.removeEventListener('pointerdown', this.onPointerDown);
+    this.canvas.removeEventListener('keydown', this.onKeyDown);
     this.canvas.removeEventListener('wheel', this.onWheel, { capture: true });
     this.canvas.removeEventListener('pointerup', this.onPointerUp);
     document.removeEventListener('visibilitychange', this.onVisibility);
@@ -393,8 +393,13 @@ export class Engine {
     if (pressed === null || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 6) {
       return;
     }
+    this.pickAt(event.clientX, event.clientY);
+  };
+
+  /** Haus unter einem Punkt des Bildschirms als Ereignis buildingpick am Canvas (null: kein Haus getroffen) */
+  private pickAt(clientX: number, clientY: number): void {
     const rect = this.canvas.getBoundingClientRect();
-    const pointer = new Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    const pointer = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     const raycaster = new Raycaster();
     raycaster.setFromCamera(pointer, this.camera);
     const candidates = [...this.tiles.values()].flatMap((tile) => tile.pickable);
@@ -408,6 +413,27 @@ export class Engine {
         ? null
         : pickBuilding(picked.tags[hit.faceIndex], picked.mesh.userData['tile'] as { i: number; j: number }, picked.heights);
     this.canvas.dispatchEvent(new CustomEvent('buildingpick', { detail }));
+  }
+
+  /**
+   * Bedienung mit der Tastatur (docs/PLAN.md Phase 7), Belegung in keyCommand(): verschieben, drehen, neigen, zoomen,
+   * ganze Stadt und Haus in der Bildmitte wählen. Tasten mit Strg, Alt oder Cmd bleiben beim Browser.
+   */
+  private readonly onKeyDown = (event: KeyboardEvent) => {
+    const command = event.ctrlKey || event.altKey || event.metaKey ? null : keyCommand(event.key, event.shiftKey);
+    if (command === null) {
+      return;
+    }
+    event.preventDefault();
+    if (command.type === 'pick') {
+      const rect = this.canvas.getBoundingClientRect();
+      this.pickAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    } else if (command.type === 'home') {
+      this.flyTo(startView(this.aspect()));
+    } else {
+      this.flightState = null;
+      this.setView(applyKey(this.currentView(), command));
+    }
   };
 
   private readonly onVisibility = () => {
@@ -581,6 +607,7 @@ export class Engine {
     // Für Tests und Fehlersuche: Abstand der Kamera zum Blickpunkt und Höhe der Kamera
     this.canvas.dataset['distance'] = distance.toFixed(1);
     this.canvas.dataset['height'] = this.camera.position.y.toFixed(1);
+    this.canvas.dataset['azimuth'] = this.currentView().azimuth.toFixed(1);
     this.camera.near = Math.min(160, Math.max(2, distance * 0.04));
     this.camera.far = Math.max(3500, distance * 2 + 4500);
     this.camera.updateProjectionMatrix();
