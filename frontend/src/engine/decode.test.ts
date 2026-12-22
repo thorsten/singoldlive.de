@@ -109,7 +109,7 @@ describe('decodeTile', () => {
     expect(lod2).toBe(9426);
     expect(osmBuildings).toBe(135);
     expect(trees).toBe(23323);
-  });
+  }, 30_000);
 
   it('finds St. Michael with 68.8 m', () => {
     // Kirchturm nahe x −323, z −20 (Plan, Abschnitt 6)

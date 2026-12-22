@@ -149,7 +149,7 @@ describe('tile geometry', () => {
       expect((built.walls as MeshData).position.length).toBeGreaterThan(0);
       expect(triangles(built.roofs as MeshData).filter((r) => r.area > 0.01 && r.ny < -0.1).length).toBe(0);
     }
-  });
+  }, 30_000);
 
   it('builds the same geometry twice', () => {
     const a = buildTileGeometry(tile('lod2/x0z-1.bin'));

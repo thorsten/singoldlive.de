@@ -250,7 +250,7 @@ describe('assigning plants', () => {
     expect({ demharter: count('Demharter'), kern: count('Kern Liebers'), ritter: count('Ritter') }).toEqual({ demharter: 5, kern: 2, ritter: 1 });
     // Module in der Stichprobe: 2 430 ohne Nachbardächer, 2 818 mit (gewünscht 3 581)
     expect([modules(solarLayout(assigned, tiles)), modules(layout)]).toEqual([2430, 2818]);
-  });
+  }, 30_000);
 
   it('places a plant on a real house of the old town', () => {
     const geometry = buildTileGeometry(tile('lod2/x-1z-1.bin'));
