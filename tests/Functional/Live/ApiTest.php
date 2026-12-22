@@ -21,6 +21,11 @@ final class ApiTest extends LiveTestCase
         static::assertSame('Gerade keine aktuellen Zugdaten.', $live['headline']['text']);
         static::assertTrue($live['trains']['stale']);
         static::assertNull($live['trains']['updatedAt']);
+        static::assertSame(['station', 'roofs', 'charging', 'sky'], array_column($live['values'], 'key'));
+        static::assertSame(
+            ['keine aktuellen Daten', 'keine aktuellen Daten', 'keine aktuellen Daten', 'keine aktuellen Daten'],
+            array_column($live['values'], 'value'),
+        );
         static::assertSame([], $live['trains']['departures']);
         static::assertNull($live['weather']['temperature']);
         // The sun is computed, it needs no source
@@ -36,6 +41,15 @@ final class ApiTest extends LiveTestCase
         // No train is pulling in at 19:15 local time, nothing is canceled, but the (synthetic) weather has snow: rule 3
         static::assertSame(3, $live['headline']['rule']);
         static::assertSame('Es schneit in Schwabmünchen.', $live['headline']['text']);
+        static::assertSame(
+            [
+                ['19:26',        'RE nach Kempten, sieben Minuten später'],
+                ['0 kW',         'Solarstrom, geschätzt, 0 % der Leistung'],
+                ['1 von 4 frei', '4 Ladepunkte melden keinen Status'],
+                ['−1,4 °C',      'Schneefall, Wind 11 km/h'],
+            ],
+            array_map(static fn(array $value): array => [$value['value'], $value['detail']], $live['values']),
+        );
         static::assertSame('Singoldtakt (DB InfraGO AG, OpenBoards)', $live['trains']['source']);
         static::assertFalse($live['trains']['stale']);
         static::assertSame('2026-12-21T18:13:00+00:00', $live['trains']['updatedAt']);

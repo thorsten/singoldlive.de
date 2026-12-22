@@ -53,10 +53,48 @@ final readonly class LiveView
                 'rule' => $headline->rule,
                 'since' => $headline->since->format(DateTimeInterface::ATOM),
             ],
+            'values' => $this->values($now),
             'trains' => $this->trains($now),
             'solar' => $this->solar($now),
             'charging' => $this->charging($now),
             'weather' => $this->weather($now),
+        ];
+    }
+
+    /**
+     * The four values as finished text, in the order of the page (docs/PLAN.md section 1).
+     *
+     * @return list<array{key: string, label: string, value: string, detail: string, stale: bool}>
+     */
+    private function values(DateTimeImmutable $now): array
+    {
+        $trainsStale = $this->store->isStale(Sources::TRAINS, $now);
+        $solarStale = $this->store->isStale(Sources::SOLAR, $now);
+        $chargingStale = $this->store->isStale(Sources::CHARGING, $now);
+        $weatherStale = $this->store->isStale(Sources::WEATHER, $now);
+        $board = $trainsStale ? null : $this->read(Sources::TRAINS, TrainBoard::fromPayload(...));
+        $times = SunCalculator::times($now, $this->latitude, $this->longitude, $this->timezone);
+
+        return [
+            ['key' => 'station', 'stale' => $trainsStale]
+                + ValueTexts::station($board?->departures, $now, $this->timezone),
+            ['key' => 'roofs', 'stale' => $solarStale]
+                + ValueTexts::roofs(
+                    $this->read(Sources::SOLAR, SolarNow::fromPayload(...)),
+                    $solarStale,
+                    $this->timezone,
+                ),
+            ['key' => 'charging', 'stale' => $chargingStale]
+                + ValueTexts::charging(
+                    $chargingStale ? null : $this->read(Sources::CHARGING, ChargingStatus::fromPayload(...)),
+                ),
+            ['key' => 'sky', 'stale' => $weatherStale]
+                + ValueTexts::sky(
+                    $weatherStale ? null : $this->read(Sources::WEATHER, Weather::fromPayload(...)),
+                    $times['sunrise'] ?? null,
+                    $times['sunset'] ?? null,
+                    $this->timezone,
+                ),
         ];
     }
 
