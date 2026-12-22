@@ -17,6 +17,8 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Nachmessen mit der Engine: Android-Telefon, älterer Laptop, iPad mini 6 mit Pixeldichte 1,5               | 1, 3  |
 | Prüfung mit echtem Screenreader (VoiceOver, TalkBack): Textfassung, Tafeln und Tastaturbedienung der 3D-Stadt | 7     |
 | Lizenzfragen aus Plan Abschnitt 10: Antwort der DB zu OpenBoards auf einer zweiten Seite, Wortlaut der Quellenangaben für LoD2 und ODbL, nicht kommerziell (Open-Meteo) | 7     |
+| Meilenstein Phase 5: am Bahnhof stehen, die Seite öffnen: Der Zug kommt im Bild auf dem richtigen Gleis und zur gemeldeten Zeit | 5     |
+| Akku und Wärme auf echten Telefonen bei Regen oder Schneefall (dann wird durchgehend gezeichnet, siehe unten)  | 5     |
 | Meilenstein Phase 6: drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug             | 6     |
 | Telefon: Die Tafel mit „Mein Haus“ und den Dacheinstellungen verdeckt die Stadt fast ganz (siehe unten)       | 6     |
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
@@ -422,6 +424,35 @@ Module einmal.
   wegnehmen.
 - Der Status gilt je Standort, wie ihn Singoldstrom liefert; einzelne Ladepunkte zeigt die Stadt nicht.
 
+## Himmel und veraltete Daten (Phase 5)
+
+Gerechnet wird in `frontend/src/engine/sky.ts` (rein, getestet), gezeichnet in `frontend/src/engine/webgl/Sky.ts`
+(wie `Engine.ts` von der Abdeckung ausgenommen, geprüft mit `frontend/e2e/sky.spec.ts`). Die Werte kommen unverändert
+aus dem Wetterblock von `/api/live`; das Backend brauchte keine Änderung. Alle Schwellen sind Zeichenentscheidungen und
+stehen auf `/methodik` unter „Himmel“.
+
+- Wolken: 96 feste Plätze über der Stadt, sichtbar ist der Anteil nach `cloudCover`. Ein Netz mit Instanzen, sie werfen
+  Schatten. Unter Wolken sinkt das direkte Licht auf bis zu 45 %, das Himmelslicht bleibt.
+- Regen und Schneefall: Schnee nach `snowing` des Backends, Regen nach Wettercode (WMO 51 bis 67, 80 bis 82, 95 bis 99)
+  oder Niederschlag über null. Menge nach Niederschlag und Qualitätsstufe (1.200, 2.500, 5.000). Zwei Lagen desselben
+  Netzes fallen als Ganzes, verschoben und geschert über eine Matrix; kein Feld wird je Bild neu gefüllt. Fallgeschwindigkeit
+  gezeichnet (Regen 110 m/s, Schnee 18 m/s, im Entwurf 14 bis 22), die Schräge aus Wind und echter Fallgeschwindigkeit.
+- Wind: Wolken ziehen mit echter Geschwindigkeit in die Richtung, in die der Wind weht.
+- Nebel: unter 10 km Sichtweite linearer Nebel bis zur Sichtweite. Abweichung von der Wirklichkeit: Am Blickpunkt bleibt
+  mindestens gut die Hälfte sichtbar (`fogRange`), sonst wäre das Bild bei 700 m Sicht aus 1.000 m Abstand leer.
+  Wettercode 45 oder 48 ohne Sichtweite zählt als 1.000 m.
+- Schneedecke: ab 1 cm `snowDepth`, nicht mehr nach Schneefall; ohne gemeldete Schneehöhe zählt der Schneefall. Auch die
+  Grundplatte wird weiß, vorher blieb sie grün. Baumkronen bleiben grün.
+- Bildrate: Die Engine zeichnet sonst nur bei Änderungen. Niederschlag zeichnet mit höchstens 30 Bildern je Sekunde
+  (Stufe niedrig: 10), ziehende Wolken alle 250 ms (niedrig: jede Sekunde). Solche Bilder zählen nicht für die
+  Qualitätsstufe. Nicht gemessen: Akku und Wärme auf echten Telefonen bei Dauerregen (offen, mit der Nachmessung zu Phase 1).
+- `prefers-reduced-motion`: kein fallender Regen oder Schnee, Wolken stehen still (Plan Abschnitt 7).
+- Veraltet oder ohne Daten: `skyState` liefert `CLEAR`, also klarer Himmel nach Sonnenstand.
+
+Veraltete Daten nach 5.1 sind je Quelle auf drei Ebenen geprüft: am Backend (`ApiTest::testStaleSourcesAfterPlan51`), in
+den reinen Modulen (`trains.test.ts`, `charging.test.ts`, `sky.test.ts`, `CityView.test.tsx`) und im Browser
+(`sky.spec.ts`: kein Zug, alle Säulen grau, Module neutral, klarer Himmel). Dafür trägt das Canvas `data-sky` und `data-glow`.
+
 ## Standbild ohne WebGL (Phase 3)
 
 Ohne WebGL, wenn die Engine nicht startet oder der Kontext verloren geht, zeigt die Startseite statt der 3D-Stadt ein
@@ -498,6 +529,9 @@ Umgebung, nie auf der Kommandozeile), drei parallele Verbindungen, Wiederholunge
   Zeitstempel neu). Ein abgebrochener Lauf setzt beim nächsten fort. Build-Dateien tragen einen Hash im Namen.
   `vendor/composer/` (Autoloader) geht immer ganz hoch. Restrisiko: eine Paketdatei, die sich ohne Größenänderung ändert.
 - Der übrige Code (einige hundert Dateien) geht bei jedem Deploy ganz hoch, damit jede Änderung sicher ankommt.
+- `public/build/.vite/` (Manifest und Entrypoints) geht immer ganz hoch. Beide Dateien tragen keinen Hash im Namen und
+  bleiben gleich groß, wenn sich nur Hashes ändern; der Größenvergleich ließ sie liegen, und die Seite lud nach einem
+  Deploy weiter das alte JavaScript (bemerkt am 22.12.2026: `/api/meta` nannte den neuen Build, das Layout war alt).
 - Gelöscht wird auf dem Server nichts (`.env.local`, `var/` und die Sync-Datei der alten Action bleiben unberührt).
   Entfernte Dateien bleiben liegen, bis jemand sie per FTP löscht.
 
@@ -523,9 +557,8 @@ Alpine (musl) passen nicht zu Debian (glibc).
 **Ansichten.** Ein Klick auf einen der vier Werte fliegt hin und zeigt in der Tafel oben links Wert, Erklärung, Quelle
 und Stand (`components/stage/PlaceCard.tsx`). Die Quelle ist `source` des Blocks aus `/api/live`, der Stand sein
 `updatedAt`; veraltete und fehlende Daten stehen als solche da. Die Erklärtexte stehen im Frontend und nennen nur, was
-die Engine heute zeichnet. Beim Himmel deshalb nur Sonnenstand, Tageslicht und Schnee auf Dächern und Wiesen; Wolken,
-Regen und Nebel (Phase 5, offen) kommen in den Text, wenn sie gezeichnet werden. Die Höhe des Turms von St. Michael aus
-dem Entwurf steht nicht im Text, weil sie auf der Seite sonst nirgends belegt ist. Ein angeklicktes Haus geht der
+die Engine heute zeichnet. Beim Himmel seit Phase 5 auch Wolken, Regen, Schneefall, Nebel und Wind. Die Höhe des Turms
+von St. Michael aus dem Entwurf steht nicht im Text, weil sie auf der Seite sonst nirgends belegt ist. Ein angeklicktes Haus geht der
 Ansicht vor.
 
 **Mein Haus.** Eigene Module und das gedrehte Dach liegen im selben Eintrag `singoldlive-home` wie die Adresse

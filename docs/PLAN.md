@@ -358,8 +358,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Züge nach 5.2 auf dem richtigen Gleis, mit Verspätung am Zug
 - [x] Ladesäulen mit Farbe und Zeichen nach 5.4
 - [x] Solaranlagen aus `/api/plants` auf die Dächer, Leuchten nach 5.3
-- [ ] Himmel: Wolken, Regen, Schnee, Nebel, Windrichtung; Schneedecke nach `snow_depth`
-- [ ] Verhalten bei veralteten Daten nach 5.1, für jede Quelle getestet
+- [x] Himmel: Wolken, Regen, Schnee, Nebel, Windrichtung; Schneedecke nach `snow_depth`
+- [x] Verhalten bei veralteten Daten nach 5.1, für jede Quelle getestet
 - **Meilenstein:** Am Bahnhof stehen, die Seite öffnen: Der Zug kommt im Bild auf dem richtigen Gleis und zur gemeldeten Zeit.
 
 ### Phase 6: Oberfläche
