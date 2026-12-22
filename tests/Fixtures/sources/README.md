@@ -1,33 +1,37 @@
 # Antworten der Quellen für Tests
 
-Alle HTTP-Aufrufe in Tests sind gemockt (`MockHttpClient`). Die Dateien hier sind die Antworten dafür.
+Alle HTTP-Aufrufe in Tests sind gemockt (`MockHttpClient`). Die Dateien hier sind die Antworten dafür. Alle sind echt
+(`real-*`); selbst gebaute Dateien gibt es nicht mehr.
 
 ## Echt (`real-*`)
 
-- `real-singoldtakt-board.json`: echte Antwort von `GET https://singoldtakt.de/api/board` vom 21.12.2026, 19:13 Uhr,
-  übernommen aus den Fixtures von Singoldtakt (`frontend/e2e/fixtures/board.json`). Gekürzt: Feld `minTrips` und je
+Fünf Dateien stammen aus einem Lauf von `make samples` am 22.12.2026 um 17:16 Uhr UTC (18:16 Uhr Ortszeit). Die Uhr
+der Tests steht deshalb auf 17:17 Uhr UTC (`LiveTestCase`). `make samples` kürzt Listen auf vier Einträge.
+
+- `real-singoldtakt-board.json`: `GET https://singoldtakt.de/api/board`. Zusätzlich gekürzt: Feld `minTrips` und je
   Abfahrt der Block `history` entfernt, beide nutzt SingoldLive nicht.
-- `real-singoldtakt-meta.json`: echte Antwort von `GET https://singoldtakt.de/api/meta` zur selben Zeit, unverändert.
+- `real-singoldtakt-meta.json`: `GET https://singoldtakt.de/api/meta`, unverändert.
+- `real-singoldstrom-now.json`: `GET https://singoldstrom.de/api/now`, unverändert.
+- `real-singoldstrom-charging-stations.json`: `GET https://singoldstrom.de/api/charging-stations`, die ersten vier
+  Standorte. Der Standort `1169668` meldet neun Ladepunkte, das Register nennt zwei (`chargePoints`); ein Standort hat
+  `live: null`.
+- `real-open-meteo-current.json`: `GET https://api.open-meteo.com/v1/forecast?current=…&timezone=UTC`, unverändert.
+
+Älter ist nur:
+
 - `real-singoldstrom-plants.json`: echte Antwort von `GET https://singoldstrom.de/api/plants`, wie sie SingoldLive am
   22.12.2026 um 12:19 Uhr UTC im Feld `plants` von `https://singoldlive.de/api/plants` ausliefert (unverändert
   durchgereicht). Gekürzt auf 11 der 62 Anlagen: je ein Speicher, Wasserkraftwerk, thermisches Kraftwerk und eine
   Biomasseanlage, dazu sieben Dachanlagen, darunter je zwei mit derselben Koordinate (Kern Liebers, Demharter).
   `aggregate` unverändert.
 
-## Selbst gebaut (`synthetic-*`)
+## Was die echten Antworten nicht enthalten
 
-Die Arbeitsumgebung, in der Phase 4 entstand, erreichte `singoldstrom.de` und `api.open-meteo.com` nicht (Proxy).
-Diese Dateien sind deshalb **selbst gebaute Beispiele**, keine echten Antworten. Die Zahlen und Namen sind erfunden.
-Die **Form** folgt dem Code von Singoldstrom (öffentliches Repository `thorsten/singoldstrom.de`, Stand 22.12.2026:
-`src/Api/NowProvider.php`, `src/Api/ChargingProvider.php`, Typen in `frontend/src/api/types.ts`, Beispiele in
-`frontend/src/test/fixtures.ts`) und der Dokumentation von Open-Meteo.
+Am 22.12.2026 um 17:16 Uhr UTC war es neblig und dunkel, kein Zug hatte mehr als eine Minute Verspätung, und kein
+Standort war voll belegt. Tests für Schneefall, einen verspäteten Zug, einen belegten Standort und einen Standort nur
+aus der Live-Quelle ändern deshalb einzelne Felder einer echten Antwort im Test selbst
+(`SourceResponses::altered()`, `snowfall()`, `lateTrain()`). Das Ergebnis ist keine echte Antwort mehr; jeder dieser
+Tests nennt, was er geändert hat. Die Form bleibt die der echten Antwort.
 
-- `synthetic-singoldstrom-now.json`: `GET /api/now`; `selfSufficiencyNow` ist ein Anteil (1 = 100 %), Werte können null sein.
-- `synthetic-singoldstrom-charging-stations.json`: `GET /api/charging-stations`, GeoJSON; `properties.live` ist null bei
-  Standorten ohne Status, sonst Zählung je Zustand mit `points`; dazu ein Standort `origin: live` ohne Hausnummer.
-- `synthetic-open-meteo-current.json`: `GET /v1/forecast?current=…&timezone=UTC`; Kopf (Koordinaten, Höhe) wie in den
-  echten Open-Meteo-Antworten in den Fixtures von Singoldstrom.
-
-Offen (`docs/DECISIONS.md`): durch echte, gekürzte Antworten ersetzen. `make samples` legt sie in `var/samples` ab
-(Listen auf vier Einträge gekürzt); danach die Dateien hierher kopieren, die `synthetic-*`-Dateien löschen und die
-Tests auf die echten Werte anpassen.
+Neue Stichprobe: `make samples` (braucht Netzzugang) legt die Antworten in `var/samples` ab. Wer sie hierher kopiert,
+stellt die Uhr in `LiveTestCase` nach und passt die erwarteten Werte in den Tests an.

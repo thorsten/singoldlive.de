@@ -38,23 +38,23 @@ final class ApiTest extends LiveTestCase
         $this->cron('live');
         $live = $this->json('/api/live');
 
-        // No train is pulling in at 19:15 local time, nothing is canceled, but the (synthetic) weather has snow: rule 3
-        static::assertSame(3, $live['headline']['rule']);
-        static::assertSame('Es schneit in Schwabmünchen.', $live['headline']['text']);
+        // 18:17 local time: nothing is canceled or late, it is foggy and dark, the next train leaves in nine minutes: rule 6
+        static::assertSame(6, $live['headline']['rule']);
+        static::assertSame('Der nächste Zug nach Kempten kommt in neun Minuten.', $live['headline']['text']);
         static::assertSame(
             [
-                ['19:26',        'RE nach Kempten, sieben Minuten später'],
-                ['0 kW',         'Solarstrom, geschätzt, 0 % der Leistung'],
-                ['1 von 4 frei', '4 Ladepunkte melden keinen Status'],
-                ['−1,4 °C',      'Schneefall, Wind 11 km/h'],
+                ['18:26',          'RE nach Kempten, pünktlich'],
+                ['0 kW',           'Solarstrom, geschätzt, 0 % der Leistung'],
+                ['10 von 12 frei', '3 Ladepunkte melden keinen Status'],
+                ['−0,6 °C',        'Nebel, Wind 0 km/h'],
             ],
             array_map(static fn(array $value): array => [$value['value'], $value['detail']], $live['values']),
         );
         static::assertSame('Singoldtakt (DB InfraGO AG, OpenBoards)', $live['trains']['source']);
         static::assertFalse($live['trains']['stale']);
-        static::assertSame('2026-12-21T18:13:00+00:00', $live['trains']['updatedAt']);
+        static::assertSame('2026-12-22T17:15:02+00:00', $live['trains']['updatedAt']);
         static::assertCount(4, $live['trains']['departures']);
-        static::assertSame(['19:26', 'west', 7, 'Kempten(Allgäu)Hbf'], [
+        static::assertSame(['18:26', 'west', 0, 'Kempten(Allgäu)Hbf'], [
             $live['trains']['departures'][0]['time'],
             $live['trains']['departures'][0]['track'],
             $live['trains']['departures'][0]['delayMin'],
@@ -63,15 +63,14 @@ final class ApiTest extends LiveTestCase
         static::assertSame('east', $live['trains']['departures'][1]['track']);
 
         static::assertSame(0.0, $live['solar']['glow']);
-        static::assertSame(1, $live['charging']['available']);
-        static::assertSame(3, $live['charging']['occupied']);
-        static::assertSame(4, $live['charging']['withoutStatus']);
-        static::assertSame(
-            ['free', 'occupied', 'unknown', 'unknown'],
-            array_column($live['charging']['sites'], 'state'),
-        );
-        static::assertSame(-1.4, $live['weather']['temperature']);
-        static::assertTrue($live['weather']['snowing']);
+        // One site reports nine points, eight free and one out of service; one site reports nothing (two points)
+        static::assertSame(10, $live['charging']['available']);
+        static::assertSame(2, $live['charging']['occupied']);
+        static::assertSame(3, $live['charging']['withoutStatus']);
+        static::assertSame(['free', 'free', 'unknown', 'free'], array_column($live['charging']['sites'], 'state'));
+        static::assertSame(-0.6, $live['weather']['temperature']);
+        static::assertSame(45, $live['weather']['weatherCode']);
+        static::assertFalse($live['weather']['snowing']);
 
         $response = $this->browser->getResponse();
         static::assertStringContainsString('max-age=30', (string) $response->headers->get('Cache-Control'));
@@ -83,9 +82,23 @@ final class ApiTest extends LiveTestCase
         static::assertResponseStatusCodeSame(304);
     }
 
+    public function testSnowfallMakesTheHeadline(): void
+    {
+        $this->boot(new SourceResponses(['https://open-meteo.test/v1/forecast' => SourceResponses::snowfall()]));
+        $this->cron('live');
+        $live = $this->json('/api/live');
+
+        static::assertSame(3, $live['headline']['rule']);
+        static::assertSame('Es schneit in Schwabmünchen.', $live['headline']['text']);
+        static::assertSame('Schneefall, Wind 0 km/h', $live['values'][3]['detail']);
+        static::assertTrue($live['weather']['snowing']);
+        static::assertSame(0.04, $live['weather']['snowDepth']);
+    }
+
     public function testStaleSourcesAfterPlan51(): void
     {
-        $this->boot();
+        // With snowfall, so that a headline from the weather can outlive the trains
+        $this->boot(new SourceResponses(['https://open-meteo.test/v1/forecast' => SourceResponses::snowfall()]));
         $this->cron('live');
 
         // 50 minutes later without any fetch: trains (15), solar and charging (45) are stale, weather (90) not yet
@@ -137,7 +150,7 @@ final class ApiTest extends LiveTestCase
         $status = $this->json('/api/status', 503);
         static::assertFalse($status['ok']);
         static::assertFalse($status['sources']['trains']['stale']);
-        static::assertSame(2, $status['sources']['trains']['ageMinutes']);
+        static::assertSame(1, $status['sources']['trains']['ageMinutes']);
         static::assertTrue($status['sources']['weather']['stale']);
         static::assertSame(
             'https://open-meteo.test/v1/forecast: HTTP 500',
@@ -161,15 +174,15 @@ final class ApiTest extends LiveTestCase
 
     public function testEventsNewestFirst(): void
     {
-        $this->boot();
+        $this->boot(new SourceResponses(['https://singoldtakt.test/api/board' => SourceResponses::lateTrain()]));
         $this->cron('live');
 
         $events = $this->json('/api/events')['events'];
         static::assertSame(
             [
-                'Der RE 19:26 nach Kempten ist sieben Minuten zu spät.',
+                'Der RE 18:26 nach Kempten ist sieben Minuten zu spät.',
                 'Sonnenuntergang um 16:25 Uhr.',
-                'Sonnenaufgang um 08:04 Uhr.',
+                'Sonnenaufgang um 08:05 Uhr.',
             ],
             array_column($events, 'text'),
         );
@@ -196,7 +209,7 @@ final class ApiTest extends LiveTestCase
         $plants = $this->json('/api/plants');
         static::assertSame('FeatureCollection', $plants['plants']['type']);
         static::assertFalse($plants['stale']);
-        static::assertSame('2026-12-21T18:15:00+00:00', $plants['updatedAt']);
+        static::assertSame('2026-12-22T17:17:00+00:00', $plants['updatedAt']);
     }
 
     public function testDailyReportsAFailingPlantsSource(): void

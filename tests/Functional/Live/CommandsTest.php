@@ -28,7 +28,7 @@ final class CommandsTest extends LiveTestCase
         $tester = $this->tester('app:live:collect');
         static::assertSame(0, $tester->execute([]));
         static::assertMatchesRegularExpression('/trains\s+ok/', $tester->getDisplay());
-        static::assertMatchesRegularExpression('/events\s+3 new/', $tester->getDisplay());
+        static::assertMatchesRegularExpression('/events\s+2 new/', $tester->getDisplay());
 
         static::assertSame(0, $tester->execute([]));
         static::assertMatchesRegularExpression('/weather\s+skipped/', $tester->getDisplay());

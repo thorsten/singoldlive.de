@@ -90,15 +90,15 @@ final class CollectorTest extends LiveTestCase
 
     public function testDetectsEventsOnce(): void
     {
-        $this->boot();
+        $this->boot(new SourceResponses(['https://singoldtakt.test/api/board' => SourceResponses::lateTrain()]));
 
         $this->collector()->collect();
         $keys = array_map(
             static fn(Event $event): string => $event->dedupeKey,
             $this->entityManager()->getRepository(Event::class)->findBy([], ['dedupeKey' => 'ASC']),
         );
-        // The real board has the RE 19:26 to Kempten seven minutes late; at 19:15 local time sunrise and sunset are past
-        static::assertSame(['sunrise:2026-12-21', 'sunset:2026-12-21', 'train-delayed:RE-57428-202612211826'], $keys);
+        // The RE 18:26 to Kempten is seven minutes late (changed by the test); at 18:17 local time sunrise and sunset are past
+        static::assertSame(['sunrise:2026-12-22', 'sunset:2026-12-22', 'train-delayed:RE-57426-202612221726'], $keys);
 
         $this->clock->modify('+5 minutes');
         static::assertSame(0, $this->collector()->collectAll()['events']);

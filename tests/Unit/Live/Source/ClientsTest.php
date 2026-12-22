@@ -31,15 +31,17 @@ final class ClientsTest extends TestCase
 
         static::assertCount(4, $board->departures);
         $first = $board->departures[0];
-        static::assertSame('2026-12-21T18:26:00+00:00', $first->planned->format(DATE_ATOM));
-        static::assertSame('2026-12-21T18:33:00+00:00', $first->time()->format(DATE_ATOM));
-        static::assertSame(7, $first->delayMin);
+        static::assertSame('2026-12-22T17:26:00+00:00', $first->planned->format(DATE_ATOM));
+        static::assertSame('2026-12-22T17:26:00+00:00', $first->time()->format(DATE_ATOM));
+        static::assertSame(0, $first->delayMin);
+        static::assertSame(1, $board->departures[1]->delayMin);
+        static::assertSame('2026-12-22T17:30:00+00:00', $board->departures[1]->time()->format(DATE_ATOM));
         static::assertSame('RE', $first->type);
         static::assertSame('Kempten(Allgäu)Hbf', $first->destination);
         static::assertSame('sued', $first->direction);
         static::assertSame('1', $first->platform);
         static::assertFalse($first->canceled);
-        static::assertSame('2026-12-21T18:13:00+00:00', $board->collectorLastSuccess?->format(DATE_ATOM));
+        static::assertSame('2026-12-22T17:15:02+00:00', $board->collectorLastSuccess?->format(DATE_ATOM));
         static::assertFalse($board->collectorStale);
         static::assertSame(
             ['https://singoldtakt.test/api/board', 'https://singoldtakt.test/api/meta'],
@@ -63,28 +65,67 @@ final class ClientsTest extends TestCase
 
         $solar = $client->now();
         static::assertSame(0.0, $solar->pvKw);
-        static::assertSame('2026-12-21T18:10:00+00:00', $solar->timestamp->format(DATE_ATOM));
-        static::assertSame(21480.0, $solar->installedKwp);
+        static::assertSame('2026-12-22T17:15:00+00:00', $solar->timestamp->format(DATE_ATOM));
+        static::assertSame(25198.4, $solar->installedKwp);
         static::assertSame(0.0, $solar->glow());
         static::assertSame(0.0, $solar->selfSufficiencyNow);
 
         $charging = $client->chargingStations();
         static::assertSame(
-            ['900001', '900002', '900003', 'live-L1'],
+            ['1021611', '1089411', '1159362', '1169668'],
             array_map(static fn(ChargingSite $site): string => $site->id, $charging->sites),
         );
-        static::assertSame(1, $charging->available());
-        static::assertSame(3, $charging->occupied());
-        // 900003 reports nothing (live: null), so both its points count; live-L1: one out of service, one unknown
-        static::assertSame(4, $charging->withoutStatus());
-        static::assertSame('Musterstraße 1', $charging->sites[0]->name);
+        static::assertSame(10, $charging->available());
+        static::assertSame(2, $charging->occupied());
+        // 1169668 reports nine points (the register knows two), one of them out of service; 1159362 reports nothing
+        // (live: null), so both its points count
+        static::assertSame(3, $charging->withoutStatus());
+        static::assertSame('Augsburger Str. 82', $charging->sites[0]->name);
         static::assertSame(
-            [ChargingSite::FREE, ChargingSite::OCCUPIED, ChargingSite::UNKNOWN, ChargingSite::UNKNOWN],
+            [ChargingSite::FREE, ChargingSite::FREE, ChargingSite::UNKNOWN, ChargingSite::FREE],
             array_map(static fn(ChargingSite $site): string => $site->state(), $charging->sites),
         );
-        static::assertSame(10.7689, $charging->sites[0]->lon);
+        static::assertSame(10.758514, $charging->sites[0]->lon);
 
         static::assertSame('FeatureCollection', $client->plants()['type']);
+    }
+
+    public function testChargingSitesWithoutFreePoints(): void
+    {
+        // Not in the real answer: a site with every point taken, and one that only the live source knows (no register
+        // entry, no postal code, one point out of service and one without a state)
+        $responses = new SourceResponses([
+            'https://singoldstrom.test/api/charging-stations' => SourceResponses::altered('real-singoldstrom-charging-stations.json', static function (
+                array $data,
+            ): array {
+                $data['features'][1]['properties']['live']['available'] = 0;
+                $data['features'][1]['properties']['live']['occupied'] = 2;
+                $data['features'][1]['properties']['live']['points'][0]['status'] = 'occupied';
+                $data['features'][2]['id'] = 'live-L1';
+                $data['features'][2]['properties']['origin'] = 'live';
+                $data['features'][2]['properties']['postalCode'] = '';
+                $data['features'][2]['properties']['city'] = '';
+                $data['features'][2]['properties']['live']['available'] = 0;
+                $data['features'][2]['properties']['live']['occupied'] = 0;
+                $data['features'][2]['properties']['live']['outOfService'] = 1;
+                $data['features'][2]['properties']['live']['unknown'] = 1;
+                $data['features'][2]['properties']['live']['points'][0]['status'] = 'outOfService';
+                $data['features'][2]['properties']['live']['points'][1]['status'] = 'unknown';
+                $data['features'][2]['properties']['live']['points'][1]['since'] = null;
+
+                return $data;
+            }),
+        ]);
+        $charging = new SingoldstromClient($this->fetcher($responses), 'https://singoldstrom.test')->chargingStations();
+
+        static::assertSame(
+            [ChargingSite::OCCUPIED, ChargingSite::UNKNOWN, ChargingSite::FREE, ChargingSite::UNKNOWN],
+            array_map(static fn(ChargingSite $site): string => $site->state(), $charging->sites),
+        );
+        static::assertSame('live-L1', $charging->sites[3]->id);
+        static::assertSame(8, $charging->available());
+        static::assertSame(2, $charging->occupied());
+        static::assertSame(5, $charging->withoutStatus());
     }
 
     public function testPlantsMustBeAListOrCollection(): void
@@ -105,7 +146,7 @@ final class ClientsTest extends TestCase
         ): MockResponse {
             $captured = ['url' => $url, 'headers' => $options['headers'] ?? []];
 
-            return new MockResponse(SourceResponses::fixture('synthetic-open-meteo-current.json'));
+            return new MockResponse(SourceResponses::fixture('real-open-meteo-current.json'));
         });
 
         $weather = new OpenMeteoClient(
@@ -115,12 +156,13 @@ final class ClientsTest extends TestCase
             10.7625,
         )->current();
 
-        static::assertSame('2026-12-21T18:00:00+00:00', $weather->time->format(DATE_ATOM));
-        static::assertSame(-1.4, $weather->temperature);
-        static::assertSame(73, $weather->weatherCode);
-        static::assertTrue($weather->isSnowing());
+        static::assertSame('2026-12-22T17:15:00+00:00', $weather->time->format(DATE_ATOM));
+        static::assertSame(-0.6, $weather->temperature);
+        static::assertSame(45, $weather->weatherCode);
+        static::assertFalse($weather->isSnowing());
         static::assertFalse($weather->isDay);
-        static::assertSame(0.04, $weather->snowDepth);
+        static::assertSame(0.0, $weather->snowDepth);
+        static::assertSame(11040.0, $weather->visibility);
         static::assertStringStartsWith('https://open-meteo.test/v1/forecast?', $captured['url']);
         static::assertStringContainsString('latitude=48.1785', $captured['url']);
         static::assertStringContainsString('longitude=10.7625', $captured['url']);

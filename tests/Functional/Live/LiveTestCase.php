@@ -15,8 +15,8 @@ use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
- * Functional tests of the live backend with mocked sources and a fixed clock: 21.12.2026, 18:15 UTC, two minutes after
- * the real Singoldtakt answer in tests/Fixtures/sources.
+ * Functional tests of the live backend with mocked sources and a fixed clock: 22.12.2026, 17:17 UTC, the minute after
+ * the real answers in tests/Fixtures/sources were fetched.
  */
 abstract class LiveTestCase extends WebTestCase
 {
@@ -29,7 +29,7 @@ abstract class LiveTestCase extends WebTestCase
     protected function boot(SourceResponses $responses = new SourceResponses()): void
     {
         $this->browser = static::createClient();
-        $clock = self::mockTime(new DateTimeImmutable('2026-12-21 18:15:00', new DateTimeZone('UTC')));
+        $clock = self::mockTime(new DateTimeImmutable('2026-12-22 17:17:00', new DateTimeZone('UTC')));
         static::assertInstanceOf(MockClock::class, $clock);
         $this->clock = $clock;
         $this->responses = $responses;

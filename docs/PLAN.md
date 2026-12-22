@@ -346,8 +346,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Clients für Singoldtakt, Singoldstrom und Open-Meteo mit Timeout, Prüfung der Antwort und User-Agent mit Kontakt
 - [x] Alle HTTP-Aufrufe in Tests gemockt; Fixtures von Singoldtakt aus echten, gekürzten Antworten; `make samples`
       speichert echte, gekürzte Antworten aller Quellen
-- [ ] Fixtures von Singoldstrom und Open-Meteo aus echten Antworten (aus der Sandbox nicht erreichbar; bis dahin
-      selbst gebaut in der Form ihres Codes, siehe `docs/DECISIONS.md`)
+- [x] Fixtures von Singoldstrom und Open-Meteo aus echten Antworten (`make samples` vom 22.12.2026, siehe
+      `docs/DECISIONS.md`)
 - [x] `LiveCollector` mit Command und Endpunkt, Abrufabstand je Quelle nach 5.1, Sperre gegen parallele Läufe
 - [x] `HeadlineSelector` nach 5.5 und `EventDetector` nach 5.6 als reine Klassen
 - [x] Öffentliche Endpunkte aus Abschnitt 4

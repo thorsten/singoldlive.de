@@ -18,17 +18,17 @@ final class HomePageTest extends LiveTestCase
             'max-age=30',
             (string) $this->browser->getResponse()->headers->get('Cache-Control'),
         );
-        static::assertSame('Es schneit in Schwabmünchen.', $crawler->filter('#app h1')->text());
+        static::assertSame('Der nächste Zug nach Kempten kommt in neun Minuten.', $crawler->filter('#app h1')->text());
         static::assertSame(
             ['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel'],
             $crawler->filter('#app dt')->each(static fn($node): string => $node->text()),
         );
-        static::assertSame('19:26', $crawler->filter('#app dd')->first()->text());
+        static::assertSame('18:26', $crawler->filter('#app dd')->first()->text());
 
         $data = json_decode($crawler->filter('#live-data')->text(), true);
         static::assertIsArray($data);
-        static::assertSame('Es schneit in Schwabmünchen.', $data['headline']['text']);
-        static::assertSame(-1.4, $data['weather']['temperature']);
+        static::assertSame('Der nächste Zug nach Kempten kommt in neun Minuten.', $data['headline']['text']);
+        static::assertSame(-0.6, $data['weather']['temperature']);
     }
 
     public function testOtherPagesHaveNoLiveData(): void

@@ -1,0 +1,269 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "id": "1169668",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    10.759928,
+                    48.165685
+                ]
+            },
+            "properties": {
+                "operator": "Präg Energiedienstleistungen GmbH & Co. KG",
+                "street": "Am Römergut 2",
+                "postalCode": "86853",
+                "city": "Langerringen",
+                "powerKw": 160.0,
+                "chargePoints": 2,
+                "connectors": [
+                    "DC Fahrzeugkupplung Typ Combo 2 (CCS)"
+                ],
+                "type": "fast",
+                "commissionedAt": "2026-10-30",
+                "origin": "register",
+                "live": {
+                    "available": 8,
+                    "occupied": 0,
+                    "outOfService": 1,
+                    "unknown": 0,
+                    "points": [
+                        {
+                            "status": "available",
+                            "since": "2026-08-18T10:43:14+02:00",
+                            "powerKw": 22.0,
+                            "price": {
+                                "energy": 0.56,
+                                "vatPercent": null,
+                                "taxIncluded": false,
+                                "timeFee": true,
+                                "updatedAt": "2026-12-20"
+                            }
+                        },
+                        {
+                            "status": "available",
+                            "since": "2026-08-18T10:43:14+02:00",
+                            "powerKw": 22.0,
+                            "price": {
+                                "energy": 0.56,
+                                "vatPercent": null,
+                                "taxIncluded": false,
+                                "timeFee": true,
+                                "updatedAt": "2026-12-20"
+                            }
+                        },
+                        {
+                            "status": "available",
+                            "since": "2026-08-18T10:43:14+02:00",
+                            "powerKw": 22.0,
+                            "price": {
+                                "energy": 0.56,
+                                "vatPercent": null,
+                                "taxIncluded": false,
+                                "timeFee": true,
+                                "updatedAt": "2026-12-20"
+                            }
+                        },
+                        {
+                            "status": "available",
+                            "since": "2026-08-18T10:43:14+02:00",
+                            "powerKw": 22.0,
+                            "price": {
+                                "energy": 0.56,
+                                "vatPercent": null,
+                                "taxIncluded": false,
+                                "timeFee": true,
+                                "updatedAt": "2026-12-20"
+                            }
+                        },
+                        {
+                            "status": "outOfService",
+                            "since": "2026-08-18T10:43:14+02:00",
+                            "powerKw": 22.0,
+                            "price": {
+                                "energy": 0.56,
+                                "vatPercent": null,
+                                "taxIncluded": false,
+                                "timeFee": true,
+                                "updatedAt": "2026-12-20"
+                            }
+                        },
+                        {
+                            "status": "available",
+                            "since": "2026-08-18T10:43:14+02:00",
+                            "powerKw": 22.0,
+                            "price": {
+                                "energy": 0.56,
+                                "vatPercent": null,
+                                "taxIncluded": false,
+                                "timeFee": true,
+                                "updatedAt": "2026-12-20"
+                            }
+                        },
+                        {
+                            "status": "available",
+                            "since": "2026-08-18T10:43:14+02:00",
+                            "powerKw": 22.0,
+                            "price": {
+                                "energy": 0.56,
+                                "vatPercent": null,
+                                "taxIncluded": false,
+                                "timeFee": true,
+                                "updatedAt": "2026-12-20"
+                            }
+                        },
+                        {
+                            "status": "available",
+                            "since": "2026-12-22T11:22:34+01:00",
+                            "powerKw": 160.0,
+                            "price": {
+                                "energy": 0.57,
+                                "vatPercent": null,
+                                "taxIncluded": false,
+                                "timeFee": true,
+                                "updatedAt": "2026-12-20"
+                            }
+                        },
+                        {
+                            "status": "available",
+                            "since": "2026-12-22T17:00:05+01:00",
+                            "powerKw": 160.0,
+                            "price": {
+                                "energy": 0.57,
+                                "vatPercent": null,
+                                "taxIncluded": false,
+                                "timeFee": true,
+                                "updatedAt": "2026-12-20"
+                            }
+                        }
+                    ],
+                    "fetchedAt": "2026-12-22T18:10:02+01:00"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "1021611",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    10.758514,
+                    48.19708
+                ]
+            },
+            "properties": {
+                "operator": "EWE Go GmbH",
+                "street": "Augsburger Str. 82",
+                "postalCode": "86830",
+                "city": "Schwabmünchen",
+                "powerKw": 150.0,
+                "chargePoints": 2,
+                "connectors": [
+                    "DC Fahrzeugkupplung Typ Combo 2 (CCS)"
+                ],
+                "type": "fast",
+                "commissionedAt": "2021-06-16",
+                "origin": "register",
+                "live": {
+                    "available": 1,
+                    "occupied": 1,
+                    "outOfService": 0,
+                    "unknown": 0,
+                    "points": [
+                        {
+                            "status": "available",
+                            "since": "2026-12-22T14:43:47+01:00",
+                            "powerKw": 150.0,
+                            "price": null
+                        },
+                        {
+                            "status": "occupied",
+                            "since": "2026-12-22T18:03:47+01:00",
+                            "powerKw": 150.0,
+                            "price": null
+                        }
+                    ],
+                    "fetchedAt": "2026-12-22T18:10:02+01:00"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "1089411",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    10.7637,
+                    48.19755
+                ]
+            },
+            "properties": {
+                "operator": "KreuterMedeleSchäfer GmbH & Co. KG.",
+                "street": "Gottlieb-Daimler-Straße 2",
+                "postalCode": "86830",
+                "city": "Schwabmünchen",
+                "powerKw": 50.0,
+                "chargePoints": 2,
+                "connectors": [
+                    "DC Fahrzeugkupplung Typ Combo 2 (CCS)"
+                ],
+                "type": "fast",
+                "commissionedAt": "2024-05-22",
+                "origin": "register",
+                "live": {
+                    "available": 1,
+                    "occupied": 1,
+                    "outOfService": 0,
+                    "unknown": 0,
+                    "points": [
+                        {
+                            "status": "available",
+                            "since": "2026-12-22T15:15:53+01:00",
+                            "powerKw": 50.0,
+                            "price": null
+                        },
+                        {
+                            "status": "occupied",
+                            "since": "2026-12-22T17:57:19+01:00",
+                            "powerKw": 50.0,
+                            "price": null
+                        }
+                    ],
+                    "fetchedAt": "2026-12-22T18:10:02+01:00"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "1159362",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    10.745151,
+                    48.176767
+                ]
+            },
+            "properties": {
+                "operator": "LEW Natur GmbH",
+                "street": "Weidenhartstr. 35",
+                "postalCode": "86830",
+                "city": "Schwabmünchen",
+                "powerKw": 50.0,
+                "chargePoints": 2,
+                "connectors": [
+                    "DC Fahrzeugkupplung Typ Combo 2 (CCS)"
+                ],
+                "type": "fast",
+                "commissionedAt": "2026-06-24",
+                "origin": "register",
+                "live": null
+            }
+        }
+    ],
+    "liveSource": {
+        "name": "MobiData BW",
+        "fetchedAt": "2026-12-22T18:10:02+01:00"
+    }
+}

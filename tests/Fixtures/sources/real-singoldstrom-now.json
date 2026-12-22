@@ -1,0 +1,12 @@
+{
+    "timestamp": "2026-12-22T18:15:00+01:00",
+    "pvKw": 0.0,
+    "todayKwh": 18724.5,
+    "todayForecastKwh": 18724.5,
+    "installedKwp": 25198.4,
+    "selfSufficiencyNow": 0.0,
+    "selfSufficiencyToday": 0.099,
+    "priceCtKwh": 21.8,
+    "trafficLight": "red",
+    "attribution": "SingoldStrom (Schätzung aus Marktstammdatenregister und Open-Meteo). Börsenstrompreise: Bundesnetzagentur | SMARD.de (CC BY 4.0) via Energy-Charts"
+}

@@ -12,7 +12,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Kontakt im User-Agent der Abrufe: vorerst die Projekt-URL, keine Mailadresse (siehe unten)               | 4     |
 | Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke (seit 22.12.2026), Stichprobe von zehn Zügen gegen `singoldtakt.de` | 4     |
 | Workflow `build-city.yml` einmal von Hand starten und den Pull Request prüfen                            | 2     |
-| `make samples` mit Netzzugang ausführen, echte Antworten von Singoldstrom und Open-Meteo als Fixtures übernehmen | 4     |
+| Fixtures des Frontends (`frontend/e2e/fixtures`) aus den echten Quell-Fixtures neu erzeugen? Sie zeigen noch den selbst gebauten Schneefall (siehe unten) | 4     |
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
 | Nachmessen mit der Engine: Android-Telefon, älterer Laptop, iPad mini 6 mit Pixeldichte 1,5               | 1, 3  |
 | Prüfung mit echtem Screenreader (VoiceOver, TalkBack): Textfassung, Tafeln und Tastaturbedienung der 3D-Stadt | 7     |
@@ -153,6 +153,23 @@ Singoldstrom und Open-Meteo (offen, kein Netzzugang aus der Sandbox).
 Echt sind deshalb nur die Antworten von Singoldtakt (`/api/board`, `/api/meta` vom 21.12.2026, aus den Fixtures von
 Singoldtakt übernommen und gekürzt). Die Antworten von Singoldstrom und Open-Meteo sind selbst gebaut, als `synthetic-*`
 benannt und in `tests/Fixtures/sources/README.md` gekennzeichnet. Der Punkt in `docs/PLAN.md` bleibt deshalb offen.
+
+Erledigt am 22.12.2026: Der Betreiber hat `make samples` mit Netzzugang ausgeführt (17:16 Uhr UTC). Die drei
+`synthetic-*`-Dateien sind gelöscht, alle Quell-Fixtures sind echte Antworten.
+- Auch die Tafel und `/api/meta` von Singoldtakt stammen jetzt aus diesem Lauf, nicht mehr vom 21.12.2026. Grund: Die
+  Aktualität hängt an den Zeitstempeln der Quellen. Mit der alten Tafel hätten Solar und Wetter einen Tag in der Zukunft
+  der Testuhr gelegen. Die Uhr der Tests steht auf 17:17 Uhr UTC.
+- Die echten Antworten zeigen Nebel, pünktliche Züge und freie Ladepunkte. Schneefall, ein Zug mit sieben Minuten
+  Verspätung, ein voll belegter Standort und ein Standort nur aus der Live-Quelle sind deshalb Abwandlungen im Test
+  (`SourceResponses::altered()`): einzelne Felder einer echten Antwort geändert, im Test benannt. Als Dateien liegen
+  keine selbst gebauten Antworten mehr im Repository.
+- Befund aus den echten Daten: Der Standort `1169668` meldet neun Ladepunkte, das Register nennt zwei. Gezählt wird
+  nach der Meldung, die Summe „frei von“ kann also über der Zahl aus dem Register liegen. Die Annahmen zur Form
+  (Anteil bei `selfSufficiencyNow`, `live: null`, GeoJSON) haben sich bestätigt; am Code war nichts zu ändern.
+- Nicht neu erzeugt sind die Fixtures des Frontends (`frontend/e2e/fixtures/live.json`, `events.json`,
+  `status.json`). Sie stammen aus dem Backend gegen die alten Quell-Fixtures und sind dort als selbst gebaut
+  gekennzeichnet. Vitest und Playwright prüfen damit Schneefall und einen verspäteten Zug; beides käme in einer neu
+  erzeugten Fassung nicht mehr vor. Ob neu erzeugt wird, entscheidet der Betreiber (offen, siehe oben).
 Die Form der Antworten von Singoldstrom ist dagegen belegt: Sie folgt dem Code im öffentlichen Repository
 `thorsten/singoldstrom.de` (Stand 22.12.2026, `NowProvider`, `ChargingProvider`, `frontend/src/api/types.ts`), das über
 GitHub erreichbar war. Daraus folgt:
