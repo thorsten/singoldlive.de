@@ -1,0 +1,147 @@
+"""Check values (Prüfgrößen) of section 6 of ``docs/PLAN.md`` against the real raw data.
+
+The raw files are not in git. The tests look in ``$CITY_RAW_DIR`` or, by default, in ``data/raw`` of the repository,
+and are skipped with a reason when the files are missing (for example in the CI).
+"""
+
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+import math
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from scripts.city import build
+from scripts.city.geo import EXTENT, project
+from scripts.city.lod2 import read_lod2
+from scripts.city.tiles import decode_tile
+
+from .conftest import REPO, raw_dir
+
+OSM = raw_dir() / 'map.osm'
+LOD2 = raw_dir() / 'schwabmuenchen-lod2.zip'
+
+pytestmark = pytest.mark.skipif(
+    not (OSM.is_file() and LOD2.is_file()),
+    reason=f'raw data missing: {OSM} and {LOD2} (set CITY_RAW_DIR or put the files into data/raw)',
+)
+
+#: Start view budget from the Phase 2 milestone.
+START_VIEW_GZIP_LIMIT = 700_000
+
+
+@pytest.fixture(scope='module')
+def result() -> build.BuildResult:
+    return build.build(OSM, LOD2)
+
+
+@pytest.fixture(scope='module')
+def stats(result: build.BuildResult) -> dict[str, int]:
+    return result.manifest['stats']
+
+
+@pytest.fixture(scope='module')
+def lod2_tiles(result: build.BuildResult) -> list[dict[str, object]]:
+    return [decode_tile(f.data) for f in result.files if f.path.startswith('lod2/')]
+
+
+def test_lod2_buildings_in_all_six_tiles() -> None:
+    buildings, sources = read_lod2(LOD2)
+    assert len(sources) == 6
+    assert len(buildings) == 11_638
+
+
+def test_lod2_buildings_in_extent(stats: dict[str, int], lod2_tiles: list[dict[str, object]]) -> None:
+    assert stats['lod2_in_extent'] == 9_426
+    assert sum(len(t['buildings']) for t in lod2_tiles) == 9_426
+
+
+def test_osm_only_buildings(stats: dict[str, int], result: build.BuildResult) -> None:
+    assert stats['osm_only_buildings'] == 135
+    decoded = [decode_tile(f.data) for f in result.files if f.path.startswith('osm/x')]
+    assert sum(len(t.get('buildings', [])) for t in decoded) == 135
+
+
+def test_buildings_with_address(stats: dict[str, int], result: build.BuildResult) -> None:
+    assert stats['lod2_with_address'] == 4_366
+    files = {f.path: json.loads(f.data) for f in result.files if f.path.startswith('addresses')}
+    on_lod2 = sum(1 for f in files.values() for e in f['entries'] if e[4] == 'lod2')
+    assert on_lod2 == 4_366
+
+
+def test_street_names(stats: dict[str, int]) -> None:
+    assert stats['street_names'] == 239
+
+
+def test_charging_sites_in_osm(stats: dict[str, int]) -> None:
+    assert stats['charging_stations'] == 17
+
+
+def test_trees(stats: dict[str, int], result: build.BuildResult) -> None:
+    assert stats['trees'] == 23_323
+    decoded = [decode_tile(f.data) for f in result.files if f.path.startswith('osm/x')]
+    assert sum(len(t.get('trees', [])) for t in decoded) == 23_323
+
+
+@pytest.mark.parametrize(('name', 'x', 'z', 'height'), [('St. Michael', -323, -20, 68.8), ('Wasserturm', -154, -175, 42.3)])
+def test_landmark_heights(lod2_tiles: list[dict[str, object]], name: str, x: float, z: float, height: float) -> None:
+    near = [
+        b['height'] / 10
+        for t in lod2_tiles
+        for b in t['buildings']
+        if math.dist((b['cx'] / 10, b['cz'] / 10), (x, z)) < 22
+    ]
+    assert near, f'no LoD2 building near {name}'
+    assert max(near) == height
+
+
+def test_origin_and_axes() -> None:
+    assert project(10.7625, 48.1785) == (0.0, 0.0)
+    assert project(10.77, 48.1785)[0] > 0  # x = east
+    assert project(10.7625, 48.17)[1] > 0  # z = south
+
+
+def test_extent(result: build.BuildResult) -> None:
+    assert (EXTENT.x0, EXTENT.x1, EXTENT.z0, EXTENT.z1) == (-2560, 1000, -2378, 2043)
+    assert result.manifest['bounds'] == {'x0': -2560, 'x1': 1000, 'z0': -2378, 'z1': 2043}
+    for t in result.manifest['tiles']:
+        x0, z0, x1, z1 = t['bounds']
+        assert x1 > -2560 and x0 < 1000 and z1 > -2378 and z0 < 2043
+
+
+def test_licences_stay_separate(result: build.BuildResult) -> None:
+    for f in result.files:
+        if f.path.endswith('.bin'):
+            assert decode_tile(f.data)['set'] == f.set == f.path.split('/')[0]
+        else:
+            assert json.loads(f.data)['set'] == f.set
+
+
+def test_start_view_under_budget(result: build.BuildResult) -> None:
+    start = {tuple(t) for t in result.manifest['startView']['tiles']}
+    paths = {e.get(s) for e in result.manifest['tiles'] if (e['i'], e['j']) in start for s in ('lod2', 'osm')}
+    paths.add(build.TRAINS_FILE)
+    total = sum(len(gzip.compress(f.data, 9, mtime=0)) for f in result.files if f.path in paths)
+    assert 0 < total < START_VIEW_GZIP_LIMIT
+
+
+def _run_build(out: Path, hash_seed: str) -> dict[str, str]:
+    env = dict(os.environ, PYTHONHASHSEED=hash_seed)
+    command = [sys.executable, '-m', 'scripts.city.build', '--osm', str(OSM), '--lod2', str(LOD2), '--out', str(out)]
+    subprocess.run(command, cwd=REPO, env=env, check=True, capture_output=True)
+    return {
+        str(p.relative_to(out)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.rglob('*')) if p.is_file()
+    }
+
+
+def test_two_builds_are_byte_identical(tmp_path: Path) -> None:
+    first = _run_build(tmp_path / 'a', '1')
+    second = _run_build(tmp_path / 'b', '2')
+    assert first == second
+    assert 'manifest.json' in first and len(first) > 100
