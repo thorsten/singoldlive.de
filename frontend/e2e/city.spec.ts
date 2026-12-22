@@ -10,6 +10,18 @@ async function expectWebGl(page: Page) {
 }
 
 /**
+ * Bildschirmfoto des Canvas als Ausschnitt der Seite: locator.screenshot wartet, bis das Element zwei Frames lang still
+ * steht, und mit Software-Rendering (Docker, CI) zeichnet die Engine beim Nachladen langsam weiter.
+ */
+async function shot(page: Page, path: string) {
+  const box = await page.locator('canvas').boundingBox();
+  if (box === null) {
+    throw new Error('canvas without box');
+  }
+  await page.screenshot({ path, clip: box });
+}
+
+/**
  * Die 3D-Stadt im echten Browser (docs/PLAN.md Phase 3): lädt Kacheln, fliegt zu Orten, ohne Fehler in der Konsole.
  * Bildschirmfotos landen in e2e/.results: Start und Bahnhof bei Nacht (Uhr der Fixtures, 19:15 Uhr), Mittag, und alles
  * auch im Projekt „mobile“ (Telefon). Verglichen wird noch nicht pixelgenau.
@@ -21,11 +33,11 @@ test('zeichnet die Stadt und fliegt zum Bahnhof', async ({ page }, testInfo) => 
   await expect(page.locator('canvas')).toBeVisible();
   await expect.poll(async () => Number((await page.locator('canvas').getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   await page.waitForTimeout(1500);
-  await page.locator('canvas').screenshot({ path: testInfo.outputPath('start.png') });
+  await shot(page, testInfo.outputPath('start.png'));
 
   await page.getByRole('navigation', { name: 'Orte in der Stadt' }).getByRole('button', { name: 'Bahnhof' }).click();
   await page.waitForTimeout(3000);
-  await page.locator('canvas').screenshot({ path: testInfo.outputPath('bahnhof.png') });
+  await shot(page, testInfo.outputPath('bahnhof.png'));
 });
 
 test('stellt die Sonne nach der Uhrzeit', async ({ page }, testInfo) => {
@@ -35,5 +47,5 @@ test('stellt die Sonne nach der Uhrzeit', async ({ page }, testInfo) => {
   await expectWebGl(page);
   await expect.poll(async () => Number((await page.locator('canvas').getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   await page.waitForTimeout(1500);
-  await page.locator('canvas').screenshot({ path: testInfo.outputPath('mittag.png') });
+  await shot(page, testInfo.outputPath('mittag.png'));
 });
