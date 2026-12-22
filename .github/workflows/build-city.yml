@@ -70,6 +70,8 @@ jobs:
           python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip \
             --out public/city > var/city-build.json
           cat var/city-build.json
+          # Prüfsummen für den Decoder im Frontend (frontend/src/engine/decode.test.ts)
+          python -m scripts.city.digest public/city frontend/src/engine/city-digest.json
 
       # Die Prüfgrößen stammen aus dem Entwurf vom 22.12.2026. Mit neueren OSM-Daten dürfen sie abweichen:
       # Der Pull Request entsteht trotzdem, das Ergebnis steht in seiner Beschreibung, und der Lauf wird am Ende rot.
@@ -111,7 +113,9 @@ jobs:
       - name: Open pull request
         uses: peter-evans/create-pull-request@v7
         with:
-          add-paths: public/city
+          add-paths: |
+            public/city
+            frontend/src/engine/city-digest.json
           branch: city-data
           delete-branch: true
           commit-message: 'feat(city): update city tiles from lod2 and openstreetmap'

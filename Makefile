@@ -63,6 +63,7 @@ var/venv/bin/python: scripts/city/requirements.txt
 
 city: var/venv/bin/python ## Stadtdaten aus data/raw (OSM und LoD2) nach public/city bauen
 	var/venv/bin/python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city
+	var/venv/bin/python -m scripts.city.digest public/city frontend/src/engine/city-digest.json
 
 city-test: var/venv/bin/python ## pytest der Stadtdaten (Prüfgrößen aus Abschnitt 6 nur mit data/raw)
 	var/venv/bin/python -m pytest -q scripts/city/tests
