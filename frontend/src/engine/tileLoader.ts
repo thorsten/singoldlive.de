@@ -1,0 +1,57 @@
+import type { Tile } from './decode';
+import type { TileRequest, TileResponse } from './tileWorker';
+
+/** Was der Loader vom Worker braucht; im Test ein einfacher Ersatz */
+export interface WorkerLike {
+  postMessage(message: TileRequest): void;
+  onmessage: ((event: MessageEvent<TileResponse>) => void) | null;
+  terminate(): void;
+}
+
+/**
+ * Schickt Kachel-Anfragen an den Worker und gibt je Anfrage ein Promise zurück. Eine URL wird nur einmal gleichzeitig
+ * angefragt.
+ */
+export class TileLoader {
+  private next = 1;
+  private readonly pending = new Map<number, { resolve: (tile: Tile) => void; reject: (error: Error) => void }>();
+  private readonly running = new Map<string, Promise<Tile>>();
+
+  constructor(private readonly worker: WorkerLike) {
+    worker.onmessage = (event) => {
+      const waiting = this.pending.get(event.data.id);
+      if (waiting === undefined) {
+        return;
+      }
+      this.pending.delete(event.data.id);
+      if (event.data.ok) {
+        waiting.resolve(event.data.tile);
+      } else {
+        waiting.reject(new Error(event.data.error));
+      }
+    };
+  }
+
+  load(url: string): Promise<Tile> {
+    const running = this.running.get(url);
+    if (running !== undefined) {
+      return running;
+    }
+    const id = this.next++;
+    const promise = new Promise<Tile>((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+    }).finally(() => this.running.delete(url));
+    this.running.set(url, promise);
+    this.worker.postMessage({ id, url });
+    return promise;
+  }
+
+  dispose(): void {
+    this.worker.terminate();
+    for (const waiting of this.pending.values()) {
+      waiting.reject(new Error('loader disposed'));
+    }
+    this.pending.clear();
+    this.running.clear();
+  }
+}
