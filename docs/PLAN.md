@@ -1,4 +1,4 @@
-# Singoldlive – Projektplan
+# SingoldLive – Projektplan
 
 Schwabmünchen als lebendige 3D-Miniatur im Vollbild: Züge fahren ein, wenn sie wirklich kommen, Solardächer
 leuchten, wenn die Sonne Strom macht, Ladesäulen zeigen, ob sie frei sind, und es schneit, wenn es schneit.

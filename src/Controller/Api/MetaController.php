@@ -51,7 +51,7 @@ final readonly class MetaController
     public function __invoke(): JsonResponse
     {
         $response = new JsonResponse([
-            'name' => 'Singoldlive',
+            'name' => 'SingoldLive',
             'build' => null === $this->buildId || '' === $this->buildId ? null : $this->buildId,
             'city' => $this->city(),
             'sources' => self::SOURCES,

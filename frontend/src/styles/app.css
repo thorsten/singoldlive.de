@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
 /* Selbst gehostete Schriften (nur latin), keine Requests an Google Fonts */
+@import '@fontsource/prompt/latin-400.css';
 @import '@fontsource/prompt/latin-700.css';
 @import '@fontsource/nunito-sans/latin-400.css';
 @import '@fontsource/nunito-sans/latin-600.css';

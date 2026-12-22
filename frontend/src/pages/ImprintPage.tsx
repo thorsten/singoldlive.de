@@ -1,4 +1,5 @@
 import { ProsePage } from './ProsePage';
+import { Brand } from '../components/stage/Brand';
 
 export function ImprintPage() {
   return (
@@ -19,7 +20,7 @@ export function ImprintPage() {
       <p>Thorsten Rinne, Anschrift wie oben</p>
       <h2>Hinweis</h2>
       <p>
-        Singoldlive ist ein privates Projekt aus Schwabmünchen und kein Angebot der Deutschen Bahn, der Bayerischen Regiobahn
+        <Brand /> ist ein privates Projekt aus Schwabmünchen und kein Angebot der Deutschen Bahn, der Bayerischen Regiobahn
         (BRB) oder der Stadt Schwabmünchen.
       </p>
     </ProsePage>

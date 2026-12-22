@@ -1,4 +1,4 @@
-# Singoldlive
+# SingoldLive
 
 Schwabmünchen als lebendige 3D-Miniatur im Vollbild: Züge, Solarstrom, Ladesäulen und Wetter verändern das Bild.
 Drittes Projekt neben Singoldstrom (`thorsten/singoldstrom.de`) und Singoldtakt (`thorsten/singoldtakt.de`).

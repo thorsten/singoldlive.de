@@ -1,10 +1,11 @@
 import { ProsePage } from './ProsePage';
+import { Brand } from '../components/stage/Brand';
 
 export function PrivacyPage() {
   return (
     <ProsePage title="Datenschutz">
       <p>
-        Singoldlive kommt ohne Cookies, ohne Tracking, ohne Analyse-Werkzeuge und ohne Skripte oder Schriften von Drittanbietern
+        <Brand /> kommt ohne Cookies, ohne Tracking, ohne Analyse-Werkzeuge und ohne Skripte oder Schriften von Drittanbietern
         aus. Deshalb gibt es auch keinen Cookie-Banner.
       </p>
       <h2>Verantwortlicher</h2>

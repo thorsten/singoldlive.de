@@ -14,11 +14,11 @@ interface Route {
 
 /** Titel wie in src/Controller/FrontendController.php */
 const ROUTES: Record<string, Route> = {
-  '/': { title: 'Singoldlive – Schwabmünchen live in 3D', render: () => <HomePage /> },
-  '/methodik': { title: 'Methodik – Singoldlive', render: () => <MethodologyPage /> },
-  '/status': { title: 'Status – Singoldlive', render: () => <StatusPage /> },
-  '/impressum': { title: 'Impressum – Singoldlive', render: () => <ImprintPage /> },
-  '/datenschutz': { title: 'Datenschutz – Singoldlive', render: () => <PrivacyPage /> },
+  '/': { title: 'SingoldLive – Schwabmünchen live in 3D', render: () => <HomePage /> },
+  '/methodik': { title: 'Methodik – SingoldLive', render: () => <MethodologyPage /> },
+  '/status': { title: 'Status – SingoldLive', render: () => <StatusPage /> },
+  '/impressum': { title: 'Impressum – SingoldLive', render: () => <ImprintPage /> },
+  '/datenschutz': { title: 'Datenschutz – SingoldLive', render: () => <PrivacyPage /> },
 };
 
 export function normalizePath(path: string): string {
@@ -27,7 +27,7 @@ export function normalizePath(path: string): string {
 }
 
 export function resolve(path: string): Route {
-  return ROUTES[normalizePath(path)] ?? { title: 'Seite nicht gefunden – Singoldlive', render: () => <NotFoundPage /> };
+  return ROUTES[normalizePath(path)] ?? { title: 'Seite nicht gefunden – SingoldLive', render: () => <NotFoundPage /> };
 }
 
 export function App({ path }: { path: string }) {

@@ -6,9 +6,9 @@ Alle HTTP-Aufrufe in Tests sind gemockt (`MockHttpClient`). Die Dateien hier sin
 
 - `real-singoldtakt-board.json`: echte Antwort von `GET https://singoldtakt.de/api/board` vom 21.12.2026, 19:13 Uhr,
   übernommen aus den Fixtures von Singoldtakt (`frontend/e2e/fixtures/board.json`). Gekürzt: Feld `minTrips` und je
-  Abfahrt der Block `history` entfernt, beide nutzt Singoldlive nicht.
+  Abfahrt der Block `history` entfernt, beide nutzt SingoldLive nicht.
 - `real-singoldtakt-meta.json`: echte Antwort von `GET https://singoldtakt.de/api/meta` zur selben Zeit, unverändert.
-- `real-singoldstrom-plants.json`: echte Antwort von `GET https://singoldstrom.de/api/plants`, wie sie Singoldlive am
+- `real-singoldstrom-plants.json`: echte Antwort von `GET https://singoldstrom.de/api/plants`, wie sie SingoldLive am
   22.12.2026 um 12:19 Uhr UTC im Feld `plants` von `https://singoldlive.de/api/plants` ausliefert (unverändert
   durchgereicht). Gekürzt auf 11 der 62 Anlagen: je ein Speicher, Wasserkraftwerk, thermisches Kraftwerk und eine
   Biomasseanlage, dazu sieben Dachanlagen, darunter je zwei mit derselben Koordinate (Kern Liebers, Demharter).

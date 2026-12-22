@@ -9,11 +9,11 @@ describe('App', () => {
   });
 
   it.each([
-    ['/impressum', 'Impressum – Singoldlive', 'Impressum'],
-    ['/datenschutz/', 'Datenschutz – Singoldlive', 'Datenschutz'],
-    ['/methodik', 'Methodik – Singoldlive', 'Methodik'],
-    ['/status', 'Status – Singoldlive', 'Status'],
-    ['/gibt-es-nicht', 'Seite nicht gefunden – Singoldlive', 'Seite nicht gefunden'],
+    ['/impressum', 'Impressum – SingoldLive', 'Impressum'],
+    ['/datenschutz/', 'Datenschutz – SingoldLive', 'Datenschutz'],
+    ['/methodik', 'Methodik – SingoldLive', 'Methodik'],
+    ['/status', 'Status – SingoldLive', 'Status'],
+    ['/gibt-es-nicht', 'Seite nicht gefunden – SingoldLive', 'Seite nicht gefunden'],
   ])('renders %s', (path, title, heading) => {
     render(<App path={path} />);
     expect(document.title).toBe(title);
@@ -22,7 +22,7 @@ describe('App', () => {
 
   it('renders the start page from the API', async () => {
     render(<App path="/" />);
-    expect(document.title).toBe('Singoldlive – Schwabmünchen live in 3D');
+    expect(document.title).toBe('SingoldLive – Schwabmünchen live in 3D');
     expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
   });
 

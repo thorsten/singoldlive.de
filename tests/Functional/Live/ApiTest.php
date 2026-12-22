@@ -242,7 +242,7 @@ final class ApiTest extends LiveTestCase
         $this->boot();
         $meta = $this->json('/api/meta');
 
-        static::assertSame('Singoldlive', $meta['name']);
+        static::assertSame('SingoldLive', $meta['name']);
         $attributions = array_column($meta['sources'], 'attribution');
         static::assertContains('Quelle: DB InfraGO AG, OpenBoards', $attributions);
         static::assertContains('© OpenStreetMap-Mitwirkende', $attributions);

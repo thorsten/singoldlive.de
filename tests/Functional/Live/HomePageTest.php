@@ -34,7 +34,7 @@ final class HomePageTest extends LiveTestCase
     public function testOtherPagesHaveNoLiveData(): void
     {
         $this->boot();
-        foreach (['/methodik' => 'Methodik – Singoldlive', '/status' => 'Status – Singoldlive'] as $path => $title) {
+        foreach (['/methodik' => 'Methodik – SingoldLive', '/status' => 'Status – SingoldLive'] as $path => $title) {
             $crawler = $this->browser->request('GET', $path);
             static::assertResponseIsSuccessful();
             static::assertSame($title, $crawler->filter('title')->text());

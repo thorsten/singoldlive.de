@@ -1,4 +1,4 @@
-# Singoldlive – Abkürzungen für die lokale Entwicklung
+# SingoldLive – Abkürzungen für die lokale Entwicklung
 # Alle Befehle laufen in den Docker-Containern.
 
 DC      = docker compose

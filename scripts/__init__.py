@@ -1,1 +1,1 @@
-"""Build and maintenance scripts of Singoldlive (not shipped to the browser)."""
+"""Build and maintenance scripts of SingoldLive (not shipped to the browser)."""

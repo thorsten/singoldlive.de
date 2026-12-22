@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Brand } from './Brand';
 import { Logo } from './Logo';
 
 const CLOCK = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
@@ -26,14 +27,14 @@ export function HeadCard({ headline, onHome, children }: { headline: string; onH
     >
       <div className="flex items-center justify-between gap-3">
         {onHome === undefined ? (
-          <span className="flex min-h-11 items-center gap-2 font-display text-lg font-semibold">
+          <span className="flex min-h-11 items-center gap-2 font-display text-lg font-normal">
             <Logo />
-            Singoldlive
+            <Brand />
           </span>
         ) : (
-          <button type="button" onClick={onHome} aria-label="Singoldlive: ganze Stadt zeigen" className="flex min-h-11 items-center gap-2 font-display text-lg font-semibold">
+          <button type="button" onClick={onHome} aria-label="SingoldLive: ganze Stadt zeigen" className="flex min-h-11 items-center gap-2 font-display text-lg font-normal">
             <Logo />
-            Singoldlive
+            <Brand />
           </button>
         )}
         <span className="font-display text-lg font-semibold tabular-nums">{clock}</span>

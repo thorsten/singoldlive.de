@@ -4,7 +4,7 @@ test.describe('Startseite', () => {
   test('zeigt Überschrift, vier Werte, Züge, Ladesäulen und Ereignisse', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page).toHaveTitle('Singoldlive – Schwabmünchen live in 3D');
+    await expect(page).toHaveTitle('SingoldLive – Schwabmünchen live in 3D');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es schneit in Schwabmünchen.');
     await expect(page.getByRole('term')).toHaveText(['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel']);
     await expect(page.getByRole('region', { name: 'Nächste Züge' }).getByRole('row')).toHaveCount(5);
@@ -64,7 +64,7 @@ test.describe('Weitere Seiten', () => {
   test('Impressum und Datenschutz über den Footer', async ({ page }) => {
     await page.goto('/methodik');
     await page.getByRole('contentinfo').getByRole('link', { name: 'Impressum' }).click();
-    await expect(page).toHaveTitle('Impressum – Singoldlive');
+    await expect(page).toHaveTitle('Impressum – SingoldLive');
 
     await page.getByRole('contentinfo').getByRole('link', { name: 'Datenschutz' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Datenschutz');

@@ -1,4 +1,4 @@
-# Lokale Entwicklungsumgebung für Singoldlive
+# Lokale Entwicklungsumgebung für SingoldLive
 # Start:  make up   (oder: docker compose up -d --build)
 # App:    http://localhost:8080
 # Vite:   http://localhost:5173 (Dev-Server mit HMR, wird von Symfony eingebunden)

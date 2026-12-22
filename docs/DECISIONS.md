@@ -163,7 +163,7 @@ GitHub erreichbar war. Daraus folgt:
   „kein Status“. Benannt wird ein Standort nach `street`, nicht nach dem Betreiber.
 - `/api/plants` ist GeoJSON mit `aggregate` und wird unverändert weitergereicht.
 
-**User-Agent.** `Singoldlive/1.0 (+https://singoldlive.de)`: Kontakt über die Projektseite mit Impressum. Eine
+**User-Agent.** `SingoldLive/1.0 (+https://singoldlive.de)`: Kontakt über die Projektseite mit Impressum. Eine
 Mailadresse steht bewusst nicht im Code, bis der Betreiber eine nennt (`app.http.user_agent`).
 
 **Snapshots in eigener Form.** `live_snapshot.payload` speichert nicht die Rohantwort, sondern die geprüften Modelle

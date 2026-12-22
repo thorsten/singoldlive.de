@@ -20,24 +20,24 @@ final class FrontendController extends AbstractController
 {
     public const array PAGES = [
         'home' => [
-            'title' => 'Singoldlive – Schwabmünchen live in 3D',
+            'title' => 'SingoldLive – Schwabmünchen live in 3D',
             'description' => 'Schwabmünchen als lebendige 3D-Miniatur: Züge, Solarstrom, Ladesäulen und Wetter, wie sie gerade sind.',
         ],
         'imprint' => [
-            'title' => 'Impressum – Singoldlive',
-            'description' => 'Impressum von Singoldlive.',
+            'title' => 'Impressum – SingoldLive',
+            'description' => 'Impressum von SingoldLive.',
         ],
         'privacy' => [
-            'title' => 'Datenschutz – Singoldlive',
-            'description' => 'Datenschutzerklärung von Singoldlive: keine Cookies, kein Tracking.',
+            'title' => 'Datenschutz – SingoldLive',
+            'description' => 'Datenschutzerklärung von SingoldLive: keine Cookies, kein Tracking.',
         ],
         'methodology' => [
-            'title' => 'Methodik – Singoldlive',
-            'description' => 'Was an Singoldlive gemessen, geschätzt und nur gezeichnet ist, wie die Überschrift entsteht und woher die Daten kommen.',
+            'title' => 'Methodik – SingoldLive',
+            'description' => 'Was an SingoldLive gemessen, geschätzt und nur gezeichnet ist, wie die Überschrift entsteht und woher die Daten kommen.',
         ],
         'status' => [
-            'title' => 'Status – Singoldlive',
-            'description' => 'Wie aktuell die Daten von Singoldlive sind: Alter und letzter Fehler je Quelle.',
+            'title' => 'Status – SingoldLive',
+            'description' => 'Wie aktuell die Daten von SingoldLive sind: Alter und letzter Fehler je Quelle.',
         ],
     ];
 

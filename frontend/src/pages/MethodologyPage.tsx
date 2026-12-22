@@ -1,5 +1,6 @@
 import { KEY_HELP } from '../engine/camera';
 import { ProsePage } from './ProsePage';
+import { Brand } from '../components/stage/Brand';
 
 const TABLE = 'w-full text-left [&_td]:border-t [&_td]:border-line [&_td]:py-2 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3 [&_th]:font-normal [&_th]:text-muted';
 
@@ -11,7 +12,7 @@ export function MethodologyPage() {
   return (
     <ProsePage title="Methodik">
       <p>
-        Singoldlive zeigt Schwabmünchen, wie es gerade ist: Züge, Solarstrom, Ladesäulen und Wetter. Hier steht, was davon
+        <Brand /> zeigt Schwabmünchen, wie es gerade ist: Züge, Solarstrom, Ladesäulen und Wetter. Hier steht, was davon
         gemessen, was geschätzt und was nur gezeichnet ist, wie die Überschrift entsteht und woher die Daten kommen.
       </p>
 

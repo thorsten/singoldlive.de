@@ -72,7 +72,7 @@ function liveHero(live) {
     .join('');
   return `<div class="flex min-h-screen flex-col"><a href="#inhalt" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-hero">Zum Inhalt springen</a><main id="inhalt" class="flex-1">` +
     `<div data-pure="false" class="group relative h-[100svh] min-h-[560px] overflow-hidden bg-panel text-panel-ink">` +
-    `<section aria-labelledby="schlagzeile" class="absolute left-2.5 right-2.5 top-2.5 z-10 rounded-[14px] bg-panel px-3.5 pb-3 pt-2 text-panel-ink group-data-[pure=true]:hidden sm:left-4 sm:right-auto sm:top-4 sm:w-[400px] sm:px-[18px] sm:pb-4 sm:pt-3"><div class="flex items-center justify-between gap-3"><span class="flex min-h-11 items-center gap-2 font-display text-lg font-semibold"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 26 26"><circle cx="13" cy="8" r="5" fill="#E5484D"></circle><path d="M2 18q5.5-4 11 0t11 0M2 24q5.5-4 11 0t11 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></svg>Singoldlive</span><span class="font-display text-lg font-semibold tabular-nums">${clock}</span></div>` +
+    `<section aria-labelledby="schlagzeile" class="absolute left-2.5 right-2.5 top-2.5 z-10 rounded-[14px] bg-panel px-3.5 pb-3 pt-2 text-panel-ink group-data-[pure=true]:hidden sm:left-4 sm:right-auto sm:top-4 sm:w-[400px] sm:px-[18px] sm:pb-4 sm:pt-3"><div class="flex items-center justify-between gap-3"><span class="flex min-h-11 items-center gap-2 font-display text-lg font-normal"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 26 26"><circle cx="13" cy="8" r="5" fill="#E5484D"></circle><path d="M2 18q5.5-4 11 0t11 0M2 24q5.5-4 11 0t11 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></svg>Singold<b class="font-bold">Live</b></span><span class="font-display text-lg font-semibold tabular-nums">${clock}</span></div>` +
     `<h1 id="schlagzeile" aria-live="polite" class="mt-1 text-balance font-display text-xl font-semibold leading-tight sm:text-2xl">${escape(live.headline.text)}</h1>` +
     `<div class="mt-2.5"><input id="adresse" type="search" autocomplete="off" aria-label="Adresse suchen" placeholder="Straße und Hausnummer suchen" value="" class="min-h-11 w-full rounded-full border border-panel-line bg-panel-field px-3.5 text-panel-ink placeholder:text-panel-soft focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-lime"></div></section>` +
     `<dl class="absolute bottom-14 left-2.5 right-2.5 z-10 grid grid-cols-2 overflow-hidden rounded-[14px] bg-panel text-panel-ink group-data-[pure=true]:hidden sm:bottom-[34px] sm:left-1/2 sm:right-auto sm:w-[min(940px,calc(100vw-2rem))] sm:-translate-x-1/2 sm:grid-cols-4">${values}</dl>` +
@@ -91,8 +91,8 @@ function shell(path) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Singoldlive</title>
-    <meta name="description" content="Testserver für Singoldlive: der Vite-Build mit festen Beispieldaten.">
+    <title>SingoldLive</title>
+    <meta name="description" content="Testserver für SingoldLive: der Vite-Build mit festen Beispieldaten.">
     <meta name="theme-color" content="#1B2A5E">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     ${preloads}
@@ -160,5 +160,5 @@ createServer((request, response) => {
   }
   send(request, response, 200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' }, Buffer.from(shell(path)));
 }).listen(port, () => {
-  console.log(`Singoldlive-Testserver auf http://127.0.0.1:${port}`);
+  console.log(`SingoldLive-Testserver auf http://127.0.0.1:${port}`);
 });

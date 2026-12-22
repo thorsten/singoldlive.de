@@ -1,4 +1,4 @@
-# Fachliche Konfiguration von Singoldlive (docs/PLAN.md Abschnitte 3 bis 5)
+# Fachliche Konfiguration von SingoldLive (docs/PLAN.md Abschnitte 3 bis 5)
 parameters:
     app.timezone: 'Europe/Berlin'
     # Nullpunkt der Stadt und Ort der Wetterabfrage (docs/PLAN.md 3.3 und 6)
