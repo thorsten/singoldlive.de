@@ -16,7 +16,11 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | `make samples` mit Netzzugang ausführen, echte Antworten von Singoldstrom und Open-Meteo als Fixtures übernehmen | 4     |
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
 | Nachmessen mit der Engine: Android-Telefon, älterer Laptop, iPad mini 6 mit Pixeldichte 1,5               | 1, 3  |
-| Prüfung mit echtem Screenreader (VoiceOver, TalkBack) der Textfassung                                     | 7     |
+| Prüfung mit echtem Screenreader (VoiceOver, TalkBack): Textfassung, Tafeln und Tastaturbedienung der 3D-Stadt | 7     |
+| Lizenzfragen aus Plan Abschnitt 10: Antwort der DB zu OpenBoards auf einer zweiten Seite, Wortlaut der Quellenangaben für LoD2 und ODbL, nicht kommerziell (Open-Meteo) | 7     |
+| Meilenstein Phase 6: drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug             | 6     |
+| Telefon: Die Tafel mit „Mein Haus“ und den Dacheinstellungen verdeckt die Stadt fast ganz (siehe unten)       | 6     |
+| Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
 
@@ -268,8 +272,8 @@ Seit dem 22.12.2026 nutzt die Engine diese Module (siehe unten).
 - Tippfehler: ein Fehler je angefangene fünf Zeichen (Editierabstand mit Vertauschung), zusätzlich Ergänzung beim
   Tippen und Teilwörter. „Straße“, „strasse“, „str.“, Umlaute und Bindestriche zählen gleich.
 - „Mein Haus“ speichert die gefundene Adresse samt Gebäudeverweisen unter `singoldlive-home` im `localStorage`. Die
-  Höhe kommt aus der dekodierten Kachel. Hinfliegen, eigene Module und Dachform folgen mit der Engine; der Punkt in
-  `docs/PLAN.md` bleibt bis dahin offen.
+  Höhe kommt aus der dekodierten Kachel. Hinfliegen, eigene Module und Dachform sind mit der Engine dazugekommen
+  (Abschnitt „Ansichten, Mein Haus und Tastatur“).
 
 ## Vorschaubild, Sitemap und Barrierefreiheit (Phase 7, vorgezogen)
 
@@ -448,7 +452,7 @@ Angezeigt werden nur Adresse und Höhe (Plan Abschnitt 7). Häuser nur aus OSM z
 steht jetzt auch auf `/methodik` unter „Geschätzt“. Bäume verdecken beim Klicken nicht, der Strahl trifft das Haus
 dahinter. Das gewählte Haus wird im Bild nicht hervorgehoben.
 
-Offen: Die Suche („Mein Haus“) zeigt die Höhe ohne den Hinweis „geschätzt“, auch bei Häusern nur aus OSM.
+Die Suche („Mein Haus“) zeigt den Hinweis „geschätzt“ seit Phase 6 ebenso (`buildingHeight` liefert ihn mit).
 
 ## Qualität von Hand (Phase 3)
 
@@ -515,3 +519,39 @@ weiter das Chromium von Playwright unter Ubuntu.
 Nach dem Wechsel einmal das Image neu bauen und das Volume mit `node_modules` neu anlegen: Die nativen Bindings von
 Alpine (musl) passen nicht zu Debian (glibc).
 
+## Ansichten, Mein Haus und Tastatur (Phasen 6 und 7)
+
+**Ansichten.** Ein Klick auf einen der vier Werte fliegt hin und zeigt in der Tafel oben links Wert, Erklärung, Quelle
+und Stand (`components/stage/PlaceCard.tsx`). Die Quelle ist `source` des Blocks aus `/api/live`, der Stand sein
+`updatedAt`; veraltete und fehlende Daten stehen als solche da. Die Erklärtexte stehen im Frontend und nennen nur, was
+die Engine heute zeichnet. Beim Himmel deshalb nur Sonnenstand, Tageslicht und Schnee auf Dächern und Wiesen; Wolken,
+Regen und Nebel (Phase 5, offen) kommen in den Text, wenn sie gezeichnet werden. Die Höhe des Turms von St. Michael aus
+dem Entwurf steht nicht im Text, weil sie auf der Seite sonst nirgends belegt ist. Ein angeklicktes Haus geht der
+Ansicht vor.
+
+**Mein Haus.** Eigene Module und das gedrehte Dach liegen im selben Eintrag `singoldlive-home` wie die Adresse
+(`solar` als Bits 1 Sonnenseite, 2 andere Seite; `roofTurned`), kein zweiter Schlüssel wie `singoldlive-daecher` im
+Entwurf. Abweichend vom Entwurf gilt beides nur für das gemerkte Haus (Plan 5.3: „Wer sein Haus gemerkt hat“), nicht
+für jedes angeklickte.
+- Was das Dach zulässt, weiß nur die Engine (Dachflächen der geladenen Kachel). Sie meldet es als Ereignis `homeroof`
+  am Canvas: taugliche Seiten (0 bis 2, nach derselben Wertung wie die Anlagen), ob schon eine Anlage aus `/api/plants`
+  darauf liegt (dann keine eigenen Module) und ob das Dach geschätzt ist. Ohne WebGL und solange das Haus nicht geladen
+  ist, bietet die Tafel keine Einstellungen an. Auf dem Telefon beginnt die Stadt am Bahnhof; der neue Knopf „Zeigen“
+  am gemerkten Haus fliegt hin.
+- Eigene Module: höchstens 28 je Seite wie im Entwurf, gleiches Material wie die Anlagen (leuchten also mit), ohne
+  Leistung und in keinem Wert. Steht auf `/methodik` unter „Gezeichnet“ und „Mein Haus“.
+- Dach drehen nur bei Häusern nur aus OSM mit Satteldach. Die Kachel wird im Worker neu gebaut (`turned` in der
+  Anfrage), die alte bleibt stehen, bis die neue da ist. Bei LoD2 ist das Dach amtlich und bleibt.
+- Offen: Auf dem Telefon füllt die Tafel mit gemerktem Haus und Einstellungen fast den ganzen Bildschirm, das Haus ist
+  erst nach „Schließen“ oder „Nur Stadt“ zu sehen. Schon vorher war die Tafel dort hoch; eine schmalere Fassung für das
+  Telefon braucht eine Gestaltungsentscheidung.
+
+**Tastatur.** Die Engine hört selbst auf Tasten (`keyCommand` und `applyKey` in `engine/camera.ts`, getestet), statt
+`listenToKeyEvents` der OrbitControls: Pfeile verschieben in Blickrichtung, Umschalt + Pfeile drehen und neigen, Plus
+und Minus zoomen, Pos1 oder 0 zeigt die ganze Stadt, Eingabe oder Leertaste wählt das Haus in der Bildmitte. Tasten mit
+Strg, Alt oder Cmd bleiben beim Browser, Tab verlässt die Stadt. Hat die Stadt per Tastatur den Fokus, stehen die
+Belegung und ein Ring in der Bildmitte im Bild; die Belegung steht auch auf `/methodik`. Geprüft in
+`frontend/e2e/a11y.spec.ts`. Tastenschritte springen ohne Kamerafahrt, auch ohne `prefers-reduced-motion`.
+
+**Lizenzfragen (Phase 7).** Nicht aus dem Code zu klären, der Punkt im Plan bleibt offen: Die Antwort der DB auf die
+Mail vom 22.12.2026 steht aus, Wortlaut der Quellenangaben und die Frage „nicht kommerziell“ entscheidet der Betreiber.

@@ -364,10 +364,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 
 ### Phase 6: Oberfläche
 - [x] Überschrift und vier Werte, serverseitig im ersten HTML
-- [ ] Ansichten für Bahnhof, Dächer, Ladesäulen und Himmel mit Erklärung und Quelle
-      (Flug zu den Orten über die vier Werte fertig; Erklärung und Quelle je Ansicht fehlen)
-- [ ] Adresssuche (Tippfehler, „str.“ und „straße“), „Mein Haus“ mit Dach- und Solareinstellung in `localStorage`
-      (Suche und Merken fertig; Hinfliegen sowie Dach- und Solareinstellung kommen mit der Engine, siehe `docs/DECISIONS.md`)
+- [x] Ansichten für Bahnhof, Dächer, Ladesäulen und Himmel mit Erklärung und Quelle
+- [x] Adresssuche (Tippfehler, „str.“ und „straße“), „Mein Haus“ mit Dach- und Solareinstellung in `localStorage`
 - [x] „Gerade passiert“
 - [x] „Nur Stadt“, Vollbild, Telefonansicht mit vier sichtbaren Werten
 - **Meilenstein:** Drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug.
@@ -375,10 +373,10 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 ### Phase 7: Weitere Seiten, Zugänglichkeit, Recht
 - [x] `/methodik`, `/status`, Footer mit allen Quellen und Hinweis „kein Angebot der Bahn, der BRB oder der Stadt“
 - [ ] Vollständige Bedienung mit Tastatur, Prüfung mit Screenreader und axe
-      (axe und Tastatur für die Textfassung in Playwright; offen: Prüfung mit echtem Screenreader, Bedienung der 3D-Stadt)
+      (axe und Tastatur in Playwright, auch für die 3D-Stadt; offen: Prüfung mit echtem Screenreader, siehe `docs/DECISIONS.md`)
 - [x] Lighthouse-Budget in der CI
 - [x] Vorschaubild für geteilte Links, `robots.txt`, `sitemap.xml`
-- [ ] Offene Lizenzfragen aus Abschnitt 10 geklärt
+- [ ] Offene Lizenzfragen aus Abschnitt 10 geklärt (alle drei liegen beim Betreiber oder bei der DB, siehe `docs/DECISIONS.md`)
 - **Meilenstein:** Öffentlicher Start.
 
 ### Phase 8: Betrieb
