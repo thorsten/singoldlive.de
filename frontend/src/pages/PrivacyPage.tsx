@@ -22,7 +22,8 @@ export function PrivacyPage() {
       <p>
         Wenn Sie eine Adresse als „Mein Haus“ merken, speichert Ihr Browser diese Adresse im lokalen Speicher
         (localStorage) unter dem Schlüssel <code>singoldlive-home</code>. Sie verlässt Ihr Gerät nicht, wird nicht an uns
-        übertragen und dient nur der Anzeige. Mit „Nicht mehr merken“ oder über die Browsereinstellungen löschen Sie sie.
+        übertragen und dient nur der Anzeige. Im selben Eintrag stehen, falls Sie sie setzen, Ihre Einstellungen zu diesem
+        Haus: eigene Solarmodule und ein gedrehtes Dach. Mit „Nicht mehr merken“ oder über die Browsereinstellungen löschen Sie sie.
         Suchanfragen werden nicht gespeichert: Die Adressliste lädt Ihr Browser einmal und durchsucht sie selbst.
       </p>
       <h2>Daten anderer Quellen</h2>

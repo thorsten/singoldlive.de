@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { View } from '../../engine/camera';
+import { KEY_HELP, type View } from '../../engine/camera';
 import type { ChargingInput } from '../../engine/charging';
 import type { BuildingPick } from '../../engine/pick';
 import type { HomeRoof, PlantsCollection } from '../../engine/solar';
@@ -9,10 +9,6 @@ import { HOME_EVENT, loadHome, loadHomeSettings } from '../../search/house';
 import type { Engine } from '../../engine/webgl/Engine';
 
 const QUALITY_LABELS: Record<QualityLevel, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
-
-/** Belegung der Tasten in der Stadt (engine/camera.ts, keyCommand); steht auch auf /methodik */
-export const KEY_HELP =
-  'Pfeiltasten verschieben, Umschalt und Pfeiltasten drehen und neigen, Plus und Minus zoomen, Pos1 zeigt die ganze Stadt, die Eingabetaste wählt das Haus in der Bildmitte.';
 
 /**
  * Ohne WebGL oder nach verlorenem Kontext: Standbild der Startansicht (public/city/still.webp, gebaut von

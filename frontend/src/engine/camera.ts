@@ -83,6 +83,10 @@ export type KeyCommand =
   | { type: 'home' }
   | { type: 'pick' };
 
+/** Die Belegung als Satz: steht an der Stadt, sobald sie per Tastatur den Fokus hat, und auf /methodik */
+export const KEY_HELP =
+  'Pfeiltasten verschieben, Umschalt und Pfeiltasten drehen und neigen, Plus und Minus zoomen, Pos1 zeigt die ganze Stadt, die Eingabetaste wählt das Haus in der Bildmitte.';
+
 const ARROWS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
 /**

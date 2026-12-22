@@ -1,3 +1,4 @@
+import { KEY_HELP } from '../engine/camera';
 import { ProsePage } from './ProsePage';
 
 const TABLE = 'w-full text-left [&_td]:border-t [&_td]:border-line [&_td]:py-2 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3 [&_th]:font-normal [&_th]:text-muted';
@@ -38,7 +39,8 @@ export function MethodologyPage() {
             <td className="font-bold">Gezeichnet</td>
             <td>
               Farben, Fenster, Lage und Zahl der Solarmodule (etwa ein Modul je 400 W einer Anlage, so viele aufs Dach passen), die
-              meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos
+              meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos, selbst gesetzte Module und ein selbst gedrehtes
+              Dach auf „Mein Haus“
             </td>
           </tr>
         </tbody>
@@ -103,6 +105,15 @@ export function MethodologyPage() {
         veröffentlicht; private Anlagen stecken nur im Gesamtwert.
       </p>
 
+      <h2>Mein Haus</h2>
+      <p>
+        Wer eine Adresse als „Mein Haus“ merkt, kann auf dessen Dach selbst Module setzen: auf die sonnigste Dachseite, die
+        zweitbeste oder beide, je Seite höchstens 28 Module. Sie sind nur gezeichnet, haben keine Leistung und zählen in
+        keinem Wert mit. Auf Dächern, auf denen schon eine einzeln ausgewiesene Anlage liegt, geht das nicht. Bei Häusern
+        ohne amtliches Modell ist das Dach geschätzt; dort lässt sich der First um 90 Grad drehen. Beides steht nur im
+        lokalen Speicher des eigenen Browsers, niemand sonst sieht es.
+      </p>
+
       <h2>Ladesäulen</h2>
       <p>
         Grün: mindestens ein Ladepunkt frei. Rot: alle Ladepunkte belegt, die ihren Status melden. Grau: kein Status oder
@@ -129,6 +140,13 @@ export function MethodologyPage() {
         Die Liste entsteht automatisch, jeder Fall einmal: Zug ab 5 Minuten Verspätung oder Ausfall, erster Solarstrom des
         Tages, Höchstwert des Tages am Abend, alle Ladepunkte belegt, Beginn und Ende von Schneefall, Sonnenauf- und
         -untergang. Sonnenauf- und -untergang sind berechnet.
+      </p>
+
+      <h2>Bedienung</h2>
+      <p>
+        Die Stadt lässt sich mit Maus, Finger und Tastatur bewegen. Mit der Tastatur, sobald die Stadt den Fokus hat:{' '}
+        {KEY_HELP} Die Ortsschilder, die vier Werte und die Suche sind Knöpfe und Felder und mit der Tabulatortaste
+        erreichbar. Alle Werte, die nächsten Züge und die Ladesäulen stehen zusätzlich als Text auf der Startseite.
       </p>
 
       <h2>Quellen und Lizenzen</h2>
