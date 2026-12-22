@@ -233,3 +233,21 @@ der Footer mit allen Quellen. Diese Fassung bleibt die Seite ohne WebGL; die Sta
 - Die Fixtures für Vitest, Playwright und Lighthouse (`frontend/e2e/fixtures`) sind Antworten des eigenen Backends im
   Testmodus gegen die Quell-Fixtures.
 
+## Reine Module der Engine vor der Gerätemessung (Phase 3, vorgezogen)
+
+Auf Wunsch des Betreibers am 22.12.2026 vorgezogen, weil sie nicht vom Ergebnis von Phase 1 abhängen. Die Engine selbst
+(Geometrie, Kamera, Licht, Qualitätsstufen) wartet weiter auf die Messung. In `frontend/src/engine/`:
+
+- `decode.ts` liest die Kacheln in ganzen Dezimetern wie die Python-Referenz. `city-digest.json` hält Zählwerte und
+  Prüfsummen aller 200 Dateien aus `decode_tile`; der Vitest-Test verlangt Gleichheit für jede Datei, und
+  `scripts/city/tests/test_digest.py` hält die Datei im Takt mit `public/city` (`make city` und `build-city.yml`
+  schreiben sie neu).
+- `geo.ts` (Länge/Breite zu Metern der Stadt) und `sun.ts` (Sonnenstand, gleiche Formeln wie `SunCalculator.php`).
+- `tileWorker.ts`, `tileLoader.ts`, `tilePlan.ts`: Laden und Dekodieren im Web Worker mit Übergabe der Felder ohne
+  Kopie, Zuordnung der Antworten, Auswahl der Kacheln nach Entfernung mit Freigabe ab dem 1,5-fachen Radius. Den Radius
+  legt später die Qualitätsstufe fest.
+- `tileWorker.entry.ts` bindet nur `handle()` an `onmessage` und hat keinen eigenen Test; die Logik ist in
+  `tileWorker.ts` getestet. Noch nirgends eingebunden: Erst die Engine startet den Worker.
+
+Die Punkte in `docs/PLAN.md` Phase 3 bleiben offen, bis die Engine diese Module nutzt.
+
