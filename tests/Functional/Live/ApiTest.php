@@ -48,7 +48,7 @@ final class ApiTest extends LiveTestCase
         ]);
         static::assertSame('east', $live['trains']['departures'][1]['track']);
 
-        static::assertEquals(0, $live['solar']['glow']);
+        static::assertSame(0.0, $live['solar']['glow']);
         static::assertSame(1, $live['charging']['available']);
         static::assertSame(3, $live['charging']['occupied']);
         static::assertSame(3, $live['charging']['withoutStatus']);
@@ -80,7 +80,7 @@ final class ApiTest extends LiveTestCase
         static::assertTrue($live['trains']['stale']);
         static::assertSame([], $live['trains']['departures']);
         static::assertTrue($live['solar']['stale']);
-        static::assertEquals(0, $live['solar']['pvKw'], 'Solar keeps its value with the time');
+        static::assertSame(0.0, $live['solar']['pvKw'], 'Solar keeps its value with the time');
         static::assertNull($live['solar']['glow'], 'Modules neutral');
         static::assertTrue($live['charging']['stale']);
         static::assertNull($live['charging']['available']);
@@ -232,6 +232,9 @@ final class ApiTest extends LiveTestCase
         $attributions = array_column($meta['sources'], 'attribution');
         static::assertContains('Quelle: DB InfraGO AG, OpenBoards', $attributions);
         static::assertContains('© OpenStreetMap-Mitwirkende', $attributions);
-        static::assertArrayHasKey('city', $meta);
+        // The generated city data is versioned in public/city
+        static::assertSame(1, $meta['city']['format']);
+        static::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $meta['city']['version']);
+        static::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $meta['city']['date']);
     }
 }

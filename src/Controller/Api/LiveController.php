@@ -25,7 +25,10 @@ final readonly class LiveController
     #[Route('/api/live', name: 'api_live', methods: ['GET'])]
     public function __invoke(Request $request): Response
     {
-        $response = new JsonResponse($this->view->build($this->clock->now()));
+        $response = new JsonResponse();
+        // Measured values stay numbers with fraction (0.0, not 0), so the frontend types hold
+        $response->setEncodingOptions($response->getEncodingOptions() | JSON_PRESERVE_ZERO_FRACTION);
+        $response->setData($this->view->build($this->clock->now()));
         $response->setEtag(hash('xxh128', (string) $response->getContent()));
         $response->setPublic();
         $response->setMaxAge(30);

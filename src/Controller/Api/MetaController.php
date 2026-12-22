@@ -62,9 +62,10 @@ final readonly class MetaController
     }
 
     /**
-     * Version and date of the city data from public/city/manifest.json, null before the first build.
+     * Format, version and date of the city data from public/city/manifest.json (scripts/city/FORMAT.md), null without a
+     * build.
      *
-     * @return array{version: mixed, date: mixed}|null
+     * @return array{format: mixed, version: mixed, date: mixed}|null
      */
     private function city(): ?array
     {
@@ -81,8 +82,9 @@ final readonly class MetaController
         return (
             is_array($manifest)
                 ? [
-                    'version' => $manifest['version'] ?? null,
-                    'date' => $manifest['date'] ?? $manifest['generated'] ?? null,
+                    'format' => $manifest['format'] ?? null,
+                    'version' => $manifest['dataVersion'] ?? null,
+                    'date' => $manifest['dataDate'] ?? null,
                 ]
                 : null
         );

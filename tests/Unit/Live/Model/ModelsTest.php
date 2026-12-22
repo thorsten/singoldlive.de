@@ -53,9 +53,12 @@ final class ModelsTest extends TestCase
 
     public function testRequiredFieldsAreChecked(): void
     {
-        $this->expectException(SourceException::class);
-        $this->expectExceptionMessage('Field "pvKw"');
-        SolarNow::fromPayload(['timestamp' => '2026-12-22T12:00:00+00:00', 'installedKwp' => 1]);
+        try {
+            SolarNow::fromPayload(['timestamp' => '2026-12-22T12:00:00+00:00', 'installedKwp' => 1]);
+            static::fail('Missing field must throw');
+        } catch (SourceException $exception) {
+            static::assertStringContainsString('Field "pvKw"', $exception->getMessage());
+        }
     }
 
     public function testJsonReaders(): void
