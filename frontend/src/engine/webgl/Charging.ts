@@ -1,11 +1,12 @@
 /**
  * Ladesäulen zeichnen (docs/PLAN.md 5.4). Farbe, Wort und Auto rechnet engine/charging.ts; hier stehen Säule, Kopf,
- * Auto und Schild. Das Schild mit dem Wort erscheint nur in der Nähe, damit die Übersicht nicht zugeschildert ist.
+ * Auto und Schild. Das Schild mit dem Wort erscheint nur in der Nähe, damit die Übersicht nicht zugeschildert ist;
+ * aus der Ferne steht stattdessen eine Stecknadel in der Farbe des Kopfes über der Säule (pinScale).
  * Wie Engine.ts von der Abdeckung ausgenommen und mit Playwright geprüft (docs/DECISIONS.md).
  */
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Scene, type Vector3 } from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { chargingMarkers, type ChargingInput, type ChargingMarker } from '../charging';
+import { chargingMarkers, pinScale, type ChargingInput, type ChargingMarker } from '../charging';
 
 /** Bis zu diesem Abstand der Kamera stehen Wörter an den Säulen */
 const LABEL_DISTANCE = 450;
@@ -13,6 +14,7 @@ const LABEL_DISTANCE = 450;
 interface Site {
   group: Group;
   head: Mesh;
+  pin: Group;
   car: Group;
   label: CSS2DObject;
   marker: ChargingMarker;
@@ -53,6 +55,11 @@ export class Charging {
       group.position.set(marker.x, 0, marker.z);
       const head = this.mesh(this.head(marker.color), [1.3, 1, 1.3], [0, 4.6, 0]);
       group.add(this.mesh(this.pillar, [1, 4, 1], [0, 2, 0]), head);
+      // Stecknadel für die Übersicht: Stab und Kopf, wachsen mit dem Abstand der Kamera (showLabels)
+      const pin = new Group();
+      pin.add(this.mesh(this.pillar, [0.5, 10, 0.5], [0, 5, 0]), this.mesh(this.head(marker.color), [3.5, 3.5, 3.5], [0, 11.75, 0]));
+      pin.visible = false;
+      group.add(pin);
       // Ein Auto davor heißt: belegt (wie im Entwurf), Lack neutral
       const car = new Group();
       car.add(this.mesh(this.carBody, [4.6, 1.1, 2], [0, 1, 0]), this.mesh(this.carGlass, [2.4, 0.95, 1.8], [-0.2, 1.95, 0]));
@@ -70,17 +77,24 @@ export class Charging {
       label.position.set(0, 7.5, 0);
       group.add(label);
       this.scene.add(group);
-      return { group, head, car, label, marker };
+      return { group, head, pin, car, label, marker };
     });
   }
 
-  /** Wörter nur in der Nähe der Kamera */
+  /** Wörter nur in der Nähe der Kamera, Stecknadeln nur aus der Ferne; true, wenn sich am Bild etwas ändert */
   showLabels(camera: Vector3): boolean {
     let changed = false;
     for (const site of this.sites) {
-      const near = Math.hypot(camera.x - site.marker.x, camera.y, camera.z - site.marker.z) < LABEL_DISTANCE;
+      const distance = Math.hypot(camera.x - site.marker.x, camera.y, camera.z - site.marker.z);
+      const near = distance < LABEL_DISTANCE;
       if (site.label.visible !== near) {
         site.label.visible = near;
+        changed = true;
+      }
+      const scale = pinScale(distance);
+      if (Math.abs(site.pin.scale.x - scale) > 0.02 || site.pin.visible !== scale > 0) {
+        site.pin.scale.setScalar(Math.max(scale, 0.001));
+        site.pin.visible = scale > 0;
         changed = true;
       }
     }

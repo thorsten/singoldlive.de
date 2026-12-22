@@ -44,3 +44,12 @@ export function chargingMarkers(sites: readonly ChargingInput[], stale: boolean)
     })
     .sort((a, b) => a.id.localeCompare(b.id));
 }
+
+/**
+ * Größe der Stecknadel über einer Ladesäule: In der Übersicht ist die Säule (1 × 4 m) nicht zu sehen, deshalb wächst
+ * mit dem Abstand der Kamera eine Nadel mit farbigem Kopf darüber. 0 in der Nähe (bis 300 m, dort stehen Säule und
+ * Schild), höchstens 6 (ab 1 800 m).
+ */
+export function pinScale(distance: number): number {
+  return Math.max(0, Math.min(6, (distance - 300) / 250));
+}

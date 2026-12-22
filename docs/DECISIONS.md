@@ -448,6 +448,10 @@ Module einmal.
 - Ein `CSS2DRenderer` in der Engine zeichnet alle Schilder (Züge und Säulen); zwei würden sich die Schilder gegenseitig
   wegnehmen.
 - Der Status gilt je Standort, wie ihn Singoldstrom liefert; einzelne Ladepunkte zeigt die Stadt nicht.
+- Nachtrag 22.12.2026: Die Säule ist 1 × 4 m groß und war in der Übersicht nicht zu sehen (Hinweis des Betreibers).
+  Ab 300 m Abstand der Kamera wächst deshalb eine Stecknadel über ihr: Stab und Würfel in der Farbe des Kopfes, bis
+  zur sechsfachen Größe ab 1 800 m (`pinScale` in `engine/charging.ts`). In der Nähe verschwindet sie, dort stehen
+  Säule und Wort. In der Übersicht trägt damit nur die Farbe den Status; die Wörter stehen in der Textfassung.
 
 ## Himmel und veraltete Daten (Phase 5)
 

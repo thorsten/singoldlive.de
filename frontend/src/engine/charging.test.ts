@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chargingMarkers, type ChargingInput } from './charging';
+import { chargingMarkers, pinScale, type ChargingInput } from './charging';
 import { ORIGIN } from './geo';
 
 // Selbst gebaute Beispiele in der Form von ChargingSite aus /api/live
@@ -25,5 +25,15 @@ describe('chargingMarkers', () => {
 
   it('turns every site grey on stale data', () => {
     expect(chargingMarkers(sites, true).every((m) => m.state === 'unknown' && !m.car)).toBe(true);
+  });
+});
+
+describe('pinScale', () => {
+  it('hides the pin near the station and lets it grow with the distance of the camera', () => {
+    expect(pinScale(0)).toBe(0);
+    expect(pinScale(300)).toBe(0);
+    expect(pinScale(800)).toBe(2);
+    expect(pinScale(1800)).toBe(6);
+    expect(pinScale(5000)).toBe(6);
   });
 });
