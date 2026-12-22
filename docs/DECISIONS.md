@@ -9,7 +9,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 
 | Punkt                                                                                                   | Phase |
 |---------------------------------------------------------------------------------------------------------|-------|
-| Ersten Deploy wiederholen: Lauf vom 22.12.2026 brach beim FTP-Upload ab (`ECONNRESET` am Datenkanal)       | 0     |
+| Ersten Deploy wiederholen; zwei Läufe brachen beim FTP-Upload ab, der Upload setzt jetzt fort (lftp)          | 0     |
 | Kontakt im User-Agent der Abrufe: vorerst die Projekt-URL, keine Mailadresse (siehe unten)               | 4     |
 | `WATCHDOG` auf `on`; Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke, Stichprobe von zehn Zügen gegen `singoldtakt.de`     | 4     |
 | Workflow `build-city.yml` einmal von Hand starten und den Pull Request prüfen                            | 2     |
@@ -315,4 +315,22 @@ die Stufen selbst misst und anzeigt.
   sie in den Worker.
 - Noch nicht übernommen aus dem Entwurf: Fenster (auch nachts beleuchtet), Solarmodule, Züge, Autos, Menschen, Wolken,
   Schneefall, Laternen, Schilder, Auswahl per Klick, Standbild ohne WebGL, Umschalter der Qualität.
+
+## Deploy mit lftp statt FTP-Deploy-Action (Abweichung von Singoldtakt)
+
+Der erste Deploy brach zweimal beim FTP-Upload ab (`ECONNRESET` am Datenkanal, später `Timeout when trying to open data
+connection`), einmal nach Tausenden Dateien. Die FTP-Deploy-Action schreibt ihren Stand erst am Ende auf den Server;
+jeder neue Versuch fing bei null an. Bei rund 5.700 Dateien kam der Deploy so nie durch.
+
+`.github/workflows/deploy.yml` lädt jetzt mit `lftp mirror` über FTPS (Zertifikat geprüft, Passwort über die
+Umgebung, nie auf der Kommandozeile), drei parallele Verbindungen, Wiederholungen bei Abbrüchen, drei Versuche je Lauf:
+- `vendor/` und `public/build/` werden nach Größe verglichen (`--ignore-time`, nach jedem Checkout sind alle
+  Zeitstempel neu). Ein abgebrochener Lauf setzt beim nächsten fort. Build-Dateien tragen einen Hash im Namen.
+  `vendor/composer/` (Autoloader) geht immer ganz hoch. Restrisiko: eine Paketdatei, die sich ohne Größenänderung ändert.
+- Der übrige Code (einige hundert Dateien) geht bei jedem Deploy ganz hoch, damit jede Änderung sicher ankommt.
+- Gelöscht wird auf dem Server nichts (`.env.local`, `var/` und die Sync-Datei der alten Action bleiben unberührt).
+  Entfernte Dateien bleiben liegen, bis jemand sie per FTP löscht.
+
+Die Ausschlussliste ist dieselbe wie zuvor. Geprüft hier: YAML gültig, das erzeugte lftp-Skript stimmt; lftp selbst
+läuft erst in der Action (in der Sandbox nicht vorhanden).
 

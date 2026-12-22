@@ -64,43 +64,60 @@ jobs:
           bin/console cache:clear --env=prod --no-debug
           rm -rf var/
 
-      - name: FTP-Deploy auf all-inkl
-        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          local-dir: ./
-          server-dir: ${{ vars.FTP_SERVER_DIR || './' }}
-          exclude: |
-            **/.git*
-            **/.git*/**
-            .github/**
-            .githooks/**
-            .claude/**
-            .env.local
-            .env.*.local
-            .env.dev
-            .env.test
-            var/**
-            tests/**
-            frontend/**
-            docs/**
-            starter/**
-            data/**
-            vorlage/**
-            scripts/**
-            PROMPT.md
-            README.md
-            CLAUDE.md
-            docker/**
-            compose.yaml
-            Makefile
-            mago.toml
-            phpunit.dist.xml
-            commitlint.config.mjs
-            **/node_modules/**
+      # lftp statt FTP-Deploy-Action: Die Action merkt sich den Stand erst am Ende, ein Abbruch nach Tausenden Dateien
+      # fing wieder bei null an. lftp vergleicht je Datei mit dem Server, ein neuer Versuch setzt fort (docs/DECISIONS.md).
+      - name: lftp installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: FTP-Deploy auf all-inkl (setzt nach Abbruch fort)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR || '.' }}
+        run: |
+          if [ -z "${FTP_SERVER}" ] || [ -z "${FTP_USERNAME}" ] || [ -z "${LFTP_PASSWORD}" ]; then
+            echo "::error::Secrets FTP_SERVER, FTP_USERNAME oder FTP_PASSWORD fehlen im Environment production"
+            exit 1
+          fi
+          # Was nie auf den Server gehört (wie bisher in der FTP-Deploy-Action)
+          patterns=(
+            '(^|/)\.git' '^\.github/' '^\.githooks/' '^\.claude/'
+            '^\.env\.local$' '^\.env\..*\.local$' '^\.env\.dev$' '^\.env\.test$'
+            '^var/' '^tests/' '^frontend/' '^docs/' '^starter/' '^data/' '^vorlage/' '^scripts/'
+            '^PROMPT\.md$' '^README\.md$' '^CLAUDE\.md$' '^docker/' '^compose\.yaml$' '^Makefile$'
+            '^mago\.toml$' '^phpunit\.dist\.xml$' '^commitlint\.config\.mjs$' '(^|/)node_modules/'
+            '^vendor/' '^public/build/' '^lftp\.script$'
+          )
+          # In lftp ist | eine Pipe: jedes Muster in einfache Anführungszeichen
+          exclude=$(printf " -x '%s'" "${patterns[@]}")
+          cat > lftp.script <<SCRIPT
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate yes
+          set net:timeout 30
+          set net:max-retries 4
+          set net:reconnect-interval-base 10
+          set net:reconnect-interval-max 60
+          open --env-password -u "${FTP_USERNAME}" "${FTP_SERVER}"
+          cd "${FTP_SERVER_DIR}"
+          # Viele Dateien, die sich selten ändern: nach Größe vergleichen, damit ein neuer Versuch fortsetzt.
+          # Build-Dateien tragen einen Hash im Namen; vendor/composer (Autoloader) geht immer ganz hoch.
+          mirror -R --ignore-time --no-perms --parallel=3 vendor vendor
+          mirror -R --no-perms --parallel=3 vendor/composer vendor/composer
+          mirror -R --ignore-time --no-perms --parallel=3 public/build public/build
+          # Der Rest, einige hundert Dateien: immer ganz, damit jede Änderung sicher ankommt
+          mirror -R --no-perms --parallel=3${exclude} . .
+          SCRIPT
+          for attempt in 1 2 3; do
+            echo "Versuch ${attempt}"
+            if lftp -f lftp.script; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::FTP-Upload nach drei Versuchen nicht vollständig; erneut starten setzt fort"
+          exit 1
 
       - name: Migrationen ausführen
         env:
