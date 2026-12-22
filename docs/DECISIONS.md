@@ -16,6 +16,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | `map.osm` auf `daten-lod2` legen, damit der Workflow den Stand der Prüfgrößen nutzt (sonst Overpass)     | 2     |
 | `make samples` mit Netzzugang ausführen, echte Antworten von Singoldstrom und Open-Meteo als Fixtures übernehmen | 4     |
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
+| Prüfung mit echtem Screenreader (VoiceOver, TalkBack) der Textfassung                                     | 7     |
 | Phase 1 (Messung auf echten Geräten) und damit Phase 3                                                  | 1, 3  |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
@@ -261,4 +262,13 @@ Die Punkte in `docs/PLAN.md` Phase 3 bleiben offen, bis die Engine diese Module 
 - „Mein Haus“ speichert die gefundene Adresse samt Gebäudeverweisen unter `singoldlive-home` im `localStorage`. Die
   Höhe kommt aus der dekodierten Kachel. Hinfliegen, eigene Module und Dachform folgen mit der Engine; der Punkt in
   `docs/PLAN.md` bleibt bis dahin offen.
+
+## Vorschaubild, Sitemap und Barrierefreiheit (Phase 7, vorgezogen)
+
+- `public/og-image.png` ohne Zahlen, damit es nie veraltet; erzeugt mit `frontend/scripts/og-image.mjs` (`make og-image`).
+- `/sitemap.xml` listet jede Seite der Hülle aus den Routen von `FrontendController::page`; `robots.txt` verweist darauf.
+- `frontend/e2e/a11y.spec.ts` prüft jede Seite mit axe (WCAG 2.1 A und AA) auf Desktop und Telefon sowie die Bedienung
+  mit der Tastatur. Das ersetzt keine Prüfung mit einem echten Screenreader; die steht aus (offen, siehe oben). Die
+  3D-Stadt kommt mit Phase 3 dazu und braucht dann eigene Tastaturbedienung.
+- Das Lighthouse-Budget lief schon seit Phase 0 in der CI (`.github/workflows/ci.yml`, Job „Frontend“).
 

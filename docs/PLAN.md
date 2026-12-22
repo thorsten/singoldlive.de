@@ -371,8 +371,9 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 ### Phase 7: Weitere Seiten, Zugänglichkeit, Recht
 - [x] `/methodik`, `/status`, Footer mit allen Quellen und Hinweis „kein Angebot der Bahn, der BRB oder der Stadt“
 - [ ] Vollständige Bedienung mit Tastatur, Prüfung mit Screenreader und axe
-- [ ] Lighthouse-Budget in der CI
-- [ ] Vorschaubild für geteilte Links, `robots.txt`, `sitemap.xml`
+      (axe und Tastatur für die Textfassung in Playwright; offen: Prüfung mit echtem Screenreader, Bedienung der 3D-Stadt)
+- [x] Lighthouse-Budget in der CI
+- [x] Vorschaubild für geteilte Links, `robots.txt`, `sitemap.xml`
 - [ ] Offene Lizenzfragen aus Abschnitt 10 geklärt
 - **Meilenstein:** Öffentlicher Start.
 
