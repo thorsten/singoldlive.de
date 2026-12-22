@@ -3,6 +3,7 @@ import { useApi } from '../api/useApi';
 import { ChargingList } from '../components/live/ChargingList';
 import { Departures } from '../components/live/Departures';
 import { EventList } from '../components/live/EventList';
+import { HouseFinder } from '../components/search/HouseFinder';
 import { LiveHero } from '../components/live/LiveHero';
 import { embedded } from '../lib/format';
 
@@ -22,6 +23,7 @@ export function HomePage() {
         {data === null ? null : <Departures trains={data.trains} />}
         {data === null ? null : <ChargingList charging={data.charging} />}
         <EventList />
+        <HouseFinder />
       </div>
     </>
   );

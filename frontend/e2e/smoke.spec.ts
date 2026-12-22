@@ -29,6 +29,22 @@ test.describe('Startseite', () => {
   });
 });
 
+test.describe('Mein Haus', () => {
+  test('sucht eine Adresse mit Tippfehler und merkt sie über das Neuladen hinweg', async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('Adresse suchen').fill('augsburger strase 1');
+    await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+
+    const house = page.getByRole('region', { name: 'Mein Haus' });
+    await expect(house).toContainText('Augsburger Straße 1');
+    await expect(house).toContainText(/\d+,\d m hoch/);
+    await house.getByRole('button', { name: 'Als mein Haus merken' }).click();
+
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Mein Haus' })).toContainText('(gemerkt)');
+  });
+});
+
 test.describe('Weitere Seiten', () => {
   test('Methodik erklärt, was echt ist', async ({ page }) => {
     await page.goto('/');
