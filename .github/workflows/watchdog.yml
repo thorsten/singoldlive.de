@@ -1,0 +1,30 @@
+name: Watchdog
+
+# Prüft alle 30 Minuten /api/status. Die Seite antwortet mit HTTP 503, sobald eine Pflichtquelle veraltet ist
+# (docs/PLAN.md Abschnitt 4 und 5.1). Fällt der Cronjob im KAS ganz aus, kann die App selbst keine Warnmail schicken;
+# dann schlägt dieser Workflow fehl und GitHub benachrichtigt per Mail.
+# Erst aktiv, wenn die Repository-Variable WATCHDOG auf "on" steht (nach dem Einrichten des Cronjobs).
+# GitHub pausiert geplante Workflows nach 60 Tagen ohne Commit im Repository.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    if: vars.WATCHDOG == 'on'
+    runs-on: ubuntu-latest
+    env:
+      APP_URL: ${{ vars.APP_URL || 'https://singoldlive.de' }}
+    steps:
+      - name: Quellen frisch?
+        run: |
+          code=$(curl -sS -o status.json -w '%{http_code}' "${APP_URL}/api/status")
+          jq . status.json || cat status.json
+          if [ "${code}" != "200" ]; then
+            echo "::error::/api/status antwortet mit ${code}: mindestens eine Pflichtquelle ist veraltet"
+            exit 1
+          fi

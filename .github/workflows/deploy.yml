@@ -1,0 +1,126 @@
+name: Deploy
+
+# Läuft nur nach grüner CI auf main (oder manuell). Baut in der Action und lädt per FTP auf all-inkl.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      APP_URL: ${{ vars.APP_URL || 'https://singoldlive.de' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_mysql, intl, zip, xmlreader, apcu
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Composer (ohne Dev-Pakete)
+        env:
+          APP_ENV: prod
+        run: composer install --no-dev --optimize-autoloader --classmap-authoritative --no-interaction --no-progress
+
+      - name: Vite-Build
+        working-directory: frontend
+        run: |
+          npm ci
+          npx vite build
+
+      - name: Build-ID für einen frischen Container-Cache auf dem Server
+        run: echo "APP_BUILD_ID=${GITHUB_SHA::12}" > .env.prod
+
+      - name: Prod-Cache testweise aufwärmen (prüft Container und Routen)
+        env:
+          APP_ENV: prod
+          APP_DEBUG: '0'
+          APP_SECRET: ci-only
+          DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/ci?serverVersion=11.8.2-MariaDB&charset=utf8mb4
+        run: |
+          bin/console cache:clear --env=prod --no-debug
+          rm -rf var/
+
+      - name: FTP-Deploy auf all-inkl
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./
+          server-dir: ${{ vars.FTP_SERVER_DIR || './' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            .githooks/**
+            .claude/**
+            .env.local
+            .env.*.local
+            .env.dev
+            .env.test
+            var/**
+            tests/**
+            frontend/**
+            docs/**
+            starter/**
+            data/**
+            vorlage/**
+            scripts/**
+            PROMPT.md
+            README.md
+            CLAUDE.md
+            docker/**
+            compose.yaml
+            Makefile
+            mago.toml
+            phpunit.dist.xml
+            commitlint.config.mjs
+            **/node_modules/**
+
+      - name: Migrationen ausführen
+        env:
+          IMPORT_TOKEN: ${{ secrets.IMPORT_TOKEN }}
+        run: |
+          if [ -z "${IMPORT_TOKEN}" ]; then
+            echo "::error::Secret IMPORT_TOKEN fehlt im Environment production"
+            exit 1
+          fi
+          curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer ${IMPORT_TOKEN}" \
+            "${APP_URL}/api/internal/migrate"
+
+      # Prüft die ganze Kette: Startseite, Rewrite per public/.htaccess, Symfony-Boot (.env) und Token-Firewall
+      - name: Smoke-Test
+        run: |
+          curl -fsS -o /dev/null "${APP_URL}/"
+          curl -fsS -o /dev/null "${APP_URL}/api/meta"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${APP_URL}/api/internal/migrate")
+          if [ "${status}" != "401" ]; then
+            echo "::error::/api/internal/migrate ohne Token liefert ${status} statt 401 (.htaccess oder .env fehlen?)"
+            exit 1
+          fi

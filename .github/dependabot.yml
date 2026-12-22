@@ -1,0 +1,82 @@
+# Wöchentliche Abhängigkeits-Updates. Commit-Präfixe fest auf "build(deps)" bzw. "ci(deps)",
+# weil "include: scope" für Dev-Pakete "deps-dev" erzeugt, das commitlint nicht erlaubt.
+version: 2
+
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: build(deps)
+    groups:
+      symfony:
+        patterns: ['symfony/*']
+      doctrine:
+        patterns: ['doctrine/*', 'dama/*']
+      dev-tools:
+        dependency-type: development
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: build(deps)
+    groups:
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+      vite-vitest:
+        patterns: ['vite', '@vitejs/*', 'vitest', '@vitest/*']
+      tailwind:
+        patterns: ['tailwindcss', '@tailwindcss/*']
+      dev-tools:
+        dependency-type: development
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: ci(deps)
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: docker
+    directories:
+      - /docker/php
+      - /docker/node
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: build(docker)
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: build(docker)
+    # MariaDB muss zur CI (ci.yml), zu serverVersion in DATABASE_URL und zum Hosting passen:
+    # neue Haupt- und Minorversionen nur von Hand und überall zugleich
+    ignore:
+      - dependency-name: mariadb
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']

@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commitlint:
+    name: Commitlint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: wagoid/commitlint-github-action@v6
+        with:
+          configFile: commitlint.config.mjs
+
+  backend:
+    name: Backend (Mago, PHPUnit)
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11.8
+        env:
+          MARIADB_DATABASE: singoldlive_test
+          MARIADB_USER: singoldlive
+          MARIADB_PASSWORD: singoldlive
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      APP_ENV: test
+      DATABASE_URL: mysql://singoldlive:singoldlive@127.0.0.1:3306/singoldlive_test?serverVersion=11.8.2-MariaDB&charset=utf8mb4
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_mysql, intl, zip, xmlreader, apcu
+          coverage: pcov
+          tools: composer:v2
+      - name: Composer cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.lock') }}
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Mago lint
+        run: vendor/bin/mago lint
+      - name: Mago format
+        run: vendor/bin/mago format --check
+      - name: Mago analyze
+        run: vendor/bin/mago analyze
+      - name: Doctrine migrations against MariaDB
+        run: |
+          bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+          bin/console doctrine:schema:validate
+      - name: PHPUnit with coverage
+        run: bin/phpunit --coverage-text --coverage-clover var/coverage/clover.xml
+      - name: Coverage gate (80 %)
+        run: php bin/coverage-check.php var/coverage/clover.xml 80
+
+  frontend:
+    name: Frontend (tsc, Vitest, Build, Playwright, Lighthouse)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Vitest with coverage (80 %)
+        run: npx vitest run --coverage
+      - name: Build
+        run: npx vite build
+      - name: Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: E2E (Playwright against the build with fixed API data)
+        run: npm run e2e
+      - name: Lighthouse budget
+        run: npm run lighthouse
