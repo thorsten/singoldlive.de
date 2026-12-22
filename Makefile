@@ -1,0 +1,107 @@
+# Singoldlive – Abkürzungen für die lokale Entwicklung
+# Alle Befehle laufen in den Docker-Containern.
+
+DC      = docker compose
+# -T: ohne TTY, sonst scheitert exec in Git-Hooks ("cannot attach stdin to a TTY-enabled container")
+PHP     = $(DC) exec -T php
+NODE    = $(DC) run --rm node
+# LOCAL=1 führt PHP- und Node-Befehle ohne Docker aus (z. B. in der CI oder in einer Sandbox)
+ifdef LOCAL
+PHP     =
+NODE    = cd frontend &&
+endif
+export UID := $(shell id -u)
+export GID := $(shell id -g)
+
+.PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
+        npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build e2e lighthouse commitlint cron hooks
+
+help: ## Diese Hilfe anzeigen
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
+
+up: ## Umgebung starten (http://localhost:8080)
+	$(DC) up -d --build
+
+down: ## Umgebung stoppen
+	$(DC) down
+
+build: ## Images neu bauen
+	$(DC) build --pull
+
+restart: down up ## Neu starten
+
+logs: ## Logs verfolgen
+	$(DC) logs -f
+
+sh: ## Shell im PHP-Container
+	$(DC) exec php bash
+
+install: ## Composer-Abhängigkeiten installieren (npm installiert der node-Service selbst beim Start)
+	$(PHP) composer install
+
+db-reset: ## Dev-Datenbank neu aufsetzen und migrieren
+	$(PHP) bin/console doctrine:database:drop --force --if-exists
+	$(PHP) bin/console doctrine:database:create
+	$(PHP) bin/console doctrine:migrations:migrate -n
+
+test: ## PHPUnit ausführen
+	$(PHP) bin/phpunit
+
+coverage: ## PHPUnit mit Coverage (Gate 80 %)
+	$(PHP) php -d pcov.enabled=1 -d xdebug.mode=off bin/phpunit --coverage-text --coverage-clover var/coverage/clover.xml --coverage-html var/coverage/html
+	$(PHP) php bin/coverage-check.php var/coverage/clover.xml 80
+
+lint: ## Mago Lint
+	$(PHP) vendor/bin/mago lint
+
+fix: ## Mago Format
+	$(PHP) vendor/bin/mago format
+
+fmt-check: ## Mago Format prüfen, ohne zu schreiben
+	$(PHP) vendor/bin/mago format --check
+
+analyze: ## Mago Analyse
+	$(PHP) vendor/bin/mago analyze
+
+npm-install: ## npm-Abhängigkeiten im laufenden node-Service neu installieren (nach make up)
+ifdef LOCAL
+	$(NODE) npm install
+else
+	$(DC) exec node npm install
+endif
+
+npm-test: ## Vitest ausführen
+	$(NODE) npm run test -- --run
+
+npm-coverage: ## Vitest mit Coverage (Gate 80 %)
+	$(NODE) npm run test -- --run --coverage
+
+typecheck: ## TypeScript prüfen
+	$(NODE) npx tsc --noEmit
+
+migrations-check: ## Migrationen frisch auf die Test-DB (MariaDB) anwenden und gegen das Mapping prüfen, wie die CI
+	$(PHP) bin/console doctrine:schema:drop --full-database --force --env=test
+	$(PHP) bin/console doctrine:migrations:migrate -n --allow-no-migration --env=test
+	$(PHP) bin/console doctrine:schema:validate --env=test
+
+npm-build: ## Vite-Build wie die CI, in ein temporäres Verzeichnis (public/build des Dev-Servers bleibt unberührt)
+	$(NODE) npx vite build --outDir /tmp/singoldlive-build-check --emptyOutDir && rm -rf /tmp/singoldlive-build-check
+
+e2e: ## Playwright (Desktop und Mobil) gegen den Vite-Build mit festen API-Daten, siehe frontend/e2e
+	$(NODE) npm run e2e
+
+lighthouse: ## Lighthouse-Budget (Performance, Barrierefreiheit, Best Practices) gegen denselben Build, siehe frontend/lighthouserc.json
+	$(NODE) npm run lighthouse
+
+commitlint: ## Commit-Nachrichten wie die CI prüfen: MSG=<Datei relativ zum Repo> oder FROM=<sha> TO=<sha>
+	$(NODE) npx --no-install commitlint --config ../commitlint.config.mjs $(if $(MSG),--edit $(MSG),--from $(FROM) --to $(TO))
+
+precommit: lint fmt-check analyze typecheck ## Schnelle Checks vor jedem Commit (Git-Hook pre-commit)
+
+check: lint fmt-check analyze migrations-check coverage typecheck npm-coverage npm-build e2e lighthouse ## Alles prüfen, was auch die CI prüft (Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
+
+cron: ## Cron-Simulation (alle 5 Minuten) mitstarten
+	$(DC) --profile cron up -d cron
+
+hooks: ## Git-Hooks aktivieren: commit-msg (commitlint), pre-commit (schnelle Checks), pre-push (make check)
+	git config core.hooksPath .githooks

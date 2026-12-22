@@ -1,0 +1,46 @@
+php-version = "8.5"
+
+[source]
+paths = ["src", "tests", "bin/coverage-check.php"]
+includes = ["vendor"]
+excludes = ["src/Migrations", "tests/Fixtures"]
+
+[formatter]
+print-width = 120
+tab-width = 4
+use-tabs = false
+
+[linter]
+integrations = ["phpunit", "symfony", "doctrine"]
+
+[linter.rules]
+# Zeitstempel wie 2612210700 lesen sich ohne Unterstriche besser
+readable-literal = { enabled = false }
+ambiguous-function-call = { enabled = false }
+literal-named-argument = { enabled = false }
+halstead = { effort-threshold = 7000, volume-threshold = 2500 }
+# Entities bilden die Felder der Timetables-Schnittstelle 1:1 ab
+too-many-properties = { threshold = 22 }
+excessive-parameter-list = { threshold = 19 }
+cyclomatic-complexity = { threshold = 25 }
+# Tests mit vielen Data-Providern
+too-many-methods = { threshold = 20 }
+
+[analyzer]
+find-unused-definitions = true
+find-unused-expressions = false
+analyze-dead-code = false
+# Mago-Standard: aus. Doctrine und Symfony deklarieren fast überall Exceptions, @throws-Pflicht wäre nur Rauschen.
+check-throws = false
+# JSON-Antworten in Funktionstests sind bewusst untypisiert
+ignore = [
+  # Import-Payloads und JSON sind von Natur aus mixed; RecordReader prüft die Typen
+  "mixed-assignment",
+  { code = "mixed-array-access", in = ["tests/"] },
+  { code = "mixed-array-assignment", in = ["tests/"] },
+  { code = "mixed-assignment", in = ["tests/"] },
+  { code = "mixed-argument", in = ["tests/"] },
+  { code = "possibly-invalid-argument", in = ["tests/"] },
+]
+allow-possibly-undefined-array-keys = true
+perform-heuristic-checks = true

@@ -1,0 +1,37 @@
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/*/*.decrypt.private.php
+!/config/secrets/dev/dev.decrypt.private.php
+!/config/secrets/test/test.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+###> phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit ###
+
+# Frontend
+/frontend/node_modules/
+/frontend/coverage/
+/public/build/
+/frontend/e2e/.build/
+/frontend/e2e/.results/
+/frontend/.lighthouseci/
+/frontend/playwright-report/
+
+# Docker / lokal
+/compose.override.yaml
+.DS_Store
+
+# IDE
+/.idea/
+__pycache__/
+
+# Rohdaten und Vorlage (nur lokal)
+/data/raw/
+/vorlage/

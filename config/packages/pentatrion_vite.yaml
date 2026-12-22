@@ -1,0 +1,8 @@
+pentatrion_vite:
+    public_directory: public
+    build_directory: build
+
+when@test:
+    pentatrion_vite:
+        # Tests brauchen keinen Vite-Build: minimale entrypoints.json aus den Fixtures
+        public_directory: tests/Fixtures/vite

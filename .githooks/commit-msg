@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Prüft die Commit-Nachricht mit commitlint und commitlint.config.mjs, also mit denselben Regeln wie die CI.
+# Aktivieren mit: make hooks   (setzt git config core.hooksPath .githooks)
+# Ohne Docker: LOCAL=1 git commit …
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+# Merge-, fixup- und squash-Commits von Git selbst durchlassen
+first_line=$(head -n1 "$1")
+if [[ "$first_line" =~ ^(Merge|fixup!|squash!) ]]; then
+  exit 0
+fi
+
+# commitlint läuft in frontend/ (bzw. im node-Container unter /app/frontend) und braucht einen Pfad
+# relativ zum Repo. Die Nachricht deshalb nach var/ kopieren; bei Worktrees liegt $1 sonst außerhalb.
+mkdir -p var
+cp "$1" var/commit-msg-check
+trap 'rm -f var/commit-msg-check' EXIT
+
+if ! make --no-print-directory commitlint MSG=var/commit-msg-check; then
+  echo
+  echo "  Scopes: api, live, city, engine, frontend, ui, docker, deploy, deps (oder keiner)"
+  echo "  Beispiel: feat(live): add weather client"
+  exit 1
+fi

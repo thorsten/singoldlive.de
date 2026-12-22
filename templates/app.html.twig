@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="theme-color" content="#1B2A5E">
+    <link rel="canonical" href="{{ canonical }}">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:site_name" content="Singoldlive">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ canonical }}">
+    {% for href in fonts %}
+    <link rel="preload" href="{{ href }}" as="font" type="font/woff2" crossorigin="anonymous">
+    {% endfor %}
+    {{ vite_entry_link_tags('app') }}
+    {{ vite_entry_script_tags('app', { dependency: 'react' }) }}
+</head>
+<body>
+    <div id="app"></div>
+    <noscript>
+        <p style="padding:1rem;font-family:sans-serif">Singoldlive braucht JavaScript, um Schwabmünchen in 3D zu zeigen.</p>
+    </noscript>
+</body>
+</html>

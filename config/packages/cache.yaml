@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../schema.json
+cache:
+    # Drossel für Admin-Mails (überlebt Requests, liegt in var/)
+    pools:
+        cache.monitoring:
+            adapter: cache.adapter.filesystem
