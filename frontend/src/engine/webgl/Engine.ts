@@ -1,0 +1,452 @@
+/**
+ * Die 3D-Stadt (docs/PLAN.md Phase 3). Dünner WebGL-Teil: Alles Rechnen steckt in reinen, getesteten Modulen
+ * (decode, geometry, camera, quality, sun, tilePlan); hier wird nur gezeichnet. Von der Abdeckung ausgenommen und mit
+ * Playwright geprüft (docs/DECISIONS.md).
+ */
+import {
+  AmbientLight,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DirectionalLight,
+  DoubleSide,
+  Group,
+  HemisphereLight,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  NeutralToneMapping,
+  PCFSoftShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Quaternion,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { BOUNDS, LIMITS, cameraPosition, clampView, fitDistance, flight, startView, tileRadius, viewAt, type Flight, type View } from '../camera';
+import type { Tile } from '../decode';
+import type { MeshData } from '../geometry/meshBuilder';
+import { buildTileGeometry } from '../geometry/tileGeometry';
+import { pixelRatio, QUALITY, QualityGovernor, type QualityLevel } from '../quality';
+import { sunDirection } from '../sun';
+import { TileLoader } from '../tileLoader';
+import { planTiles, type ManifestTile } from '../tilePlan';
+
+export interface EngineOptions {
+  /** Basis der Stadtdaten, Standard /city */
+  base?: string;
+  reducedMotion?: boolean;
+  /** Startzeit für Sonnenstand (Tests); sonst jetzt */
+  now?: () => Date;
+}
+
+export interface LiveSky {
+  snowing: boolean;
+  cloudCover: number | null;
+}
+
+const LAT = 48.1785;
+const LON = 10.7625;
+
+interface LoadedTile {
+  group: Group;
+  meshes: { mesh: Mesh | InstancedMesh; summer?: BufferAttribute; winter?: BufferAttribute }[];
+}
+
+export class Engine {
+  private readonly renderer: WebGLRenderer;
+  private readonly scene = new Scene();
+  private readonly camera = new PerspectiveCamera(30, 1, 8, 9000);
+  private readonly controls: OrbitControls;
+  private readonly sun = new DirectionalLight('#ffffff', 3);
+  private readonly sky = new HemisphereLight('#DDEBFF', '#8E8B70', 1.5);
+  private readonly materials = {
+    walls: new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
+    roofs: new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: DoubleSide }),
+    ground: new MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
+    water: new MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }),
+    steel: new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.5 }),
+    crowns: new MeshStandardMaterial({ roughness: 1, flatShading: true }),
+  };
+  private readonly crown = new IcosahedronGeometry(1, 1);
+  private readonly loader: TileLoader;
+  private readonly tiles = new Map<string, LoadedTile>();
+  private readonly loading = new Set<string>();
+  private readonly governor: QualityGovernor;
+  private manifest: ManifestTile[] = [];
+  private flightState: { flight: Flight; started: number } | null = null;
+  private frame = 0;
+  private dirty = true;
+  private snowing = false;
+  private lastPlan = 0;
+  private frames = 0;
+  private secondStart = 0;
+  private disposed = false;
+  private readonly base: string;
+  private readonly now: () => Date;
+  private readonly reducedMotion: boolean;
+  /** Für Tests und die Statusanzeige */
+  loadedTiles = 0;
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    options: EngineOptions = {},
+  ) {
+    this.base = options.base ?? '/city';
+    this.now = options.now ?? (() => new Date());
+    this.reducedMotion = options.reducedMotion ?? false;
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.toneMapping = NeutralToneMapping;
+    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.governor = new QualityGovernor('medium');
+
+    this.controls = new OrbitControls(this.camera, canvas);
+    Object.assign(this.controls, {
+      enableDamping: !this.reducedMotion,
+      dampingFactor: 0.07,
+      minDistance: LIMITS.minDistance,
+      maxDistance: LIMITS.maxDistance,
+      minPolarAngle: ((90 - LIMITS.maxElevation) * Math.PI) / 180,
+      maxPolarAngle: ((90 - LIMITS.minElevation) * Math.PI) / 180,
+      keyPanSpeed: 25,
+    });
+    this.controls.listenToKeyEvents(canvas);
+    this.controls.addEventListener('change', () => this.invalidate());
+    this.controls.addEventListener('start', () => {
+      this.flightState = null;
+    });
+
+    this.sun.castShadow = true;
+    this.scene.add(this.sun, this.sun.target, this.sky, new AmbientLight('#ffffff', 0.15));
+    this.addGroundPlate();
+
+    this.loader = new TileLoader(new Worker(new URL('../tileWorker.entry.ts', import.meta.url), { type: 'module' }));
+    this.applyQuality();
+    this.resize();
+    this.setView(fitDistance(startView(this.aspect()), this.aspect()));
+    canvas.addEventListener('webglcontextlost', this.onContextLost);
+    document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  /** Lädt das Manifest und startet die Schleife */
+  async start(): Promise<void> {
+    const response = await fetch(`${this.base}/manifest.json`);
+    if (!response.ok) {
+      throw new Error(`manifest: HTTP ${response.status}`);
+    }
+    const manifest = (await response.json()) as { tiles: ManifestTile[] };
+    this.manifest = manifest.tiles;
+    this.updateSun();
+    this.loop(performance.now());
+  }
+
+  /** Wetter aus /api/live: Schnee färbt Dächer und Wiesen weiß */
+  setLive(sky: LiveSky): void {
+    if (sky.snowing !== this.snowing) {
+      this.snowing = sky.snowing;
+      for (const tile of this.tiles.values()) {
+        this.paint(tile);
+      }
+    }
+    this.updateSun();
+    this.invalidate();
+  }
+
+  /** Fliegt zu einem Blick; mit prefers-reduced-motion springt die Kamera */
+  flyTo(view: View): void {
+    const target = clampView(fitDistance(view, this.aspect()));
+    if (this.reducedMotion) {
+      this.setView(target);
+      return;
+    }
+    this.flightState = { flight: flight(this.currentView(), target), started: performance.now() };
+    this.invalidate();
+  }
+
+  /** Stufe von Hand; null überlässt sie wieder der Bildrate */
+  setQuality(level: QualityLevel | null): void {
+    this.governor.set(level);
+    this.applyQuality();
+  }
+
+  get quality(): QualityLevel {
+    return this.governor.level;
+  }
+
+  resize(): void {
+    const width = this.canvas.clientWidth || 1;
+    const height = this.canvas.clientHeight || 1;
+    this.renderer.setPixelRatio(pixelRatio(this.governor.level, window.devicePixelRatio, width, height));
+    this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.invalidate();
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    cancelAnimationFrame(this.frame);
+    this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.loader.dispose();
+    for (const key of [...this.tiles.keys()]) {
+      this.unload(key);
+    }
+    this.controls.dispose();
+    Object.values(this.materials).forEach((material) => material.dispose());
+    this.crown.dispose();
+    this.renderer.dispose();
+  }
+
+  private readonly onContextLost = (event: Event) => {
+    event.preventDefault();
+    this.dispose();
+    this.canvas.dispatchEvent(new CustomEvent('cityfailed'));
+  };
+
+  private readonly onVisibility = () => {
+    if (!document.hidden && !this.disposed) {
+      this.invalidate();
+    }
+  };
+
+  private aspect(): number {
+    return (this.canvas.clientWidth || 1) / (this.canvas.clientHeight || 1);
+  }
+
+  private invalidate(): void {
+    this.dirty = true;
+  }
+
+  private currentView(): View {
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    const distance = offset.length();
+    return {
+      x: this.controls.target.x,
+      y: this.controls.target.y,
+      z: this.controls.target.z,
+      distance,
+      azimuth: (Math.atan2(offset.x, offset.z) * 180) / Math.PI,
+      elevation: (Math.asin(offset.y / (distance || 1)) * 180) / Math.PI,
+    };
+  }
+
+  private setView(view: View): void {
+    const position = cameraPosition(view);
+    this.camera.position.set(position.x, position.y, position.z);
+    this.controls.target.set(view.x, view.y, view.z);
+    this.controls.update();
+    this.invalidate();
+  }
+
+  private applyQuality(): void {
+    const settings = QUALITY[this.governor.level];
+    this.renderer.shadowMap.enabled = settings.shadows;
+    this.sun.castShadow = settings.shadows;
+    this.sun.shadow.mapSize.setScalar(settings.shadowMapSize);
+    this.sun.shadow.map?.dispose();
+    this.sun.shadow.map = null;
+    this.resize();
+  }
+
+  private updateSun(): void {
+    const direction = sunDirection(this.now(), LAT, LON);
+    const up = Math.max(0, direction.y);
+    this.sun.intensity = 0.4 + 2.6 * Math.min(1, up * 3);
+    this.sun.color.set(up < 0.15 ? '#FFB27A' : '#FFF6E2');
+    this.sky.intensity = 0.5 + 1.0 * Math.min(1, up * 4);
+    this.sunDirection.set(direction.x, Math.max(0.05, direction.y), direction.z).normalize();
+  }
+
+  private readonly sunDirection = new Vector3(0.3, 0.8, 0.5);
+
+  /** Schatten folgen dem Blickpunkt (Erkenntnis aus dem Entwurf) */
+  private placeShadow(distance: number): void {
+    const half = Math.min(2600, Math.max(130, distance * 0.8));
+    const target = this.controls.target;
+    const camera = this.sun.shadow.camera;
+    const width = half * 2 + 400;
+    this.sun.target.position.set(target.x, 0, target.z);
+    this.sun.position.set(target.x + this.sunDirection.x * width, this.sunDirection.y * width, target.z + this.sunDirection.z * width);
+    Object.assign(camera, { left: -half, right: half, top: half, bottom: -half, near: 10, far: width * 2 });
+    camera.updateProjectionMatrix();
+    this.sun.shadow.normalBias = half / 900;
+  }
+
+  private addGroundPlate(): void {
+    const width = BOUNDS.x1 - BOUNDS.x0;
+    const depth = BOUNDS.z1 - BOUNDS.z0;
+    const plate = new Mesh(new PlaneGeometry(width, depth), new MeshStandardMaterial({ color: '#A9C77C', roughness: 1 }));
+    plate.rotation.x = -Math.PI / 2;
+    plate.position.set(BOUNDS.x0 + width / 2, 0, BOUNDS.z0 + depth / 2);
+    plate.receiveShadow = true;
+    this.scene.add(plate);
+  }
+
+  private loop = (time: number): void => {
+    if (this.disposed) {
+      return;
+    }
+    this.frame = requestAnimationFrame(this.loop);
+    if (document.hidden) {
+      return;
+    }
+    if (this.flightState !== null) {
+      const t = (time - this.flightState.started) / 1000;
+      this.setView(viewAt(this.flightState.flight, t));
+      if (t >= this.flightState.flight.seconds) {
+        this.flightState = null;
+      }
+    }
+    if (this.controls.update()) {
+      this.dirty = true;
+    }
+    if (time - this.lastPlan > 400) {
+      this.lastPlan = time;
+      this.planTiles();
+    }
+    if (!this.dirty) {
+      this.frames = 0;
+      this.secondStart = time;
+      return;
+    }
+    this.dirty = false;
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    this.camera.near = Math.min(160, Math.max(2, distance * 0.04));
+    this.camera.far = Math.max(3500, distance * 2 + 4500);
+    this.camera.updateProjectionMatrix();
+    this.placeShadow(distance);
+    this.renderer.render(this.scene, this.camera);
+    this.countFrame(time);
+  };
+
+  /** Bildrate nur messen, solange durchgehend gezeichnet wird (Bewegung, Flug) */
+  private countFrame(time: number): void {
+    this.frames += 1;
+    if (time - this.secondStart < 1000) {
+      return;
+    }
+    const fps = (this.frames * 1000) / (time - this.secondStart);
+    this.frames = 0;
+    this.secondStart = time;
+    if (this.governor.second(fps) !== null) {
+      this.applyQuality();
+    }
+  }
+
+  private planTiles(): void {
+    if (this.manifest.length === 0) {
+      return;
+    }
+    const view = this.currentView();
+    const loaded = new Set([...this.tiles.keys(), ...this.loading]);
+    const { load, unload } = planTiles(this.manifest, view.x, view.z, tileRadius(view), loaded);
+    unload.forEach((key) => this.unload(key));
+    for (const tile of load.slice(0, 4)) {
+      const key = `${tile.i},${tile.j}`;
+      this.loading.add(key);
+      void this.load(tile).finally(() => this.loading.delete(key));
+    }
+  }
+
+  private async load(entry: ManifestTile): Promise<void> {
+    const urls = [entry.lod2, entry.osm].filter((path): path is string => path !== undefined).map((path) => `${this.base}/${path}`);
+    const results = await Promise.allSettled(urls.map((url) => this.loader.load(url)));
+    if (this.disposed) {
+      return;
+    }
+    const group = new Group();
+    const loaded: LoadedTile = { group, meshes: [] };
+    for (const result of results) {
+      if (result.status === 'fulfilled') {
+        this.addTile(loaded, result.value);
+      }
+    }
+    this.scene.add(group);
+    this.tiles.set(`${entry.i},${entry.j}`, loaded);
+    this.loadedTiles = this.tiles.size;
+    this.canvas.dataset['tiles'] = String(this.loadedTiles);
+    this.invalidate();
+  }
+
+  private addTile(target: LoadedTile, tile: Tile): void {
+    const geometry = buildTileGeometry(tile);
+    const parts: [MeshData | null, MeshStandardMaterial, boolean][] = [
+      [geometry.ground, this.materials.ground, false],
+      [geometry.water, this.materials.water, false],
+      [geometry.steel, this.materials.steel, false],
+      [geometry.walls, this.materials.walls, true],
+      [geometry.roofs, this.materials.roofs, true],
+    ];
+    for (const [data, material, casts] of parts) {
+      if (data === null) {
+        continue;
+      }
+      const buffer = new BufferGeometry();
+      buffer.setAttribute('position', new BufferAttribute(data.position, 3));
+      const summer = new BufferAttribute(data.color, 3);
+      const winter = new BufferAttribute(data.snow, 3);
+      buffer.setAttribute('color', this.snowing ? winter : summer);
+      buffer.computeVertexNormals();
+      buffer.computeBoundingSphere();
+      const mesh = new Mesh(buffer, material);
+      mesh.castShadow = casts;
+      mesh.receiveShadow = true;
+      target.group.add(mesh);
+      target.meshes.push({ mesh, summer, winter });
+    }
+    if (geometry.trees.length > 0) {
+      const count = geometry.trees.length / 3;
+      const trees = new InstancedMesh(this.crown, this.materials.crowns, count);
+      const matrix = new Matrix4();
+      const rotation = new Quaternion();
+      const position = new Vector3();
+      const scale = new Vector3();
+      const up = new Vector3(0, 1, 0);
+      const greens = ['#5E9A46', '#6FA84F', '#4F8B45', '#7DB05A', '#8AA84A'].map((hex) => new Color(hex));
+      for (let k = 0; k < count; k++) {
+        const x = geometry.trees[k * 3] ?? 0;
+        const z = geometry.trees[k * 3 + 1] ?? 0;
+        const r = geometry.trees[k * 3 + 2] ?? 1;
+        rotation.setFromAxisAngle(up, k);
+        trees.setMatrixAt(k, matrix.compose(position.set(x, r * 1.75, z), rotation, scale.set(r, r * 1.2, r)));
+        trees.setColorAt(k, greens[k % greens.length] as Color);
+      }
+      trees.castShadow = true;
+      trees.receiveShadow = true;
+      target.group.add(trees);
+      target.meshes.push({ mesh: trees });
+    }
+  }
+
+  private paint(tile: LoadedTile): void {
+    for (const part of tile.meshes) {
+      if (part.summer !== undefined && part.winter !== undefined) {
+        part.mesh.geometry.setAttribute('color', this.snowing ? part.winter : part.summer);
+      }
+    }
+  }
+
+  private unload(key: string): void {
+    const tile = this.tiles.get(key);
+    if (tile === undefined) {
+      return;
+    }
+    this.scene.remove(tile.group);
+    for (const part of tile.meshes) {
+      if (!(part.mesh instanceof InstancedMesh)) {
+        part.mesh.geometry.dispose();
+      } else {
+        part.mesh.dispose();
+      }
+    }
+    this.tiles.delete(key);
+    this.loadedTiles = this.tiles.size;
+    this.canvas.dataset['tiles'] = String(this.loadedTiles);
+    this.invalidate();
+  }
+}
