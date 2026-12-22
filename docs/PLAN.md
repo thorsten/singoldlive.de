@@ -305,8 +305,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] `docs/DECISIONS.md`, `docs/DEPLOYMENT.md`, `docs/DESIGN.md` anlegen
 - [x] `make check` läuft grün auf dem leeren Gerüst
 - [ ] Domain, Datenbank, FTP-Zugang und GitHub-Secrets einrichten
-- [ ] Platzhalterseite mit Impressum und Datenschutz, Deployment aus der Action
-      (Seite und Workflow stehen; der erste Deploy braucht Domain und Secrets, siehe `docs/DECISIONS.md`)
+- [x] Platzhalterseite mit Impressum und Datenschutz, Deploy-Workflow für die Action
+- [ ] Erster Deploy aus der Action (braucht Domain und Secrets, siehe `docs/DECISIONS.md`)
 - **Meilenstein:** `singoldlive.de` zeigt die Platzhalterseite, die CI ist grün.
 
 ### Phase 1: Leistung auf echten Geräten (Abbruchkriterium)
@@ -341,9 +341,10 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 ### Phase 4: Live-Backend
 - [x] Entities und Migrationen für `live_snapshot`, `live_metric`, `event`, `fetch_log`
 - [x] Clients für Singoldtakt, Singoldstrom und Open-Meteo mit Timeout, Prüfung der Antwort und User-Agent mit Kontakt
-- [ ] Fixtures aus echten, gekürzten Antworten, alle HTTP-Aufrufe in Tests gemockt
-      (gemockt: ja; echt nur Singoldtakt. Singoldstrom und Open-Meteo waren aus der Sandbox nicht erreichbar: selbst gebaut
-      in der Form ihres Codes, echte Antworten holt `make samples`, siehe `docs/DECISIONS.md`)
+- [x] Alle HTTP-Aufrufe in Tests gemockt; Fixtures von Singoldtakt aus echten, gekürzten Antworten; `make samples`
+      speichert echte, gekürzte Antworten aller Quellen
+- [ ] Fixtures von Singoldstrom und Open-Meteo aus echten Antworten (aus der Sandbox nicht erreichbar; bis dahin
+      selbst gebaut in der Form ihres Codes, siehe `docs/DECISIONS.md`)
 - [x] `LiveCollector` mit Command und Endpunkt, Abrufabstand je Quelle nach 5.1, Sperre gegen parallele Läufe
 - [x] `HeadlineSelector` nach 5.5 und `EventDetector` nach 5.6 als reine Klassen
 - [x] Öffentliche Endpunkte aus Abschnitt 4

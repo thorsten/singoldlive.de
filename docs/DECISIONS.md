@@ -131,6 +131,14 @@ In der Sandbox fehlt `ensurepip`; dort entstand die Umgebung mit `python3 -m ven
 der Standardbibliothek gelesen: Er ist eine vertrauenswürdige Eingabe des Builds, externe Entitäten werden nicht
 aufgelöst.
 
+## Zusammengesetzte Punkte im Plan aufgeteilt (Phasen 0 und 4)
+
+Zwei Punkte in `docs/PLAN.md` waren nur zum Teil ohne den Betreiber zu erledigen. Sie sind am 22.12.2026 aufgeteilt,
+damit der Haken zeigt, was fertig ist, und offen bleibt, was fehlt: Phase 0 „Platzhalterseite … Deployment aus der
+Action“ in Seite mit Workflow (erledigt) und ersten Deploy (offen); Phase 4 „Fixtures aus echten Antworten, alle
+HTTP-Aufrufe gemockt“ in Mocks, echte Singoldtakt-Fixtures und `make samples` (erledigt) sowie echte Fixtures von
+Singoldstrom und Open-Meteo (offen, kein Netzzugang aus der Sandbox).
+
 ## Live-Backend (Phase 4)
 
 **Fixtures.** Die Sandbox erreichte `singoldtakt.de`, `singoldstrom.de` und `api.open-meteo.com` nicht (Proxy, HTTP 403).
