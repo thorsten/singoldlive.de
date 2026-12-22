@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Singoldlive in 3D</title>
+<meta name="claude:search" content="Entwurf für Singoldlive: Schwabmünchen als drehbare 3D-Miniaturstadt im Vollbild, gebaut aus amtlichen Gebäudemodellen und OpenStreetMap. Züge, Autos und Tageszeit sind animiert, die Werte sind Beispieldaten. Man sucht Adressen, tippt Häuser an und zoomt zu Bahnhof, Dächern, Ladesäulen und Himmel. Ähnlich einem Stadtmodell oder City Builder.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Prompt:wght@600&display=swap">
+<style>
+:root{--navy:#0B1330;--ink:#E8ECF7;--soft:#B9C3E0;--lime:#C3D66B}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--navy);color:var(--ink);font:16px/1.45 'Nunito Sans',system-ui,sans-serif}
+h1,h2,.logo,.wert,.uhr{font-family:Prompt,'Nunito Sans',sans-serif;font-weight:600}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+#stadt{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.tafel{position:fixed;background:var(--navy);border-radius:14px}
+#kopf{top:16px;left:16px;width:min(400px,calc(100vw - 32px));padding:12px 18px 16px}
+#kopf .zeile{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:9px;font-size:18px}
+.uhr{font-size:18px;font-variant-numeric:tabular-nums}
+h1{margin:6px 0 0;font-size:24px;line-height:1.2;text-wrap:balance}
+#text{margin:6px 0 0;color:var(--soft)}
+#quelle{margin:6px 0 0;font-size:14px;color:var(--soft)}
+#zurueck,.rand{margin:10px 0 0;padding:0 16px;border:1px solid #56659A;border-radius:22px;font-size:15px;font-weight:700}
+#oben{position:fixed;top:16px;right:16px;display:flex;gap:8px}
+#oben button{background:var(--navy);border-radius:22px;padding:0 16px;font-size:15px;font-weight:700}
+#unten{left:50%;transform:translateX(-50%);bottom:34px;width:min(940px,calc(100vw - 32px));display:flex;overflow-x:auto;scrollbar-width:none}
+#unten button{flex:1 0 142px;text-align:left;padding:11px 16px 12px;border-top:4px solid transparent}
+#unten button[aria-pressed=true]{background:#1C2957;border-top-color:var(--lime)}
+#unten span{display:block;font-size:14px;color:var(--soft)}
+#unten .wert{font-size:21px;line-height:1.3;color:var(--ink);white-space:nowrap}
+#zeit{right:16px;top:72px;padding:4px;display:flex;flex-direction:column;border-radius:14px}
+#zeit button{padding:0 14px;border-radius:10px;font-size:15px;text-align:left}
+#zeit button[aria-pressed=true]{background:var(--lime);color:var(--navy);font-weight:700}
+#fuss{position:fixed;left:50%;transform:translateX(-50%);bottom:4px;width:max-content;max-width:calc(100vw - 16px);padding:2px 12px 3px;border-radius:12px;background:rgb(11 19 48/.92);font-size:13px;color:var(--soft);display:flex;justify-content:space-between;gap:16px;}
+#fuss a{color:var(--lime)}
+.schild{position:fixed;left:0;top:0;min-height:0;padding:4px 10px;border-radius:8px;background:var(--navy);font-size:14px;font-weight:700;white-space:nowrap;will-change:transform}
+.schild::after{content:'';position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--navy)}
+.schild.zug{background:#FFC94D;color:var(--navy)}.schild.zug::after{border-top-color:#FFC94D}
+#lade{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none}
+#suchform{margin:10px 0 0}#suche{width:100%;min-height:44px;padding:0 14px;border:1px solid #56659A;border-radius:22px;background:#111B42;color:var(--ink);font:inherit}#suche::placeholder{color:var(--soft)}#suche:focus{outline:3px solid var(--lime);outline-offset:1px}
+#treffer button{display:block;width:100%;padding:0 14px;text-align:left;border-radius:10px}#treffer button:hover,#treffer button:focus-visible{background:#1C2957}#treffer p{margin:8px 14px 0;font-size:15px;color:var(--soft)}
+#kopf .knoepfe{display:flex;flex-wrap:wrap;gap:8px}#merken{margin:10px 0 0;padding:0 16px;border-radius:22px;font-size:15px;font-weight:700;background:var(--lime);color:var(--navy)}
+.schild.mein,.schild.wahl{background:var(--lime);color:var(--navy)}.schild.mein::after,.schild.wahl::after{border-top-color:var(--lime)}
+.pur .tafel,.pur .schild{display:none!important}
+@media(max-width:700px){#kopf{top:10px;left:10px;width:calc(100vw - 20px);padding:8px 14px 12px}h1{font-size:20px}#text{font-size:15px}#oben{top:auto;bottom:216px;right:10px}#zeit{top:auto;bottom:158px;right:auto;left:10px;flex-direction:row}#zeit button{padding:0 10px}#unten{width:calc(100vw - 20px);bottom:56px}#fuss{font-size:12px;line-height:1.4;text-align:center}#fuss span:last-child{display:none}}
+</style>
+</head>
+<body>
+<canvas id="stadt" tabindex="0" aria-label="3D-Modell von Schwabmünchen. Ziehen dreht, Scrollen zoomt."></canvas>
+<div id="lade">Schwabmünchen wird aufgebaut …</div>
+
+<section id="kopf" class="tafel" aria-live="polite">
+  <div class="zeile"><span class="logo"><svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="8" r="5" fill="#E5484D"/><path d="M2 18q5.500-4 11 0t11 0M2 24q5.500-4 11 0t11 0" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/></svg>Singoldlive</span><span class="uhr" id="uhr">07:06</span></div>
+  <h1 id="titel">Der 07:00 nach Augsburg rollt ein. Sechs Minuten zu spät.</h1>
+  <p id="text">Dafür scheint die Sonne.</p>
+  <p id="quelle" hidden></p>
+  <div class="knoepfe"><button id="drehen" class="rand" type="button" hidden>Dach drehen</button><button id="solar" class="rand" type="button" hidden>Solar</button></div>
+  <div class="knoepfe"><button id="merken" type="button" hidden>Als mein Haus merken</button><button id="zurueck" type="button" hidden>Zurück</button></div>
+  <form id="suchform" role="search"><input id="suche" type="search" autocomplete="off" aria-label="Straße und Hausnummer suchen" placeholder="Straße und Hausnummer suchen"></form>
+  <div id="treffer"></div>
+</section>
+<div id="oben"><button id="pur" type="button" aria-pressed="false">Nur Stadt</button><button id="voll" type="button" hidden>Vollbild</button></div>
+<div id="zeit" class="tafel" role="group" aria-label="Stimmung testen"></div>
+<nav id="unten" class="tafel" aria-label="Orte"></nav>
+<div id="fuss"><span>Karte © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> · Gebäude: Bayerische Vermessungsverwaltung, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet</span><span>Entwurf mit Beispieldaten.</span></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>addEventListener('error',e=>{const l=document.getElementById('lade');if(l&&!window.fertig)l.textContent='Die 3D-Ansicht konnte nicht geladen werden. Dein Browser braucht dafür WebGL.'},true);addEventListener('unhandledrejection',e=>{const l=document.getElementById('lade');if(l&&!window.fertig)l.textContent='Die 3D-Ansicht konnte nicht geladen werden.'})</script>
+<script type="module" src="stadt.js"></script>
+</body>
+</html>

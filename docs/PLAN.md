@@ -1,0 +1,416 @@
+# Singoldlive – Projektplan
+
+Schwabmünchen als lebendige 3D-Miniatur im Vollbild: Züge fahren ein, wenn sie wirklich kommen, Solardächer
+leuchten, wenn die Sonne Strom macht, Ladesäulen zeigen, ob sie frei sind, und es schneit, wenn es schneit.
+Drittes Projekt neben Singoldstrom und Singoldtakt, deren Daten es sichtbar macht.
+
+Domain: `singoldlive.de`
+Referenz-Entwurf: https://claude.ai/artifact/5SJUYxJb6vcp64WuFeQE1d (Beispieldaten, noch nicht live)
+Code des Entwurfs und der Datenaufbereitung: `starter/`
+
+Stand: 22.12.2026
+
+---
+
+## 1. Ziele
+
+- **Die Stadt ist die Startseite:** ganz Schwabmünchen schräg von oben, mit amtlichen Gebäudehöhen und Dachformen.
+- **Live:** Züge, Solarstrom, Ladesäulen, Wetter und Tageslicht verändern das Bild.
+- **Eine Überschrift:** Sie nennt, was gerade am interessantesten ist.
+- **Vier Werte:** Bahnhof, Dächer, Ladesäulen, Himmel. Ein Klick fliegt zum Ort und erklärt die Zahl.
+- **Mein Haus:** Adresse suchen, hinfliegen, merken. Gespeichert wird nur im eigenen Browser.
+- **Gerade passiert:** kurze, automatisch erzeugte Liste der letzten Ereignisse.
+- **Was ist echt?** Auf einer Seite steht, was gemessen, geschätzt und nur gezeichnet ist.
+
+Nicht-Ziele (vorerst): Nutzerkonten, Kommentare, Veranstaltungskalender, Straßenverkehr, Kameras,
+Solarmodule auf Privathäusern (außer selbst gesetzt, nur im eigenen Browser), Pegel der Singold (siehe 3.6).
+
+### Tonfall
+
+Wie Singoldtakt: Die Seite darf frech sein, aber jede Zeile ist durch eine Zahl auf derselben Seite gedeckt.
+Keine Ursachen behaupten, keine Schuldzuweisung, kein Spott über Personal.
+
+---
+
+## 2. Stack
+
+Wie Singoldstrom und Singoldtakt. Aufbau, Tooling, CI, Hooks und Deployment kommen aus
+`thorsten/singoldtakt.de`; was dort gelöst ist, wird übernommen und nicht neu erfunden. Neu ist nur three.js.
+
+| Bereich           | Wahl                                                                          |
+|-------------------|-------------------------------------------------------------------------------|
+| Backend           | Symfony 8, PHP 8.5, Doctrine ORM, reine JSON-API unter `/api`                 |
+| Datenbank         | MariaDB                                                                       |
+| Frontend          | React 19, TypeScript (strict), Tailwind CSS 4, Vite in `frontend/`            |
+| 3D                | three.js als npm-Paket, ohne React-Wrapper                                    |
+| Integration       | `pentatrion/vite-bundle`                                                      |
+| Stadtdaten        | Python-Skripte in `scripts/city/`, von Hand oder als GitHub Action            |
+| Tests Backend     | PHPUnit 13, Mago, Abdeckung ≥ 80 %                                            |
+| Tests Frontend    | Vitest und Testing Library, Abdeckung ≥ 80 %, Playwright, Lighthouse          |
+| Tests Stadtdaten  | pytest und die Prüfgrößen aus Abschnitt 6                                     |
+| Lokal             | Docker Compose, `make help` zeigt alle Befehle                                |
+| Commits           | Conventional Commits, commitlint lokal und in der CI                          |
+| Hosting           | all-inkl, nur FTP, kein SSH. Cronjobs rufen URLs auf.                         |
+| Build, Deploy     | ausschließlich GitHub Actions, FTP-Deployment bei Push auf `main`             |
+
+Commit-Scopes: `api`, `live`, `city`, `engine`, `frontend`, `ui`, `docker`, `deploy`, `deps`.
+
+### Aufbau
+
+```
+singoldtakt.de ─┐
+singoldstrom.de ┼─► Cron: LiveCollector ─► MariaDB ─► /api/live ─► React ─► 3D-Engine
+Open-Meteo ─────┘                                                               ▲
+OSM + LoD2 ─► scripts/city ─► public/city/*.bin (statisch, versioniert) ────────┘
+```
+
+- **Der Browser spricht nur mit `singoldlive.de`.** Das Backend sammelt, speichert und liefert aus. Damit hängt die
+  Last auf den Quellen nicht von der Besucherzahl ab, keine IP-Adresse geht an Dritte, und fällt eine Quelle aus,
+  bleibt der letzte Stand mit Zeitangabe stehen. Singoldtakt braucht so auch keine CORS-Freigabe.
+- **Engine getrennt von React.** Die Engine ist eine eigene Klasse mit kleiner Schnittstelle (`setLive`, `flyTo`,
+  `select`, `setQuality`, `dispose`) und meldet Klicks als Ereignis. React zeichnet nur die Oberfläche darüber.
+- **Rechnen getrennt von Zeichnen.** Zugposition, Sonnenstand, Dekodierung der Kacheln, Kamerafahrt und Auswahl der
+  Überschrift sind reine Funktionen ohne WebGL und voll testbar. Nur der dünne WebGL-Teil ist von der
+  Abdeckungsmessung ausgenommen und wird mit Playwright geprüft; jede Ausnahme steht in `docs/DECISIONS.md`.
+
+---
+
+## 3. Datenquellen
+
+### 3.1 Singoldtakt (Züge)
+
+- `GET https://singoldtakt.de/api/board`: `departures[]` mit `time`, `planned`, `expected`, `delayMin`, `timeType`
+  (`SCHEDULE`, `PREVIEW`, `REAL`), `canceled`, `platform`, `platformChanged`, `type`, `number`, `line`, `destination`,
+  `direction` (`augsburg`, `sued`), `history`.
+- `GET https://singoldtakt.de/api/meta`: `collector.lastSuccess` und `collector.stale`.
+- Der Sammler dort läuft alle fünf Minuten, genauer kann es hier nicht werden.
+- Enthalten sind nur Züge, die in Schwabmünchen halten. Durchfahrten und Güterzüge fehlen und werden nicht gezeigt.
+- Quelle im Footer: „Quelle: DB InfraGO AG, OpenBoards“. Ob die Weitergabe an eine zweite Seite erlaubt ist,
+  ist offen (Abschnitt 10).
+
+### 3.2 Singoldstrom (Solar, Ladesäulen, Anlagen)
+
+- `GET /api/now`: `timestamp`, `pvKw`, `todayKwh`, `todayForecastKwh`, `installedKwp`, `selfSufficiencyNow`,
+  `priceCtKwh`, `trafficLight`. Die Werte sind geschätzt, nicht gemessen. Höchstens eine Anfrage alle fünf Minuten.
+- `GET /api/charging-stations`: GeoJSON, je Standort `live` mit `available`, `occupied`, `outOfService`, `unknown`.
+  Aktualisiert alle zehn Minuten. Viele Säulen, zum Beispiel die der LEW, melden keinen Status: Sie bleiben grau
+  und zählen nie als frei.
+- `GET /api/plants`: nur Anlagen, die einzeln gezeigt werden dürfen. Stand 22.12.2026: 47 Dachanlagen, 4 Speicher,
+  3 Wasserkraftwerke, 7 thermische Kraftwerke, 1 Biomasseanlage. Täglich abrufen reicht.
+- Quellen im Footer: Marktstammdatenregister, Ladesäulenregister, Open-Meteo, Wortlaut wie bei Singoldstrom.
+
+### 3.3 Open-Meteo (Wetter)
+
+- Aktuelle Werte für 48,1785 N, 10,7625 E: `temperature_2m`, `weather_code`, `cloud_cover`, `precipitation`,
+  `snowfall`, `snow_depth`, `wind_speed_10m`, `wind_direction_10m`, `visibility`, `is_day`.
+- CC BY 4.0, kostenlos nur für nicht kommerzielle Nutzung. Modellwerte, keine Messstation: So steht es auch auf der Seite.
+- Der Sonnenstand wird selbst berechnet.
+
+### 3.4 OpenStreetMap (Karte)
+
+- Straßen, Wege, Gleise, Bahnsteige, Flächen, Wasser, einzelne Bäume, Adressen, Gebäude, die in LoD2 fehlen.
+- ODbL. Footer: „© OpenStreetMap-Mitwirkende“ mit Link. Die daraus erzeugten Kartendateien stehen ebenfalls unter
+  ODbL und werden so gekennzeichnet zum Herunterladen angeboten.
+
+### 3.5 LoD2 der Bayerischen Vermessungsverwaltung (Gebäude)
+
+- Sechs CityGML-Kacheln (Ostwert 628 und 630, Nordwert 5334, 5336, 5338), UTM 32. Dachformen und Höhen sind amtlich.
+- CC BY 4.0. Footer: „Bayerische Vermessungsverwaltung – www.geodaten.bayern.de“ mit dem Hinweis „bearbeitet“.
+- Rohdaten liegen auf dem Branch `daten-lod2` und kommen nicht nach `main`.
+- Gebäude und OSM-Daten bleiben in getrennten Dateien, damit die Lizenzen nicht vermischt werden.
+
+### 3.6 Bewusst nicht: Pegel der Singold
+
+Der Hochwassernachrichtendienst darf nicht genutzt werden, und der Gewässerkundliche Dienst untersagt automatische
+Abrufe (dokumentiert in `docs/DECISIONS.md` von Singoldstrom). Der Fluss wird deshalb nur gezeichnet, ohne Wert.
+Das ändert sich erst mit einer Zustimmung des Landesamts für Umwelt.
+
+---
+
+## 4. Datenmodell
+
+| Tabelle         | Zweck                                | Wichtige Felder                                                                      |
+|-----------------|--------------------------------------|--------------------------------------------------------------------------------------|
+| `live_snapshot` | letzter gültiger Stand je Quelle     | `source` (eindeutig), `fetched_at`, `source_time`, `payload` (JSON)                  |
+| `live_metric`   | Zeitreihe für Vergleiche             | `metric`, `measured_at`, `value`; eindeutig je `metric` und `measured_at`            |
+| `event`         | „Gerade passiert“                    | `type`, `occurred_at`, `dedupe_key` (eindeutig), `data` (JSON)                       |
+| `fetch_log`     | Betrieb und Statusseite              | `source`, `started_at`, `status`, `duration_ms`, `error`                             |
+
+- Aufbewahrung: `event` 90 Tage, `fetch_log` 30 Tage, `live_metric` 13 Monate. Der Cron räumt auf.
+- Zeiten in UTC speichern, in `Europe/Berlin` anzeigen.
+- Keine personenbezogenen Daten, keine Suchanfragen, keine gemerkten Adressen.
+
+### API
+
+| Endpunkt                      | Inhalt                                                                                         |
+|-------------------------------|------------------------------------------------------------------------------------------------|
+| `GET /api/live`               | Überschrift, vier Werte, Züge, Ladesäulen, Wetter; je Block `updatedAt`, `stale`, `source`      |
+| `GET /api/events`             | die letzten 20 Ereignisse                                                                      |
+| `GET /api/plants`             | einzeln darstellbare Anlagen, täglich aktualisiert                                             |
+| `GET /api/meta`               | Version, Stand der Stadtdaten, Quellen und Lizenzen                                            |
+| `GET /api/status`             | Alter und letzter Fehler je Quelle; HTTP 503, wenn eine Pflichtquelle veraltet ist             |
+| `/api/internal/cron/live`     | sammelt Züge, Solar, Ladesäulen und Wetter; nur mit `CRON_TOKEN`                               |
+| `/api/internal/cron/daily`    | holt Anlagen und räumt auf; nur mit `CRON_TOKEN`                                               |
+
+Jede Arbeit des Crons steckt in einem Service, den auch ein Console-Command aufruft (`app:live:collect`, `app:daily`).
+Jede Quelle wird für sich abgefragt: Fällt eine aus, laufen die anderen weiter. `/api/live` antwortet mit `ETag` und
+`Cache-Control: public, max-age=30`. Der Browser fragt jede Minute und pausiert, wenn der Tab nicht sichtbar ist.
+
+---
+
+## 5. Definitionen
+
+### 5.1 Frisch und veraltet
+
+| Quelle       | Abruf         | Veraltet nach | Dann                                                              |
+|--------------|---------------|---------------|-------------------------------------------------------------------|
+| Züge         | 5 Minuten     | 15 Minuten    | keine Zugbewegung, Wert „keine aktuellen Daten“                   |
+| Solar        | 5 Minuten     | 45 Minuten    | Module neutral, Wert mit Uhrzeit                                  |
+| Ladesäulen   | 10 Minuten    | 45 Minuten    | alle Säulen grau                                                  |
+| Wetter       | 15 Minuten    | 90 Minuten    | klarer Himmel nach Sonnenstand, Wert „keine aktuellen Daten“      |
+
+Bei den Zügen zählt zusätzlich `collector.stale` von Singoldtakt. Die Grenzen liegen in der Config.
+
+### 5.2 Züge
+
+- Ein Zug erscheint, wenn `expected` (sonst `planned`) weniger als 90 Sekunden entfernt ist, steht am Bahnsteig bis
+  zur Abfahrtszeit und fährt dann aus dem Bild. Die Zeit am Bahnsteig stammt aus den Daten, die Fahrt davor und
+  danach ist Animation.
+- **Rechtsverkehr:** Richtung Augsburg (Norden) auf dem östlichen Gleis, Gleis 3. Richtung Süden auf dem westlichen, Gleis 1.
+  Maßgeblich ist `platform` aus den Daten, die Richtung nur Rückfall.
+- Ausgefallene Züge fahren nicht; am Bahnsteig steht ein Schild „fällt aus“.
+- Beschriftung: Zugart und Ziel, keine Betreiberfirma. Lackierung neutral, keine Logos.
+
+### 5.3 Solar
+
+- Alle gezeigten Module leuchten gleich stark: `pvKw` geteilt durch `installedKwp`. Einzelwerte je Dach gibt es nicht.
+- Auf Dächern erscheinen nur Anlagen aus `/api/plants`. Zuordnung: nächstes Gebäude zur Koordinate bis 45 Meter;
+  findet sich keines, wird die Anlage weggelassen. Lage der Module auf dem Dach ist gezeichnet.
+- Private Anlagen stecken nur im Gesamtwert. Wer sein Haus gemerkt hat, kann selbst Module setzen (nur `localStorage`).
+
+### 5.4 Ladesäulen
+
+Grün: mindestens ein Punkt frei. Rot: alle belegt. Grau: kein Status oder außer Betrieb. Der Wert unten zählt nur
+Punkte mit bekanntem Status und nennt, wie viele keinen melden.
+
+### 5.5 Überschrift
+
+Regeln in fester Reihenfolge, die erste zutreffende gewinnt. Die Schwellen liegen in der Config, die Texte im Backend.
+
+| Rang | Regel                                                         | Beispiel                                                    |
+|------|---------------------------------------------------------------|-------------------------------------------------------------|
+| 1    | nächster Zug in höchstens 20 Minuten fällt aus                | „Der 07:00 nach Augsburg fällt aus.“                        |
+| 2    | Zug fährt gerade ein, mindestens 5 Minuten zu spät            | „Der 07:00 nach Augsburg rollt ein. Sechs Minuten zu spät.“ |
+| 3    | Schneefall oder starker Regen                                 | „Es schneit in Schwabmünchen.“                              |
+| 4    | Solarstrom deckt rechnerisch den Verbrauch                    | „Die Sonne versorgt gerade die ganze Stadt.“                |
+| 5    | alle Ladepunkte mit Status belegt                             | „Alle gemeldeten Ladepunkte sind belegt.“                   |
+| 6    | sonst nach Tageszeit                                          | „Der nächste Zug nach Augsburg kommt in 12 Minuten.“        |
+
+Eine Überschrift bleibt mindestens zwei Minuten stehen, außer ihre Grundlage stimmt nicht mehr.
+
+### 5.6 Ereignisse
+
+Nur bei Zustandswechseln, je Fall einmal (`dedupe_key`): Zug ab 5 Minuten Verspätung oder Ausfall, erster Solarstrom
+des Tages, neuer Höchstwert des Tages am Abend, alle Ladepunkte belegt, Schneefall beginnt oder endet, Sonnenauf- und -untergang.
+
+### 5.7 Gemessen, geschätzt, gezeichnet
+
+| Einstufung | Was                                                                                                     |
+|------------|---------------------------------------------------------------------------------------------------------|
+| Gemessen   | Gebäudehöhen und Dachformen (amtlich), Zugzeiten, Status der Ladesäulen                                  |
+| Geschätzt  | Solarleistung, Wetter (Modell)                                                                          |
+| Gezeichnet | Farben, Fenster, Lage der Module, die meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos |
+
+Autos und Menschen im Bild sind Dekoration. Ihre Menge ändert sich nie so, dass sie wie eine Messung wirkt.
+
+---
+
+## 6. Ergebnisse des Prototyps (Prüfgrößen)
+
+Werte aus dem Entwurf vom 22.12.2026. Sie prüfen die Datenaufbereitung und sind keine Anzeigewerte.
+
+| Größe                                         | Wert                                        |
+|-----------------------------------------------|---------------------------------------------|
+| LoD2-Gebäude in allen sechs Kacheln           | 11 638                                      |
+| davon im Ausschnitt                           | 9 426                                       |
+| Gebäude nur aus OpenStreetMap                 | 135                                         |
+| Gebäude mit Adresse                           | 4 366                                       |
+| Straßennamen                                  | 239                                         |
+| Ladestandorte                                 | 17                                          |
+| Bäume (gemessen und ergänzt)                  | 23 323                                      |
+| Höhe St. Michael                              | 68,8 m                                      |
+| Höhe Wasserturm                               | 42,3 m                                      |
+| Nullpunkt                                     | 48,1785 N, 10,7625 E (x = Ost, z = Süd)     |
+| Ausschnitt in Metern                          | x −2560 bis 1000, z −2378 bis 2043          |
+| Datenmenge als JSON                           | 3,8 MB, 1,2 MB mit gzip (davon Gebäude 0,93) |
+
+Erkenntnisse, die der Umbau behalten muss:
+
+- Kacheln von 400 m mit zusammengefasster Geometrie, sonst zu viele Zeichenaufrufe.
+- Fenster und Bäume je nach Entfernung ein- und ausblenden, Bäume als `InstancedMesh`.
+- Die Schattenkamera folgt dem Blickpunkt.
+- Wände und Dächer brauchen einheitliche Umlaufrichtung, sonst werden Dächer schwarz.
+- Geschätzte Dächer lagen bei einzelnen Häusern um 90 Grad falsch. Deshalb LoD2, Schätzung nur für die 135 übrigen.
+- **Noch nie geprüft:** Geschwindigkeit auf echten Telefonen. Alle Tests liefen mit Software-Rendering.
+
+---
+
+## 7. Seiten
+
+| Pfad            | Inhalt                                                                                       |
+|-----------------|----------------------------------------------------------------------------------------------|
+| `/`             | die Stadt im Vollbild mit Überschrift, vier Werten, Suche                                    |
+| `/methodik`     | „Was ist echt?“ nach 5.7, Regeln der Überschrift, Quellen, Lizenzen                          |
+| `/status`       | Alter und Zustand jeder Quelle                                                               |
+| `/impressum`    | wie bei den Schwesterseiten                                                                  |
+| `/datenschutz`  | wie bei den Schwesterseiten, ergänzt um `localStorage` für „Mein Haus“                       |
+
+### Oberfläche
+
+- Oben links Überschrift und Suche, unten vier Werte, darunter eine schmale Quellenzeile, rechts „Nur Stadt“ und „Vollbild“.
+  Die Umschalter für Tageszeit und Winter im Entwurf sind Vorführhilfen und bleiben nur in der Entwicklung.
+- Auf dem Telefon sind die vier Werte ohne Wischen sichtbar (zwei mal zwei). Im Entwurf ist der vierte abgeschnitten.
+- Bedienung: ziehen, zoomen, drehen mit Maus, Finger und Tastatur. Klick auf ein Haus zeigt Adresse und Höhe, sonst nichts.
+- Farben und Schrift wie bei den Schwesterseiten: Dunkelblau `#1B2A5E`, Hellgrün `#ABC950`, Rot `#C93A32`,
+  Prompt für Überschriften, Nunito Sans für Text, beide selbst gehostet.
+
+### Ohne 3D und barrierefrei
+
+- Die vier Werte, die nächsten Züge und die Ladesäulen stehen immer auch als Text im HTML.
+- Ohne WebGL erscheint ein Standbild der Stadt mit derselben Oberfläche.
+- `prefers-reduced-motion`: keine Kamerafahrten, Züge springen statt zu fahren, kein Schneetreiben.
+- Neue Überschriften höchstens als `aria-live="polite"`, Farben nie als einziges Merkmal.
+
+### Leistungsbudget
+
+| Größe                                   | Ziel                                                                  |
+|-----------------------------------------|-----------------------------------------------------------------------|
+| LCP (Lighthouse, mobil)                 | höchstens 2,5 s, getragen von der Überschrift im ausgelieferten HTML  |
+| Erster Aufruf, bevor die Stadt lädt     | höchstens 350 kB                                                      |
+| Alles zusammen beim ersten Blick        | höchstens 1,4 MB                                                      |
+| Bildrate                                | mindestens 30 Bilder pro Sekunde auf einem drei Jahre alten Telefon   |
+| Ruhe                                    | kein Zeichnen im unsichtbaren Tab, ohne Bewegung nur bei Bedarf       |
+
+Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach gemessener Bildrate, von Hand umschaltbar.
+
+---
+
+## 8. Phasen
+
+### Phase 0: Gerüst
+- [ ] `main` als Hauptbranch anlegen und auf GitHub als Standard setzen; `daten-lod2` bleibt reiner Datenbranch
+- [ ] Gerüst aus Singoldtakt übernehmen (Symfony, Docker Compose, Makefile, Mago, PHPUnit, Vite, Hooks, commitlint,
+      CI-, Deploy- und Watchdog-Workflow), alles Fachliche entfernen
+- [ ] `CLAUDE.md` nach dem Vorbild der Schwestern mit den Scopes und Regeln dieses Projekts
+- [ ] `docs/DECISIONS.md`, `docs/DEPLOYMENT.md`, `docs/DESIGN.md` anlegen
+- [ ] `make check` läuft grün auf dem leeren Gerüst
+- [ ] Domain, Datenbank, FTP-Zugang und GitHub-Secrets einrichten
+- [ ] Platzhalterseite mit Impressum und Datenschutz, Deployment aus der Action
+- **Meilenstein:** `singoldlive.de` zeigt die Platzhalterseite, die CI ist grün.
+
+### Phase 1: Leistung auf echten Geräten (Abbruchkriterium)
+- [ ] Entwurf auf mindestens einem iPhone, einem Android-Telefon, einem iPad und einem älteren Laptop öffnen
+- [ ] Bildrate, Ladezeit und Speicher notieren, in `docs/DECISIONS.md` festhalten
+- [ ] Entscheiden: ganze Stadt, kleinerer Startausschnitt auf Telefonen oder weniger Details
+- **Meilenstein:** Es ist belegt, welche Qualitätsstufe welches Gerät schafft. Erst danach wird die Engine gebaut.
+
+### Phase 2: Stadtdaten
+- [ ] `starter/lies.py`, `lod2.py`, `baue.py` nach `scripts/city/` überführen: Pfade als Argumente, feste Zufallszahlen,
+      englische Bezeichner, Typen, pytest
+- [ ] Ausgabe als quantisierte Binärkacheln (400 m) mit `manifest.json` (Version, Prüfsummen, Grenzen, Lizenzen);
+      Gebäude (CC BY 4.0) und OSM (ODbL) getrennt
+- [ ] Adressverzeichnis als eigene Datei, die erst bei der Suche lädt
+- [ ] Anlagen und Ladesäulen nicht mehr einbacken, sie kommen aus der API
+- [ ] Prüfgrößen aus Abschnitt 6 als Test
+- [ ] Workflow `build-city.yml`, von Hand gestartet, liest `daten-lod2` und öffnet einen Pull Request mit den Kacheln
+- **Meilenstein:** Zwei Läufe liefern bytegleiche Dateien, alle Prüfgrößen stimmen, die Kacheln des Startblicks
+  bleiben unter 700 kB (gzip).
+
+### Phase 3: 3D-Engine
+- [ ] Engine aus `starter/stadt.js` in Module zerlegen: Kacheln, Geometrie, Kamera, Licht, Auswahl, Qualität
+- [ ] Kacheln nach Entfernung nachladen und wieder freigeben, Dekodierung im Web Worker
+- [ ] Kamera mit Grenzen, Flug zu Zielen, Tastatur, Touch
+- [ ] Sonnenstand und Tageslicht aus Datum und Uhrzeit, nachts beleuchtete Fenster
+- [ ] Qualitätsstufen und `prefers-reduced-motion`
+- [ ] Standbild und Oberfläche ohne WebGL, Verhalten bei verlorenem WebGL-Kontext
+- [ ] Unit-Tests der reinen Module, Playwright mit Screenshots (Start, Bahnhof, Nacht, Telefon)
+- **Meilenstein:** Die Stadt läuft in der App ohne Live-Daten im Leistungsbudget auf den Geräten aus Phase 1.
+
+### Phase 4: Live-Backend
+- [ ] Entities und Migrationen für `live_snapshot`, `live_metric`, `event`, `fetch_log`
+- [ ] Clients für Singoldtakt, Singoldstrom und Open-Meteo mit Timeout, Prüfung der Antwort und User-Agent mit Kontakt
+- [ ] Fixtures aus echten, gekürzten Antworten, alle HTTP-Aufrufe in Tests gemockt
+- [ ] `LiveCollector` mit Command und Endpunkt, Abrufabstand je Quelle nach 5.1, Sperre gegen parallele Läufe
+- [ ] `HeadlineSelector` nach 5.5 und `EventDetector` nach 5.6 als reine Klassen
+- [ ] Öffentliche Endpunkte aus Abschnitt 4
+- [ ] Cronjobs im KAS
+- **Meilenstein:** 24 Stunden Betrieb ohne Lücke in `fetch_log`; Stichprobe von zehn Zügen gegen `singoldtakt.de`.
+
+### Phase 5: Die Stadt lebt
+- [ ] Züge nach 5.2 auf dem richtigen Gleis, mit Verspätung am Zug
+- [ ] Ladesäulen mit Farbe und Zeichen nach 5.4
+- [ ] Solaranlagen aus `/api/plants` auf die Dächer, Leuchten nach 5.3
+- [ ] Himmel: Wolken, Regen, Schnee, Nebel, Windrichtung; Schneedecke nach `snow_depth`
+- [ ] Verhalten bei veralteten Daten nach 5.1, für jede Quelle getestet
+- **Meilenstein:** Am Bahnhof stehen, die Seite öffnen: Der Zug kommt im Bild auf dem richtigen Gleis und zur gemeldeten Zeit.
+
+### Phase 6: Oberfläche
+- [ ] Überschrift und vier Werte, serverseitig im ersten HTML
+- [ ] Ansichten für Bahnhof, Dächer, Ladesäulen und Himmel mit Erklärung und Quelle
+- [ ] Adresssuche (Tippfehler, „str.“ und „straße“), „Mein Haus“ mit Dach- und Solareinstellung in `localStorage`
+- [ ] „Gerade passiert“
+- [ ] „Nur Stadt“, Vollbild, Telefonansicht mit vier sichtbaren Werten
+- **Meilenstein:** Drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug.
+
+### Phase 7: Weitere Seiten, Zugänglichkeit, Recht
+- [ ] `/methodik`, `/status`, Footer mit allen Quellen und Hinweis „kein Angebot der Bahn, der BRB oder der Stadt“
+- [ ] Vollständige Bedienung mit Tastatur, Prüfung mit Screenreader und axe
+- [ ] Lighthouse-Budget in der CI
+- [ ] Vorschaubild für geteilte Links, `robots.txt`, `sitemap.xml`
+- [ ] Offene Lizenzfragen aus Abschnitt 10 geklärt
+- **Meilenstein:** Öffentlicher Start.
+
+### Phase 8: Betrieb
+- [ ] Watchdog-Workflow fragt `/api/status` ab, Warnmail bei veralteten Daten
+- [ ] PWA mit Offline-Stadt: Kacheln im Cache, Live-Werte dann klar als alt gekennzeichnet
+- [ ] Datenbank-Backup wie bei den Schwesterprojekten
+- [ ] Jährliche Aktualisierung von OSM und LoD2 dokumentieren
+
+### Phase 9: Später
+- [ ] Kioskmodus unter `/kiosk` für Bildschirme: langsamer Rundflug, keine Bedienung
+- [ ] Regenradar des Deutschen Wetterdienstes über der Stadt
+- [ ] Amtliche Warnungen (NINA)
+- [ ] Flugzeuge über der Stadt (ADSB.lol, ODbL)
+- [ ] Busse, wenn der AVV Echtzeitdaten mit passender Lizenz anbietet; reine Fahrplanfahrten wären als solche zu kennzeichnen
+- [ ] Verkehr auf der B17, falls eine frei nutzbare Quelle gefunden wird
+- [ ] Zeitraffer: der letzte Tag in 30 Sekunden aus `live_metric` und `event`
+
+---
+
+## 9. Regeln
+
+- Sprache in UI und Doku Deutsch; Code, Bezeichner und Commits Englisch.
+- Conventional Commits, eine logische Änderung je Commit, keine `Co-Authored-By`-Zeile, kein „Generated with Claude Code“.
+- `make precommit` vor jedem Commit, `make check` vor jedem Push. Abdeckung ≥ 80 % in Backend und Frontend. Kein `any`.
+- Externe HTTP-Aufrufe in Tests immer mocken.
+- Keine Daten erfinden. Was nur gezeichnet ist, steht auf `/methodik`; fehlt ein Wert, steht dort „keine aktuellen Daten“.
+- Solaranlagen einzeln nur aus `/api/plants`, nie private.
+- Kein Cookie, kein Tracking, keine Drittanbieter-Skripte, keine extern geladenen Fonts, kein CDN für three.js.
+- Keine Logos von Bahn, BRB, Stadt oder Geschäften, auch nicht an Gebäuden. Kein Stadtwappen.
+- Interne Endpunkte nur mit Token, Vergleich mit `hash_equals`.
+- Zugangsdaten nur in `.env.local` und in den Secrets von GitHub.
+- Vor Unumkehrbarem fragen: Repository veröffentlichen, auf `main` pushen, deployen, Daten löschen.
+
+---
+
+## 10. Offene Punkte
+
+| Frage                                                                                              | Wer      | Blockiert     |
+|----------------------------------------------------------------------------------------------------|----------|---------------|
+| Läuft die ganze Stadt auf normalen Telefonen flüssig?                                              | Thorsten | Phase 3       |
+| Dürfen OpenBoards-Daten auf einer zweiten Seite erscheinen? Mail an die DB vom 22.12.2026 läuft; diese Nutzung dort ergänzen. | DB | Phase 7 |
+| Welchen kürzesten Cron-Abstand erlaubt der Tarif im KAS?                                           | Thorsten | Phase 4       |
+| Genauer Wortlaut der Quellenangaben für LoD2 und die ODbL-Kartendateien                            | Thorsten | Phase 7       |
+| Bleibt die Seite nicht kommerziell? Sonst braucht Open-Meteo einen bezahlten Zugang.               | Thorsten | Phase 7       |
+| Sollen die drei Seiten aufeinander verlinken? Die Querverweise wurden am 22.12.2026 entfernt.      | Thorsten | Phase 6       |
+| Landesamt für Umwelt um Zustimmung für den Singold-Pegel bitten?                                   | Thorsten | nichts        |
