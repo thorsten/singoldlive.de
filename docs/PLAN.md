@@ -299,13 +299,14 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 
 ### Phase 0: Gerüst
 - [ ] `main` als Hauptbranch anlegen und auf GitHub als Standard setzen; `daten-lod2` bleibt reiner Datenbranch
-- [ ] Gerüst aus Singoldtakt übernehmen (Symfony, Docker Compose, Makefile, Mago, PHPUnit, Vite, Hooks, commitlint,
+- [x] Gerüst aus Singoldtakt übernehmen (Symfony, Docker Compose, Makefile, Mago, PHPUnit, Vite, Hooks, commitlint,
       CI-, Deploy- und Watchdog-Workflow), alles Fachliche entfernen
-- [ ] `CLAUDE.md` nach dem Vorbild der Schwestern mit den Scopes und Regeln dieses Projekts
-- [ ] `docs/DECISIONS.md`, `docs/DEPLOYMENT.md`, `docs/DESIGN.md` anlegen
-- [ ] `make check` läuft grün auf dem leeren Gerüst
+- [x] `CLAUDE.md` nach dem Vorbild der Schwestern mit den Scopes und Regeln dieses Projekts
+- [x] `docs/DECISIONS.md`, `docs/DEPLOYMENT.md`, `docs/DESIGN.md` anlegen
+- [x] `make check` läuft grün auf dem leeren Gerüst
 - [ ] Domain, Datenbank, FTP-Zugang und GitHub-Secrets einrichten
 - [ ] Platzhalterseite mit Impressum und Datenschutz, Deployment aus der Action
+      (Seite und Workflow stehen; der erste Deploy braucht Domain und Secrets, siehe `docs/DECISIONS.md`)
 - **Meilenstein:** `singoldlive.de` zeigt die Platzhalterseite, die CI ist grün.
 
 ### Phase 1: Leistung auf echten Geräten (Abbruchkriterium)

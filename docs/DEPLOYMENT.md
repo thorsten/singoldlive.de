@@ -1,0 +1,55 @@
+# Deployment auf all-inkl
+
+Gebaut und deployt wird ausschließlich in GitHub Actions (`.github/workflows/deploy.yml`), nie vom eigenen Rechner.
+Der Workflow startet nach grüner CI auf `main` oder manuell. Aufbau wie bei Singoldtakt.
+
+## Einmalig einrichten
+
+1. **Document Root** der Domain `singoldlive.de` im KAS auf das Unterverzeichnis `public/` stellen.
+2. **PHP-Version** im KAS auf 8.5 stellen.
+3. **MariaDB-Datenbank** im KAS anlegen.
+4. **`.env.local`** per FTP ins Projektverzeichnis legen (wird vom Deploy nie überschrieben):
+
+   ```dotenv
+   APP_ENV=prod
+   APP_SECRET=<32 zufällige Hex-Zeichen>
+   DATABASE_URL="mysql://<user>:<passwort>@localhost:3306/<db>?serverVersion=<Version aus dem KAS>&charset=utf8mb4"
+   CRON_TOKEN=<openssl rand -hex 32>
+   IMPORT_TOKEN=<openssl rand -hex 32, anderer Wert>
+   ```
+
+   Ohne `CRON_TOKEN`/`IMPORT_TOKEN` in `.env.local` lehnen die internen Endpoints jede Anfrage ab
+   (die Defaults in `.env` sind leer, die lokalen Dev-Tokens stehen nur in `.env.dev`).
+   Für Singoldtakt, Singoldstrom und Open-Meteo braucht es keine Zugangsdaten.
+5. **GitHub Secrets** (Environment `production`): `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `IMPORT_TOKEN`
+   (gleicher Wert wie in `.env.local`). Optional als Variablen: `APP_URL`, `FTP_SERVER_DIR`.
+6. **Cronjobs** im KAS (Ziel: `live` alle 5 Minuten, `daily` einmal nachts):
+   `https://singoldlive.de/api/internal/cron/live?token=<CRON_TOKEN>` (Züge, Solar, Ladesäulen, Wetter; jede Quelle
+   nur, wenn ihr Abrufabstand nach Plan 5.1 erreicht ist) und
+   `https://singoldlive.de/api/internal/cron/daily?token=<CRON_TOKEN>` (Anlagen holen, alte Daten aufräumen).
+   Lokal dasselbe mit `make collect` und `make daily`.
+7. **Watchdog:** Sobald die Cronjobs laufen, in GitHub die Repository-Variable `WATCHDOG` auf `on` setzen. Dann prüft
+   `.github/workflows/watchdog.yml` alle 30 Minuten `/api/status` und schlägt fehl, wenn eine Pflichtquelle veraltet ist.
+8. **Stadtdaten:** Der Workflow `.github/workflows/build-city.yml` wird von Hand gestartet. Er liest die Rohdaten vom
+   Branch `daten-lod2` und den OSM-Auszug, baut `public/city/` und öffnet einen Pull Request. Die Kacheln gehen mit dem
+   nächsten Deploy auf den Server.
+
+## Ablauf eines Deploys
+
+1. `composer install --no-dev`, Vite-Build, `.env.prod` mit `APP_BUILD_ID` (Commit-Hash).
+2. FTP-Sync (inkrementell über die Sync-State-Datei der FTP-Deploy-Action).
+3. `POST /api/internal/migrate` mit Bearer-Token: führt Doctrine-Migrationen aus und löscht die
+   Container-Caches älterer Builds. Jeder Build bekommt über `APP_BUILD_ID` ein eigenes Cache-Verzeichnis
+   (`var/cache/prod-<id>`), weil sich ohne SSH kein Cache leeren lässt.
+4. Smoke-Test: Startseite, `/api/meta` und `/api/internal/migrate` ohne Token (muss 401 liefern).
+
+## Fehlersuche
+
+- **404 auf `/api/*` mit Apache-Fehlerseite:** `public/.htaccess` fehlt auf dem Server, der Rewrite auf
+  `index.php` greift nicht.
+- **Leere 500 ohne `var/log/`:** Die App stirbt vor dem Symfony-Boot. Typisch: `.env` fehlt auf dem Server,
+  `APP_SECRET` in `.env.local` leer oder falsche PHP-Version.
+- **Dateien mit Punkt fehlen (`.env`, `.htaccess`):** Die FTP-Deploy-Action lädt nur Dateien hoch, die laut
+  `.ftp-deploy-sync-state.json` auf dem Server geändert sind. Ist diese Datei veraltet, fehlen Dateien dauerhaft.
+  Abhilfe: `.ftp-deploy-sync-state.json` per FTP löschen und den Deploy neu starten (lädt dann alles hoch).
+- **`Bearer ` ohne `***` im Log des Migrate-Schritts:** Secret `IMPORT_TOKEN` fehlt im Environment `production`.
