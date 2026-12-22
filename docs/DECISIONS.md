@@ -371,11 +371,11 @@ Qualitätsregelung auch einen Stau.
   `null`, dann bleiben sie neutral (5.1).
 - Die Module werden neu gelegt, wenn Anlagen oder Kacheln sich ändern, höchstens etwa einmal je Sekunde.
 
-**Offen:** Die Form von `/api/plants` ist nur aus dem Code von Singoldstrom abgeleitet (selbst gebaute Fixture). Der
-Frontend-Code liest GeoJSON mit `features`, Punktgeometrie und `properties.kind === "pv-roof"` sowie `properties.kw`.
-Der Backend-Client lässt auch eine Liste oder ein Feld `plants` durch. Mit einer echten Antwort von
-`https://singoldlive.de/api/plants` abgleichen und die Fixtures (`tests/Fixtures/sources`, `frontend/e2e/fixtures`)
-ersetzen.
+Die Form von `/api/plants` ist am 22.12.2026 mit einer echten Antwort abgeglichen (GeoJSON, `properties.kind`
+`pv-roof`, `storage`, `hydro`, `thermal`, `biomass`, dazu `kw`); die Fixtures sind jetzt echt und gekürzt. Dabei fiel
+auf: Mehrere Anlagen teilen sich oft eine Koordinate (bis zu drei, etwa Demharter, fagus, Ritter). Sie würden ihre
+Module übereinander legen; deshalb zählt die Stadt die Leistung aller Anlagen eines Gebäudes zusammen und legt die
+Module einmal.
 
 ## Ladesäulen (Phase 5)
 

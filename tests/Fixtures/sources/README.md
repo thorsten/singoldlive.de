@@ -8,6 +8,11 @@ Alle HTTP-Aufrufe in Tests sind gemockt (`MockHttpClient`). Die Dateien hier sin
   übernommen aus den Fixtures von Singoldtakt (`frontend/e2e/fixtures/board.json`). Gekürzt: Feld `minTrips` und je
   Abfahrt der Block `history` entfernt, beide nutzt Singoldlive nicht.
 - `real-singoldtakt-meta.json`: echte Antwort von `GET https://singoldtakt.de/api/meta` zur selben Zeit, unverändert.
+- `real-singoldstrom-plants.json`: echte Antwort von `GET https://singoldstrom.de/api/plants`, wie sie Singoldlive am
+  22.12.2026 um 12:19 Uhr UTC im Feld `plants` von `https://singoldlive.de/api/plants` ausliefert (unverändert
+  durchgereicht). Gekürzt auf 11 der 62 Anlagen: je ein Speicher, Wasserkraftwerk, thermisches Kraftwerk und eine
+  Biomasseanlage, dazu sieben Dachanlagen, darunter je zwei mit derselben Koordinate (Kern Liebers, Demharter).
+  `aggregate` unverändert.
 
 ## Selbst gebaut (`synthetic-*`)
 
@@ -20,7 +25,6 @@ Die **Form** folgt dem Code von Singoldstrom (öffentliches Repository `thorsten
 - `synthetic-singoldstrom-now.json`: `GET /api/now`; `selfSufficiencyNow` ist ein Anteil (1 = 100 %), Werte können null sein.
 - `synthetic-singoldstrom-charging-stations.json`: `GET /api/charging-stations`, GeoJSON; `properties.live` ist null bei
   Standorten ohne Status, sonst Zählung je Zustand mit `points`; dazu ein Standort `origin: live` ohne Hausnummer.
-- `synthetic-singoldstrom-plants.json`: `GET /api/plants`, GeoJSON mit `aggregate`.
 - `synthetic-open-meteo-current.json`: `GET /v1/forecast?current=…&timezone=UTC`; Kopf (Koordinaten, Höhe) wie in den
   echten Open-Meteo-Antworten in den Fixtures von Singoldstrom.
 

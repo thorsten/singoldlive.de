@@ -134,6 +134,26 @@ describe('assigning plants', () => {
     expect(solarMesh(assigned, () => undefined)).toBeNull();
   });
 
+  it('puts several plants on one building together instead of on top of each other', () => {
+    const large = new Map([[7, [southRoof(20, 8)]]]);
+    // Wie in /api/plants: zwei Anlagen mit derselben Koordinate (echt: Kern Liebers, Demharter)
+    const both = assignPlants(
+      [
+        { id: 'one', x: 5, z: 2, kw: 2 },
+        { id: 'two', x: 5, z: 2, kw: 2 },
+      ],
+      [{ key: 'a', buildings: large }],
+    );
+    const together = solarMesh(both, (_key, tag) => large.get(tag)) as MeshData;
+    // 4 kW zusammen: 10 Module nebeneinander statt zweimal 5 übereinander
+    expect(together.position.length / 18).toBe(10);
+    const corners = new Set<string>();
+    for (let k = 0; k < together.position.length; k += 18) {
+      corners.add(`${together.position[k]?.toFixed(2)},${together.position[k + 2]?.toFixed(2)}`);
+    }
+    expect(corners.size).toBe(10);
+  });
+
   it('places a plant on a real house of the old town', () => {
     const geometry = buildTileGeometry(tile('lod2/x-1z-1.bin'));
     const faces = facesByBuilding(geometry.roofFaces);

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-21T04:00:00+00:00",
+  "updatedAt": "2026-12-22T12:19:58+00:00",
   "stale": false,
   "source": "Singoldstrom (Marktstammdatenregister)",
   "plants": {
@@ -7,41 +7,41 @@
     "features": [
       {
         "type": "Feature",
-        "id": "SEE900000000301",
+        "id": "SEE923801709234",
         "geometry": {
           "type": "Point",
           "coordinates": [
-            10.7601,
-            48.1711
+            10.73351,
+            48.19142
           ]
         },
         "properties": {
-          "kind": "pv-roof",
-          "kw": 120,
-          "kwh": null,
-          "commissioned": "2021-03",
-          "name": "Stadt Schwabmünchen",
-          "municipal": true,
+          "kind": "storage",
+          "kw": 16000,
+          "kwh": 16566,
+          "commissioned": "2022-12",
+          "name": "VERBUND Energy4Business Germany GmbH",
+          "municipal": false,
           "fuel": null,
-          "renewable": true
+          "renewable": null
         }
       },
       {
         "type": "Feature",
-        "id": "SEE900000000201",
+        "id": "SEE989743813804",
         "geometry": {
           "type": "Point",
           "coordinates": [
-            10.7522,
-            48.1801
+            10.729,
+            48.191
           ]
         },
         "properties": {
           "kind": "hydro",
-          "kw": 160,
+          "kw": 2600,
           "kwh": null,
-          "commissioned": "1952-06",
-          "name": "Fiktive Wasserkraft GmbH",
+          "commissioned": "1956-08",
+          "name": "LEW Wasserkraft",
           "municipal": false,
           "fuel": null,
           "renewable": true
@@ -49,43 +49,211 @@
       },
       {
         "type": "Feature",
-        "id": "SEE900000000401",
+        "id": "SEE920736998726",
         "geometry": {
           "type": "Point",
           "coordinates": [
-            10.767264,
-            48.17853
+            10.75858,
+            48.19342
+          ]
+        },
+        "properties": {
+          "kind": "thermal",
+          "kw": 1999,
+          "kwh": null,
+          "commissioned": "2012-01",
+          "name": "OSRAM GmbH",
+          "municipal": false,
+          "fuel": "Erdgas",
+          "renewable": false
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SEE948539634269",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            10.7571,
+            48.16896
           ]
         },
         "properties": {
           "kind": "pv-roof",
-          "kw": 9.6,
+          "kw": 744.4,
           "kwh": null,
-          "commissioned": "2023-05",
-          "name": "Fiktive Dachanlage am Bahnhof",
+          "commissioned": "2024-06",
+          "name": "Ritter GmbH",
           "municipal": false,
           "fuel": null,
+          "renewable": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SEE931561009891",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            10.76549,
+            48.17985
+          ]
+        },
+        "properties": {
+          "kind": "pv-roof",
+          "kw": 287,
+          "kwh": null,
+          "commissioned": "2016-09",
+          "name": "Kern Liebers Schwabmünchen GmbH",
+          "municipal": false,
+          "fuel": null,
+          "renewable": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SEE985385277387",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            10.75413,
+            48.1752
+          ]
+        },
+        "properties": {
+          "kind": "pv-roof",
+          "kw": 136.8,
+          "kwh": null,
+          "commissioned": "2011-12",
+          "name": "Demharter Grundbesitz",
+          "municipal": false,
+          "fuel": null,
+          "renewable": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SEE944044507678",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            10.75413,
+            48.1752
+          ]
+        },
+        "properties": {
+          "kind": "pv-roof",
+          "kw": 100.5,
+          "kwh": null,
+          "commissioned": "2022-04",
+          "name": "Demharter Mischfutterwerk GmbH & Co. KG",
+          "municipal": false,
+          "fuel": null,
+          "renewable": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SEE976873647973",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            10.7608,
+            48.18044
+          ]
+        },
+        "properties": {
+          "kind": "pv-roof",
+          "kw": 82.8,
+          "kwh": null,
+          "commissioned": "2010-12",
+          "name": "GWS GmbH",
+          "municipal": false,
+          "fuel": null,
+          "renewable": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SEE983814738003",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            10.75828,
+            48.18089
+          ]
+        },
+        "properties": {
+          "kind": "pv-roof",
+          "kw": 36.6,
+          "kwh": null,
+          "commissioned": "2022-11",
+          "name": "Raiffeisenbank Schwabmünchen-Stauden eG",
+          "municipal": false,
+          "fuel": null,
+          "renewable": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SEE944427996884",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            10.76549,
+            48.17985
+          ]
+        },
+        "properties": {
+          "kind": "pv-roof",
+          "kw": 44.2,
+          "kwh": null,
+          "commissioned": "2016-09",
+          "name": "Kern Liebers Schwabmünchen GmbH",
+          "municipal": false,
+          "fuel": null,
+          "renewable": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SEE969827791273",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            10.72958,
+            48.20094
+          ]
+        },
+        "properties": {
+          "kind": "biomass",
+          "kw": 50,
+          "kwh": null,
+          "commissioned": "2020-06",
+          "name": "Stadt Schwabmünchen",
+          "municipal": true,
+          "fuel": "Klärgas",
           "renewable": true
         }
       }
     ],
     "aggregate": {
       "pv": {
-        "units": 1980,
-        "kw": 18240.5
+        "units": 2002,
+        "kw": 19728.7
       },
       "storage": {
-        "units": 902,
-        "kw": 7100,
-        "kwh": 9800.4
+        "units": 898,
+        "kw": 5877.2,
+        "kwh": 8737.1
       },
       "hydro": {
         "units": 3,
-        "kw": 62
+        "kw": 78
       },
       "generation": {
-        "units": 18,
-        "kw": 4330
+        "units": 12,
+        "kw": 70.2
       }
     }
   }

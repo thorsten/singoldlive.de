@@ -243,13 +243,23 @@ export function placeModules(builder: MeshBuilder, faces: readonly Face[], kw: n
   return moduleCount(kw) - left;
 }
 
-/** Alle Module aller zugeordneten Anlagen als ein Netz; null ohne Module */
+/**
+ * Alle Module aller zugeordneten Anlagen als ein Netz; null ohne Module. Mehrere Anlagen auf einem Gebäude (in
+ * /api/plants oft mit derselben Koordinate) werden zusammengezählt und einmal gelegt, sonst lägen ihre Module übereinander.
+ */
 export function solarMesh<K>(assignments: readonly Assignment<K>[], buildings: (key: K, tag: number) => Face[] | undefined): MeshData | null {
-  const builder = new MeshBuilder();
+  const perBuilding = new Map<string, { key: K; tag: number; kw: number }>();
   for (const assignment of assignments) {
-    const faces = buildings(assignment.key, assignment.tag);
+    const id = `${String(assignment.key)}|${assignment.tag}`;
+    const entry = perBuilding.get(id) ?? { key: assignment.key, tag: assignment.tag, kw: 0 };
+    entry.kw += assignment.plant.kw;
+    perBuilding.set(id, entry);
+  }
+  const builder = new MeshBuilder();
+  for (const { key, tag, kw } of perBuilding.values()) {
+    const faces = buildings(key, tag);
     if (faces !== undefined) {
-      placeModules(builder, faces, assignment.plant.kw);
+      placeModules(builder, faces, kw);
     }
   }
   return builder.build();

@@ -17,7 +17,7 @@ final class SourceResponses
         'https://singoldtakt.test/api/meta' => 'real-singoldtakt-meta.json',
         'https://singoldstrom.test/api/now' => 'synthetic-singoldstrom-now.json',
         'https://singoldstrom.test/api/charging-stations' => 'synthetic-singoldstrom-charging-stations.json',
-        'https://singoldstrom.test/api/plants' => 'synthetic-singoldstrom-plants.json',
+        'https://singoldstrom.test/api/plants' => 'real-singoldstrom-plants.json',
         'https://open-meteo.test/v1/forecast' => 'synthetic-open-meteo-current.json',
     ];
 
