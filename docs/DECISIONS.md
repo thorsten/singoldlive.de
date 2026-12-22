@@ -12,6 +12,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Kontakt im User-Agent der Abrufe: vorerst die Projekt-URL, keine Mailadresse (siehe unten)               | 4     |
 | Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke (seit 22.12.2026), Stichprobe von zehn Zügen gegen `singoldtakt.de` | 4     |
 | Workflow `build-city.yml` einmal von Hand starten und den Pull Request prüfen                            | 2     |
+| PWA auf echten Telefonen: installieren (iOS, Android), Flugmodus, App öffnen; Stadt und „Keine neuen Daten“ müssen erscheinen | 8     |
 | Fixtures des Frontends (`frontend/e2e/fixtures`) aus den echten Quell-Fixtures neu erzeugen? Sie zeigen noch den selbst gebauten Schneefall (siehe unten) | 4     |
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
 | Nachmessen mit der Engine: Android-Telefon, älterer Laptop, iPad mini 6 mit Pixeldichte 1,5               | 1, 3  |
@@ -619,3 +620,43 @@ Belegung und ein Ring in der Bildmitte im Bild; die Belegung steht auch auf `/me
 
 **Lizenzfragen (Phase 7).** Nicht aus dem Code zu klären, der Punkt im Plan bleibt offen: Die Antwort der DB auf die
 Mail vom 22.12.2026 steht aus, Wortlaut der Quellenangaben und die Frage „nicht kommerziell“ entscheidet der Betreiber.
+
+## PWA mit Offline-Stadt (Phase 8)
+
+Übernommen aus Singoldtakt (`vorlage/`): `public/sw.js`, `public/manifest.webmanifest`, `frontend/src/lib/serviceWorker.ts`
+samt Test, `frontend/scripts/icons.mjs` mit `make icons`, die Zeilen in `public/.htaccess` (lagen schon seit Phase 0
+dort). Ohne Push. Neu gegenüber der Vorlage:
+
+- **Cache der Stadt.** `/city/*.bin` und das Standbild kommen erst aus dem Cache, `/city/*.json` (Manifest, Adressen)
+  erst aus dem Netz. Die Kacheln tragen keine Version im Namen; meldet das Manifest eine neue `dataVersion`, leert der
+  Service Worker den Cache der Stadt, bevor die Seite die Kacheln holt. Nach der jährlichen Aktualisierung ist also
+  kein Eingriff nötig.
+- **Schon nach dem ersten Besuch.** Die Vorlage füllt den Cache der Programmdateien erst beim zweiten Aufruf, weil der
+  erste sie lädt, bevor der Service Worker läuft. Hier nennt die Seite ihm danach, was sie unter `/build` geladen hat
+  (`cache-assets`); er trägt es aus dem HTTP-Cache nach.
+- **Ganze Stadt nur für die installierte App.** Im Browser-Tab liegt im Cache, was der Besuch ohnehin geladen hat.
+  Läuft die Seite als installierte App (`display-mode: standalone`, auf iOS `navigator.standalone`), holt der Service
+  Worker alle Dateien aus `manifest.json` (rund 0,9 MB mit gzip). Grund: Ein Vorabladen bei jedem ersten Besuch
+  sprengt das Budget von 1,4 MB für den ersten Blick (Plan Abschnitt 7, in Lighthouse geprüft), und wer nicht
+  installiert, hat die Daten nicht bestellt. Das Standbild ist in der Liste nicht enthalten.
+- **Alter Stand.** `/api/live` und die Daten im ersten HTML tragen jetzt `generatedAt`. Ist die Antwort älter als fünf
+  Minuten (fünf ausgefallene Abrufe, `OUTDATED_AFTER_MS` in `frontend/src/lib/freshness.ts`), zeigt die Seite sie als
+  alten Stand: Überschrift „Keine neuen Daten. Stand vom 22.12., 18:17 Uhr.“, die vier Werte bleiben stehen und sind
+  als veraltet gekennzeichnet, Stadt und Listen verhalten sich wie bei veralteten Quellen nach 5.1 (kein Zug, Module
+  neutral, Säulen grau, klarer Himmel). Die Überschrift nennt keine Ursache: Kein Netz und ein Server, der nicht
+  antwortet, sind für die Seite nicht zu unterscheiden. Ein eigener Hinweis „Keine Verbindung“ wie bei Singoldtakt
+  entfällt deshalb.
+- Die Grenze von fünf Minuten ist keine Grenze aus 5.1: Dort ist die Quelle alt, hier die Antwort. Sie steht nur im
+  Frontend und auf `/methodik`.
+- Der Vergleich nutzt die Uhr des Geräts. Geht sie mehr als fünf Minuten vor, erscheint der alte Stand zu Unrecht;
+  dieselbe Uhr stellt aber auch Sonne und Züge im Bild. Eine Antwort ohne `generatedAt` (aus einem Cache von vor der
+  Umstellung) oder aus der Zukunft gilt als aktuell.
+- Offline aus dem Cache steht für einen Augenblick die alte Überschrift aus dem HTML, bis React sie ersetzt.
+- `/status` nennt den Zeitpunkt seiner Antwort schon im Text („Stand …“) und bleibt unverändert.
+- Fixtures: `generatedAt` ist in `frontend/e2e/fixtures/live.json` von Hand ergänzt; der Testserver setzt es beim
+  Ausliefern auf die Uhr des Rechners. Vitest stellt das Datum mit `fixtureClock()` auf den Zeitpunkt der Fixtures.
+- Geprüft in `frontend/e2e/pwa.spec.ts` (Service Worker dort erlaubt, sonst gesperrt): installierbar, ohne Netz mit
+  Stadt und altem Stand, Leeren bei neuer Version, ganze Stadt auf Nachricht. `public/sw.js` liegt außerhalb von Vite
+  und zählt nicht in die Abdeckung von Vitest.
+- Nicht geprüft: Installation und Offline-Start auf einem echten Telefon (iOS und Android), siehe „Offen für Thorsten“.
+

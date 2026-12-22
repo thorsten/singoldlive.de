@@ -17,6 +17,17 @@ export function fixture<T>(path: string): T {
   return JSON.parse(readFileSync(join(__dirname, '..', '..', 'e2e', 'fixtures', file), 'utf8')) as T;
 }
 
+/** Zeitpunkt der Antworten in e2e/fixtures (wie NOW in e2e/support.ts) */
+export const FIXTURE_NOW = new Date('2026-12-21T19:15:00+01:00');
+
+/**
+ * Stellt nur das Datum auf den Zeitpunkt der Fixtures, Timer laufen echt weiter. Ohne das hielte die Startseite die
+ * Antwort von /api/live für einen alten Stand (lib/freshness.ts). Zurück stellt src/test/setup.ts.
+ */
+export function fixtureClock(): void {
+  vi.useFakeTimers({ toFake: ['Date'], now: FIXTURE_NOW });
+}
+
 /** Ersetzt fetch; overrides gehen vor (Daten oder eine HTTP-Statuszahl) */
 export function mockApi(overrides: Record<string, unknown> = {}) {
   const fetchMock = vi.fn((input: RequestInfo | URL) => {

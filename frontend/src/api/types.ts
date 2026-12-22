@@ -37,6 +37,8 @@ export interface ChargingSite {
 }
 
 export interface LiveResponse {
+  /** Zeitpunkt der Antwort; daran erkennt die Seite einen alten Stand (lib/freshness.ts) */
+  generatedAt: string;
   headline: { text: string; rule: number; since: string };
   values: LiveValue[];
   trains: Block & { departures: Departure[] };

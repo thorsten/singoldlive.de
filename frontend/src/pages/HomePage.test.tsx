@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveResponse } from '../api/types';
-import { fixture, mockApi } from '../test/api';
+import { FIXTURE_NOW as NOW, fixture, fixtureClock, mockApi } from '../test/api';
 import { HomePage } from './HomePage';
 
 function embed(data: unknown) {
@@ -14,6 +14,10 @@ function embed(data: unknown) {
 }
 
 describe('HomePage', () => {
+  beforeEach(() => {
+    fixtureClock();
+  });
+
   afterEach(() => {
     document.getElementById('live-data')?.remove();
   });
@@ -56,6 +60,35 @@ describe('HomePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ansicht schließen, ganze Stadt zeigen' }));
     expect(screen.queryByRole('region', { name: /^Ansicht/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Himmel zeigen' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('marks an answer nobody replaced for more than five minutes as an old state', async () => {
+    // Offline liefert der Service Worker die letzte Antwort; hier steht sie im ersten HTML, und es ist 20 Minuten später
+    mockApi({ '/api/live': 503 });
+    embed(fixture<LiveResponse>('/api/live'));
+    vi.setSystemTime(new Date(NOW.getTime() + 20 * 60_000));
+    render(<HomePage />);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Keine neuen Daten. Stand vom 21.12., 19:15 Uhr.' })).toBeInTheDocument();
+    // Die Werte bleiben stehen, als veraltet gekennzeichnet
+    expect(screen.getByText('1 von 4 frei')).toHaveClass('text-panel-soft');
+    expect(screen.getByText('19:26')).toHaveClass('text-panel-soft');
+    const trains = screen.getByRole('region', { name: 'Nächste Züge' });
+    expect(within(trains).getByText('Ohne aktuelle Daten fährt hier kein Zug.')).toBeInTheDocument();
+    expect(within(trains).getByText('Keine aktuellen Daten, letzter Stand 21.12., 19:13 Uhr.')).toBeInTheDocument();
+    expect(screen.queryByText('Es schneit in Schwabmünchen.')).not.toBeInTheDocument();
+  });
+
+  it('turns a current answer into an old state while the tab stays open', async () => {
+    mockApi();
+    render(<HomePage />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
+
+    vi.setSystemTime(new Date(NOW.getTime() + 6 * 60_000));
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Keine neuen Daten. Stand vom 21.12., 19:15 Uhr.' })).toBeInTheDocument();
   });
 
   it('starts from the data in the first HTML without asking the API for it', () => {

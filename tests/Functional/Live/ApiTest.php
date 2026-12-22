@@ -38,6 +38,7 @@ final class ApiTest extends LiveTestCase
         $this->cron('live');
         $live = $this->json('/api/live');
 
+        static::assertSame('2026-12-22T17:17:00+00:00', $live['generatedAt']);
         // 18:17 local time: nothing is canceled or late, it is foggy and dark, the next train leaves in nine minutes: rule 6
         static::assertSame(6, $live['headline']['rule']);
         static::assertSame('Der nächste Zug nach Kempten kommt in neun Minuten.', $live['headline']['text']);

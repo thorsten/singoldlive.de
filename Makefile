@@ -15,7 +15,7 @@ export GID := $(shell id -g)
 
 .PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
         npm-install npm-test npm-coverage typecheck check check-browser precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily samples \
-        city city-test prototype prototype-serve og-image
+        city city-test prototype prototype-serve og-image icons
 
 help: ## Diese Hilfe anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
@@ -74,6 +74,9 @@ prototype: var/venv/bin/python ## Entwurf aus starter/ mit den echten Rohdaten b
 prototype-serve: ## Entwurf im WLAN ausliefern: http://<IP dieses Rechners>:8090 auf Telefon und Tablet öffnen
 	@echo "Im WLAN: http://$$(ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | cut -d' ' -f1):8090"
 	python3 -m http.server 8090 --bind 0.0.0.0 --directory var/prototype/seite
+
+icons: ## App-Icons der PWA aus public/favicon.svg neu erzeugen (public/icon-*.png, apple-touch-icon.png)
+	$(NODE) node scripts/icons.mjs
 
 og-image: ## Vorschaubild für geteilte Links neu erzeugen (public/og-image.png)
 	$(NODE) node scripts/og-image.mjs

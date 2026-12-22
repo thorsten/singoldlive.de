@@ -382,7 +382,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 ### Phase 8: Betrieb
 - [x] Watchdog-Workflow fragt `/api/status` ab, Warnmail bei veralteten Daten (GitHub meldet den fehlgeschlagenen
       Lauf per Mail; aktiv seit 22.12.2026)
-- [ ] PWA mit Offline-Stadt: Kacheln im Cache, Live-Werte dann klar als alt gekennzeichnet
+- [x] PWA mit Offline-Stadt: Kacheln im Cache, Live-Werte dann klar als alt gekennzeichnet
 - [ ] Datenbank-Backup wie bei den Schwesterprojekten
 - [ ] Jährliche Aktualisierung von OSM und LoD2 dokumentieren
 

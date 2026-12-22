@@ -27,6 +27,13 @@ export function PrivacyPage() {
         Haus: eigene Solarmodule und ein gedrehtes Dach. Mit „Nicht mehr merken“ oder über die Browsereinstellungen löschen Sie sie.
         Suchanfragen werden nicht gespeichert: Die Adressliste lädt Ihr Browser einmal und durchsucht sie selbst.
       </p>
+      <h2>Cache für die Nutzung ohne Netz</h2>
+      <p>
+        Damit sich die Seite als App installieren lässt und die Stadt auch ohne Netz erscheint, legt ein Service Worker die
+        Seiten, die Programmdateien, die Stadtdaten und die zuletzt abgerufenen Live-Werte im Cache Ihres Browsers ab. Darin
+        stehen keine Angaben über Sie, und nichts davon wird an uns oder Dritte übertragen. Sie können den Cache über die
+        Browsereinstellungen löschen.
+      </p>
       <h2>Daten anderer Quellen</h2>
       <p>
         Zugzeiten, Solarstrom, Ladesäulen und Wetter ruft unser Server selbst ab und liefert sie aus. Ihr Browser baut dafür

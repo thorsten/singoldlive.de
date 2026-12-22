@@ -89,6 +89,11 @@ export function MethodologyPage() {
         Die Züge gelten zusätzlich als veraltet, wenn der Sammler von Singoldtakt selbst veraltet ist. Wie alt jede Quelle
         gerade ist, zeigt die Seite <a href="/status">Status</a>.
       </p>
+      <p>
+        Ohne Netz zeigt die Seite die Stadt aus dem Cache Ihres Browsers und den zuletzt geladenen Stand. Ist er älter als
+        fünf Minuten, steht statt der Überschrift „Keine neuen Daten“ mit dem Zeitpunkt; die vier Werte bleiben stehen und
+        sind als alt gekennzeichnet, in der Stadt fährt kein Zug, und der Himmel ist klar.
+      </p>
 
       <h2>Himmel</h2>
       <p>

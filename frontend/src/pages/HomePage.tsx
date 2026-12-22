@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Block, LiveResponse, LiveValue } from '../api/types';
 import { useApi } from '../api/useApi';
+import { useNow } from '../api/useNow';
 import { CityView } from '../components/city/CityView';
 import { ChargingList } from '../components/live/ChargingList';
 import { Departures } from '../components/live/Departures';
@@ -15,6 +16,7 @@ import { houseView, PLACES, startView, type View } from '../engine/camera';
 import type { BuildingPick } from '../engine/pick';
 import type { HomeRoof } from '../engine/solar';
 import { embedded } from '../lib/format';
+import { asOutdated, isOutdated } from '../lib/freshness';
 
 /** Der Block in /api/live, aus dem ein Wert stammt: Quelle und Stand der Ansicht */
 function blockOf(data: LiveResponse, key: LiveValue['key']): Block {
@@ -27,11 +29,15 @@ const PILL = 'min-h-11 rounded-full bg-panel px-4 text-[15px] font-bold text-pan
  * Startseite wie die Vorlage aus Claude Design (docs/PLAN.md Abschnitt 7): die Stadt füllt den ersten Bildschirm, oben
  * links Überschrift und Suche, oben rechts „Nur Stadt“ und „Vollbild“, unten die vier Werte und die Quellenzeile.
  * Überschrift und Werte schreibt der Server ins erste HTML. Darunter Züge, Ladesäulen und Ereignisse als Text; ohne
- * WebGL steht statt der Stadt ein Standbild.
+ * WebGL steht statt der Stadt ein Standbild. Kommt keine neue Antwort mehr (kein Netz, die letzte stammt dann aus dem
+ * Cache des Service Workers), steht der alte Stand klar gekennzeichnet da (lib/freshness.ts).
  */
 export function HomePage() {
   const live = useApi<LiveResponse>('/api/live', 60_000, embedded<LiveResponse>('live-data'));
-  const data = live.status === 'ok' ? live.data : null;
+  const answer = live.status === 'ok' ? live.data : null;
+  const now = useNow(30_000);
+  const outdated = answer !== null && isOutdated(answer, now);
+  const data = useMemo(() => (answer !== null && outdated ? asOutdated(answer) : answer), [answer, outdated]);
   const [target, setTarget] = useState<View | null>(null);
   const [place, setPlace] = useState<LiveValue['key'] | null>(null);
   const [picked, setPicked] = useState<BuildingPick | null>(null);

@@ -79,9 +79,17 @@ function liveHero(live) {
     `<p class="absolute bottom-1 left-1/2 z-10 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 rounded-xl bg-panel/90 px-3 pb-0.5 pt-px text-center text-xs text-panel-soft group-data-[pure=true]:hidden sm:text-[13px]">Karte © <a class="text-lime underline-offset-2 hover:underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> · Gebäude: Bayerische Vermessungsverwaltung, <a class="text-lime underline-offset-2 hover:underline" href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet</p></div></main></div>`;
 }
 
+/**
+ * /api/live aus den Fixtures, aber mit generatedAt von jetzt, wie das Backend: Sonst hielte die Seite die Antwort für
+ * einen alten Stand (src/lib/freshness.ts). Die Tests mit fester Uhr liegen davor, Lighthouse läuft mit der echten Uhr.
+ */
+function liveNow() {
+  return { ...JSON.parse(readFileSync(join(fixturesDir, 'live.json'), 'utf8')), generatedAt: new Date().toISOString() };
+}
+
 function shell(path) {
   // Wie FrontendController: nur die Startseite bringt die Live-Daten im ersten HTML mit
-  const live = path === '/' ? JSON.parse(readFileSync(join(fixturesDir, 'live.json'), 'utf8')) : null;
+  const live = path === '/' ? liveNow() : null;
   const app = live === null
     ? '<div id="app"></div>'
     : `<script type="application/json" id="live-data">${JSON.stringify(live).replace(/</g, '\\u003C')}</script><div id="app">${liveHero(live)}</div>`;
@@ -95,6 +103,8 @@ function shell(path) {
     <meta name="description" content="Testserver für SingoldLive: der Vite-Build mit festen Beispieldaten.">
     <meta name="theme-color" content="#1B2A5E">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
     ${preloads}
     ${assetTags()}
 </head>
@@ -139,7 +149,9 @@ createServer((request, response) => {
 
   if (path.startsWith('/api/')) {
     const file = API[path + url.search];
-    const body = file ? readFileSync(join(fixturesDir, file)) : Buffer.from(JSON.stringify({ error: 'Not found' }));
+    const body = path + url.search === '/api/live'
+      ? Buffer.from(JSON.stringify(liveNow()))
+      : file ? readFileSync(join(fixturesDir, file)) : Buffer.from(JSON.stringify({ error: 'Not found' }));
     send(request, response, file ? 200 : 404, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body);
     return;
   }

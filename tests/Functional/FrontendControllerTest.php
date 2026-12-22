@@ -34,6 +34,21 @@ final class FrontendControllerTest extends WebTestCase
         static::assertSame('de', $crawler->filter('html')->attr('lang'));
         static::assertCount(1, $crawler->filter('#app'));
         static::assertCount(1, $crawler->filter('link[rel="icon"][href="/favicon.svg"]'));
+        // Installable: manifest, icons and service worker in public/
+        static::assertCount(1, $crawler->filter('link[rel="manifest"][href="/manifest.webmanifest"]'));
+        static::assertCount(1, $crawler->filter('link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]'));
+        $manifest = json_decode((string) file_get_contents(__DIR__ . '/../../public/manifest.webmanifest'), true);
+        static::assertIsArray($manifest);
+        static::assertSame('SingoldLive', $manifest['short_name']);
+        static::assertIsArray($manifest['icons']);
+        static::assertCount(4, $manifest['icons']);
+        foreach ($manifest['icons'] as $icon) {
+            static::assertIsArray($icon);
+            static::assertIsString($icon['src']);
+            static::assertFileExists(__DIR__ . '/../../public' . $icon['src']);
+        }
+        static::assertFileExists(__DIR__ . '/../../public/apple-touch-icon.png');
+        static::assertFileExists(__DIR__ . '/../../public/sw.js');
         static::assertStringContainsString('public', (string) $client->getResponse()->headers->get('Cache-Control'));
         static::assertSame(
             'http://localhost/og-image.png',

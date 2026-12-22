@@ -29,6 +29,7 @@ final class HomePageTest extends LiveTestCase
         static::assertIsArray($data);
         static::assertSame('Der nächste Zug nach Kempten kommt in neun Minuten.', $data['headline']['text']);
         static::assertSame(-0.6, $data['weather']['temperature']);
+        static::assertSame('2026-12-22T17:17:00+00:00', $data['generatedAt']);
     }
 
     public function testOtherPagesHaveNoLiveData(): void
