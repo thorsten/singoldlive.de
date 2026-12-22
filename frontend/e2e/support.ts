@@ -32,3 +32,4 @@ export const test = base.extend<{ problems: string[] }>({
 });
 
 export { expect };
+export type { Page } from '@playwright/test';

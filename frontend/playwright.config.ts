@@ -3,8 +3,12 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env.E2E_PORT ?? 4173);
 // Docker (Alpine) und Sandbox: Chromium des Systems statt des von Playwright geladenen
 const executablePath = process.env.CHROME_PATH;
-// /dev/shm ist in Containern klein
-const launchOptions = { args: ['--disable-dev-shm-usage'], ...(executablePath ? { executablePath } : {}) };
+// /dev/shm ist in Containern klein. WebGL ohne Grafikkarte (Docker, CI): Software-Rendering mit SwiftShader über ANGLE,
+// sonst blendet die Seite die 3D-Stadt aus (e2e/city.spec.ts)
+const launchOptions = {
+  args: ['--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  ...(executablePath ? { executablePath } : {}),
+};
 
 /**
  * E2E-Tests gegen den Vite-Build mit festen API-Daten (e2e/server.mjs). Aufruf: npm run e2e

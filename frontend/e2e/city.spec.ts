@@ -1,4 +1,13 @@
-import { expect, test } from './support';
+import { expect, test, type Page } from './support';
+
+/** Ohne WebGL zeigt die Seite keine Stadt; dann soll der Test das klar sagen statt nur das Canvas zu vermissen */
+async function expectWebGl(page: Page) {
+  const webgl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    return (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) !== null;
+  });
+  expect(webgl, 'Kein WebGL im Testbrowser: Chromium mit SwiftShader starten (playwright.config.ts)').toBe(true);
+}
 
 /**
  * Die 3D-Stadt im echten Browser (docs/PLAN.md Phase 3): lädt Kacheln, fliegt zu Orten, ohne Fehler in der Konsole.
@@ -8,8 +17,8 @@ import { expect, test } from './support';
 test('zeichnet die Stadt und fliegt zum Bahnhof', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await page.goto('/');
-  const canvas = page.getByRole('img').or(page.locator('canvas'));
-  await expect(canvas).toBeVisible();
+  await expectWebGl(page);
+  await expect(page.locator('canvas')).toBeVisible();
   await expect.poll(async () => Number((await page.locator('canvas').getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   await page.waitForTimeout(1500);
   await page.locator('canvas').screenshot({ path: testInfo.outputPath('start.png') });
@@ -23,6 +32,7 @@ test('stellt die Sonne nach der Uhrzeit', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await page.clock.setFixedTime(new Date('2026-12-21T12:30:00+01:00'));
   await page.goto('/');
+  await expectWebGl(page);
   await expect.poll(async () => Number((await page.locator('canvas').getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   await page.waitForTimeout(1500);
   await page.locator('canvas').screenshot({ path: testInfo.outputPath('mittag.png') });
