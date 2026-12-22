@@ -73,6 +73,20 @@ jobs:
           # Prüfsummen für den Decoder im Frontend (frontend/src/engine/decode.test.ts)
           python -m scripts.city.digest public/city frontend/src/engine/city-digest.json
 
+      # Standbild für Browser ohne WebGL (public/city/still.webp): die eigene Engine zeichnet die neuen Kacheln
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Still image of the city
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build:e2e
+          npm run still
+
       # Die Prüfgrößen stammen aus dem Entwurf vom 22.12.2026. Mit neueren OSM-Daten dürfen sie abweichen:
       # Der Pull Request entsteht trotzdem, das Ergebnis steht in seiner Beschreibung, und der Lauf wird am Ende rot.
       - name: Tests with raw data (check values, determinism, start view budget)
