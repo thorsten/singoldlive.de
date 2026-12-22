@@ -14,7 +14,8 @@ export UID := $(shell id -u)
 export GID := $(shell id -g)
 
 .PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
-        npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily
+        npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily \
+        city city-test
 
 help: ## Diese Hilfe anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
@@ -49,6 +50,19 @@ collect: ## Live-Sammler einmal laufen lassen (Züge, Solar, Ladesäulen, Wetter
 
 daily: ## Tägliche Arbeit: Anlagen holen und alte Daten aufräumen, wie der Cronjob
 	$(PHP) bin/console app:daily
+
+# Python-Umgebung für die Stadtdaten (scripts/city/requirements.txt), damit nichts ins System-Python muss
+# --copies: bin/python ist sonst ein Symlink auf das System-Python, und touch würde dessen Zeitstempel setzen
+var/venv/bin/python: scripts/city/requirements.txt
+	python3 -m venv --copies var/venv
+	var/venv/bin/python -m pip install --quiet -r scripts/city/requirements.txt
+	touch var/venv/bin/python
+
+city: var/venv/bin/python ## Stadtdaten aus data/raw (OSM und LoD2) nach public/city bauen
+	var/venv/bin/python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city
+
+city-test: var/venv/bin/python ## pytest der Stadtdaten (Prüfgrößen aus Abschnitt 6 nur mit data/raw)
+	var/venv/bin/python -m pytest -q scripts/city/tests
 
 test: ## PHPUnit ausführen
 	$(PHP) bin/phpunit
@@ -114,7 +128,7 @@ commitlint: ## Commit-Nachrichten wie die CI prüfen: MSG=<Datei relativ zum Rep
 
 precommit: lint fmt-check analyze typecheck ## Schnelle Checks vor jedem Commit (Git-Hook pre-commit)
 
-check: lint fmt-check analyze migrations-check coverage typecheck npm-coverage npm-build e2e lighthouse ## Alles prüfen, was auch die CI prüft (Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
+check: lint fmt-check analyze migrations-check coverage typecheck npm-coverage city-test npm-build e2e lighthouse ## Alles prüfen, was auch die CI prüft (Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
 
 cron: ## Cron-Simulation (live alle 5 Minuten, daily alle 24 Stunden) mitstarten
 	$(DC) --profile cron up -d cron
