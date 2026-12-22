@@ -13,3 +13,6 @@ Lokal mit den echten Rohdaten (für die Messung auf Geräten, Phase 1): `make pr
 `data/raw` nach `var/prototype/seite`, `make prototype-serve` liefert die Seite im WLAN auf Port 8090 aus. Die Skripte
 hier bleiben unverändert, `scripts/prototype/build.py` ersetzt nur ihre festen Pfade. three.js kommt wie im Entwurf
 vom CDN; das gilt nur für dieses Messwerkzeug, nicht für die Seite.
+Die gebaute Kopie zeigt oben rechts eine Messanzeige (`scripts/prototype/messung.js`): Bilder je Sekunde (Mittel der
+letzten 10 s, schlechteste Sekunde der letzten 60 s), Bildzeit p95, Ladezeit bis zum fertigen Bild und Speicher (nur
+Chrome). „Messwerte kopieren“ gibt eine Zeile JSON mit Gerät und GPU für `docs/DECISIONS.md`.

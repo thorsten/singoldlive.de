@@ -1,7 +1,8 @@
 """Runs the prototype pipeline of ``starter/`` on local raw data, for measuring on real devices (docs/PLAN.md phase 1).
 
 The starter scripts stay untouched: their fixed paths are replaced in memory, then they run one after another in the
-output directory. The result is a static page (``index.html``, ``stadt.js``, ``daten.json``) under ``<out>/seite``.
+output directory. The result is a static page (``index.html``, ``stadt.js``, ``daten.json``) under ``<out>/seite``, with the
+measurement overlay ``messung.js`` (frame rate, load time, memory) added to the copy of ``index.html``.
 
 Usage: python -m scripts.prototype.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out var/prototype
 """
@@ -50,8 +51,14 @@ def build(osm: Path, lod2: Path, out: Path) -> Path:
     finally:
         os.chdir(previous)
 
-    for name in ('index.html', 'stadt.js'):
-        shutil.copyfile(STARTER / name, page / name)
+    shutil.copyfile(STARTER / 'stadt.js', page / 'stadt.js')
+    shutil.copyfile(Path(__file__).with_name('messung.js'), page / 'messung.js')
+    html = (STARTER / 'index.html').read_text(encoding='utf-8')
+    if '</body>' not in html:
+        raise SystemExit('index.html: </body> not found, starter changed?')
+    # Measurement overlay for phase 1, only in this copy
+    html = html.replace('</body>', '<script src="messung.js"></script>\n</body>', 1)
+    (page / 'index.html').write_text(html, encoding='utf-8')
     return page
 
 
