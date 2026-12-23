@@ -7,10 +7,12 @@ namespace App\Live\Collector;
 use App\Entity\FetchLog;
 use App\Live\Model\ChargingStatus;
 use App\Live\Model\LiveState;
+use App\Live\Model\RadarSeries;
 use App\Live\Model\SolarNow;
 use App\Live\Model\TrainBoard;
 use App\Live\Model\Weather;
 use App\Live\Rule\EventDetector;
+use App\Live\Source\BrightSkyClient;
 use App\Live\Source\OpenMeteoClient;
 use App\Live\Source\SingoldstromClient;
 use App\Live\Source\SingoldtaktClient;
@@ -42,6 +44,7 @@ class LiveCollector
         private readonly SingoldtaktClient $singoldtakt,
         private readonly SingoldstromClient $singoldstrom,
         private readonly OpenMeteoClient $openMeteo,
+        private readonly BrightSkyClient $brightSky,
         private readonly LiveSnapshotRepository $snapshots,
         private readonly LiveMetricRepository $metrics,
         private readonly FetchLogRepository $logs,
@@ -119,6 +122,7 @@ class LiveCollector
                 Sources::TRAINS => $this->storeTrains($this->singoldtakt->board(), $started),
                 Sources::SOLAR => $this->storeSolar($this->singoldstrom->now(), $started),
                 Sources::CHARGING => $this->storeCharging($this->singoldstrom->chargingStations(), $started),
+                Sources::RADAR => $this->storeRadar($this->brightSky->radar($started), $started),
                 default => $this->storeWeather($this->openMeteo->current(), $started),
             };
             $status = FetchLog::OK;
@@ -175,6 +179,12 @@ class LiveCollector
         $this->metrics->add('weather.precipitation', $weather->time, $weather->precipitation);
         $this->metrics->add('weather.snowfall', $weather->time, $weather->snowfall);
         $this->metrics->add('weather.cloud_cover', $weather->time, $weather->cloudCover);
+    }
+
+    /** Only the last answer: the images replace each other, nothing goes into the time series */
+    private function storeRadar(RadarSeries $radar, DateTimeImmutable $fetchedAt): void
+    {
+        $this->snapshots->store(Sources::RADAR, $fetchedAt, $radar->run, $radar->toPayload());
     }
 
     /**

@@ -9,6 +9,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * Mocked sources: answers from tests/Fixtures/sources by URL path. Overrides replace single answers (body or status).
+ * The radar has no real answer yet: by default it is a self-made dry one (BuiltRadar), fresh at the clock of the tests.
  */
 final class SourceResponses
 {
@@ -21,14 +22,21 @@ final class SourceResponses
         'https://open-meteo.test/v1/forecast' => 'real-open-meteo-current.json',
     ];
 
+    public const string RADAR = 'https://brightsky.test/radar';
+    /** Newest radar run by default: two minutes before the clock of LiveTestCase */
+    public const string RADAR_RUN = '2026-12-22T17:15:00+00:00';
+
     /** @var list<string> */
     public array $requested = [];
+
+    /** @var list<string> */
+    public array $urls = [];
 
     /**
      * @param array<string, MockResponse> $overrides by URL without query
      */
     public function __construct(
-        private readonly array $overrides = [],
+        public array $overrides = [],
     ) {}
 
     public static function fixture(string $file): string
@@ -74,13 +82,27 @@ final class SourceResponses
         });
     }
 
+    /**
+     * The radar does not answer: everything follows Open-Meteo again, as before the radar.
+     *
+     * @param array<string, MockResponse> $others
+     */
+    public static function withoutRadar(array $others = []): self
+    {
+        return new self([self::RADAR => new MockResponse('', ['http_code' => 503])] + $others);
+    }
+
     public function client(): MockHttpClient
     {
         return new MockHttpClient(function (string $_method, string $url): MockResponse {
             $path = explode('?', $url, 2)[0];
             $this->requested[] = $path;
+            $this->urls[] = $url;
             if (array_key_exists($path, $this->overrides)) {
                 return $this->overrides[$path];
+            }
+            if (self::RADAR === $path) {
+                return BuiltRadar::response(BuiltRadar::dry(self::RADAR_RUN));
             }
             $file = self::FILES[$path] ?? null;
 

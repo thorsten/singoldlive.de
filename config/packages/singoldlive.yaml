@@ -12,6 +12,7 @@ parameters:
     app.source.singoldtakt: 'https://singoldtakt.de'
     app.source.singoldstrom: 'https://singoldstrom.de'
     app.source.open_meteo: 'https://api.open-meteo.com'
+    app.source.bright_sky: 'https://api.brightsky.dev'
 
     # Je Quelle: Abrufabstand und Grenze für „veraltet“ in Minuten (docs/PLAN.md 5.1). Pflichtquellen lassen
     # /api/status mit 503 antworten, sobald sie veraltet sind. Die Anlagen holt der tägliche Lauf.
@@ -20,7 +21,19 @@ parameters:
         solar: { interval: 5, stale: 45, required: true, label: 'Singoldstrom (Marktstammdatenregister, Open-Meteo)' }
         charging: { interval: 10, stale: 45, required: true, label: 'Singoldstrom (Ladesäulenregister)' }
         weather: { interval: 15, stale: 90, required: true, label: 'Open-Meteo' }
+        # Fällt das Radar aus, gilt wieder das Wetter von Open-Meteo; /api/status bleibt bei 200
+        radar: { interval: 5, stale: 20, required: false, label: 'Deutscher Wetterdienst (Radar), über Bright Sky' }
         plants: { interval: 1440, stale: 2880, required: false, label: 'Singoldstrom (Marktstammdatenregister)' }
+
+    # Radar (docs/PLAN.md 3.7 und 5.8)
+    # Umkreis der Abfrage in Metern des Rasters; ergibt 81 × 81 Zellen
+    app.radar.distance: 40000
+    # Niederschlag gilt ab so vielen Millimetern je Stunde im Mittel der 3 × 3 Zellen um die Stadtmitte
+    app.radar.threshold_mm_h: 0.25
+    # Ein Beginn wird nur genannt, wenn er höchstens so viele Minuten entfernt ist
+    app.radar.announce_minutes: 60
+    # GET /api/radar: höchstens so viele Bytes nach gzip, sonst nur jedes zweite Bild
+    app.radar.max_bytes: 60000
 
     # Überschrift (docs/PLAN.md 5.5)
     app.headline:
@@ -31,9 +44,11 @@ parameters:
         delay_minutes: 5
         # Regel 3: starker Regen ab so vielen Millimetern in der letzten Viertelstunde (Open-Meteo „precipitation“)
         heavy_rain_mm: 2.5
-        # Regel 4: Solarstrom deckt den Verbrauch, ab diesem Anteil (Singoldstrom „selfSufficiencyNow“, 1 = 100 %)
+        # Regel 4: Niederschlag beginnt laut Radar in höchstens so vielen Minuten
+        rain_soon_minutes: 30
+        # Regel 5: Solarstrom deckt den Verbrauch, ab diesem Anteil (Singoldstrom „selfSufficiencyNow“, 1 = 100 %)
         solar_full_share: 1.0
-        # Regel 6: Morgens (bis zu dieser Stunde) zählt der nächste Zug nach Augsburg, danach der nächste überhaupt
+        # Regel 7: Morgens (bis zu dieser Stunde) zählt der nächste Zug nach Augsburg, danach der nächste überhaupt
         morning_until_hour: 12
 
     # Eine Überschrift bleibt mindestens so viele Sekunden stehen, außer ihre Grundlage stimmt nicht mehr
@@ -61,3 +76,4 @@ when@test:
         app.source.singoldtakt: 'https://singoldtakt.test'
         app.source.singoldstrom: 'https://singoldstrom.test'
         app.source.open_meteo: 'https://open-meteo.test'
+        app.source.bright_sky: 'https://brightsky.test'

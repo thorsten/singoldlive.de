@@ -81,6 +81,21 @@ final class CommandsTest extends LiveTestCase
             static::assertCount(4, $board['departures']);
             static::assertFileExists($directory . '/real-open-meteo-current.json');
             static::assertFileDoesNotExist($directory . '/real-singoldstrom-plants.json');
+
+            // The radar keeps every image: measurement and forecast stand in one list
+            $radar = json_decode((string) file_get_contents($directory . '/real-brightsky-radar.json'), true);
+            static::assertIsArray($radar);
+            static::assertCount(31, $radar['radar']);
+            $asked = array_values(array_filter($this->responses->urls, static fn(string $url): bool => str_starts_with(
+                $url,
+                'https://brightsky.test/radar?',
+            )));
+            static::assertCount(1, $asked);
+            $query = [];
+            parse_str((string) parse_url($asked[0], PHP_URL_QUERY), $query);
+            // 17:17 UTC: half an hour back, rounded down to five minutes, and two hours ahead
+            static::assertSame('2026-12-22T16:45:00+00:00', $query['date']);
+            static::assertSame('2026-12-22T19:17:00+00:00', $query['last_date']);
         } finally {
             new Filesystem()->remove($directory);
         }

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Live\Source\BrightSkyClient;
 use App\Live\Source\JsonFetcher;
 use App\Live\Source\OpenMeteoClient;
 use App\Live\Source\SourceException;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
@@ -16,7 +18,8 @@ use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Saves real, shortened answers of every source as raw material for test fixtures (tests/Fixtures/sources/README.md).
- * Lists are cut to a few entries; nothing else is changed.
+ * Lists are cut to a few entries; nothing else is changed. The radar keeps all its images: measurement and forecast
+ * stand in one list, and tests need both.
  */
 #[AsCommand(name: 'app:live:fetch-samples', description: 'Save real, shortened answers of all sources for fixtures')]
 final readonly class FetchSamplesCommand
@@ -26,12 +29,16 @@ final readonly class FetchSamplesCommand
 
     public function __construct(
         private JsonFetcher $fetcher,
+        private BrightSkyClient $brightSky,
+        private ClockInterface $clock,
         #[Autowire('%app.source.singoldtakt%')]
         private string $singoldtakt,
         #[Autowire('%app.source.singoldstrom%')]
         private string $singoldstrom,
         #[Autowire('%app.source.open_meteo%')]
         private string $openMeteo,
+        #[Autowire('%app.source.bright_sky%')]
+        private string $brightSkyUri,
         #[Autowire('%app.location.latitude%')]
         private float $latitude,
         #[Autowire('%app.location.longitude%')]
@@ -61,6 +68,11 @@ final readonly class FetchSamplesCommand
                     'current' => OpenMeteoClient::FIELDS,
                     'timezone' => 'UTC',
                 ],
+                null,
+            ],
+            'real-brightsky-radar.json' => [
+                $this->brightSkyUri . '/radar',
+                $this->brightSky->query($this->clock->now()),
                 null,
             ],
         ];

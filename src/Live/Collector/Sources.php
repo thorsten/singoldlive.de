@@ -17,9 +17,10 @@ final readonly class Sources
     public const string CHARGING = 'charging';
     public const string WEATHER = 'weather';
     public const string PLANTS = 'plants';
+    public const string RADAR = 'radar';
 
     /** Sources of the live run, in this order */
-    public const array LIVE = [self::TRAINS, self::SOLAR, self::CHARGING, self::WEATHER];
+    public const array LIVE = [self::TRAINS, self::SOLAR, self::CHARGING, self::WEATHER, self::RADAR];
 
     /**
      * @param array<string, array{interval: int, stale: int, required: bool, label: string}> $sources

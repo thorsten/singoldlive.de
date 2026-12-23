@@ -10,6 +10,7 @@ use App\Live\Model\Departure;
 use App\Live\Model\SolarNow;
 use App\Live\Model\TrainBoard;
 use App\Live\Model\Weather;
+use App\Live\Radar\RainOutlook;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -78,12 +79,14 @@ final class States
         float $snowfall = 0.0,
         int $code = 3,
         string $at = '2026-12-22 12:00',
+        float $temperature = 1.0,
+        float $cloudCover = 90.0,
     ): Weather {
         return new Weather(
             self::at($at),
-            1.0,
+            $temperature,
             $code,
-            90.0,
+            $cloudCover,
             $precipitation,
             $snowfall,
             null,
@@ -91,6 +94,30 @@ final class States
             250.0,
             10_000.0,
             true,
+        );
+    }
+
+    /**
+     * What a fresh radar says at $at: dry, falling with $mmH, or coming in $startsIn minutes. The last image is two
+     * hours after $at.
+     */
+    public static function rain(
+        string $state = RainOutlook::DRY,
+        float $mmH = 0.0,
+        ?int $startsIn = null,
+        ?int $endsIn = null,
+        string $at = '2026-12-22 12:00',
+    ): RainOutlook {
+        $now = self::at($at);
+
+        return new RainOutlook(
+            $state,
+            $now,
+            null === $startsIn ? null : $now->modify(sprintf('+%d minutes', $startsIn)),
+            null === $endsIn ? null : $now->modify(sprintf('+%d minutes', $endsIn)),
+            RainOutlook::FALLING === $state ? $mmH : 0.0,
+            RainOutlook::DRY === $state ? null : $mmH,
+            $now->modify('+2 hours'),
         );
     }
 }

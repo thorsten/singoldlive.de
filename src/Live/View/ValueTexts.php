@@ -6,6 +6,7 @@ namespace App\Live\View;
 
 use App\Live\Model\ChargingStatus;
 use App\Live\Model\Departure;
+use App\Live\Model\Precipitation;
 use App\Live\Model\SolarNow;
 use App\Live\Model\Weather;
 use App\Live\Rule\Wording;
@@ -20,38 +21,6 @@ use DateTimeZone;
 final class ValueTexts
 {
     public const string NO_DATA = 'keine aktuellen Daten';
-
-    /** WMO weather codes as Open-Meteo sends them */
-    private const array WEATHER = [
-        0 => 'klar',
-        1 => 'überwiegend klar',
-        2 => 'teils bewölkt',
-        3 => 'bedeckt',
-        45 => 'Nebel',
-        48 => 'Nebel mit Reif',
-        51 => 'leichter Nieselregen',
-        53 => 'Nieselregen',
-        55 => 'starker Nieselregen',
-        56 => 'gefrierender Nieselregen',
-        57 => 'gefrierender Nieselregen',
-        61 => 'leichter Regen',
-        63 => 'Regen',
-        65 => 'starker Regen',
-        66 => 'gefrierender Regen',
-        67 => 'gefrierender Regen',
-        71 => 'leichter Schneefall',
-        73 => 'Schneefall',
-        75 => 'starker Schneefall',
-        77 => 'Schneegriesel',
-        80 => 'Regenschauer',
-        81 => 'Regenschauer',
-        82 => 'heftige Regenschauer',
-        85 => 'Schneeschauer',
-        86 => 'starke Schneeschauer',
-        95 => 'Gewitter',
-        96 => 'Gewitter mit Hagel',
-        99 => 'Gewitter mit Hagel',
-    ];
 
     /**
      * Bahnhof: the next departure that is not gone yet.
@@ -137,7 +106,8 @@ final class ValueTexts
     }
 
     /**
-     * Himmel: temperature and weather; without fresh data the sun times, which are computed.
+     * Himmel: temperature and weather; without fresh data the sun times, which are computed. While the radar is fresh
+     * it says whether something falls ($precipitation), so the words never contradict the picture.
      *
      * @return array{label: string, value: string, detail: string}
      */
@@ -146,6 +116,7 @@ final class ValueTexts
         ?DateTimeImmutable $sunrise,
         ?DateTimeImmutable $sunset,
         string $timezone,
+        ?Precipitation $precipitation = null,
     ): array {
         if (null === $weather) {
             $sun =
@@ -160,7 +131,7 @@ final class ValueTexts
             return ['label' => 'Himmel', 'value' => self::NO_DATA, 'detail' => $sun];
         }
         $temperature = str_replace('-', '−', number_format($weather->temperature, 1, ',', '.'));
-        $words = self::WEATHER[$weather->weatherCode] ?? 'Wetter unbekannt';
+        $words = WeatherWords::of($weather, $precipitation);
 
         return [
             'label' => 'Himmel',

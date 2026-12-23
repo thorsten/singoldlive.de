@@ -13,6 +13,9 @@ use DateTimeInterface;
  */
 final readonly class Weather
 {
+    private const array SNOW_CODES = [71, 73, 75, 77, 85, 86];
+    private const array RAIN_CODES = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
+
     public function __construct(
         public DateTimeImmutable $time,
         public float $temperature,
@@ -50,7 +53,28 @@ final readonly class Weather
     /** It snows: fresh snow in the last interval or a snow weather code (WMO 71–77, 85, 86) */
     public function isSnowing(): bool
     {
-        return $this->snowfall > 0.0 || in_array($this->weatherCode, [71, 73, 75, 77, 85, 86], true);
+        return $this->snowfall > 0.0 || in_array($this->weatherCode, self::SNOW_CODES, true);
+    }
+
+    /**
+     * What the radar sees falls as snow: Open-Meteo reports snowfall, or it is not warmer than 0 °C there. The radar
+     * cannot tell rain from snow; the limit of 0 °C is our own rule (docs/DECISIONS.md).
+     */
+    public function isFrozen(): bool
+    {
+        return $this->isSnowing() || $this->temperature <= 0.0;
+    }
+
+    /** WMO codes for drizzle, rain, freezing rain, showers and thunderstorms */
+    public function isRainCode(): bool
+    {
+        return in_array($this->weatherCode, self::RAIN_CODES, true);
+    }
+
+    /** Any WMO code that says something falls */
+    public function isPrecipitationCode(): bool
+    {
+        return $this->isRainCode() || in_array($this->weatherCode, self::SNOW_CODES, true);
     }
 
     /**

@@ -10,7 +10,7 @@ use DateTimeZone;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Rules 1, 2 and 6 of docs/PLAN.md 5.5 (trains), each on its own: a headline if the rule applies, else null. Thresholds come from
+ * Rules 1, 2 and 7 of docs/PLAN.md 5.5 (trains), each on its own: a headline if the rule applies, else null. Thresholds come from
  * the config, texts are German and only state what the numbers on the page carry.
  */
 final readonly class TrainHeadlines

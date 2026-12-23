@@ -7,12 +7,15 @@ namespace App\Live\Collector;
 use App\Entity\LiveSnapshot;
 use App\Live\Model\ChargingStatus;
 use App\Live\Model\LiveState;
+use App\Live\Model\RadarSeries;
 use App\Live\Model\SolarNow;
 use App\Live\Model\TrainBoard;
 use App\Live\Model\Weather;
+use App\Live\Radar\RainOutlook;
 use App\Live\Source\SourceException;
 use App\Repository\LiveSnapshotRepository;
 use DateTimeImmutable;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Reads the stored snapshots back as models and decides what is stale (docs/PLAN.md 5.1).
@@ -22,6 +25,10 @@ final readonly class LiveStore
     public function __construct(
         private LiveSnapshotRepository $snapshots,
         private Sources $sources,
+        #[Autowire('%app.radar.threshold_mm_h%')]
+        private float $rainThreshold,
+        #[Autowire('%app.radar.announce_minutes%')]
+        private int $rainAnnounceMinutes,
     ) {}
 
     public function snapshot(string $source): ?LiveSnapshot
@@ -57,7 +64,27 @@ final readonly class LiveStore
             self::model($use(Sources::SOLAR), SolarNow::fromPayload(...)),
             self::model($use(Sources::CHARGING), ChargingStatus::fromPayload(...)),
             self::model($use(Sources::WEATHER), Weather::fromPayload(...)),
+            $this->rain($now),
         );
+    }
+
+    /** The radar images, also when they are stale (GET /api/radar says so itself) */
+    public function radar(): ?RadarSeries
+    {
+        return self::model($this->snapshot(Sources::RADAR), RadarSeries::fromPayload(...));
+    }
+
+    /**
+     * What a fresh radar says for the town; null when it is stale or has no image for now. Then the weather of
+     * Open-Meteo decides again, as before the radar.
+     */
+    public function rain(DateTimeImmutable $now): ?RainOutlook
+    {
+        $radar = $this->isStale(Sources::RADAR, $now) ? null : $this->radar();
+
+        return null === $radar
+            ? null
+            : RainOutlook::from($radar, $now, $this->rainThreshold, $this->rainAnnounceMinutes);
     }
 
     /**

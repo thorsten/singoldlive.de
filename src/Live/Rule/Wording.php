@@ -60,6 +60,16 @@ final class Wording
         return 'in ' . (1 === $minutes ? 'einer Minute' : self::minutes($minutes));
     }
 
+    /** "Regen", "Schnee" or, when no fresh weather names the kind, "Niederschlag" (Precipitation::RAIN, SNOW) */
+    public static function precipitation(?string $kind): string
+    {
+        return match ($kind) {
+            'rain' => 'Regen',
+            'snow' => 'Schnee',
+            default => 'Niederschlag',
+        };
+    }
+
     /** First letter upper case, for the start of a sentence */
     public static function capitalized(string $text): string
     {

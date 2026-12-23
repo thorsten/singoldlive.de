@@ -16,9 +16,10 @@ final readonly class HeadlineSelector
     public const int CANCELED = 1;
     public const int ARRIVING_LATE = 2;
     public const int WEATHER = 3;
-    public const int SOLAR = 4;
-    public const int CHARGING = 5;
-    public const int TIME_OF_DAY = 6;
+    public const int RAIN_SOON = 4;
+    public const int SOLAR = 5;
+    public const int CHARGING = 6;
+    public const int TIME_OF_DAY = 7;
 
     public function __construct(
         private TrainHeadlines $trains,
@@ -48,7 +49,14 @@ final readonly class HeadlineSelector
 
     private function first(LiveState $state): Headline
     {
-        foreach ([self::CANCELED, self::ARRIVING_LATE, self::WEATHER, self::SOLAR, self::CHARGING] as $rule) {
+        foreach ([
+            self::CANCELED,
+            self::ARRIVING_LATE,
+            self::WEATHER,
+            self::RAIN_SOON,
+            self::SOLAR,
+            self::CHARGING,
+        ] as $rule) {
             $headline = $this->rule($rule, $state);
             if (null !== $headline) {
                 return $headline;
@@ -64,6 +72,7 @@ final readonly class HeadlineSelector
             self::CANCELED => $this->trains->canceled($state),
             self::ARRIVING_LATE => $this->trains->arrivingLate($state),
             self::WEATHER => $this->rules->weather($state),
+            self::RAIN_SOON => $this->rules->rainSoon($state),
             self::SOLAR => $this->rules->solar($state),
             self::CHARGING => $this->rules->charging($state),
             default => $this->trains->timeOfDay($state),

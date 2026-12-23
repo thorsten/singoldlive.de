@@ -142,16 +142,14 @@ final readonly class EventDetector
      */
     private function snow(LiveState $previous, LiveState $current): array
     {
-        if (null === $previous->weather || null === $current->weather) {
+        // Radar while it is fresh, else Open-Meteo: the same answer as picture and headline
+        $before = $previous->precipitation();
+        $now = $current->precipitation();
+        if (null === $before || null === $now || $before->snowing() === $now->snowing()) {
             return [];
         }
-        $was = $previous->weather->isSnowing();
-        $is = $current->weather->isSnowing();
-        if ($was === $is) {
-            return [];
-        }
-        $type = $is ? self::SNOW_START : self::SNOW_END;
-        $time = $current->weather->time;
+        $type = $now->snowing() ? self::SNOW_START : self::SNOW_END;
+        $time = $now->time;
 
         return [new Event($type, $time, sprintf('%s:%s', $type, $time->format('YmdHi')), [])];
     }

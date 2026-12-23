@@ -30,37 +30,44 @@ final class CollectorTest extends LiveTestCase
         $first = $this->collector()->collect();
         static::assertFalse($first['locked']);
         static::assertSame(
-            ['trains' => 'ok', 'solar' => 'ok', 'charging' => 'ok', 'weather' => 'ok'],
+            ['trains' => 'ok', 'solar' => 'ok', 'charging' => 'ok', 'weather' => 'ok', 'radar' => 'ok'],
             $first['sources'],
         );
 
         $snapshots = $this->entityManager()->getRepository(LiveSnapshot::class)->findAll();
-        static::assertCount(4, $snapshots);
+        static::assertCount(5, $snapshots);
         $metrics = $this->entityManager()->getRepository(LiveMetric::class)->count([]);
         static::assertSame(11, $metrics);
 
         // Right after: nothing is due
         $again = $this->collector()->collect();
         static::assertSame(
-            ['trains' => 'skipped', 'solar' => 'skipped', 'charging' => 'skipped', 'weather' => 'skipped'],
+            [
+                'trains' => 'skipped',
+                'solar' => 'skipped',
+                'charging' => 'skipped',
+                'weather' => 'skipped',
+                'radar' => 'skipped',
+            ],
             $again['sources'],
         );
 
-        // Five minutes later (cron drift of a few seconds allowed): trains and solar, charging after ten, weather after 15
+        // Five minutes later (cron drift of a few seconds allowed): trains, solar and radar, charging after ten, weather after 15
         $this->clock->modify('+4 minutes 45 seconds');
         static::assertSame(
-            ['trains' => 'ok', 'solar' => 'ok', 'charging' => 'skipped', 'weather' => 'skipped'],
+            ['trains' => 'ok', 'solar' => 'ok', 'charging' => 'skipped', 'weather' => 'skipped', 'radar' => 'ok'],
             $this->collector()->collect()['sources'],
         );
         $this->clock->modify('+10 minutes 15 seconds');
         static::assertSame(
-            ['trains' => 'ok', 'solar' => 'ok', 'charging' => 'ok', 'weather' => 'ok'],
+            ['trains' => 'ok', 'solar' => 'ok', 'charging' => 'ok', 'weather' => 'ok', 'radar' => 'ok'],
             $this->collector()->collect()['sources'],
         );
 
-        // Same source times give no duplicates; charging has no source time, so its three series grow per fetch
+        // Same source times give no duplicates; charging has no source time, so its three series grow per fetch. The
+        // radar writes no series at all: only its last answer is kept
         static::assertSame(14, $this->entityManager()->getRepository(LiveMetric::class)->count([]));
-        static::assertSame(10, $this->entityManager()->getRepository(FetchLog::class)->count([]));
+        static::assertSame(13, $this->entityManager()->getRepository(FetchLog::class)->count([]));
         static::assertNotContains(
             'https://singoldtakt.de/api/board',
             $this->responses->requested,

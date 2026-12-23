@@ -39,8 +39,8 @@ final class ApiTest extends LiveTestCase
         $live = $this->json('/api/live');
 
         static::assertSame('2026-12-22T17:17:00+00:00', $live['generatedAt']);
-        // 18:17 local time: nothing is canceled or late, it is foggy and dark, the next train leaves in nine minutes: rule 6
-        static::assertSame(6, $live['headline']['rule']);
+        // 18:17 local time: nothing is canceled or late, it is foggy and dark, the radar is dry, the next train leaves in nine minutes: rule 7
+        static::assertSame(7, $live['headline']['rule']);
         static::assertSame('Der nächste Zug nach Kempten kommt in neun Minuten.', $live['headline']['text']);
         static::assertSame(
             [
@@ -85,7 +85,10 @@ final class ApiTest extends LiveTestCase
 
     public function testSnowfallMakesTheHeadline(): void
     {
-        $this->boot(new SourceResponses(['https://open-meteo.test/v1/forecast' => SourceResponses::snowfall()]));
+        // Without radar: whether it snows says Open-Meteo, as before the radar
+        $this->boot(SourceResponses::withoutRadar([
+            'https://open-meteo.test/v1/forecast' => SourceResponses::snowfall(),
+        ]));
         $this->cron('live');
         $live = $this->json('/api/live');
 

@@ -23,7 +23,7 @@ final class HeadlineSelectorTest extends TestCase
                 'delay_minutes' => 5,
                 'morning_until_hour' => 12,
             ], 'Europe/Berlin'),
-            new HeadlineRules(['heavy_rain_mm' => 2.5, 'solar_full_share' => 1.0]),
+            new HeadlineRules(['heavy_rain_mm' => 2.5, 'rain_soon_minutes' => 30, 'solar_full_share' => 1.0]),
             120,
         );
     }
