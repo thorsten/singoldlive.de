@@ -5,7 +5,7 @@ import type { ChargingInput } from '../../engine/charging';
 import type { BuildingPick } from '../../engine/pick';
 import type { HomeRoof, PlantsCollection } from '../../engine/solar';
 import type { TrainDeparture } from '../../engine/trains';
-import type { QualityLevel } from '../../engine/quality';
+import { loadQuality, saveQuality, type QualityLevel } from '../../engine/quality';
 import { decodeRadar, type RadarResponse } from '../../engine/radar';
 import { skyState, type SkyInput } from '../../engine/sky';
 import { HOME_EVENT, loadHome, loadHomeSettings } from '../../search/house';
@@ -98,7 +98,7 @@ export function CityView({
   const engine = useRef<Engine | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'off'>(() => (hasWebGl() ? 'loading' : 'off'));
   // Stufe von Hand nur für diesen Besuch; „auto“ überlässt sie der Bildrate
-  const [quality, setQuality] = useState<QualityLevel | 'auto'>('auto');
+  const [quality, setQuality] = useState<QualityLevel | 'auto'>(loadQuality);
   const [level, setLevel] = useState<QualityLevel | null>(null);
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
@@ -237,7 +237,11 @@ export function CityView({
           Bildqualität
           <select
             value={quality}
-            onChange={(event) => setQuality(event.target.value as QualityLevel | 'auto')}
+            onChange={(event) => {
+              const chosen = event.target.value as QualityLevel | 'auto';
+              saveQuality(chosen);
+              setQuality(chosen);
+            }}
             className="min-h-11 bg-transparent font-bold text-panel-ink"
           >
             <option value="auto" className="text-panel">

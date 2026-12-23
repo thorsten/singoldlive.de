@@ -168,8 +168,19 @@ describe('CityView', () => {
 
     await user.selectOptions(select, 'high');
     expect(created?.setQuality).toHaveBeenLastCalledWith('high');
+    expect(window.localStorage.getItem('singoldlive-quality')).toBe('high');
     await user.selectOptions(select, 'auto');
     expect(created?.setQuality).toHaveBeenLastCalledWith(null);
+    expect(window.localStorage.getItem('singoldlive-quality')).toBeNull();
+  });
+
+  it('starts with the quality remembered in the browser', async () => {
+    withWebGl();
+    window.localStorage.setItem('singoldlive-quality', 'high');
+    render(<CityView target={null} />);
+    await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
+    expect(engine.instances[0]?.setQuality).toHaveBeenLastCalledWith('high');
+    expect(screen.getByRole('combobox', { name: 'Bildqualität' })).toHaveValue('high');
   });
 
   it('reports clicked houses, shows the buttons it is given and puts up the sign of my house', async () => {

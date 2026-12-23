@@ -88,3 +88,28 @@ export class QualityGovernor {
 export function startLevel(renderer: string): QualityLevel {
   return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer) ? 'low' : 'medium';
 }
+
+export const QUALITY_KEY = 'singoldlive-quality';
+
+/** Fest gewählte Bildqualität aus dem localStorage; ohne Eintrag oder mit kaputtem Eintrag: automatisch */
+export function loadQuality(): QualityLevel | 'auto' {
+  try {
+    const raw = window.localStorage.getItem(QUALITY_KEY);
+    return raw === 'low' || raw === 'medium' || raw === 'high' ? raw : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+/** Merkt die fest gewählte Bildqualität nur im Browser; „automatisch“ löscht den Eintrag */
+export function saveQuality(quality: QualityLevel | 'auto'): void {
+  try {
+    if (quality === 'auto') {
+      window.localStorage.removeItem(QUALITY_KEY);
+    } else {
+      window.localStorage.setItem(QUALITY_KEY, quality);
+    }
+  } catch {
+    // Privater Modus ohne Speicher: dann eben nicht gemerkt
+  }
+}

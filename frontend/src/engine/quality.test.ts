@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { pixelRatio, QUALITY, QualityGovernor, startLevel } from './quality';
+import { describe, expect, it, vi } from 'vitest';
+import { loadQuality, pixelRatio, QUALITY, QUALITY_KEY, QualityGovernor, saveQuality, startLevel } from './quality';
 
 describe('quality', () => {
   it('lowers the pixel density by level and caps big windows', () => {
@@ -53,5 +53,29 @@ describe('startLevel', () => {
     expect(startLevel('ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)')).toBe('medium');
     expect(startLevel('Apple GPU')).toBe('medium');
     expect(startLevel('')).toBe('medium');
+  });
+
+  it('remembers a fixed level in the browser and forgets it on automatic', () => {
+    expect(loadQuality()).toBe('auto');
+    saveQuality('high');
+    expect(window.localStorage.getItem(QUALITY_KEY)).toBe('high');
+    expect(loadQuality()).toBe('high');
+    saveQuality('auto');
+    expect(window.localStorage.getItem(QUALITY_KEY)).toBeNull();
+    expect(loadQuality()).toBe('auto');
+  });
+
+  it('ignores a broken entry and a browser without storage', () => {
+    window.localStorage.setItem(QUALITY_KEY, 'ultra');
+    expect(loadQuality()).toBe('auto');
+    const blocked = () => {
+      throw new Error('blocked');
+    };
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    expect(loadQuality()).toBe('auto');
+    expect(() => saveQuality('low')).not.toThrow();
+    get.mockRestore();
+    set.mockRestore();
   });
 });

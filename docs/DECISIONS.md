@@ -419,6 +419,9 @@ Abschnitt 7, Einzelheiten in `docs/DESIGN.md`:
   deshalb höher als in der Vorlage. Eine Unterzeile unter der Überschrift („Dafür scheint die Sonne.“) gibt es nicht,
   weil die Überschrift nach Plan 5.5 nur einen Satz liefert. Die Bildqualität steht unter „Nur Stadt“ und „Vollbild“,
   wo in der Vorlage die Vorführknöpfe für die Tageszeit standen.
+- Nachtrag (Wunsch des Betreibers vom 23.12.2026): Eine fest gewählte Bildqualität merkt sich der Browser im
+  `localStorage` unter `singoldlive-quality` (`loadQuality`, `saveQuality` in `engine/quality.ts`); „automatisch“ löscht
+  den Eintrag. Steht auf `/datenschutz`.
 - Die bildschirmfüllende Stadt kostet ohne Grafikkarte mehr Zeit: In Docker brauchte der axe-Test auf `/` über 30 s
   (Laden 7 s, Sichtbarkeit 8 s, axe 11 s). Er hat dort jetzt 60 s; die Stadt bleibt an, damit axe Schilder und Knöpfe
   über ihr mitprüft.

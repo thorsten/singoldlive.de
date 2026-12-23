@@ -25,7 +25,8 @@ export function PrivacyPage() {
         (localStorage) unter dem Schlüssel <code>singoldlive-home</code>. Sie verlässt Ihr Gerät nicht, wird nicht an uns
         übertragen und dient nur der Anzeige. Im selben Eintrag stehen, falls Sie sie setzen, Ihre Einstellungen zu diesem
         Haus: eigene Solarmodule und ein gedrehtes Dach. Mit „Nicht mehr merken“ oder über die Browsereinstellungen löschen Sie sie.
-        Suchanfragen werden nicht gespeichert: Die Adressliste lädt Ihr Browser einmal und durchsucht sie selbst.
+        Wählen Sie eine feste Bildqualität, merkt sich Ihr Browser sie unter dem Schlüssel <code>singoldlive-quality</code>;
+        „automatisch“ löscht den Eintrag wieder. Suchanfragen werden nicht gespeichert: Die Adressliste lädt Ihr Browser einmal und durchsucht sie selbst.
       </p>
       <h2>Cache für die Nutzung ohne Netz</h2>
       <p>
