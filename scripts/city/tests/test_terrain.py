@@ -178,11 +178,11 @@ def test_strip_medians_within_a_metre(result: terrain.TerrainResult, x0: int, ex
     # in the northern half, 22 at 558.4 to 560.2 m in the southern one), and between the houses the raster is a guess.
     raster = result.raster
     under = [terrain.height_at(raster, p.x, p.z) + BASE for p in result.points if x0 <= p.x < x0 + 100 and 0 <= p.z < 200]
-    assert float(np.median(under)) == pytest.approx(expected, abs=0.8)
-    # Also the median of all raster nodes of the box stays within the metre; in the box at x 0 it sits exactly on it
+    assert float(np.median(under)) == pytest.approx(expected, abs=0.7)
+    # Also the median of all raster nodes of the box stays within the metre (largest: 0.9 m in the box at x 0)
     columns = slice((x0 - raster.x0) // 10, (x0 - raster.x0) // 10 + 11)
     rows = slice((0 - raster.z0) // 10, (0 - raster.z0) // 10 + 21)
-    assert abs(float(np.median(raster.heights[rows, columns])) / 10 + BASE - expected) <= 1.0 + 1e-9
+    assert abs(float(np.median(raster.heights[rows, columns])) / 10 + BASE - expected) <= 0.95
 
 
 @raw
@@ -204,7 +204,7 @@ def test_buildings_stand_close_to_the_raster(result: terrain.TerrainResult) -> N
     inside = [p for p in result.points if -1200 <= p.x <= 400 and -400 <= p.z <= 400]
     gaps = [abs(cleaned[p.id] - BASE - terrain.height_at(result.raster, centre[p.id].x, centre[p.id].y)) for p in inside]
     # Smoothing moves the ground away from single houses; the walls reach 1.5 m further down to cover that
-    assert float(np.percentile(gaps, 99)) < 1.5
+    assert float(np.percentile(gaps, 99)) < 1.0
     assert float(np.median(gaps)) < 0.3
 
 

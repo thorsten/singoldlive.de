@@ -56,8 +56,10 @@ SPIKE_TILES: tuple[Tile, ...] = tuple((i, j) for j in (-1, 0) for i in (-3, -2, 
 OUTLIER_METRES = 3.0
 NEIGHBOURS = 8
 #: Interpolation: inverse distance weights over the nearest buildings, softened so a single house makes no spike.
-NEAREST = 12
-SOFTEN_METRES = 15.0
+#: Four neighbours and five metres keep the raster close to the houses (99 % within 0.94 m in the eight tiles); more
+#: neighbours smooth more but pull the ground away from them.
+NEAREST = 4
+SOFTEN_METRES = 5.0
 
 
 @dataclass(frozen=True)

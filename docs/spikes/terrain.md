@@ -29,13 +29,13 @@ Unten steht die Bildrate; der Link daneben wechselt bei gleichem Blick zwischen 
 | Dreiecke der Geometrie | 158 049 | 292 247 (+85 %); Boden und Wege 33 389 → 135 871, dazu 25 600 für den Boden selbst |
 | Gezeichnete Dreiecke, Übersicht, mit Schattenlauf | 528 315 | 662 511 |
 | Zeichenaufrufe, Übersicht | 113 | 120 |
-| Rechnen im Worker, Summe (Chromium, vier Läufe) | 91 bis 122 ms | 148 bis 161 ms |
-| Dasselbe in Node, Median aus 15 | 120 ms | 211 ms |
-| Höhenraster nach gzip | – | 9 710 Byte (31 670 roh); ganze Stadt 71 721 Byte |
-| Bildrate in der Sandbox | 5 bis 6 | 4 bis 5 |
+| Rechnen im Worker, Summe (Chromium, vier Läufe) | 90 bis 141 ms, ein Ausreißer 394 ms | 143 bis 195 ms |
+| Dasselbe in Node, Median aus 15 | 121 ms | 206 ms |
+| Höhenraster nach gzip | – | 11 031 Byte (31 670 roh); ganze Stadt 77 327 Byte |
+| Bildrate in der Sandbox | 5 bis 7 | 3 bis 6 |
 
 Die Bildrate stammt von SwiftShader **ohne Grafikkarte** und sagt nichts über Mac und iPad; dort bitte selbst ablesen.
-Prüfgrößen getroffen: 1. bis 99. Perzentil 543,9 bis 561,5 m, Median 552,2 m, 38 Ausreißer, Streifenwerte der Gebäude auf 0,29 m, das Raster an den Standorten der Häuser auf 0,68 m (`test_terrain.py`). Auch der Median aller Rasterknoten je Feld bleibt im Meter (höchstens 1,00 m, im Feld `x` 0). Er wiegt die Fläche, die Tabelle die Häuser (Feld `x` 0: +1,00 m, weil 33 Häuser im Norden auf 557,2 m stehen und 22 im Süden auf 558,4 bis 560,2 m).
+Prüfgrößen getroffen: 1. bis 99. Perzentil 543,9 bis 561,5 m, Median 552,2 m, 38 Ausreißer. Streifenwerte: Gebäude auf 0,29 m, Raster an den Standorten der Häuser auf 0,57 m, Median aller Rasterknoten je Feld auf 0,90 m (`test_terrain.py`). Interpolation über die vier nächsten Häuser; 99 % der Häuser stehen höchstens 0,94 m neben dem Raster.
 Klick und Zoom arbeiten ohne Sonderfall auf der gehobenen Geometrie (`messwerte.json`, Abschnitt `bedienung`).
 
 ## Grenzen und Abweichungen
