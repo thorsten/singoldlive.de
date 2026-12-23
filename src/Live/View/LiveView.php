@@ -21,7 +21,7 @@ use DateTimeZone;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Builds the answer of GET /api/live (docs/PLAN.md section 4): headline, trains, solar, charging and weather, each block
+ * Builds the answer of GET /api/live (docs/PLAN.md section 4): headline, trains, solar, charging, weather and rain, each block
  * with updatedAt, stale and source. Stale data is handled after docs/PLAN.md 5.1. generatedAt is the time of the answer.
  */
 final readonly class LiveView
@@ -60,6 +60,7 @@ final readonly class LiveView
             'solar' => $this->solar($now),
             'charging' => $this->charging($now),
             'weather' => $this->weather($now),
+            'rain' => $this->rain($now),
         ];
     }
 
@@ -96,6 +97,7 @@ final readonly class LiveView
                     $times['sunrise'] ?? null,
                     $times['sunset'] ?? null,
                     $this->timezone,
+                    $this->store->state($now)->precipitation(),
                 ),
         ];
     }
@@ -247,6 +249,33 @@ final readonly class LiveView
                 'sunset' => $times['sunset']?->format(DateTimeInterface::ATOM),
             ],
         ];
+    }
+
+    /**
+     * The outlook of the radar for the town (docs/PLAN.md 5.8): small, the grid itself comes from GET /api/radar.
+     * Stale or without an image for now: state null, and everything follows the weather block as before. "kind" comes
+     * from Open-Meteo, the radar cannot tell rain from snow.
+     *
+     * @return array<string, mixed>
+     */
+    private function rain(DateTimeImmutable $now): array
+    {
+        $state = $this->store->state($now);
+        $rain = $state->rain;
+        $kind = $state->precipitation()?->kind;
+
+        return (
+            $this->block(Sources::RADAR, $now)
+            + [
+                'state' => $rain?->state,
+                'kind' => null === $rain ? null : $kind,
+                'startsAt' => $rain?->startsAt?->format(DateTimeInterface::ATOM),
+                'endsAt' => $rain?->endsAt?->format(DateTimeInterface::ATOM),
+                'mmH' => $rain?->nowMmH,
+                'peakMmH' => $rain?->peakMmH,
+                'text' => null === $rain ? null : RainTexts::sentence($rain, $kind, $now, $this->timezone),
+            ]
+        );
     }
 
     private static function rounded(?float $value): ?float

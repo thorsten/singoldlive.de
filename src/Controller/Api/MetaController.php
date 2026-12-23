@@ -27,6 +27,13 @@ final readonly class MetaController
             'url' => 'https://open-meteo.com',
         ],
         [
+            'name' => 'Regenradar',
+            'attribution' => 'Radardaten: Deutscher Wetterdienst, bearbeitet',
+            'license' => 'CC BY 4.0',
+            'url' => 'https://www.dwd.de',
+            'via' => 'brightsky.dev',
+        ],
+        [
             'name' => 'Karte und Adressen',
             'attribution' => '© OpenStreetMap-Mitwirkende',
             'license' => 'ODbL 1.0',
