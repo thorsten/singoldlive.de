@@ -17,6 +17,7 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
+  MOUSE,
   MeshStandardMaterial,
   NeutralToneMapping,
   PCFShadowMap,
@@ -25,6 +26,7 @@ import {
   Quaternion,
   Raycaster,
   Scene,
+  TOUCH,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -195,6 +197,10 @@ export class Engine {
       // Zoomen dorthin, wo Maus oder Finger sind; Verschieben gleitet über den Boden statt in die Bildebene
       zoomToCursor: true,
       screenSpacePanning: false,
+      // Wie eine Karte: Ziehen verschiebt, was unter Maus oder Finger liegt. Drehen und neigen mit der rechten Taste,
+      // mit Umschalt und Ziehen (wie Umschalt und Pfeiltasten) oder mit zwei Fingern.
+      mouseButtons: { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE },
+      touches: { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE },
     });
     canvas.addEventListener('keydown', this.onKeyDown);
     // Vor den OrbitControls (Capture): beim Hineinzoomen den Blickpunkt an die Fläche unter dem Zeiger holen
@@ -794,6 +800,7 @@ export class Engine {
     this.canvas.dataset['distance'] = distance.toFixed(1);
     this.canvas.dataset['height'] = this.camera.position.y.toFixed(1);
     this.canvas.dataset['azimuth'] = this.currentView().azimuth.toFixed(1);
+    this.canvas.dataset['target'] = `${this.controls.target.x.toFixed(1)} ${this.controls.target.z.toFixed(1)}`;
     this.camera.near = Math.min(160, Math.max(2, distance * 0.04));
     this.camera.far = Math.max(3500, distance * 2 + 4500);
     this.camera.updateProjectionMatrix();

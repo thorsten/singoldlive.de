@@ -218,6 +218,40 @@ test('zoomt mit dem Mausrad bis nah an die Häuser unter dem Zeiger', async ({ p
   expect(Number(await canvas.getAttribute('data-height'))).toBeLessThan(40);
 });
 
+test('zieht die Stadt mit der linken Maustaste, ohne sie zu drehen; die rechte dreht', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Maustasten nur am Desktop');
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await expectWebGl(page);
+  const canvas = page.locator('canvas');
+  await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
+  await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
+  if (box === null) {
+    throw new Error('canvas without box');
+  }
+  const azimuth = async () => Number(await canvas.getAttribute('data-azimuth'));
+  const target = async () => (await canvas.getAttribute('data-target')) ?? '';
+  const drag = async (button: 'left' | 'right') => {
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.4);
+    await page.mouse.down({ button });
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.6, { steps: 8 });
+    await page.mouse.up({ button });
+    // Nachlauf der Dämpfung abwarten
+    await page.waitForTimeout(1500);
+  };
+  await expect.poll(azimuth, { timeout: 10_000 }).not.toBeNaN();
+  const startAzimuth = await azimuth();
+  const startTarget = await target();
+
+  await drag('left');
+  expect(await azimuth()).toBeCloseTo(startAzimuth, 1);
+  expect(await target()).not.toBe(startTarget);
+
+  await drag('right');
+  expect(Math.abs((await azimuth()) - startAzimuth)).toBeGreaterThan(5);
+});
+
 test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', async ({ page, isMobile }, testInfo) => {
   test.setTimeout(120_000);
   // Mittags, damit die Module im Bild zu erkennen sind

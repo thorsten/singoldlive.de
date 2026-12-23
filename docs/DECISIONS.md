@@ -358,6 +358,11 @@ Rückmeldung des Betreibers: Am Rand ließ sich nicht hineinzoomen, der Norden b
   Blickpunkt, deshalb glitt der Boden viel langsamer als die Maus. Jetzt liegt der Blickpunkt vor jedem Mausradschritt
   hinein auf der Blickachse in der Tiefe der Fläche unter dem Zeiger (`focusAlongView`); gemessen: 20 m vor dem Haus,
   Kamera 14 m hoch. Pinch-Zoom auf dem Telefon nutzt das noch nicht.
+- Nachtrag (Rückmeldung vom 23.12.2026: nah herangezoomt, Ziehen dreht die Stadt, statt sie heranzuholen): Die linke
+  Maustaste und ein Finger drehten um den Blickpunkt (Standard der OrbitControls); gemessen im Test: ein Zug über ein
+  Fünftel des Bildes drehte um 128°. Jetzt gilt die Belegung einer Karte: Ziehen verschiebt, die rechte Maustaste, Umschalt
+  und Ziehen oder zwei Finger drehen und neigen (wie Umschalt und Pfeiltasten). Der Test in `frontend/e2e/city.spec.ts`
+  prüft die Maus; die Belegung für Finger ist nicht automatisch geprüft.
 - `PCFSoftShadowMap` gibt es in der verwendeten three.js-Version nicht mehr (Warnung in der Konsole der Live-Seite);
   die Engine nutzt `PCFShadowMap`.
 - Mindestabstand 20 m statt 45 m aus dem Entwurf: genug für ein einzelnes Haus, die Kamera fährt nicht in Wände.

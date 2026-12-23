@@ -248,7 +248,9 @@ export function MethodologyPage() {
 
       <h2>Bedienung</h2>
       <p>
-        Die Stadt lässt sich mit Maus, Finger und Tastatur bewegen. Mit der Tastatur, sobald die Stadt den Fokus hat:{' '}
+        Die Stadt lässt sich mit Maus, Finger und Tastatur bewegen. Ziehen verschiebt sie wie eine Karte. Drehen und neigen:
+        mit der rechten Maustaste ziehen, mit Umschalt und Ziehen oder mit zwei Fingern. Mausrad oder zwei Finger zoomen.
+        Mit der Tastatur, sobald die Stadt den Fokus hat:{' '}
         {KEY_HELP} Die Ortsschilder, die vier Werte und die Suche sind Knöpfe und Felder und mit der Tabulatortaste
         erreichbar. Alle Werte, die nächsten Züge und die Ladesäulen stehen zusätzlich als Text auf der Startseite.
       </p>
