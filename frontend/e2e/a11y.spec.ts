@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, searchField, test } from './support';
+import { expect, openMenu, searchField, test } from './support';
 
 /** axe nach WCAG 2.1 A und AA (docs/PLAN.md Phase 7). Eine Prüfung mit echtem Screenreader ersetzt das nicht. */
 for (const path of ['/', '/methodik', '/status', '/impressum', '/datenschutz']) {
@@ -9,7 +9,8 @@ for (const path of ['/', '/methodik', '/status', '/impressum', '/datenschutz']) 
     test.setTimeout(path === '/' ? 60_000 : 30_000);
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('contentinfo')).toBeVisible();
+    // Mit offenem Menü, damit axe auch Seiten, Quellen und Hinweis darin prüft
+    await expect(await openMenu(page)).toBeVisible();
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
   });

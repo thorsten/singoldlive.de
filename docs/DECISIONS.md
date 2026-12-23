@@ -883,3 +883,20 @@ Offen für den Betreiber:
 - **Cron.** Das Radar hängt am bestehenden Aufruf `/api/internal/cron/live` und ist alle fünf Minuten fällig; läuft
   der Cron bei all-inkl seltener, altert das Radar entsprechend.
 - **Bilder der Front** sind nur mit Software-Grafik angesehen; Schleier und Tropfen auf einem echten Telefon ansehen.
+
+## Menü statt Fußzeile (23.12.2026)
+
+Auf Wunsch des Betreibers gibt es keine Fußzeile mehr; unter der Stadt kam sonst eine weiße Fläche. Abweichung vom Plan
+(Phase 7, „Footer mit allen Quellen“; Abschnitte 3 und 4 nennen den Footer als Ort der Quellen) und von der bisherigen
+Regel in `CLAUDE.md`, die deshalb jetzt das Menü nennt.
+
+- **Ort.** Ein Knopf mit drei Strichen oben rechts: auf der Startseite neben „Vollbild“, auf dem Telefon in der Tafel
+  neben der Uhr, auf den Unterseiten in der Kopfzeile (`frontend/src/components/layout/Menu.tsx`). „Nur Stadt“ blendet
+  ihn mit aus.
+- **Inhalt.** Methodik, Status, Impressum, Datenschutz, darunter wortgleich der Text der alten Fußzeile: alle Quellen
+  und „Kein Angebot der Bahn, der BRB oder der Stadt“. Der Text steht immer im HTML, sichtbar erst nach dem Klick.
+- **Was sichtbar bleibt.** Die Quellenzeile unter den Werten (OpenStreetMap, Bayerische Vermessungsverwaltung) steht
+  weiter ohne Klick da. Alle anderen Quellen sind auf der Startseite erst im Menü zu lesen; ob das für jede Lizenz
+  reicht, gehört zu den offenen Lizenzfragen (Plan Abschnitt 10).
+- **Bedienung.** Escape schließt und gibt den Fokus an den Knopf zurück, ein Klick daneben schließt. axe prüft jede
+  Seite mit offenem Menü.

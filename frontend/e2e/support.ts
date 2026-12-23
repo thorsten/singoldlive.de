@@ -34,6 +34,12 @@ export const test = base.extend<{ problems: string[] }>({
 export { expect };
 export type { Page } from '@playwright/test';
 
+/** Öffnet das Menü oben rechts (Seiten, Quellen, Hinweis) und gibt seine Tafel zurück; eine Fußzeile gibt es nicht */
+export async function openMenu(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'Menü öffnen' }).click();
+  return page.getByRole('navigation', { name: 'Weitere Seiten' }).locator('..');
+}
+
 /** Das Suchfeld der Startseite; auf dem Telefon klappt es erst mit der Lupe auf */
 export async function searchField(page: import('@playwright/test').Page) {
   const open = page.getByRole('button', { name: 'Suche öffnen' });

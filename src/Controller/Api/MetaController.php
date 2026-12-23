@@ -15,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final readonly class MetaController
 {
-    /** Sources and licences as the footer names them (CLAUDE.md); exact wording still open (docs/DECISIONS.md) */
+    /** Sources and licences as the menu names them (CLAUDE.md); exact wording still open (docs/DECISIONS.md) */
     public const array SOURCES = [
         ['name' => 'Züge', 'attribution' => 'Quelle: DB InfraGO AG, OpenBoards', 'via' => 'singoldtakt.de'],
         ['name' => 'Solarstrom und Anlagen', 'attribution' => 'Marktstammdatenregister', 'via' => 'singoldstrom.de'],

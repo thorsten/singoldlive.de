@@ -1,4 +1,4 @@
-import { expect, searchField, test } from './support';
+import { expect, openMenu, searchField, test } from './support';
 
 test.describe('Startseite', () => {
   test('zeigt Überschrift, vier Werte, Züge, Ladesäulen und Ereignisse', async ({ page }) => {
@@ -10,7 +10,8 @@ test.describe('Startseite', () => {
     await expect(page.getByRole('region', { name: 'Nächste Züge' }).getByRole('row')).toHaveCount(5);
     await expect(page.getByRole('region', { name: 'Ladesäulen' })).toContainText('Musterstraße 1');
     await expect(page.getByRole('region', { name: 'Gerade passiert' })).toContainText('sieben Minuten zu spät');
-    await expect(page.getByRole('contentinfo')).toContainText('Quelle: DB InfraGO AG, OpenBoards');
+    await expect(page.getByRole('contentinfo')).toHaveCount(0);
+    await expect(await openMenu(page)).toContainText('Quelle: DB InfraGO AG, OpenBoards');
   });
 
   test('zeigt alle vier Werte ohne Wischen und ohne waagerechtes Scrollen', async ({ page }) => {
@@ -48,7 +49,7 @@ test.describe('Mein Haus', () => {
 test.describe('Weitere Seiten', () => {
   test('Methodik erklärt, was echt ist', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Methodik' }).click();
+    await (await openMenu(page)).getByRole('link', { name: 'Methodik' }).click();
 
     await expect(page).toHaveURL(/\/methodik$/);
     await expect(page.getByRole('heading', { level: 2, name: 'Was ist echt?' })).toBeVisible();
@@ -61,12 +62,12 @@ test.describe('Weitere Seiten', () => {
     await expect(page.getByRole('cell', { name: 'Open-Meteo', exact: true })).toBeVisible();
   });
 
-  test('Impressum und Datenschutz über den Footer', async ({ page }) => {
+  test('Impressum und Datenschutz über das Menü', async ({ page }) => {
     await page.goto('/methodik');
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Impressum' }).click();
+    await (await openMenu(page)).getByRole('link', { name: 'Impressum' }).click();
     await expect(page).toHaveTitle('Impressum – SingoldLive');
 
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Datenschutz' }).click();
+    await (await openMenu(page)).getByRole('link', { name: 'Datenschutz' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Datenschutz');
   });
 

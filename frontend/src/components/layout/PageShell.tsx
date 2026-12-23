@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
-import { Footer } from './Footer';
 import { Header } from './Header';
 
-/** bare: ohne Kopfzeile (Startseite, dort steht das Zeichen in der Tafel über der Stadt) */
+/**
+ * bare: ohne Kopfzeile (Startseite, dort stehen Zeichen und Menü über der Stadt). Eine Fußzeile gibt es nicht: Seiten,
+ * Quellen und Hinweis stehen im Menü (Menu.tsx).
+ */
 export function PageShell({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
   return (
     <div className="flex min-h-screen flex-col">
@@ -13,10 +15,9 @@ export function PageShell({ children, bare = false }: { children: ReactNode; bar
         Zum Inhalt springen
       </a>
       {bare ? null : <Header />}
-      <main id="inhalt" className="flex-1">
+      <main id="inhalt" className={bare ? 'flex-1' : 'flex-1 pb-10'}>
         {children}
       </main>
-      <Footer />
     </div>
   );
 }

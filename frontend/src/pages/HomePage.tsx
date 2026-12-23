@@ -7,6 +7,7 @@ import { CityView, hasWebGl } from '../components/city/CityView';
 import { ChargingList } from '../components/live/ChargingList';
 import { Departures } from '../components/live/Departures';
 import { EventList } from '../components/live/EventList';
+import { Menu } from '../components/layout/Menu';
 import { HouseFinder } from '../components/search/HouseFinder';
 import { ChargingCard } from '../components/stage/ChargingCard';
 import { HeadCard } from '../components/stage/HeadCard';
@@ -30,7 +31,7 @@ const PILL = 'min-h-11 rounded-full bg-panel px-4 text-[15px] font-bold text-pan
 
 /**
  * Startseite wie die Vorlage aus Claude Design (docs/PLAN.md Abschnitt 7): die Stadt füllt den ersten Bildschirm, oben
- * links Überschrift und Suche, oben rechts „Nur Stadt“ und „Vollbild“, unten die vier Werte und die Quellenzeile.
+ * links Überschrift und Suche, oben rechts „Nur Stadt“, „Vollbild“ und das Menü (Seiten, alle Quellen), unten die vier Werte und die Quellenzeile.
  * Auf dem Telefon bleibt die Stadt frei: Suche hinter der Lupe, Werte in einer Zeile, keine Auswahl der Bildqualität.
  * Überschrift und Werte schreibt der Server ins erste HTML. Darunter Züge, Ladesäulen und Ereignisse als Text: Sie
  * stehen immer im HTML (docs/PLAN.md Abschnitt 7), sichtbar aber nur ohne 3D-Stadt oder wenn die Live-Daten fehlen.
@@ -95,6 +96,7 @@ export function HomePage() {
           {fullscreen ? 'Vollbild beenden' : 'Vollbild'}
         </button>
       ) : null}
+      <Menu className="group-data-[pure=true]:hidden max-sm:hidden" buttonClassName="bg-panel text-panel-ink" />
     </>
   );
 
@@ -123,6 +125,7 @@ export function HomePage() {
         <HeadCard
           headline={data === null ? 'Schwabmünchen, live' : data.headline.text}
           onHome={wholeTown}
+          menu={<Menu className="sm:hidden" buttonClassName="-mr-2.5" />}
           action={
             <button
               type="button"
@@ -168,7 +171,7 @@ export function HomePage() {
         />
         <SourceLine />
       </div>
-      <div data-testid="textfassung" className={flat || live.status === 'error' ? 'container-page mt-6 grid gap-6 lg:grid-cols-2' : 'sr-only'}>
+      <div data-testid="textfassung" className={flat || live.status === 'error' ? 'container-page mt-6 grid gap-6 pb-10 lg:grid-cols-2' : 'sr-only'}>
         {live.status === 'error' ? <p className="card font-bold text-problem">Die Live-Daten konnten nicht geladen werden.</p> : null}
         {data === null ? null : <Departures trains={data.trains} />}
         {data === null ? null : <ChargingList charging={data.charging} />}

@@ -15,18 +15,31 @@ export function useClock(): string {
 }
 
 /**
- * Tafel oben links wie in der Vorlage: Zeichen, Uhrzeit (davor action, die Lupe am Telefon), Überschrift, darunter Suche
+ * Tafel oben links wie in der Vorlage: Zeichen, Uhrzeit (davor action, die Lupe am Telefon; danach menu, das
+ * Menü am Telefon), Überschrift, darunter Suche
  * und gewähltes Haus. Das gleiche
  * Markup schreibt der Server ins erste HTML (templates/_live_hero.html.twig, frontend/e2e/server.mjs).
  */
-export function HeadCard({ headline, onHome, action, children }: { headline: string; onHome?: () => void; action?: ReactNode; children?: ReactNode }) {
+export function HeadCard({
+  headline,
+  onHome,
+  action,
+  menu,
+  children,
+}: {
+  headline: string;
+  onHome?: () => void;
+  action?: ReactNode;
+  menu?: ReactNode;
+  children?: ReactNode;
+}) {
   const clock = useClock();
   return (
     <section
       aria-labelledby="schlagzeile"
       className="absolute left-2.5 right-2.5 top-2.5 z-10 rounded-[14px] bg-panel px-3.5 pb-3 pt-2 text-panel-ink group-data-[pure=true]:hidden sm:left-4 sm:right-auto sm:top-4 sm:w-[400px] sm:px-[18px] sm:pb-4 sm:pt-3"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="relative flex items-center justify-between gap-3">
         {onHome === undefined ? (
           <span className="flex min-h-11 items-center gap-2 font-display text-lg font-normal">
             <Logo />
@@ -41,6 +54,7 @@ export function HeadCard({ headline, onHome, action, children }: { headline: str
         <span className="flex items-center gap-1">
           {action}
           <span className="font-display text-lg font-semibold tabular-nums">{clock}</span>
+          {menu}
         </span>
       </div>
       <h1 id="schlagzeile" aria-live="polite" className="mt-1 text-balance font-display text-xl font-semibold leading-tight sm:text-2xl">

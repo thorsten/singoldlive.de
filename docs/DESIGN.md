@@ -47,10 +47,11 @@ Ersatzschriften mit `size-adjust` verhindern Sprünge beim Nachladen (`app.css`,
    Adresse und Höhe. Ein Klick auf das Zeichen zeigt wieder die ganze Stadt.
 3. Unten vier Werte: Bahnhof, Dächer, Ladesäulen, Himmel, mit Erklärzeile; ein Klick fliegt zum Ort. Auf dem Telefon
    zwei mal zwei, ohne Wischen sichtbar.
-4. Darunter eine schmale Quellenzeile (Karte und Gebäude); alle Quellen stehen im Footer.
-5. Oben rechts „Nur Stadt“ (blendet Tafeln und Schilder aus), „Vollbild“ (nur wo der Browser es kann) und die
-   Bildqualität. Auf dem Telefon stehen sie über den Werten.
-6. Unter der Stadt Züge, Ladesäulen und Ereignisse als Text, dann der Footer.
+4. Darunter eine schmale Quellenzeile (Karte und Gebäude); alle Quellen stehen im Menü.
+5. Oben rechts „Nur Stadt“ (blendet Tafeln und Schilder aus), „Vollbild“ (nur wo der Browser es kann), das Menü und
+   die Bildqualität. Auf dem Telefon stehen „Nur Stadt“ und „Vollbild“ über den Werten, das Menü in der Tafel neben
+   der Uhr. Im Menü: Methodik, Status, Impressum, Datenschutz, alle Quellen und der Hinweis, wer das macht.
+6. Unter der Stadt Züge, Ladesäulen und Ereignisse als Text. Eine Fußzeile gibt es nicht.
 7. Die Umschalter für Tageszeit und Winter aus dem Entwurf gibt es nicht.
 
 ## Bedienung und Barrierefreiheit

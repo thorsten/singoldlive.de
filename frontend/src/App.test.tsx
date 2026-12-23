@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fixtureClock, mockApi } from './test/api';
 import { App, normalizePath } from './App';
@@ -27,18 +28,21 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
   });
 
-  it('names every source, the disclaimer and the legal links in the footer', () => {
+  it('has no footer: pages, sources and the disclaimer are in the menu of the header', async () => {
     render(<App path="/impressum" />);
-    const footer = screen.getByRole('contentinfo');
-    expect(footer).toHaveTextContent('Quelle: DB InfraGO AG, OpenBoards');
-    expect(footer).toHaveTextContent('Marktstammdatenregister');
-    expect(footer).toHaveTextContent('Ladesäulenregister');
-    expect(footer).toHaveTextContent('Bayerische Vermessungsverwaltung');
-    expect(footer).toHaveTextContent(/kein Angebot der Bahn, der BRB oder der Stadt/i);
-    expect(screen.getByRole('link', { name: '© OpenStreetMap-Mitwirkende' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
-    expect(screen.getByRole('link', { name: 'Methodik' })).toHaveAttribute('href', '/methodik');
-    expect(screen.getByRole('link', { name: 'Status' })).toHaveAttribute('href', '/status');
-    expect(screen.getByRole('link', { name: 'Impressum' })).toHaveAttribute('href', '/impressum');
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Menü öffnen' }));
+    const pages = screen.getByRole('navigation', { name: 'Weitere Seiten' });
+    expect(within(pages).getByRole('link', { name: 'Methodik' })).toHaveAttribute('href', '/methodik');
+    expect(pages.parentElement).toHaveTextContent('Quelle: DB InfraGO AG, OpenBoards');
+    expect(pages.parentElement).toHaveTextContent(/kein Angebot der Bahn, der BRB oder der Stadt/i);
+  });
+
+  it('offers the menu on the start page, in the head card and next to the city controls', async () => {
+    render(<App path="/" />);
+    await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' });
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Menü öffnen' })).toHaveLength(2);
   });
 
   it('names the contact address of this site in the imprint', () => {

@@ -9,7 +9,7 @@ export function StatusPage() {
 
   return (
     <ProsePage title="Status">
-      {/* Platz für die Tabelle vor der Antwort, sonst springt der Footer (CLS) */}
+      {/* Platz für die Tabelle vor der Antwort, sonst springt die Seite (CLS) */}
       <div className="min-h-[26rem] space-y-4">
       {status.status === 'loading' ? <p>Lädt …</p> : null}
       {status.status === 'error' ? (
