@@ -255,8 +255,10 @@ describe('the real network (public/city/osm/paths.bin)', () => {
     const crossing = nearestNode(graph, 318, 200);
     expect([graph.nodeX[crossing], graph.nodeZ[crossing], (graph.nodeFlags[crossing] ?? 0) & LEVEL_CROSSING]).toEqual([expect.closeTo(318, 0), expect.closeTo(200, 0), 1]);
     expect([near(422, -23, FLAG.tunnel), near(644, -417, FLAG.tunnel), near(179, -661, FLAG.bridge)]).toEqual([true, true, true]);
-    const route = ok(planRoute(graph, 'foot', { x: 300, z: 150 }, { x: 340, z: 250 }, 'length'));
-    expect(route.directions.map((d) => d.text)).toContain('über den Bahnübergang, Schranke möglich');
+    // Drei Knoten (je Gleis ein Übergang in OSM) sind ein Bahnübergang
+    const route = ok(planRoute(graph, 'bike', { x: 300, z: 190 }, { x: 345, z: 215 }));
+    expect(route.directions.filter((d) => d.text === 'über den Bahnübergang, Schranke möglich')).toHaveLength(1);
+    expect(route.levelCrossings).toBe(1);
   });
 
   it('loads the file only on request', async () => {

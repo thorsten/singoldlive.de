@@ -367,6 +367,9 @@ export function search(graph: PathGraph, mode: Mode, start: Snap, end: Snap, met
   return { legs, cost: best[TARGET] ?? 0 };
 }
 
+/** Meter, in denen weitere Knoten mit Bahnübergang zum selben Übergang gehören */
+const SAME_CROSSING = 30;
+
 const legLength = (leg: Leg) => Math.abs(leg.to - leg.from);
 
 /** Name für die Wegbeschreibung: Straßenname, sonst die Art des Weges */
@@ -432,6 +435,7 @@ function assemble(graph: PathGraph, mode: Mode, from: { x: number; z: number }, 
   const walk = 3.6 / ROUTE_CONFIG.walkKmh;
   let duration = (start.distance + end.distance) * (mode === 'foot' ? walk : 3.6 / ROUTE_CONFIG.bikeKmh);
   const crossings: number[] = [];
+  let lastCrossing = -Infinity;
   legs.forEach((leg, k) => {
     const flags = graph.edgeFlags[leg.edge] ?? 0;
     const tunnel = (flags & FLAG.tunnel) !== 0;
@@ -444,9 +448,13 @@ function assemble(graph: PathGraph, mode: Mode, from: { x: number; z: number }, 
     // Knoten am Ende des Stücks: Bahnübergang?
     const length0 = graph.edgeLength[leg.edge] ?? 0;
     const node = leg.to === length0 && leg.to !== leg.from ? graph.edgeB[leg.edge] : leg.to === 0 && leg.from !== 0 ? graph.edgeA[leg.edge] : undefined;
+    // Ein Übergang über mehrere Gleise steht in OSM oft als ein Knoten je Gleis: näher als 30 m ist es derselbe
     if (k < legs.length - 1 && node !== undefined && ((graph.nodeFlags[node] ?? 0) & LEVEL_CROSSING) !== 0) {
-      crossings.push(k);
-      duration += ROUTE_CONFIG.levelCrossingSeconds;
+      if (length - lastCrossing > SAME_CROSSING) {
+        crossings.push(k);
+        duration += ROUTE_CONFIG.levelCrossingSeconds;
+      }
+      lastCrossing = length;
     }
   });
   const lastPoint = points.at(-1);
