@@ -102,6 +102,27 @@ interface LoadedTile {
   turned: string;
 }
 
+/**
+ * Worker der Kacheln. In der Entwicklung liegt die Seite auf einem anderen Port als der Vite-Dev-Server
+ * (localhost:8080 und :5173); ein Worker von fremder Herkunft ist verboten (SecurityError), die Seite fiele auf das
+ * Standbild zurück. Dann lädt ein Worker eigener Herkunft das Modul vom Dev-Server. Im Build stellt sich die Frage nicht.
+ */
+function createTileWorker(): Worker {
+  try {
+    return new Worker(new URL('../tileWorker.entry.ts', import.meta.url), { type: 'module' });
+  } catch (error) {
+    if (!import.meta.env.DEV) {
+      throw error;
+    }
+    // Zusammengesetzt, damit Vite die Datei nicht als Asset behandelt
+    const module = new URL(['..', 'tileWorker.entry.ts'].join('/'), import.meta.url);
+    // Adressen wie /city/… gelten für die Seite; der Worker aus einem Blob hat keine Herkunft, an der sie hängen könnten
+    const fetchFromPage = `const f = self.fetch.bind(self); self.fetch = (input, init) => f(typeof input === 'string' ? new URL(input, ${JSON.stringify(window.location.origin)}) : input, init);`;
+    const source = new Blob([`import ${JSON.stringify(module.href)};\n${fetchFromPage}`], { type: 'text/javascript' });
+    return new Worker(URL.createObjectURL(source), { type: 'module' });
+  }
+}
+
 export class Engine {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
@@ -228,7 +249,7 @@ export class Engine {
     canvas.dataset['sky'] = skyLabel(this.skyState);
     this.addGroundPlate();
 
-    const worker = new Worker(new URL('../tileWorker.entry.ts', import.meta.url), { type: 'module' });
+    const worker = createTileWorker();
     this.loader =
       this.spike === null
         ? new TileLoader(worker)
