@@ -50,7 +50,8 @@ TERRAIN_FILE = 'terrain/lod2-terrain.dat'
 BASE = 552.0
 #: Distance of the raster nodes in metres.
 STEP = 10
-#: Tiles of the spike: ``i`` -3 to 0, ``j`` -1 to 0 (the step between Singold and station).
+#: Tiles of the first step of the spike: ``i`` -3 to 0, ``j`` -1 to 0 (the step between Singold and station).
+#: The file now covers the whole town; ``--spike`` still builds only these.
 SPIKE_TILES: tuple[Tile, ...] = tuple((i, j) for j in (-1, 0) for i in (-3, -2, -1, 0))
 #: A building is an outlier when it differs by more than this from the median of its eight nearest neighbours.
 OUTLIER_METRES = 3.0
@@ -240,9 +241,14 @@ class TerrainResult:
 
 
 def build(
-    lod2: Sequence[Lod2Building], scene: Scene, tiles: Sequence[Tile] = SPIKE_TILES, extent: Extent = EXTENT
+    lod2: Sequence[Lod2Building], scene: Scene, tiles: Sequence[Tile] | None = None, extent: Extent = EXTENT
 ) -> TerrainResult:
-    """Raster over the tiles from all buildings of the extent, and the ground height of the buildings in the tiles."""
+    """Raster over the tiles from all buildings of the extent, and the ground height of the buildings in the tiles.
+
+    Without ``tiles`` the raster covers every tile of the town that has content.
+    """
+    if tiles is None:
+        tiles = tuple(sorted(split_scene(scene, extent)))
     points = ground_points(lod2, extent)
     cleaned, outliers = clean(points)
     raster = build_raster(points, cleaned, tiles_extent(tiles))
@@ -275,18 +281,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--osm', required=True, type=Path, help='OpenStreetMap XML extract (map.osm)')
     parser.add_argument('--lod2', required=True, type=Path, help='LoD2 CityGML tiles: zip file or directory')
     parser.add_argument('--out', required=True, type=Path, help='output directory, e.g. public/city')
-    parser.add_argument('--all', action='store_true', help='whole town instead of the eight tiles (size only)')
+    parser.add_argument('--spike', action='store_true', help='only the eight tiles of the first step, not the whole town')
     args = parser.parse_args(argv)
     for path in (args.osm, args.lod2):
         if not path.exists():
             parser.error(f'input not found: {path}')
     lod2, _ = read_lod2(args.lod2)
     scene = build_scene(read_osm(args.osm), lod2, EXTENT)
-    if args.all:
-        tiles = tuple(sorted(split_scene(scene, EXTENT)))
-        print(json.dumps(summary(build(lod2, scene, tiles)), indent=1))
-        return 0
-    result = build(lod2, scene)
+    result = build(lod2, scene, SPIKE_TILES if args.spike else None)
     target = args.out / TERRAIN_FILE
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(result.data)

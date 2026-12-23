@@ -144,9 +144,11 @@ def test_command_line_writes_the_file_twice_the_same(town: tuple[Path, Path], tm
         assert terrain.main(['--osm', str(osm_path), '--lod2', str(lod2_path), '--out', str(tmp_path / name)]) == 0
         outputs.append((tmp_path / name / terrain.TERRAIN_FILE).read_bytes())
     assert outputs[0] == outputs[1]
-    assert json.loads(capsys.readouterr().out.split('}\n')[0] + '}')['nodes'] == [161, 81]
-    assert terrain.main(['--osm', str(osm_path), '--lod2', str(lod2_path), '--out', str(tmp_path / 'c'), '--all']) == 0
-    assert not (tmp_path / 'c').exists()
+    # Without a choice the raster covers the tiles with content: the synthetic town is two tiles wide and two deep
+    printed = capsys.readouterr().out
+    assert json.loads(printed.split('}\n')[0] + '}')['nodes'] == [81, 81]
+    assert terrain.main(['--osm', str(osm_path), '--lod2', str(lod2_path), '--out', str(tmp_path / 'c'), '--spike']) == 0
+    assert json.loads(capsys.readouterr().out)['nodes'] == [161, 81]
     with pytest.raises(SystemExit):
         terrain.main(['--osm', str(tmp_path / 'missing.osm'), '--lod2', str(lod2_path), '--out', str(tmp_path)])
 
@@ -182,14 +184,17 @@ def test_strip_medians_within_a_metre(result: terrain.TerrainResult, x0: int, ex
     # Also the median of all raster nodes of the box stays within the metre (largest: 0.9 m in the box at x 0)
     columns = slice((x0 - raster.x0) // 10, (x0 - raster.x0) // 10 + 11)
     rows = slice((0 - raster.z0) // 10, (0 - raster.z0) // 10 + 21)
+    assert raster.x0 + columns.start * 10 == x0 and raster.z0 + rows.start * 10 == 0
     assert abs(float(np.median(raster.heights[rows, columns])) / 10 + BASE - expected) <= 0.95
 
 
 @raw
-def test_raster_covers_the_eight_tiles_and_keeps_the_step(result: terrain.TerrainResult) -> None:
+def test_raster_covers_the_whole_town_and_keeps_the_step(result: terrain.TerrainResult) -> None:
     raster = result.raster
-    assert (raster.x0, raster.z0, raster.heights.shape) == (-1200, -400, (81, 161))
-    assert sorted(result.bases) == sorted(terrain.SPIKE_TILES)
+    # 120 tiles: i -7 to 2, j -6 to 5
+    assert (raster.x0, raster.z0, raster.heights.shape) == (-2800, -2400, (481, 401))
+    assert len(result.bases) == 120 and set(terrain.SPIKE_TILES) <= set(result.bases)
+    assert sum(len(v) for v in result.bases.values()) == 9426
     # The step between Singold and station: about ten metres from west to east along z = 100
     west = terrain.height_at(raster, -800, 100) + BASE
     east = terrain.height_at(raster, -200, 100) + BASE
@@ -201,7 +206,7 @@ def test_buildings_stand_close_to_the_raster(result: terrain.TerrainResult) -> N
     lod2, _ = read_lod2(LOD2)
     centre = {b.id: b.footprint.centroid for b in lod2}
     cleaned = dict(zip((p.id for p in result.points), result.cleaned, strict=True))
-    inside = [p for p in result.points if -1200 <= p.x <= 400 and -400 <= p.z <= 400]
+    inside = list(result.points)
     gaps = [abs(cleaned[p.id] - BASE - terrain.height_at(result.raster, centre[p.id].x, centre[p.id].y)) for p in inside]
     # Smoothing moves the ground away from single houses; the walls reach 1.5 m further down to cover that
     assert float(np.percentile(gaps, 99)) < 1.0

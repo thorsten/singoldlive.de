@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { decodeTile, type OsmBuilding, type Tile } from './decode';
@@ -13,7 +13,7 @@ import { handle, transferables, type TileRequest, type TileResponse } from './ti
 
 const CITY = join(__dirname, '..', '..', '..', 'public', 'city');
 const TERRAIN_FILE = 'terrain/lod2-terrain.dat';
-/** Die acht Kacheln des Versuchs */
+/** Die acht Kacheln des ersten Schritts: darin liegt die Stufe zwischen Singold und Bahnhof */
 const TILES = [-3, -2, -1, 0].flatMap((i) => [-1, 0].map((j) => ({ i, j })));
 
 function file(path: string): ArrayBuffer {
@@ -22,6 +22,8 @@ function file(path: string): ArrayBuffer {
 }
 
 const real = () => decodeTerrain(file(TERRAIN_FILE));
+/** Alle Kacheln der Stadt */
+const MANIFEST = (JSON.parse(readFileSync(join(CITY, 'manifest.json'), 'utf8')) as { tiles: { i: number; j: number; lod2?: unknown }[] }).tiles;
 const tile = (set: 'lod2' | 'osm', i: number, j: number) => decodeTile(file(`${set}/x${i}z${j}.bin`));
 
 /** Selbst gebautes Gelände: 5 × 5 Knoten ab (0, 0), Höhe je Knoten aus einer Formel */
@@ -103,14 +105,19 @@ describe('terrain file', () => {
     expect(() => decodeTerrain(encoded(undefined, 1))).toThrow('trailing bytes');
   });
 
-  it('covers the eight tiles of the spike with a 10 m raster', () => {
+  it('covers every tile of the town with a 10 m raster', () => {
     const terrain = real();
-    expect(terrain).toMatchObject({ x0: -1200, z0: -400, step: 10, columns: 161, rows: 81 });
-    expect([...terrain.bases.keys()].sort()).toEqual(TILES.map((t) => `${t.i},${t.j}`).sort());
+    // 120 Kacheln: i −7 bis 2, j −6 bis 5
+    expect(terrain).toMatchObject({ x0: -2800, z0: -2400, step: 10, columns: 401, rows: 481 });
+    expect([...terrain.bases.keys()].sort()).toEqual(MANIFEST.map((t) => `${t.i},${t.j}`).sort());
     // Je LoD2-Gebäude der Kachel eine Bodenhöhe, in derselben Reihenfolge
-    for (const { i, j } of TILES) {
-      expect(terrain.bases.get(`${i},${j}`)?.length).toBe(tile('lod2', i, j).lod2.length);
+    let buildings = 0;
+    for (const { i, j } of MANIFEST) {
+      const count = existsSync(join(CITY, `lod2/x${i}z${j}.bin`)) ? tile('lod2', i, j).lod2.length : 0;
+      expect(terrain.bases.get(`${i},${j}`)?.length).toBe(count);
+      buildings += count;
     }
+    expect(buildings).toBe(9426);
     // Die Stufe zwischen Singold und Bahnhof: etwa zehn Meter von West nach Ost (AUFTRAG.md: 549,1 und 559,2 m)
     expect(heightAt(terrain, -750, 100) + 552).toBeCloseTo(549.1, 0);
     expect(heightAt(terrain, -150, 100) + 552).toBeCloseTo(559.2, 0);
@@ -414,6 +421,33 @@ describe('the eight tiles on the real terrain', () => {
         expect(edge(i, j + 1, 2, (j + 1) * 400)).toEqual(shared);
       }
     }
+  });
+
+  it('joins the ground of all tiles of the town without a gap', () => {
+    const edges = new Map<string, string>();
+    for (const { i, j } of MANIFEST) {
+      const builder = new MeshBuilder();
+      terrainGrid(builder, terrain, [i * 400, j * 400, (i + 1) * 400, (j + 1) * 400], rgb('#A9C77C'), 0);
+      const grid = triangles(builder.build());
+      expect(grid.length).toBe(3200);
+      const side = (axis: 0 | 2, value: number) => [...new Set(grid.flatMap((t) => t.points.filter((p) => p[axis] === value)).map((p) => `${p[axis === 0 ? 2 : 0]} ${p[1]}`))].sort().join('|');
+      edges.set(`${i},${j} west`, side(0, i * 400));
+      edges.set(`${i},${j} east`, side(0, (i + 1) * 400));
+      edges.set(`${i},${j} north`, side(2, j * 400));
+      edges.set(`${i},${j} south`, side(2, (j + 1) * 400));
+    }
+    let shared = 0;
+    for (const { i, j } of MANIFEST) {
+      for (const [mine, other] of [[`${i},${j} east`, `${i + 1},${j} west`], [`${i},${j} south`, `${i},${j + 1} north`]] as const) {
+        if (edges.has(other)) {
+          expect(edges.get(mine)?.split('|').length).toBe(41);
+          expect(edges.get(other)).toBe(edges.get(mine));
+          shared += 1;
+        }
+      }
+    }
+    // 10 × 12 Kacheln: 9 × 12 + 10 × 11 gemeinsame Kanten
+    expect(shared).toBe(218);
   });
 
   it('puts every tree with its foot on the ground', () => {
