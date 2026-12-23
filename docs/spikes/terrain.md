@@ -1,7 +1,8 @@
 # Versuch „Gelände“
 
-Branch `spike/terrain`, Auftrag: `data/raw/gelaende/AUFTRAG.md`. Acht Kacheln (`i` −3 bis 0, `j` −1 bis 0), Maßstab 1:1, keine Überhöhung.
-Schalter: `?gelaende=1` (mit) und `?gelaende=0` (derselbe Ausschnitt flach), nur in Entwicklung und in Builds mit `VITE_TERRAIN=1`.
+Branch `spike/terrain`, Auftrag: `data/raw/gelaende/AUFTRAG.md`. Maßstab 1:1, keine Überhöhung. Zuerst acht Kacheln (`i` −3 bis 0, `j` −1 bis 0),
+danach auf Wunsch die **ganze Stadt** (120 Kacheln). Schalter: `?gelaende=1` (mit) und `?gelaende=0` (dieselbe Stadt flach), nur in Entwicklung
+und in Builds mit `VITE_TERRAIN=1`; `&ausschnitt=1` zeigt nur die acht Kacheln, alle auf einmal geladen (Bildpaare und Messwerte unten).
 
 **Ansehen auf Mac und iPad mini:** `make terrain-serve`, dann die ausgegebene Adresse öffnen (`http://<IP>:8092/?gelaende=1`).
 Unten steht die Bildrate; der Link daneben wechselt bei gleichem Blick zwischen mit und ohne. Ohne Live-Daten, also ohne Züge und Säulen.
@@ -15,7 +16,11 @@ So sieht die Seite in der Größe des iPad mini aus (Sandbox, Bildrate dort ohne
 | Von Westen, 15 Grad, Abendsonne | ![](terrain/stufe-von-westen-ohne.jpg) | ![](terrain/stufe-von-westen-mit.jpg) |
 | Straße über die Stufe, von Süden, 8 Grad | ![](terrain/strasse-ueber-die-stufe-ohne.jpg) | ![](terrain/strasse-ueber-die-stufe-mit.jpg) |
 | Telefon hochkant, von Westen | ![](terrain/telefon-ohne.jpg) | ![](terrain/telefon-mit.jpg) |
+| Ganze Stadt von Süden | ![](terrain/stadt-ohne.jpg) | ![](terrain/stadt-mit.jpg) |
+| Ganze Stadt, Norden von Westen, 14 Grad | ![](terrain/stadt-nord-ohne.jpg) | ![](terrain/stadt-nord-mit.jpg) |
 
+- **Ganze Stadt:** von oben kein Unterschied, flach von Westen ein leichtes Ansteigen nach Osten. Ferne Kacheln, die noch nicht geladen sind,
+  zeigen die Grundplatte 13 m unter der Bezugshöhe (unter dem tiefsten Boden, 540,4 m).
 - **Übersicht:** kein sichtbarer Unterschied. Zehn Meter Stufe auf 1600 m Breite gehen bei 42 Grad Blickwinkel unter.
 - **Von Westen und Telefon:** kaum zu unterscheiden. Die Stufe steigt vom Betrachter weg (10 m auf rund 300 m, höchstens 5 %); der hintere
   Teil der Stadt rückt etwas nach oben, als Stufe liest man das nicht. Die tiefe Sonne hilft nicht, der Hang ist zu flach für eigenen Schatten.
@@ -32,7 +37,9 @@ So sieht die Seite in der Größe des iPad mini aus (Sandbox, Bildrate dort ohne
 | Zeichenaufrufe, Übersicht | 113 | 120 |
 | Rechnen im Worker, Summe (Chromium, vier Läufe) | 90 bis 141 ms, ein Ausreißer 394 ms | 143 bis 195 ms |
 | Dasselbe in Node, Median aus 15 | 121 ms | 206 ms |
-| Höhenraster nach gzip | – | 11 031 Byte (31 670 roh); ganze Stadt 77 327 Byte |
+| Höhenraster nach gzip | – | ganze Stadt 77 327 Byte (405 360 roh, 401 × 481 Knoten); nur acht Kacheln wären 11 031 |
+| Ganze Stadt, alle 120 Kacheln: gezeichnete Dreiecke | 4 142 548 | 5 229 963 (+26 %) |
+| Ganze Stadt: Zeichenaufrufe, Rechnen im Worker (zwei Läufe) | 753; 320 und 483 ms | 841; 835 und 904 ms |
 | Bildrate in der Sandbox | 5 bis 7 | 3 bis 6 |
 
 Die Bildrate stammt von SwiftShader **ohne Grafikkarte** und sagt nichts über Mac und iPad; dort bitte selbst ablesen.
@@ -54,7 +61,10 @@ Klick und Zoom arbeiten ohne Sonderfall auf der gehobenen Geometrie (`messwerte.
 6. Regen, Schnee und Nebel (`webgl/Sky.ts`): rechnen mit Höhen über 0; im Versuch nicht geprüft.
 7. Solarmodule und „Mein Haus“ gehen über die Dachflächen schon mit; das Schild und der Flug zum Haus nicht.
 8. Standbild (`scripts/still.mjs`) neu, Startkacheln (`startview.py`) prüfen, Datei ins Manifest und in den Service Worker, `/methodik` ergänzen.
-9. Kachelrand: Gelände für alle Kacheln der Stadt, DGM1 statt Gebäudehöhen, Rand der Stadt gegen die flache Platte.
+9. DGM1 statt Gebäudehöhen; Rand der Stadt und noch nicht geladene Kacheln gegen die flache Platte.
+
+In der ganzen Stadt mit Live-Daten (`make dev`) stehen die Punkte 1 bis 6 sichtbar falsch: Züge fahren am Bahnhof rund 8 m unter dem Boden,
+Säulen und Schilder ebenso; das Blickziel bleibt bei 0 bis 80 m, der Boden reicht im Westen bis −11,6 m.
 
 ## Empfehlung: nein, vorerst nicht
 Bei 1:1 ist Schwabmünchen zu flach: In der Übersicht, im Startblick und auf dem Telefon sieht man das Gelände nicht; sichtbar wird es nur
