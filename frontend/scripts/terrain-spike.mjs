@@ -20,8 +20,13 @@ const EVENING = '2026-06-21T19:45:00+02:00';
 const DESKTOP = { width: 1280, height: 720 };
 const PHONE = { width: 390, height: 844 };
 
-/** Blick als „x,y,z,Abstand,Azimut,Höhe“ (Azimut 0 = von Süden, −90 = von Westen) */
+/**
+ * Blick als „x,y,z,Abstand,Azimut,Höhe“ (Azimut 0 = von Süden, −90 = von Westen). Ohne „town“ der Ausschnitt der acht
+ * Kacheln (alle geladen, Messwerte vergleichbar); mit „town“ die ganze Stadt, geladen wird wie auf der Seite nach Blick.
+ */
 const SHOTS = [
+  { name: 'stadt', view: '-780,0,-170,3600,0,48', time: MORNING, viewport: DESKTOP, town: true },
+  { name: 'stadt-nord', view: '-900,0,-1500,900,-90,14', time: EVENING, viewport: DESKTOP, town: true },
   { name: 'uebersicht', view: '-400,0,0,1900,0,42', time: MORNING, viewport: DESKTOP },
   { name: 'stufe-von-westen', view: '-380,3,60,620,-90,15', time: EVENING, viewport: DESKTOP },
   { name: 'strasse-ueber-die-stufe', view: '-290,2,330,230,8,8', time: MORNING, viewport: DESKTOP },
@@ -59,16 +64,21 @@ async function shoot(browser, shot, terrain) {
   await page.clock.setFixedTime(new Date(shot.time));
   // Qualität fest auf hoch (Schatten an); auf dem Telefon gibt es die Auswahl nicht, deshalb über den Speicher
   await page.addInitScript(() => window.localStorage.setItem('singoldlive-quality', 'high'));
-  await page.goto(`${base}/?gelaende=${terrain ? 1 : 0}&blick=${shot.view}`);
+  await page.goto(`${base}/?gelaende=${terrain ? 1 : 0}${shot.town ? '' : '&ausschnitt=1'}&blick=${shot.view}`);
   const canvas = page.locator('canvas');
   await canvas.waitFor();
-  // Fertig, wenn alle acht Kacheln da sind und einige Sekunden nichts mehr dazukommt
+  // Fertig, wenn alle acht Kacheln da sind (ganze Stadt: wenn sich die Zahl nicht mehr ändert) und einige Sekunden
+  // nichts mehr dazukommt
   let stable = 0;
-  for (let k = 0; k < 240 && stable < 6; k++) {
+  let last = null;
+  for (let k = 0; k < 1200 && stable < (shot.town ? 16 : 6); k++) {
     await page.waitForTimeout(500);
-    stable = (await canvas.getAttribute('data-tiles')) === '8' ? stable + 1 : 0;
+    const tiles = await canvas.getAttribute('data-tiles');
+    const done = shot.town ? tiles !== null && tiles !== '0' && tiles === last : tiles === '8';
+    last = tiles;
+    stable = done ? stable + 1 : 0;
   }
-  if (stable < 6) {
+  if (stable < (shot.town ? 16 : 6)) {
     throw new Error(`${shot.name}: Kacheln nicht geladen (${await canvas.getAttribute('data-tiles')}) ${failures.join('; ')}`);
   }
   // Nur die Stadt: Tafeln, Schilder und die Zeile des Versuchs ausblenden
@@ -103,7 +113,7 @@ async function operate(browser, terrain) {
   await page.clock.setFixedTime(new Date(MORNING));
   await page.addInitScript(() => window.localStorage.setItem('singoldlive-quality', 'low'));
   // Von oben auf die Hochfläche östlich der Stufe
-  await page.goto(`${base}/?gelaende=${terrain ? 1 : 0}&blick=-100,0,100,260,0,60`);
+  await page.goto(`${base}/?gelaende=${terrain ? 1 : 0}&ausschnitt=1&blick=-100,0,100,260,0,60`);
   const canvas = page.locator('canvas');
   await canvas.waitFor();
   for (let k = 0; k < 240 && (await canvas.getAttribute('data-tiles')) !== '8'; k++) {

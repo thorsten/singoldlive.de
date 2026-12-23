@@ -53,7 +53,7 @@ import type { RadarField } from '../radar';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
 import { planTiles, withinReach, type ManifestTile } from '../tilePlan';
-import { inSpike, SPIKE_BOUNDS, TERRAIN_PATH, type SpikeOptions } from '../spike';
+import { inSpike, PLATE_BELOW, SPIKE_BOUNDS, TERRAIN_PATH, type SpikeOptions } from '../spike';
 
 export interface EngineOptions {
   /** Basis der Stadtdaten, Standard /city */
@@ -255,8 +255,8 @@ export class Engine {
       throw new Error(`manifest: HTTP ${response.status}`);
     }
     const manifest = (await response.json()) as { tiles: ManifestTile[]; places?: string };
-    // Versuch „Gelände“: nur der Ausschnitt, damit kein Rand zwischen Gelände und Platte stört
-    this.manifest = this.spike === null ? manifest.tiles : manifest.tiles.filter(inSpike);
+    // Versuch „Gelände“, Ausschnitt: nur die acht Kacheln, damit die Bildpaare vergleichbar bleiben
+    this.manifest = this.spike?.cutout === true ? manifest.tiles.filter(inSpike) : manifest.tiles;
     await this.loadTrains();
     void this.loadPlaces(manifest.places);
     this.updateSun();
@@ -566,8 +566,8 @@ export class Engine {
     raycaster.setFromCamera(pointer, this.camera);
     const tiles = [...this.tiles.values()];
     const meshes = tiles.flatMap((tile) => tile.pickable.map((p) => p.mesh));
-    // Mit Gelände ist der Boden der Kacheln die Fläche unter dem Zeiger, sonst die Grundplatte
-    const ground = this.spike?.terrain === true ? tiles.flatMap((tile) => tile.grounds) : [this.plate];
+    // Mit Gelände ist der Boden der Kacheln die Fläche unter dem Zeiger; die Grundplatte nur, wo sie zu sehen ist
+    const ground = this.spike?.terrain === true ? [...tiles.flatMap((tile) => tile.grounds), ...(this.plate.parent === null ? [] : [this.plate])] : [this.plate];
     const [hit] = raycaster.intersectObjects([...meshes, ...ground], false);
     return hit?.point ?? null;
   }
@@ -752,16 +752,18 @@ export class Engine {
   private readonly plate = new Mesh(new PlaneGeometry(1, 1), new MeshStandardMaterial({ color: '#A9C77C', roughness: 1 }));
 
   private addGroundPlate(): void {
-    // Versuch „Gelände“: Platte nur unter dem Ausschnitt; mit Gelände gar keine, der Boden kommt mit den Kacheln
-    const bounds = this.spike === null ? BOUNDS : SPIKE_BOUNDS;
+    // Versuch „Gelände“: im Ausschnitt die Platte nur unter den acht Kacheln, mit Gelände dort gar keine. In der
+    // ganzen Stadt kommt der Boden mit den Kacheln; die Platte liegt unter dem tiefsten Boden und zeigt sich nur, wo
+    // eine ferne Kachel noch nicht geladen ist.
+    const bounds = this.spike?.cutout === true ? SPIKE_BOUNDS : BOUNDS;
     const width = bounds.x1 - bounds.x0;
     const depth = bounds.z1 - bounds.z0;
     const plate = this.plate;
     plate.rotation.x = -Math.PI / 2;
     plate.scale.set(width, depth, 1);
-    plate.position.set(bounds.x0 + width / 2, 0, bounds.z0 + depth / 2);
+    plate.position.set(bounds.x0 + width / 2, this.spike?.terrain === true ? PLATE_BELOW : 0, bounds.z0 + depth / 2);
     plate.receiveShadow = true;
-    if (this.spike?.terrain !== true) {
+    if (this.spike?.terrain !== true || !this.spike.cutout) {
       this.scene.add(plate);
     }
   }
@@ -906,7 +908,7 @@ export class Engine {
     const loaded = new Set([...this.tiles.keys(), ...this.loading]);
     const centre = tileCentre(view);
     // Versuch „Gelände“: immer der ganze Ausschnitt, damit die Messwerte nicht vom Blick abhängen
-    const radius = this.spike === null ? tileRadius(view) : Number.POSITIVE_INFINITY;
+    const radius = this.spike?.cutout === true ? Number.POSITIVE_INFINITY : tileRadius(view);
     const { load, unload } = planTiles(this.manifest, centre.x, centre.z, radius, loaded);
     unload.forEach((key) => this.unload(key));
     for (const tile of load.slice(0, 4)) {

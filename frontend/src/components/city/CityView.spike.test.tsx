@@ -54,12 +54,12 @@ describe('CityView with the terrain spike', () => {
     expect(document.querySelector('[data-spike]')).toBeNull();
   });
 
-  it('turns the terrain on, shows the numbers and offers the flat cutout', async () => {
+  it('turns the terrain on, shows the numbers and offers the flat town', async () => {
     window.history.replaceState(null, '', '/?gelaende=1&blick=-700,100,420,-90,15');
     vi.useFakeTimers({ shouldAdvanceTime: true });
     render(<CityView target={null} />);
     await waitFor(() => expect(engine.options.length).toBe(1));
-    expect(engine.options[0]).toEqual({ reducedMotion: false, spike: { terrain: true, view: { x: -700, y: 0, z: 100, distance: 420, azimuth: -90, elevation: 15 } } });
+    expect(engine.options[0]).toEqual({ reducedMotion: false, spike: { terrain: true, cutout: false, view: { x: -700, y: 0, z: 100, distance: 420, azimuth: -90, elevation: 15 } } });
     const canvas = document.querySelector('canvas') as HTMLCanvasElement;
     Object.assign(canvas.dataset, { fps: '31', triangles: '1200', calls: '40', workerMs: '250', tiles: '8' });
     act(() => {
@@ -69,10 +69,17 @@ describe('CityView with the terrain spike', () => {
     expect(screen.getByRole('link', { name: 'ohne Gelände' })).toHaveAttribute('href', '?gelaende=0&blick=-700%2C100%2C420%2C-90%2C15');
   });
 
-  it('shows the same cutout flat with ?gelaende=0', async () => {
+  it('shows the same town flat with ?gelaende=0', async () => {
     window.history.replaceState(null, '', '/?gelaende=0');
     render(<CityView target={null} />);
-    await waitFor(() => expect(engine.options).toEqual([{ reducedMotion: false, spike: { terrain: false, view: SPIKE_VIEW } }]));
+    await waitFor(() => expect(engine.options).toEqual([{ reducedMotion: false, spike: { terrain: false, cutout: false } }]));
     expect(screen.getByRole('link', { name: 'mit Gelände' })).toHaveAttribute('href', '?gelaende=1');
+  });
+
+  it('keeps the cutout of eight tiles when switching', async () => {
+    window.history.replaceState(null, '', '/?gelaende=0&ausschnitt=1');
+    render(<CityView target={null} />);
+    await waitFor(() => expect(engine.options).toEqual([{ reducedMotion: false, spike: { terrain: false, cutout: true, view: SPIKE_VIEW } }]));
+    expect(screen.getByRole('link', { name: 'mit Gelände' })).toHaveAttribute('href', '?gelaende=1&ausschnitt=1');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inSpike, parseView, SPIKE_BOUNDS, SPIKE_VIEW, spikeFromUrl, spikeStatus } from './spike';
+import { inSpike, parseView, PLATE_BELOW, SPIKE_BOUNDS, SPIKE_VIEW, spikeFromUrl, spikeStatus } from './spike';
 
 describe('terrain spike switch', () => {
   it('is off without the parameter and outside development and tests', () => {
@@ -8,10 +8,17 @@ describe('terrain spike switch', () => {
     expect(spikeFromUrl('?gelaende=1', false)).toBeNull();
   });
 
-  it('turns the terrain on or shows the same cutout flat', () => {
-    expect(spikeFromUrl('?gelaende=1', true)).toEqual({ terrain: true, view: SPIKE_VIEW });
-    expect(spikeFromUrl('?gelaende=0&blick=unsinn', true)).toEqual({ terrain: false, view: SPIKE_VIEW });
+  it('turns the terrain on for the whole town or shows the same town flat', () => {
+    expect(spikeFromUrl('?gelaende=1', true)).toEqual({ terrain: true, cutout: false });
+    expect(spikeFromUrl('?gelaende=0&blick=unsinn&ausschnitt=0', true)).toEqual({ terrain: false, cutout: false });
     expect(spikeFromUrl('?gelaende=1&blick=-700,100,420,-90,15', true)?.view).toEqual({ x: -700, y: 0, z: 100, distance: 420, azimuth: -90, elevation: 15 });
+  });
+
+  it('keeps the cutout of eight tiles for the picture pairs', () => {
+    expect(spikeFromUrl('?gelaende=1&ausschnitt=1', true)).toEqual({ terrain: true, cutout: true, view: SPIKE_VIEW });
+    expect(spikeFromUrl('?gelaende=0&ausschnitt=1&blick=unsinn', true)).toEqual({ terrain: false, cutout: true, view: SPIKE_VIEW });
+    // Die Platte unter fernen Kacheln liegt unter dem tiefsten Boden der Stadt (540,4 m, also −11,6 m)
+    expect(PLATE_BELOW).toBeLessThan(-11.6);
   });
 
   it('reads a view with or without the height of the target', () => {
