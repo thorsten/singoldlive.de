@@ -16,7 +16,7 @@ from shapely.strtree import STRtree
 
 from .binary import Reader, Writer, header, iter_sections, read_header, section
 from .geo import STEPS_PER_METRE, TILE_SIZE, Extent, quantize, tile_of, tile_range
-from .scene import AREA_KINDS, Building, Scene
+from .scene import AREA_KINDS, Building, Scene, WayLine
 
 Tile = tuple[int, int]
 
@@ -261,6 +261,25 @@ def encode_trains(trains: list[list[tuple[int, int]]]) -> bytes:
     for path in trains:
         out.polyline(path)
     return header('osm', (0, 0)) + section(SECTION_TRAINS, len(trains), out.bytes())
+
+
+def encode_water(ways: list[WayLine]) -> bytes:
+    """Encode the waterways of the whole town unclipped and in flow direction (global OSM file, tile ``(0, 0)``).
+
+    The engine needs every river and stream as one line to keep its water from flowing uphill; the tiles only hold
+    pieces. OpenStreetMap draws waterways in flow direction, the order of the points is kept.
+    """
+    out = Writer()
+    lines = []
+    for way in ways:
+        points = _dedupe([(quantize(x), quantize(z)) for x, z in way.points], closed=False)
+        if way.kind == 'W' and len(points) > 1:
+            lines.append((way.width, points))
+    for width, points in lines:
+        out.u8(WAY_KINDS['W'])
+        out.uvar(width)
+        out.polyline(points)
+    return header('osm', (0, 0)) + (section(SECTION_WAYS, len(lines), out.bytes()) if lines else b'')
 
 
 # ---- decoding (reference implementation, used by the tests) ------------------------------------------------------

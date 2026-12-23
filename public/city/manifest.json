@@ -1,6 +1,6 @@
 {
  "format": 1,
- "dataVersion": "e2a9486c38c83cd1",
+ "dataVersion": "b354aa186103c7c3",
  "dataDate": "2026-12-22",
  "origin": {
   "lat": 48.1785,
@@ -579,6 +579,12 @@
    "set": "osm",
    "bytes": 364,
    "sha256": "ae786f8f29ad5025fb694f2881d0fa45bf1eecdb20f2b351507ce6eaa4e93549"
+  },
+  {
+   "path": "osm/water.bin",
+   "set": "osm",
+   "bytes": 1838,
+   "sha256": "e7cfa25023aa21ed0ccb9f7c6461b3ff8c758402265cb96ea7e7e5fd5f8293d2"
   },
   {
    "path": "osm/x-1z-1.bin",
@@ -1317,6 +1323,12 @@
    "set": "osm",
    "bytes": 1524,
    "sha256": "57718ab7fc3514d48568b35dc63049357ec82caebbecbde585f95fdf3eba9304"
+  },
+  {
+   "path": "terrain/lod2-terrain.dat",
+   "set": "lod2",
+   "bytes": 405360,
+   "sha256": "cfda6bcda8a06fa9eeb9043914abd7fc6d2d9f0a12de06c2da9b5284ba7091f6"
   }
  ],
  "tiles": [
@@ -2823,6 +2835,18 @@
   ]
  },
  "trains": "osm/trains.bin",
+ "water": "osm/water.bin",
+ "terrain": {
+  "path": "terrain/lod2-terrain.dat",
+  "set": "lod2",
+  "bytes": 405360,
+  "sha256": "cfda6bcda8a06fa9eeb9043914abd7fc6d2d9f0a12de06c2da9b5284ba7091f6",
+  "source": "Bodenhöhen der 3D-Gebäudemodelle (LoD2) der Bayerischen Vermessungsverwaltung",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de",
+  "modified": "bearbeitet: Bodenhöhe je Gebäude, dazwischen berechnet (Raster 10 m, Dezimeter); an Wiesen, Fluss und Gleisen ungenau"
+ },
  "addresses": {
   "lod2": "addresses-lod2.json",
   "osm": "addresses-osm.json"

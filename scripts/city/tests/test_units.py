@@ -26,7 +26,7 @@ from scripts.city.lod2 import read_lod2
 from scripts.city.osm import read_osm
 from scripts.city.scene import Area, Building, Scene, WayLine, area_kind, build_scene, make_polygon, split_into_rectangles
 from scripts.city.startview import START_CAMERAS, Camera, footprint, start_tiles
-from scripts.city.tiles import decode_tile, encode_lod2, encode_osm, encode_trains, split_scene, tile_name
+from scripts.city.tiles import decode_tile, encode_lod2, encode_osm, encode_trains, encode_water, split_scene, tile_name
 
 from .conftest import SyntheticOsm, gml_file, rectangle, synthetic_building, write_lod2_zip
 
@@ -232,6 +232,22 @@ def test_scene_is_deterministic(town: tuple[Path, Path]) -> None:
     second = build.build(osm_path, lod2_path)
     assert [(f.path, f.data) for f in first.files] == [(f.path, f.data) for f in second.files]
     assert first.manifest == second.manifest
+    # Height raster and waterways belong to every build: raster in the LoD2 set, waterways in the OSM set
+    sets = {f.path: f.set for f in first.files}
+    assert sets[build.TERRAIN_FILE] == 'lod2' and sets[build.WATER_FILE] == 'osm'
+    assert first.manifest['terrain']['path'] == build.TERRAIN_FILE and first.manifest['water'] == build.WATER_FILE
+
+
+def test_water_file_keeps_whole_lines_in_their_direction() -> None:
+    ways = [
+        WayLine('W', 26, [(0.0, 900.0), (0.04, 500.0), (10.0, 100.0)]),
+        WayLine('R', 0, [(0.0, 0.0), (5.0, 5.0)]),
+        WayLine('W', 16, [(3.0, 3.0), (3.01, 3.02)]),
+    ]
+    tile = decode_tile(encode_water(ways))
+    # Only waterways, quantised to decimetres; a line that shrinks to one point falls away
+    assert tile['ways'] == [('W', 26, [(0, 9000), (0, 5000), (100, 1000)])]
+    assert 'ways' not in decode_tile(encode_water([]))
 
 
 # ---- tiling and encoding -------------------------------------------------------------------------------------------

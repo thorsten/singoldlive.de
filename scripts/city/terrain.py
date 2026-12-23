@@ -1,16 +1,20 @@
-"""Spike "Gelände": a height raster from the ground heights of the LoD2 buildings (``terrain/lod2-terrain.dat``).
+"""Height raster of the town (``terrain/lod2-terrain.dat``), built with ``build.py`` and listed in the manifest.
 
-Usage (from the repository root)::
+Today the only source are the ground heights of the LoD2 buildings (CC BY 4.0, Bayerische Vermessungsverwaltung):
+the ground height of a building is its lowest corner (metres above NHN, DHHN2016). Where no buildings stand
+(meadows, river, tracks) the raster is interpolated from the nearest houses and therefore inexact. The file holds
+only LoD2 data; tracks and waterways from OpenStreetMap are applied by the engine at runtime, never written here.
+
+Reading is split from writing: a source turns its input into a :class:`Raster` on the grid of :func:`grid_extent`
+(:func:`lod2_raster` for LoD2). A second source, e.g. the terrain model DGM1, writes the same raster and passes it
+to :func:`build`; :func:`encode` does not care where the heights come from.
+
+Standalone run (from the repository root), for checks without the whole build::
 
     python -m scripts.city.terrain --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city
 
-Only LoD2 data goes into the file (CC BY 4.0, Bayerische Vermessungsverwaltung); the OSM extract is read solely to
-put the buildings into the same tiles and order as ``build.py``. The ground height of a building is its lowest
-corner (metres above NHN, DHHN2016). Where no buildings stand (meadows, river, tracks) the raster is a guess: it is
-interpolated from the nearest houses. A real terrain model (DGM1) replaces this if the spike convinces.
-
 The file is not named ``lod2/terrain.bin``: the tests of the tiles treat every ``*.bin`` below ``public/city`` as a
-tile, and the spike must not change them. It is not listed in the manifest either.
+tile.
 
 Layout of the file (little-endian):
 
@@ -50,8 +54,7 @@ TERRAIN_FILE = 'terrain/lod2-terrain.dat'
 BASE = 552.0
 #: Distance of the raster nodes in metres.
 STEP = 10
-#: Tiles of the first step of the spike: ``i`` -3 to 0, ``j`` -1 to 0 (the step between Singold and station).
-#: The file now covers the whole town; ``--spike`` still builds only these.
+#: Eight tiles around the step between Singold and station (``i`` -3 to 0, ``j`` -1 to 0), for quick checks.
 SPIKE_TILES: tuple[Tile, ...] = tuple((i, j) for j in (-1, 0) for i in (-3, -2, -1, 0))
 #: A building is an outlier when it differs by more than this from the median of its eight nearest neighbours.
 OUTLIER_METRES = 3.0
@@ -240,21 +243,46 @@ class TerrainResult:
     bases: dict[Tile, list[int]]
 
 
-def build(
-    lod2: Sequence[Lod2Building], scene: Scene, tiles: Sequence[Tile] | None = None, extent: Extent = EXTENT
-) -> TerrainResult:
-    """Raster over the tiles from all buildings of the extent, and the ground height of the buildings in the tiles.
+def grid_extent(scene: Scene, extent: Extent = EXTENT, tiles: Sequence[Tile] | None = None) -> tuple[Extent, tuple[Tile, ...]]:
+    """Extent of the raster and the tiles it covers: every tile of the town with content, unless ``tiles`` is given."""
+    covered = tuple(sorted(tiles if tiles is not None else split_scene(scene, extent)))
+    return tiles_extent(covered), covered
 
-    Without ``tiles`` the raster covers every tile of the town that has content.
-    """
-    if tiles is None:
-        tiles = tuple(sorted(split_scene(scene, extent)))
+
+@dataclass
+class Lod2Heights:
+    """What the LoD2 source reads: ground points, their cleaned heights and the outliers."""
+
+    points: list[GroundPoint]
+    cleaned: np.ndarray
+    outliers: list[str]
+
+
+def lod2_raster(lod2: Sequence[Lod2Building], grid: Extent, extent: Extent = EXTENT) -> tuple[Raster, Lod2Heights]:
+    """Source LoD2: the raster interpolated between the ground heights of the buildings."""
     points = ground_points(lod2, extent)
     cleaned, outliers = clean(points)
-    raster = build_raster(points, cleaned, tiles_extent(tiles))
-    grounds = {p.id: p.height for p in points}
-    bases = building_bases(scene, tiles, extent, raster, outliers, grounds)
-    return TerrainResult(encode(raster, bases), raster, points, cleaned, outliers, bases)
+    return build_raster(points, cleaned, grid), Lod2Heights(points, cleaned, outliers)
+
+
+def build(
+    lod2: Sequence[Lod2Building],
+    scene: Scene,
+    tiles: Sequence[Tile] | None = None,
+    extent: Extent = EXTENT,
+    raster: Raster | None = None,
+) -> TerrainResult:
+    """Raster over the tiles and the ground height of the LoD2 buildings in the tiles.
+
+    Without ``raster`` the heights come from the LoD2 buildings (:func:`lod2_raster`); another source passes its own
+    raster on the grid of :func:`grid_extent`. The buildings always stand on their own LoD2 ground height.
+    """
+    grid, covered = grid_extent(scene, extent, tiles)
+    own, heights = lod2_raster(lod2, grid, extent)
+    raster = own if raster is None else raster
+    grounds = {p.id: p.height for p in heights.points}
+    bases = building_bases(scene, covered, extent, raster, heights.outliers, grounds)
+    return TerrainResult(encode(raster, bases), raster, heights.points, heights.cleaned, heights.outliers, bases)
 
 
 def summary(result: TerrainResult) -> dict[str, object]:
@@ -277,7 +305,7 @@ def summary(result: TerrainResult) -> dict[str, object]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description='Spike: build terrain/lod2-terrain.dat from the LoD2 ground heights.')
+    parser = argparse.ArgumentParser(description='Build only terrain/lod2-terrain.dat from the LoD2 ground heights (build.py writes it too).')
     parser.add_argument('--osm', required=True, type=Path, help='OpenStreetMap XML extract (map.osm)')
     parser.add_argument('--lod2', required=True, type=Path, help='LoD2 CityGML tiles: zip file or directory')
     parser.add_argument('--out', required=True, type=Path, help='output directory, e.g. public/city')

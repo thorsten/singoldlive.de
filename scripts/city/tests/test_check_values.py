@@ -138,6 +138,9 @@ def test_licences_stay_separate(result: build.BuildResult) -> None:
     for f in result.files:
         if f.path.endswith('.bin'):
             assert read_header(f.data)[0] == f.set == f.path.split('/')[0]
+        elif f.path == build.TERRAIN_FILE:
+            # Height raster: own format, built from LoD2 only (test_height_raster_in_the_manifest)
+            assert f.set == 'lod2'
         else:
             assert json.loads(f.data)['set'] == f.set
 
@@ -145,7 +148,7 @@ def test_licences_stay_separate(result: build.BuildResult) -> None:
 def test_start_view_under_budget(result: build.BuildResult) -> None:
     start = {tuple(t) for t in result.manifest['startView']['tiles']}
     paths = {e.get(s) for e in result.manifest['tiles'] if (e['i'], e['j']) in start for s in ('lod2', 'osm')}
-    paths.add(build.TRAINS_FILE)
+    paths |= {build.TRAINS_FILE, build.TERRAIN_FILE}
     total = sum(len(gzip.compress(f.data, 9, mtime=0)) for f in result.files if f.path in paths)
     assert 0 < total < START_VIEW_GZIP_LIMIT
 
@@ -188,3 +191,24 @@ def test_path_network(stats: dict[str, int], result: build.BuildResult) -> None:
     assert result.manifest['paths'] == 'osm/paths.bin'
     network = decode_paths(paths.data)
     assert [ref for ref, _x, _z in network.platforms] == [1, 2, 3]
+
+
+def test_height_raster_in_the_manifest(result: build.BuildResult) -> None:
+    # The raster holds LoD2 only; manifest names path, checksum and licence, and it stays small after gzip
+    raster = next(f for f in result.files if f.path == build.TERRAIN_FILE)
+    entry = result.manifest['terrain']
+    assert raster.set == 'lod2' and entry['set'] == 'lod2'
+    assert entry['path'] == build.TERRAIN_FILE and entry['sha256'] == raster.sha256 and entry['bytes'] == len(raster.data)
+    assert entry['license'] == 'CC BY 4.0' and 'bearbeitet' in entry['modified']
+    assert {'path': raster.path, 'set': 'lod2', 'bytes': len(raster.data), 'sha256': raster.sha256} in result.manifest['files']
+    assert raster.gzip_size <= 100_000
+
+
+def test_waterways_in_flow_direction(result: build.BuildResult) -> None:
+    water = next(f for f in result.files if f.path == build.WATER_FILE)
+    assert water.set == 'osm' and result.manifest['water'] == build.WATER_FILE
+    ways = decode_tile(water.data)['ways']
+    assert ways and {kind for kind, _width, _line in ways} == {'W'}
+    # The longest line is the Singold through the town (8.5 m wide); it flows north, so z falls by over 4 km
+    width, singold = max(((width, line) for _kind, width, line in ways), key=lambda way: len(way[1]))
+    assert width == 85 and singold[-1][1] < singold[0][1] - 40_000

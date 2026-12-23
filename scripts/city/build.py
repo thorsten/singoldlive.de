@@ -23,7 +23,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import addresses, busreport, gtfs, places, stops
+from . import addresses, busreport, gtfs, places, stops, terrain
 from .paths import build_paths, encode_paths
 from .binary import FORMAT_VERSION
 from .geo import EXTENT, ORIGIN_LAT, ORIGIN_LON, STEPS_PER_METRE, TILE_SIZE, Extent
@@ -31,7 +31,7 @@ from .lod2 import GmlSource, read_lod2
 from .osm import OsmData, read_osm
 from .scene import Scene, build_scene
 from .startview import START_CAMERAS, start_tiles
-from .tiles import Tile, encode_lod2, encode_osm, encode_trains, split_scene, tile_box, tile_name
+from .tiles import Tile, encode_lod2, encode_osm, encode_trains, encode_water, split_scene, tile_box, tile_name
 
 #: Licence and attribution per file set. LoD2 and OSM are never mixed in one file.
 SETS: dict[str, dict[str, str]] = {
@@ -61,6 +61,16 @@ SETS: dict[str, dict[str, str]] = {
 }
 
 TRAINS_FILE = 'osm/trains.bin'
+WATER_FILE = 'osm/water.bin'
+TERRAIN_FILE = terrain.TERRAIN_FILE
+#: The height raster: LoD2 only (set ``lod2``), described in the manifest under ``terrain``.
+TERRAIN_INFO = {
+    'source': 'Bodenhöhen der 3D-Gebäudemodelle (LoD2) der Bayerischen Vermessungsverwaltung',
+    'license': SETS['lod2']['license'],
+    'licenseUrl': SETS['lod2']['licenseUrl'],
+    'attribution': SETS['lod2']['attribution'],
+    'modified': 'bearbeitet: Bodenhöhe je Gebäude, dazwischen berechnet (Raster 10 m, Dezimeter); an Wiesen, Fluss und Gleisen ungenau',
+}
 PATHS_FILE = 'osm/paths.bin'
 ADDRESS_FILES = {'lod2': 'addresses-lod2.json', 'osm': 'addresses-osm.json'}
 PLACES_FILE = 'places-osm.json'
@@ -108,10 +118,12 @@ def assemble(
     osm_input: dict[str, str],
     lod2_inputs: list[GmlSource],
     osm: OsmData | None = None,
+    terrain_data: bytes | None = None,
     feed: gtfs.Feed | None = None,
     gtfs_input: dict[str, str] | None = None,
 ) -> BuildResult:
-    """Encode tiles, train paths, addresses, places and bus stops and describe them in the manifest."""
+    """Encode tiles, train paths, waterways, addresses, places, bus stops and the height raster and describe them in
+    the manifest."""
     result = BuildResult(scene=scene)
     tiles = split_scene(scene, extent)
     tile_entries: list[dict[str, Any]] = []
@@ -129,6 +141,9 @@ def assemble(
         if 'lod2' in entry or 'osm' in entry:
             tile_entries.append(entry)
     result.files.append(OutputFile(TRAINS_FILE, 'osm', encode_trains(scene.trains)))
+    result.files.append(OutputFile(WATER_FILE, 'osm', encode_water(scene.ways)))
+    if terrain_data is not None:
+        result.files.append(OutputFile(TERRAIN_FILE, 'lod2', terrain_data))
     for set_name, entries in addresses.collect(tiles).items():
         meta = {'format': FORMAT_VERSION, 'set': set_name, **SETS[set_name]}
         result.files.append(OutputFile(ADDRESS_FILES[set_name], set_name, addresses.encode(entries, meta)))
@@ -180,6 +195,8 @@ def assemble(
             'tiles': [list(t) for t in start],
         },
         'trains': TRAINS_FILE,
+        'water': WATER_FILE,
+        **({'terrain': _terrain_entry(result.files)} if terrain_data is not None else {}),
         'addresses': ADDRESS_FILES,
         'places': PLACES_FILE,
         **({'stops': stop_files} if stop_files else {}),
@@ -210,15 +227,22 @@ def _bus_stops(result: BuildResult, osm: OsmData | None, extent: Extent, feed: g
     return dict(STOP_FILES)
 
 
+def _terrain_entry(files: list[OutputFile]) -> dict[str, Any]:
+    """Manifest entry of the height raster: path, checksum, size and licence."""
+    f = next(f for f in files if f.path == TERRAIN_FILE)
+    return {'path': f.path, 'set': f.set, 'bytes': len(f.data), 'sha256': f.sha256, **TERRAIN_INFO}
+
+
 def build(osm_path: Path, lod2_path: Path, extent: Extent = EXTENT, gtfs_path: Path | None = None) -> BuildResult:
     """Read the inputs and assemble all output files in memory."""
     osm = read_osm(osm_path)
     lod2, sources = read_lod2(lod2_path)
     scene = build_scene(osm, lod2, extent)
     osm_input = {'name': osm_path.name, 'sha256': _sha256_file(osm_path), 'latestTimestamp': osm.latest_timestamp}
+    heights = terrain.build(lod2, scene, extent=extent) if lod2 else None
     feed = gtfs.read_feed(gtfs_path) if gtfs_path is not None else None
     gtfs_input = {'name': gtfs_path.name, 'sha256': _sha256_file(gtfs_path)} if gtfs_path is not None else None
-    return assemble(scene, extent, osm_input, sources, osm, feed, gtfs_input)
+    return assemble(scene, extent, osm_input, sources, osm, None if heights is None else heights.data, feed, gtfs_input)
 
 
 def stops_report(osm_path: Path, gtfs_path: Path | None, today: date, extent: Extent = EXTENT) -> str:
@@ -253,7 +277,7 @@ def summary(result: BuildResult) -> dict[str, int]:
     start = {tuple(t) for t in result.manifest['startView']['tiles']}
     start_paths = {
         e.get(s) for e in result.manifest['tiles'] if (e['i'], e['j']) in start for s in ('lod2', 'osm')
-    } | {TRAINS_FILE}
+    } | {TRAINS_FILE, TERRAIN_FILE}
     sizes['start_gzip'] = 0
     for f in result.files:
         g = f.gzip_size
