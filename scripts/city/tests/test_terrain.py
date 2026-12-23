@@ -217,3 +217,20 @@ def test_buildings_stand_close_to_the_raster(result: terrain.TerrainResult) -> N
 def test_committed_file_is_reproduced_byte_for_byte(result: terrain.TerrainResult) -> None:
     committed = REPO / 'public' / 'city' / terrain.TERRAIN_FILE
     assert committed.read_bytes() == result.data
+
+
+def test_start_tiles_stay_the_same_on_the_ground() -> None:
+    # The engine puts the start view on the ground at its target (docs/PLAN.md 5.7); the tiles of the start view in
+    # the committed manifest are still the ones that view sees
+    import dataclasses
+
+    from scripts.city.startview import START_CAMERAS, start_tiles
+
+    raster, _ = terrain.decode((REPO / 'public' / 'city' / terrain.TERRAIN_FILE).read_bytes())
+    manifest = json.loads((REPO / 'public' / 'city' / 'manifest.json').read_text(encoding='utf-8'))
+    available = [(e['i'], e['j']) for e in manifest['tiles']]
+    lifted = tuple(
+        dataclasses.replace(c, target=(c.target[0], c.target[1] + terrain.height_at(raster, c.target[0], c.target[2]), c.target[2]))
+        for c in START_CAMERAS
+    )
+    assert [list(t) for t in start_tiles(available, lifted)] == manifest['startView']['tiles']
