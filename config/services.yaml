@@ -32,3 +32,4 @@ when@test:
             public: true
         App\Live\Source\JsonFetcher:
             public: true
+        App\Tests\Support\NoNetwork: ~

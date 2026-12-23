@@ -9,6 +9,7 @@ use App\Entity\FetchLog;
 use App\Entity\LiveMetric;
 use App\Tests\Support\SourceResponses;
 use DateTimeImmutable;
+use LogicException;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class ApiTest extends LiveTestCase
@@ -267,5 +268,24 @@ final class ApiTest extends LiveTestCase
         static::assertSame(1, $meta['city']['format']);
         static::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $meta['city']['version']);
         static::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $meta['city']['date']);
+    }
+
+    public function testNoTestReachesTheNet(): void
+    {
+        $this->boot();
+        // Forgetting the mocked sources: the second cron call boots a new kernel with the plain HTTP client
+        $this->cron('live');
+
+        $this->browser->catchExceptions(false);
+        $this->clock->modify('+5 minutes');
+        try {
+            $this->browser->request('GET', '/api/internal/cron/live?token=test-cron-token');
+            static::fail('The call went out');
+        } catch (LogicException $exception) {
+            static::assertSame(
+                'A test tried to reach the net: GET https://singoldtakt.test/api/board',
+                $exception->getMessage(),
+            );
+        }
     }
 }
