@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Block, LiveResponse, LiveValue } from '../api/types';
 import { useApi } from '../api/useApi';
+import { useRadar } from '../api/useRadar';
 import { useNow } from '../api/useNow';
 import { CityView, hasWebGl } from '../components/city/CityView';
 import { ChargingList } from '../components/live/ChargingList';
@@ -10,6 +11,7 @@ import { HouseFinder } from '../components/search/HouseFinder';
 import { HeadCard } from '../components/stage/HeadCard';
 import { PickedHouse } from '../components/stage/PickedHouse';
 import { PlaceCard } from '../components/stage/PlaceCard';
+import { RadarMap } from '../components/stage/RadarMap';
 import { SourceLine } from '../components/stage/SourceLine';
 import { ValueBar } from '../components/stage/ValueBar';
 import { houseView, PLACES, startView, type View } from '../engine/camera';
@@ -43,6 +45,9 @@ export function HomePage() {
   const data = useMemo(() => (answer !== null && outdated ? asOutdated(answer) : answer), [answer, outdated]);
   const [target, setTarget] = useState<View | null>(null);
   const [place, setPlace] = useState<LiveValue['key'] | null>(null);
+  // Das Raster lädt nur, wenn das Radar etwas meldet oder jemand „Himmel“ öffnet (docs/PLAN.md 3.7)
+  const radar = useRadar(data?.rain ?? null, place === 'sky');
+  const weather = useMemo(() => (data === null ? null : { ...data.weather, rain: data.rain ?? null }), [data]);
   const [picked, setPicked] = useState<BuildingPick | null>(null);
   const [homeRoof, setHomeRoof] = useState<HomeRoof | null>(null);
   const [pure, setPure] = useState(false);
@@ -93,7 +98,8 @@ export function HomePage() {
     <>
       <div ref={stage} data-pure={pure} className="group relative h-[100svh] min-h-[560px] overflow-hidden bg-panel text-panel-ink">
         <CityView
-          weather={data?.weather ?? null}
+          weather={weather}
+          radar={data?.rain?.stale === false ? radar.data : null}
           target={target}
           trains={data?.trains ?? null}
           charging={data?.charging ?? null}
@@ -123,7 +129,11 @@ export function HomePage() {
           }
         >
           {picked === null ? null : <PickedHouse pick={picked} onClose={() => setPicked(null)} />}
-          {picked !== null || shown === undefined || data === null ? null : <PlaceCard value={shown} block={blockOf(data, shown.key)} onClose={wholeTown} />}
+          {picked !== null || shown === undefined || data === null ? null : (
+            <PlaceCard value={shown} block={blockOf(data, shown.key)} onClose={wholeTown}>
+              {shown.key === 'sky' ? <RadarMap response={radar.data} loading={radar.loading} outlook={data.rain?.stale === false ? data.rain.text : null} now={now} /> : null}
+            </PlaceCard>
+          )}
           <HouseFinder
             open={searching}
             roof={homeRoof}

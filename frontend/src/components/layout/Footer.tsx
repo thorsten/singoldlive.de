@@ -12,7 +12,15 @@ export function Footer() {
             <a className={LINK} href="https://open-meteo.com">
               Open-Meteo
             </a>{' '}
-            (CC BY 4.0). Karte:{' '}
+            (CC BY 4.0). Radardaten:{' '}
+            <a className={LINK} href="https://www.dwd.de">
+              Deutscher Wetterdienst
+            </a>
+            , bearbeitet (
+            <a className={LINK} href="https://creativecommons.org/licenses/by/4.0/deed.de">
+              CC BY 4.0
+            </a>
+            ), über Bright Sky. Karte:{' '}
             <a className={LINK} href="https://www.openstreetmap.org/copyright">
               © OpenStreetMap-Mitwirkende
             </a>

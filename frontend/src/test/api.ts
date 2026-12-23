@@ -7,6 +7,7 @@ const FILES: Record<string, string> = {
   '/api/live': 'live.json',
   '/api/events': 'events.json',
   '/api/status': 'status.json',
+  '/api/radar': 'radar-none.json',
 };
 
 export function fixture<T>(path: string): T {

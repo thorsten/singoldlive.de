@@ -6,6 +6,7 @@ import type { BuildingPick } from '../../engine/pick';
 import type { HomeRoof, PlantsCollection } from '../../engine/solar';
 import type { TrainDeparture } from '../../engine/trains';
 import type { QualityLevel } from '../../engine/quality';
+import { decodeRadar, type RadarResponse } from '../../engine/radar';
 import { skyState, type SkyInput } from '../../engine/sky';
 import { HOME_EVENT, loadHome, loadHomeSettings } from '../../search/house';
 import type { Engine } from '../../engine/webgl/Engine';
@@ -60,6 +61,7 @@ export function hasWebGl(): boolean {
  */
 export function CityView({
   weather = null,
+  radar = null,
   target,
   trains = null,
   charging = null,
@@ -71,6 +73,8 @@ export function CityView({
 }: {
   /** Wetter aus /api/live; null, solange nichts geladen ist. Dann und bei veralteten Daten bleibt der Himmel klar */
   weather?: SkyInput | null;
+  /** Radarbilder aus /api/radar; null: keine geladen oder nicht aktuell, dann fällt Niederschlag über der ganzen Stadt */
+  radar?: RadarResponse | null;
   target: View | null;
   /** Abfahrten aus /api/live; null, solange nichts geladen ist (dann fährt kein Zug) */
   trains?: { departures: TrainDeparture[]; stale: boolean } | null;
@@ -152,6 +156,10 @@ export function CityView({
   useEffect(() => {
     engine.current?.setLive(skyState(weather));
   }, [weather, state]);
+
+  useEffect(() => {
+    engine.current?.setRadar(decodeRadar(radar));
+  }, [radar, state]);
 
   useEffect(() => {
     engine.current?.setTrains(trains?.departures ?? [], trains?.stale ?? true);

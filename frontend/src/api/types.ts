@@ -62,6 +62,19 @@ export interface LiveResponse {
     visibility: number | null;
     sun: { elevation: number; azimuth: number; sunrise: string | null; sunset: string | null };
   };
+  /**
+   * Was das Regenradar für die Stadt sagt (docs/PLAN.md 3.7): fällt etwas, kommt etwas, wann etwa. Die Art nennt das
+   * Backend aus dem Wetter. Fehlt in Antworten, die noch aus dem Cache eines älteren Stands kommen.
+   */
+  rain?: Block & {
+    state: 'dry' | 'falling' | 'coming' | null;
+    kind: 'rain' | 'snow' | 'unknown' | null;
+    startsAt: string | null;
+    endsAt: string | null;
+    mmH: number | null;
+    peakMmH: number | null;
+    text: string | null;
+  };
 }
 
 export interface EventsResponse {

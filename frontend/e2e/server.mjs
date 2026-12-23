@@ -20,6 +20,8 @@ const API = {
   '/api/events': 'events.json',
   '/api/status': 'status.json',
   '/api/plants': 'plants.json',
+  // Ohne Radar, wie vor dem ersten Abruf; die Front von Westen (radar-front.json) setzt e2e/radar.spec.ts selbst ein
+  '/api/radar': 'radar-none.json',
 };
 const fixturesDir = join(here, 'fixtures');
 

@@ -1,7 +1,10 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveResponse } from '../api/types';
+import type { RadarResponse } from '../engine/radar';
 import { FIXTURE_NOW as NOW, fixture, fixtureClock, mockApi } from '../test/api';
 import { HomePage } from './HomePage';
 
@@ -75,6 +78,55 @@ describe('HomePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ansicht schließen, ganze Stadt zeigen' }));
     expect(screen.queryByRole('region', { name: /^Ansicht/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Himmel zeigen' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('loads the radar grid only when somebody opens the sky and says when it has nothing', async () => {
+    const fetchMock = mockApi();
+    render(<HomePage />);
+
+    await screen.findByRole('button', { name: 'Bahnhof zeigen' });
+    const radarCalls = () => fetchMock.mock.calls.filter(([input]) => String(input) === '/api/radar').length;
+    expect(radarCalls()).toBe(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Bahnhof zeigen' }));
+    expect(radarCalls()).toBe(0);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Himmel zeigen' }));
+    expect(await screen.findByText('Keine aktuellen Radardaten.')).toBeInTheDocument();
+    expect(radarCalls()).toBe(1);
+  });
+
+  it('loads the radar grid without anybody asking when the radar reports rain, and shows the map in the sky view', async () => {
+    const front = JSON.parse(readFileSync(join(__dirname, '..', '..', 'e2e', 'fixtures', 'radar-front.json'), 'utf8')) as RadarResponse;
+    // Selbst gebaut in der Form des Blocks rain von /api/live (tests/Functional/Live/RadarTest.php)
+    const rain: NonNullable<LiveResponse['rain']> = {
+      updatedAt: '2026-12-21T18:15:00+00:00',
+      stale: false,
+      source: front.source,
+      state: 'coming',
+      kind: 'rain',
+      startsAt: '2026-12-21T18:30:00+00:00',
+      endsAt: null,
+      mmH: 0,
+      peakMmH: 12,
+      text: 'Regen in etwa 15 Minuten, laut Radar auch noch um 21:15 Uhr.',
+    };
+    const fetchMock = mockApi({ '/api/live': { ...fixture<LiveResponse>('/api/live'), generatedAt: NOW.toISOString(), rain }, '/api/radar': front });
+    render(<HomePage />);
+
+    await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => String(input) === '/api/radar')).toBe(true));
+    await userEvent.click(await screen.findByRole('button', { name: 'Himmel zeigen' }));
+    const view = screen.getByRole('region', { name: 'Ansicht Himmel' });
+    expect(await within(view).findByRole('img', { name: /^Radarkarte, Messung, 19:15 Uhr, jetzt\./ })).toBeInTheDocument();
+    expect(within(view).getByText(rain.text ?? '')).toBeInTheDocument();
+    expect(within(view).getByRole('slider', { name: /Zeit der Radarkarte/ })).toHaveValue('6');
+  });
+
+  it('keeps quiet about a radar grid that cannot be loaded', async () => {
+    mockApi({ '/api/radar': 500 });
+    render(<HomePage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Himmel zeigen' }));
+    expect(await screen.findByText('Keine aktuellen Radardaten.')).toBeInTheDocument();
   });
 
   it('lists two trains of the same kind at the same minute without mixing them up', async () => {

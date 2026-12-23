@@ -17,7 +17,7 @@ export function isOutdated(data: Pick<LiveResponse, 'generatedAt'>, now: number)
 /**
  * Ein alter Stand, klar gekennzeichnet (docs/PLAN.md Phase 8): Die Überschrift nennt nur noch den Zeitpunkt, die vier
  * Werte bleiben stehen und gelten als veraltet. Für die Stadt und die Listen gilt dasselbe wie bei veralteten Quellen
- * nach 5.1: kein Zug, Module neutral, Säulen grau, klarer Himmel.
+ * nach 5.1: kein Zug, Module neutral, Säulen grau, klarer Himmel, kein Radar.
  */
 export function asOutdated(data: LiveResponse): LiveResponse {
   return {
@@ -35,5 +35,6 @@ export function asOutdated(data: LiveResponse): LiveResponse {
       sites: data.charging.sites.map((site) => ({ ...site, state: 'unknown' })),
     },
     weather: { ...data.weather, stale: true },
+    ...(data.rain === undefined ? {} : { rain: { ...data.rain, stale: true, text: null } }),
   };
 }

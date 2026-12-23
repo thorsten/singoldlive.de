@@ -27,13 +27,13 @@ export function MethodologyPage() {
         <tbody>
           <tr>
             <td className="font-bold">Gemessen</td>
-            <td>Gebäudehöhen und Dachformen (amtlich), Zugzeiten, Status der Ladesäulen</td>
+            <td>Gebäudehöhen und Dachformen (amtlich), Zugzeiten, Status der Ladesäulen, Niederschlag im Regenradar bis zum jüngsten Bild</td>
           </tr>
           <tr>
             <td className="font-bold">Geschätzt</td>
             <td>
               Solarleistung (aus den Anlagen im Marktstammdatenregister und dem Wetter), Wetter (Modellwerte, keine Messstation),
-              Höhe und Dach der Häuser ohne amtliches Modell (aus OpenStreetMap)
+              Höhe und Dach der Häuser ohne amtliches Modell (aus OpenStreetMap), die Vorhersage des Regenradars (gerechnet)
             </td>
           </tr>
           <tr>
@@ -41,7 +41,7 @@ export function MethodologyPage() {
             <td>
               Farben, Fenster, Lage und Zahl der Solarmodule (etwa ein Modul je 400 W einer Anlage, so viele auf die Dächer passen), die
               meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos, selbst gesetzte Module und ein selbst gedrehtes
-              Dach auf „Mein Haus“, Zahl und Lage der Wolken, Regentropfen und Schneeflocken
+              Dach auf „Mein Haus“, Zahl und Lage der Wolken, Regentropfen und Schneeflocken, Regenschleier am Stadtrand
             </td>
           </tr>
         </tbody>
@@ -89,6 +89,12 @@ export function MethodologyPage() {
             <td>90 Minuten</td>
             <td>klarer Himmel nach Sonnenstand, Wert „keine aktuellen Daten“</td>
           </tr>
+          <tr>
+            <td>Regenradar</td>
+            <td>5 Minuten</td>
+            <td>20 Minuten</td>
+            <td>Regen und Schneefall wieder nach dem Wettermodell, Radarkarte „Keine aktuellen Radardaten.“</td>
+          </tr>
         </tbody>
       </table>
       <p>
@@ -103,15 +109,19 @@ export function MethodologyPage() {
 
       <h2>Himmel</h2>
       <p>
-        Sonnenstand und Tageslicht sind aus Datum und Uhrzeit berechnet. Alles andere am Himmel folgt den Modellwerten von
-        Open-Meteo für die Stadtmitte und ist damit geschätzt:
+        Sonnenstand und Tageslicht sind aus Datum und Uhrzeit berechnet. Ob und wo es regnet oder schneit, sagt das
+        Regenradar (nächster Abschnitt). Alles andere am Himmel folgt den Modellwerten von Open-Meteo für die Stadtmitte und
+        ist damit geschätzt:
       </p>
       <ul>
         <li>
           Wolken: Bei voller Bedeckung stehen 96 Wolken über der Stadt, bei halber 48. Unter Wolken ist das Sonnenlicht
           schwächer. Wo die Wolken stehen, ist gezeichnet.
         </li>
-        <li>Regen und Schneefall: nach Wetterlage und Niederschlag des Modells; mehr Niederschlag, mehr Tropfen oder Flocken.</li>
+        <li>
+          Regen und Schneefall, wenn das Regenradar keine aktuellen Bilder liefert: nach Wetterlage und Niederschlag des
+          Modells, über der ganzen Stadt gleich; mehr Niederschlag, mehr Tropfen oder Flocken.
+        </li>
         <li>
           Wind: Wolken ziehen in die Richtung, in die der Wind weht, mit seiner Geschwindigkeit. Regen und Schnee fallen
           entsprechend schräg, im Bild schneller als in Wirklichkeit.
@@ -128,6 +138,50 @@ export function MethodologyPage() {
       <p>
         Wer im Betriebssystem weniger Bewegung eingestellt hat, sieht keinen fallenden Regen oder Schnee, und die Wolken
         stehen still.
+      </p>
+
+      <h2>Regenradar</h2>
+      <p>
+        Der Deutsche Wetterdienst misst mit seinen Radaren alle fünf Minuten, wo Niederschlag fällt, und rechnet daraus
+        eine Vorhersage für die nächsten zwei Stunden. Die Seite holt davon den Ausschnitt um Schwabmünchen: 81 mal 81
+        Zellen von knapp einem Kilometer Kantenlänge, also rund 76 Kilometer in jeder Richtung, von einer halben Stunde
+        zurück bis zwei Stunden voraus. Die Bilder bis zum jüngsten Lauf sind gemessen, die danach gerechnet; die
+        Radarkarte in der Ansicht „Himmel“ nennt sie „Vorhersage“.
+      </p>
+      <ul>
+        <li>
+          Solange das Radar aktuelle Bilder liefert, entscheidet es allein, ob und wie stark es in der Stadt fällt: für
+          das Bild, den Wert „Himmel“, die Überschrift und die Liste „Gerade passiert“. Sonst gilt das Wettermodell.
+        </li>
+        <li>
+          Für die Stadt zählt das Mittel der neun Zellen um die Stadtmitte. Niederschlag beginnt oder endet erst, wenn
+          zwei Bilder nacheinander über oder unter 0,25 mm je Stunde liegen. Einen Beginn nennt die Seite nur, wenn er
+          höchstens 60 Minuten entfernt ist, die Überschrift nur bei höchstens 30 Minuten. Zeiten sind auf fünf Minuten
+          gerundet und heißen immer „etwa“.
+        </li>
+        <li>
+          Das Radar unterscheidet Regen und Schnee nicht. Die Art kommt aus dem Wettermodell: Schnee, wenn es Schneefall
+          meldet oder die Temperatur bei höchstens 0 °C liegt, sonst Regen. Ohne aktuelles Wetter heißt es „Niederschlag“,
+          und im Bild fällt Regen.
+        </li>
+        <li>
+          Im Bild fallen Tropfen und Flocken nur dort, wo die Zelle darüber etwas zeigt; über der Stadt liegen etwa vier
+          mal fünf Zellen. Zwischen den Bildern und zwischen Nachbarzellen wird weich überblendet. Bis zwei Kilometer
+          außerhalb der Stadt stehen Regenschleier, wo das Radar dort Niederschlag zeigt, weiter außen nichts. Wolken über
+          nassen Zellen sind dunkler. Welches Bild gilt, entscheidet die Uhr, auch zwischen zwei Abrufen. Schleier, Tropfen
+          und die Farbe der Wolken sind gezeichnet.
+        </li>
+        <li>
+          Die Karte zeigt sieben Stufen ab 0,25, 1, 2,5, 5, 10, 25 und 50 mm je Stunde, von dunklem zu hellem Blau. Der
+          Wert „Himmel“ nennt unter 2,5 mm je Stunde „leichten“, ab 10 mm je Stunde „starken“ Regen oder Schneefall.
+          Norden ist oben; das Raster des Wetterdienstes ist dabei um weniger als ein Grad gedreht. Die Karte reicht von
+          der Stadtmitte bis zum nächsten Rand etwa 37 Kilometer weit.
+        </li>
+      </ul>
+      <p>
+        Das Radar misst in der Höhe; nicht jeder Tropfen kommt unten an, und sehr schwacher Niederschlag unter 0,25 mm je
+        Stunde bleibt unsichtbar. Die Vorhersage schreibt die Bewegung des Niederschlags fort; Schauer, die neu entstehen,
+        kann sie verpassen.
       </p>
 
       <h2>Züge</h2>
@@ -170,7 +224,8 @@ export function MethodologyPage() {
       <ol className="list-decimal space-y-1 pl-6">
         <li>Der nächste Zug in höchstens 20 Minuten fällt aus.</li>
         <li>Ein Zug fährt gerade ein und ist mindestens 5 Minuten zu spät.</li>
-        <li>Es schneit, oder es regnet stark (ab 2,5 mm in der Viertelstunde).</li>
+        <li>Es schneit, oder es regnet stark (ab 10 mm je Stunde laut Regenradar, ohne Radar ab 2,5 mm in der Viertelstunde).</li>
+        <li>Laut Regenradar beginnt in höchstens 30 Minuten Regen oder Schnee.</li>
         <li>Der geschätzte Solarstrom deckt rechnerisch den Verbrauch der Stadt.</li>
         <li>Alle Ladepunkte, die ihren Status melden, sind belegt.</li>
         <li>Sonst der nächste Zug, vormittags der nächste nach Augsburg.</li>
@@ -201,6 +256,12 @@ export function MethodologyPage() {
         <li>Ladesäulen: Ladesäulenregister, Status über Singoldstrom.</li>
         <li>
           Wetter: <a href="https://open-meteo.com">Open-Meteo</a>, CC BY 4.0. Modellwerte für die Stadtmitte, keine Messstation.
+        </li>
+        <li>
+          Radardaten: <a href="https://www.dwd.de">Deutscher Wetterdienst</a>, bearbeitet,{' '}
+          <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, über{' '}
+          <a href="https://brightsky.dev">Bright Sky</a>. Bearbeitet heißt: auf den Ausschnitt um Schwabmünchen gekürzt und in
+          sieben Stufen eingeteilt.
         </li>
         <li>
           Karte und Adressen: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>, ODbL. Die daraus

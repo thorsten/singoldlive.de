@@ -1,3 +1,7 @@
+import { fixture } from '../../test/api';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { RadarResponse } from '../../engine/radar';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,6 +26,7 @@ const engine = vi.hoisted(() => ({
   instances: [] as {
     start: ReturnType<typeof vi.fn>;
     setLive: ReturnType<typeof vi.fn>;
+    setRadar: ReturnType<typeof vi.fn>;
     flyTo: ReturnType<typeof vi.fn>;
     resize: ReturnType<typeof vi.fn>;
     setQuality: ReturnType<typeof vi.fn>;
@@ -42,6 +47,7 @@ vi.mock('../../engine/webgl/Engine', () => ({
   Engine: class {
     start = vi.fn(() => (engine.failStart ? Promise.reject(new Error('manifest')) : Promise.resolve()));
     setLive = vi.fn();
+    setRadar = vi.fn();
     flyTo = vi.fn();
     resize = vi.fn();
     setQuality = vi.fn();
@@ -117,6 +123,13 @@ describe('CityView', () => {
     // Veraltetes Wetter: klarer Himmel nach Sonnenstand (docs/PLAN.md 5.1)
     rerender(<CityView weather={{ ...snowy, stale: true }} target={null} />);
     expect(created?.setLive).toHaveBeenLastCalledWith(CLEAR);
+    // Radar: ohne Antwort null, mit Bildern das Feld zum Rechnen (Antwort des Backends, Front selbst gebaut)
+    expect(created?.setRadar).toHaveBeenLastCalledWith(null);
+    rerender(<CityView weather={snowy} radar={fixture<RadarResponse>('/api/radar')} target={null} />);
+    expect(created?.setRadar).toHaveBeenLastCalledWith(null);
+    const front = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'e2e', 'fixtures', 'radar-front.json'), 'utf8')) as RadarResponse;
+    rerender(<CityView weather={snowy} radar={front} target={null} />);
+    expect(created?.setRadar).toHaveBeenLastCalledWith(expect.objectContaining({ width: 81, height: 81 }));
     rerender(<CityView weather={snowy} target={null} />);
     expect(created?.setTrains).toHaveBeenLastCalledWith([], true);
     // Selbst gebautes Beispiel in der Form von Departure aus /api/live

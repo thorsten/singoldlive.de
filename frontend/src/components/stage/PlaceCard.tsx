@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Block, LiveValue } from '../../api/types';
 import { clock } from '../../lib/format';
 
@@ -12,20 +13,22 @@ export const PLACE_TEXTS: Record<LiveValue['key'], string> = {
     'Alle Module leuchten gleich stark: die geschätzte Solarleistung der Stadt geteilt durch die installierte Leistung. Auf den Dächern liegen nur Anlagen, die Singoldstrom einzeln ausweist, nie private; die stecken nur im Gesamtwert. Wo die Module auf dem Dach liegen, ist gezeichnet.',
   charging:
     'Grün: mindestens ein Ladepunkt frei. Rot: alle belegt. Grau: kein Status oder außer Betrieb. Jede Säule trägt das Wort dazu, die Farbe ist nie das einzige Merkmal.',
-  sky: 'Sonnenstand und Tageslicht sind aus Datum und Uhrzeit berechnet. Temperatur und Wetterlage kommen aus einem Wettermodell und sind geschätzt, nicht gemessen. Danach richten sich Wolken, Regen, Schneefall, Nebel und die Richtung, in die alles zieht; ab einem Zentimeter Schneehöhe sind Dächer und Wiesen weiß. Wie viele Wolken, Tropfen und Flocken im Bild sind, ist gezeichnet.',
+  sky: 'Sonnenstand und Tageslicht sind aus Datum und Uhrzeit berechnet. Temperatur und Wetterlage kommen aus einem Wettermodell und sind geschätzt, nicht gemessen. Danach richten sich Wolken, Nebel und die Richtung, in die alles zieht. Ob und wo es regnet oder schneit, sagt das Regenradar, solange es aktuelle Bilder liefert, sonst das Wettermodell; ab einem Zentimeter Schneehöhe sind Dächer und Wiesen weiß. Wie viele Wolken, Tropfen und Flocken im Bild sind, ist gezeichnet.',
 };
 
 /**
  * Ansicht eines der vier Werte in der Tafel oben links: Wert, Erklärung, Quelle und Stand (docs/PLAN.md Phase 6).
- * block ist der Block des Werts aus /api/live; seine Quelle nennt das Backend.
+ * block ist der Block des Werts aus /api/live; seine Quelle nennt das Backend. children: was die Ansicht zusätzlich
+ * zeigt (Himmel: die Radarkarte).
  */
-export function PlaceCard({ value, block, onClose }: { value: LiveValue; block: Block; onClose: () => void }) {
+export function PlaceCard({ value, block, onClose, children = null }: { value: LiveValue; block: Block; onClose: () => void; children?: ReactNode }) {
   return (
-    <section aria-label={`Ansicht ${value.label}`} className="relative mt-3 border-t border-panel-line pr-12 pt-3">
+    <section aria-label={`Ansicht ${value.label}`} className="relative mt-3 max-h-[calc(100svh-17rem)] sm:max-h-[calc(100svh-14rem)] overflow-y-auto border-t border-panel-line pr-12 pt-3">
       <p className="font-bold">
         {value.label}: {value.value}
       </p>
       <p className="mt-1 text-sm">{PLACE_TEXTS[value.key]}</p>
+      {children}
       <p className="mt-1.5 text-xs text-panel-soft">
         Quelle: {block.source}.{' '}
         {block.updatedAt === null ? 'Keine aktuellen Daten.' : block.stale ? `Veraltet, letzter Stand ${clock(block.updatedAt)} Uhr.` : `Stand ${clock(block.updatedAt)} Uhr.`}{' '}
