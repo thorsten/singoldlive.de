@@ -49,6 +49,8 @@ class Lod2Building:
     street: str
     number: str
     storeys: str
+    #: Lowest corner of all surfaces in metres above NHN (DHHN2016); the ground height used by ``terrain.py``.
+    ground: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -92,11 +94,13 @@ def parse_building(text: str) -> Lod2Building | None:
         return None
     ground = float(_attribute(text, 'HoeheGrund') or 0)
     surfaces: list[Surface] = []
+    lowest = float('inf')
     for kind, body in re.findall(r'<bldg:(Roof|Wall|Ground)Surface(.*?)</bldg:\1Surface>', text, re.S):
         for polygon in re.findall(r'<gml:Polygon.*?</gml:Polygon>', body, re.S):
             rings = re.findall(r'<gml:posList[^>]*>([^<]+)<', polygon)
             values = [float(v) for v in rings[0].split()]
             xs, zs = _local(values[0::3], values[1::3])
+            lowest = min(lowest, *values[2::3])
             points = [(x, z, h - ground) for x, z, h in zip(xs, zs, values[2::3], strict=True)][:-1]
             surfaces.append(Surface(kind[0], points, len(rings) - 1))
     grounds = [Polygon([(x, z) for x, z, _ in s.points]) for s in surfaces if s.kind == 'G' and len(s.points) > 2]
@@ -119,6 +123,7 @@ def parse_building(text: str) -> Lod2Building | None:
         street=street,
         number=number,
         storeys=_attribute(text, '<bldg:storeysAboveGround'),
+        ground=lowest,
     )
 
 

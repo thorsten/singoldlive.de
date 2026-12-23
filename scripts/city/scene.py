@@ -105,6 +105,8 @@ class Building:
     rects: list[tuple[int, int, int, int, int]] = field(default_factory=list)
     ring: list[tuple[int, int]] = field(default_factory=list)
     osm_id: str = ''
+    #: LoD2 only, not written to the tiles: id of the model, for ``terrain.py``.
+    lod2_id: str = ''
 
 
 @dataclass
@@ -516,6 +518,7 @@ class SceneBuilder:
                     address_source=address_source,
                     vertices=vertices,
                     faces=faces,
+                    lod2_id=model.id,
                 )
             )
         self.scene.stats['lod2_official_addresses'] = official
