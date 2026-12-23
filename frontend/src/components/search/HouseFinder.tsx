@@ -279,7 +279,7 @@ export function HouseFinder({
               Schließen
             </button>
           </div>
-          {onRoute === undefined ? null : <RouteButtons end={{ label: `${selected.street} ${selected.number}`, x: selected.x, z: selected.z }} onRoute={onRoute} />}
+          {onRoute === undefined ? null : <RouteButtons end={{ label: `${selected.street} ${selected.number}`, x: selected.x, z: selected.z }} onRoute={onRoute} className={textClass} />}
           {isHome && roof !== null ? (
             <RoofSettings
               roof={roof}
