@@ -401,7 +401,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Solaranlagen aus `/api/plants` auf die Dächer, Leuchten nach 5.3
 - [x] Himmel: Wolken, Regen, Schnee, Nebel, Windrichtung; Schneedecke nach `snow_depth`
 - [x] Verhalten bei veralteten Daten nach 5.1, für jede Quelle getestet
-- **Meilenstein:** Am Bahnhof stehen, die Seite öffnen: Der Zug kommt im Bild auf dem richtigen Gleis und zur gemeldeten Zeit.
+- **Meilenstein:** Am Bahnhof stehen, die Seite öffnen: Der Zug kommt im Bild auf dem richtigen Gleis und zur gemeldeten Zeit. (vom Betreiber bestätigt, 23.12.2026)
 
 ### Phase 6: Oberfläche
 - [x] Überschrift und vier Werte, serverseitig im ersten HTML
