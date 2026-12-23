@@ -219,7 +219,8 @@ export function MethodologyPage() {
         Grün: mindestens ein Ladepunkt frei. Rot: alle Ladepunkte belegt, die ihren Status melden. Grau: kein Status oder
         außer Betrieb. Gezählt werden nur Ladepunkte mit bekanntem Status; wie viele keinen melden, steht dabei. In der
         Stadt trägt jede Säule aus der Nähe das Wort dazu, aus der Ferne ein Zeichen: Kreis frei, Quadrat belegt, Ring
-        kein Status. Ein Klick auf Säule oder Zeichen nennt den Standort und seine Ladepunkte.
+        kein Status. Ein Klick auf Säule oder Zeichen nennt den Standort, seine Ladepunkte und dazu Leistung und Stecker, wie das
+        Ladesäulenregister sie führt.
       </p>
 
       <h2>Die Überschrift</h2>

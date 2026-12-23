@@ -7,7 +7,9 @@ namespace App\Live\Model;
 use App\Live\Source\Json;
 
 /**
- * One charging site with the number of points per state (docs/PLAN.md 3.2 and 5.4).
+ * One charging site with the number of points per state (docs/PLAN.md 3.2 and 5.4), plus power and connectors as the
+ * register names them. Both are missing for sites that only the live source knows, and in snapshots stored before
+ * they were kept.
  */
 final readonly class ChargingSite
 {
@@ -24,6 +26,9 @@ final readonly class ChargingSite
         public int $occupied,
         public int $outOfService,
         public int $unknown,
+        public ?float $powerKw = null,
+        /** @var list<string> */
+        public array $connectors = [],
     ) {}
 
     /**
@@ -40,7 +45,27 @@ final readonly class ChargingSite
             Json::int($data['occupied'] ?? null) ?? 0,
             Json::int($data['outOfService'] ?? null) ?? 0,
             Json::int($data['unknown'] ?? null) ?? 0,
+            Json::float($data['powerKw'] ?? null),
+            self::connectors($data['connectors'] ?? null),
         );
+    }
+
+    /**
+     * Names of the connectors, as given; anything that is not a non-empty string is dropped.
+     *
+     * @return list<string>
+     */
+    public static function connectors(mixed $value): array
+    {
+        $names = [];
+        foreach (Json::listOf($value) as $name) {
+            $name = Json::string($name);
+            if (null !== $name && '' !== $name) {
+                $names[] = $name;
+            }
+        }
+
+        return $names;
     }
 
     /** Green with at least one free point, red when all reporting points are taken, else grey (docs/PLAN.md 5.4) */
@@ -54,7 +79,7 @@ final readonly class ChargingSite
     }
 
     /**
-     * @return array<string, scalar|null>
+     * @return array<string, scalar|list<string>|null>
      */
     public function toPayload(): array
     {
@@ -67,6 +92,8 @@ final readonly class ChargingSite
             'occupied' => $this->occupied,
             'outOfService' => $this->outOfService,
             'unknown' => $this->unknown,
+            'powerKw' => $this->powerKw,
+            'connectors' => $this->connectors,
         ];
     }
 }

@@ -113,12 +113,13 @@ test('lässt den Zug am Bahnsteig stehen, mit Zugart, Ziel und Verspätung', asy
 
 test('zeigt Ladesäulen in der Übersicht als kleines Zeichen und nennt nach dem Klick die Ladepunkte', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
-  // Selbst gebaut: Die Fixture live.json nennt noch keine Ladepunkte je Standort (e2e/fixtures/README.md)
+  // Selbst gebaut: Die Fixture live.json nennt noch keine Ladepunkte, Leistung und Stecker je Standort
+  // (e2e/fixtures/README.md)
   // Die Zahlen stehen in /api/live und im ersten HTML (live-data)
   for (const url of ['**/api/live', '/']) {
     await page.route(url, async (route) => {
       const response = await route.fetch();
-      const body = (await response.text()).replace(/"id":\s*"900001"/, '$&,"available":1,"occupied":1,"withoutStatus":0');
+      const body = (await response.text()).replace(/"id":\s*"900001"/, '$&,"available":1,"occupied":1,"withoutStatus":0,"powerKw":150,"connectors":["DC Fahrzeugkupplung Typ Combo 2 (CCS)"]');
       await route.fulfill({ response, body });
     });
   }
@@ -141,6 +142,7 @@ test('zeigt Ladesäulen in der Übersicht als kleines Zeichen und nennt nach dem
   const card = page.getByRole('region', { name: 'Gewählte Ladesäule' });
   await expect(card).toContainText('Musterstraße 1');
   await expect(card).toContainText('Ladesäule: frei. 1 von 2 Ladepunkten frei.');
+  await expect(card).toContainText('Laut Ladesäulenregister: 150 kW, DC Fahrzeugkupplung Typ Combo 2 (CCS).');
   await expect(card).toContainText('Quelle: Singoldstrom (Ladesäulenregister)');
   // Die Stadt fliegt hin: In der Nähe steht das Schild mit dem Wort, auch das lässt sich anklicken
   const label = page.locator('[data-charging="free"]');

@@ -458,9 +458,11 @@ Module einmal.
   sich anklicken (Ereignis `chargingpick` am Canvas); ein Klick auf das Zeichen fliegt hin. Die Tafel oben links nennt
   dann Standort, Status, Ladepunkte, Quelle und Stand (`components/stage/ChargingCard.tsx`).
 - Dafür liefert `/api/live` je Standort `available`, `occupied` und `withoutStatus` (außer Betrieb und ohne Status
-  zusammen), bei veralteten Daten `null`. Singoldstrom nennt je Standort mehr (Leistung, Stecker, Preise, Betreiber);
-  das Backend speichert davon bisher nichts, deshalb steht es nicht in der Tafel. Offen für den Betreiber: ob Leistung
-  und Stecker dazukommen sollen. `frontend/e2e/fixtures/live.json` hat die Felder noch nicht (nicht von Hand ergänzt,
+  zusammen), bei veralteten Daten `null`. Dazu `powerKw` und `connectors` aus dem Register (auf Wunsch des
+  Betreibers, 23.12.2026); sie bleiben auch bei veralteten Daten stehen, weil sie kein Live-Wert sind. Die Tafel nennt
+  sie wörtlich mit „Laut Ladesäulenregister“: Die Leistung gilt für den Registereintrag, nicht je Ladepunkt, und
+  Register und Live-Quelle sind sich nicht immer einig (Standort `1169668`: Register zwei Ladepunkte, live neun).
+  Nicht übernommen: Betreiber (Standorte heißen nach der Straße) und Preise je Ladepunkt. `frontend/e2e/fixtures/live.json` hat die Felder noch nicht (nicht von Hand ergänzt,
   siehe dort); der Test in `e2e/city.spec.ts` setzt sie selbst und nennt das.
 
 ## Himmel und veraltete Daten (Phase 5)

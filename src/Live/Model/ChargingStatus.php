@@ -60,7 +60,7 @@ final readonly class ChargingStatus
     }
 
     /**
-     * @return array{sites: list<array<string, scalar|null>>}
+     * @return array{sites: list<array<string, scalar|list<string>|null>>}
      */
     public function toPayload(): array
     {

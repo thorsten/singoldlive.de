@@ -125,6 +125,8 @@ final class ApiTest extends LiveTestCase
             array_column($live['charging']['sites'], 'state'),
         );
         static::assertSame([null, null, null, null], array_column($live['charging']['sites'], 'available'));
+        // From the register: stays on stale data
+        static::assertSame([150.0, 50.0, 50.0, 160.0], array_column($live['charging']['sites'], 'powerKw'));
         static::assertFalse($live['weather']['stale']);
         static::assertSame('Es schneit in Schwabmünchen.', $live['headline']['text']);
 

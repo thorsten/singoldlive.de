@@ -86,6 +86,24 @@ final class ClientsTest extends TestCase
             array_map(static fn(ChargingSite $site): string => $site->state(), $charging->sites),
         );
         static::assertSame(10.758514, $charging->sites[0]->lon);
+        // Power and connectors as the register names them
+        static::assertSame(
+            [150.0, 50.0, 50.0, 160.0],
+            array_map(static fn(ChargingSite $site): ?float => $site->powerKw, $charging->sites),
+        );
+        static::assertSame(['DC Fahrzeugkupplung Typ Combo 2 (CCS)'], $charging->sites[0]->connectors);
+        // Survives the snapshot; older snapshots have neither
+        $restored = ChargingSite::fromPayload($charging->sites[0]->toPayload());
+        static::assertSame(150.0, $restored->powerKw);
+        static::assertSame(['DC Fahrzeugkupplung Typ Combo 2 (CCS)'], $restored->connectors);
+        $old = ChargingSite::fromPayload([
+            'id' => 'x',
+            'lon' => 10.0,
+            'lat' => 48.0,
+            'connectors' => ['', null, 'Typ 2'],
+        ]);
+        static::assertNull($old->powerKw);
+        static::assertSame(['Typ 2'], $old->connectors);
 
         static::assertSame('FeatureCollection', $client->plants()['type']);
     }

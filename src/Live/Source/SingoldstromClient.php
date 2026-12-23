@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Live\Source;
 
+use App\Live\Model\ChargingSite;
 use App\Live\Model\ChargingStatus;
 use App\Live\Model\SolarNow;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -53,6 +54,8 @@ class SingoldstromClient
                 'unknown' => is_array($live)
                     ? Json::int(Json::at($live, 'unknown')) ?? 0
                     : max(1, Json::int(Json::at($properties, 'chargePoints')) ?? 1),
+                'powerKw' => Json::float(Json::at($properties, 'powerKw')),
+                'connectors' => ChargingSite::connectors(Json::at($properties, 'connectors')),
             ];
         }
         usort($sites, static fn(array $a, array $b): int => strcmp($a['id'], $b['id']));

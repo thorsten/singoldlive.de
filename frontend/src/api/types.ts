@@ -39,6 +39,9 @@ export interface ChargingSite {
   occupied?: number | null;
   /** Ohne Status oder außer Betrieb */
   withoutStatus?: number | null;
+  /** Leistung und Stecker, wie das Ladesäulenregister sie nennt; fehlen bei Standorten, die nur die Live-Quelle kennt */
+  powerKw?: number | null;
+  connectors?: string[];
 }
 
 export interface LiveResponse {

@@ -214,6 +214,9 @@ final readonly class LiveView
                     'available' => $stale ? null : $site->available,
                     'occupied' => $stale ? null : $site->occupied,
                     'withoutStatus' => $stale ? null : $site->outOfService + $site->unknown,
+                    // From the register, not live: stays on stale data
+                    'powerKw' => $site->powerKw,
+                    'connectors' => $site->connectors,
                 ],
                 $charging->sites ?? [],
             ),
