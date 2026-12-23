@@ -19,10 +19,12 @@ Stand: 22.12.2026
 - **Eine Überschrift:** Sie nennt, was gerade am interessantesten ist.
 - **Vier Werte:** Bahnhof, Dächer, Ladesäulen, Himmel. Ein Klick fliegt zum Ort und erklärt die Zahl.
 - **Mein Haus:** Adresse suchen, hinfliegen, merken. Gespeichert wird nur im eigenen Browser.
+- **Wege:** zwei Häuser oder Orte wählen, den Weg zu Fuß oder mit dem Rad in der Stadt sehen, Länge und Dauer lesen.
+  „Zum Bahnhof“ sagt, wann man losgehen muss, um den nächsten Zug zu erreichen. Gerechnet wird nur im Browser.
 - **Gerade passiert:** kurze, automatisch erzeugte Liste der letzten Ereignisse.
 - **Was ist echt?** Auf einer Seite steht, was gemessen, geschätzt und nur gezeichnet ist.
 
-Nicht-Ziele (vorerst): Nutzerkonten, Kommentare, Veranstaltungskalender, Straßenverkehr, Kameras,
+Nicht-Ziele (vorerst): Nutzerkonten, Kommentare, Veranstaltungskalender, Straßenverkehr (auch keine Wege mit dem Auto), Kameras,
 Solarmodule auf Privathäusern (außer selbst gesetzt, nur im eigenen Browser), Pegel der Singold (siehe 3.6).
 
 ### Tonfall
@@ -109,6 +111,10 @@ OSM + LoD2 ─► scripts/city ─► public/city/*.bin (statisch, versioniert) 
 ### 3.4 OpenStreetMap (Karte)
 
 - Straßen, Wege, Gleise, Bahnsteige, Flächen, Wasser, einzelne Bäume, Adressen, Gebäude, die in LoD2 fehlen.
+- Wegenetz für Wege zu Fuß und mit dem Rad (`public/city/osm/paths.bin`, Format in `scripts/city/FORMAT.md`): Knoten
+  nur an Kreuzungen und Enden, je Kante Länge, Straßenname, Klasse, Belag, Licht, Treppe, Unterführung oder Brücke,
+  Bahnübergang, Einbahn fürs Rad und Zugang (`access`, `foot`, `bicycle`). Höchstens 100 kB nach gzip, geladen erst
+  mit der Routenplanung. Private Zufahrten nur als Anfang oder Ende einer Route.
 - ODbL. Footer: „© OpenStreetMap-Mitwirkende“ mit Link. Die daraus erzeugten Kartendateien stehen ebenfalls unter
   ODbL und werden so gekennzeichnet zum Herunterladen angeboten.
 
@@ -427,6 +433,21 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Datenbank-Backup wie bei den Schwesterprojekten (all-inkl sichert die Datenbank, kein eigenes Backup; siehe
       `docs/DECISIONS.md`)
 - [x] Jährliche Aktualisierung von OSM und LoD2 dokumentieren (`docs/CITY-DATA.md`)
+
+### Phase 8a: Wege durch die Stadt (Auftrag vom 23.12.2026)
+- [x] Wegenetz aus OSM in `scripts/city/paths.py`, im Manifest und in `FORMAT.md`; Prüfgrößen (10 589 Knoten zu Fuß,
+      4 398 Kreuzungen und Enden, 277 km, größter Teil 98 %, 1 679 private Wege) in pytest auf 3 %
+- [x] A* im Browser (`frontend/src/engine/route/`): zu Fuß 4,8 km/h, Rad 15 km/h, Treppen langsamer, 30 s am
+      Bahnübergang, beleuchtete und befestigte Wege leicht bevorzugt (höchstens 15 % länger), private Zufahrt nie als
+      Abkürzung, Rad nie über Treppen, Einbahn fürs Rad; Prüfroute Bahnhof–(−900, 900) 2 055 m
+- [x] „Zum Bahnhof“: Bahnsteig als Ziel (Gleis 3 Richtung Augsburg, Gleis 1 Richtung Süden), nächster erreichbarer Zug
+      mit 3 Minuten Puffer nach Plan, Verspätung nur daneben, ausgefallene Züge übersprungen, bei alten Daten nur Weg und Dauer
+- [x] Oberfläche: „Von hier“, „Hierher“, „Zum Bahnhof“ in der Karte eines Hauses, „Mein Haus“ als Vorschlag für den
+      Start, Orte aus `places-osm.json` in der Suche, zu Fuß und Rad, Wegbeschreibung als Liste; keine eigene Tafel
+- [x] Engine: helles Band über den Wegen (Gelände: `heightAt`), in Unterführungen gestrichelt, Schilder an Start und Ziel,
+      Kamera zeigt die ganze Route, kleine Figur läuft einmal (nicht bei `prefers-reduced-motion`)
+- [x] Playwright: Haus wählen, „Zum Bahnhof“, Bildschirmfoto Desktop und Telefon, keine Adresse im Netzwerkprotokoll
+- [ ] Fünf Routen aus Ortskenntnis prüfen (Betreiber)
 
 ### Phase 9: Später
 - [ ] Kioskmodus unter `/kiosk` für Bildschirme: langsamer Rundflug, keine Bedienung

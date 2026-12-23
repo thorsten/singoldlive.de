@@ -28,6 +28,12 @@ export function PrivacyPage() {
         Wählen Sie eine feste Bildqualität, merkt sich Ihr Browser sie unter dem Schlüssel <code>singoldlive-quality</code>;
         „automatisch“ löscht den Eintrag wieder. Suchanfragen werden nicht gespeichert: Die Adressliste lädt Ihr Browser einmal und durchsucht sie selbst.
       </p>
+      <h2>Wege durch die Stadt</h2>
+      <p>
+        Wege zu Fuß und mit dem Rad berechnet Ihr Browser selbst. Dafür lädt er einmal das Wegenetz der Stadt
+        (<code>/city/osm/paths.bin</code>), dieselbe Datei für alle. Start, Ziel und Route werden weder an uns noch an Dritte
+        übertragen, nicht gespeichert und stehen nicht in der Adresszeile. Es gibt keinen Standort über GPS.
+      </p>
       <h2>Cache für die Nutzung ohne Netz</h2>
       <p>
         Damit sich die Seite als App installieren lässt und die Stadt auch ohne Netz erscheint, legt ein Service Worker die

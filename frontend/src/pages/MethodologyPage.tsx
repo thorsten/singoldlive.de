@@ -214,6 +214,22 @@ export function MethodologyPage() {
         lokalen Speicher des eigenen Browsers, niemand sonst sieht es.
       </p>
 
+      <h2>Wege zu Fuß und mit dem Rad</h2>
+      <p>
+        Wege rechnet Ihr Browser selbst auf dem Wegenetz aus OpenStreetMap; Adressen und Routen verlassen das Gerät nicht.
+        Das Tempo ist angenommen, nicht gemessen: 4,8 km/h zu Fuß, 15 km/h mit dem Rad, auf Treppen halb so schnell, am
+        Bahnübergang 30 Sekunden mehr (die Schranke kann zu sein, eine Prognose gibt es nicht). Beleuchtete und befestigte
+        Wege nimmt die Rechnung etwas lieber, aber nie mit mehr als 15 % Umweg. Private Zufahrten gehören nur an den
+        Anfang oder das Ende eines Wegs, Treppen nie zu einem Weg mit dem Rad, Einbahnstraßen fürs Rad nur in ihrer
+        Richtung. Wege mit dem Auto gibt es nicht: Verkehr, Baustellen und Abbiegeverbote sind nicht verlässlich bekannt.
+        Die Karte kann veraltet sein und endet am Stadtrand; Wege nach draußen kennt sie nicht.
+      </p>
+      <p>
+        „Zum Bahnhof“ führt auf den Bahnsteig: Gleis 3 Richtung Augsburg, Gleis 1 Richtung Süden. Die Zeit zum Losgehen
+        rechnet mit der planmäßigen Abfahrt und 3 Minuten Puffer; eine gemeldete Verspätung steht nur daneben, weil sie
+        schrumpfen kann. Ausgefallene Züge zählen nicht. Sind die Zugdaten veraltet, stehen nur Weg und Dauer da.
+      </p>
+
       <h2>Ladesäulen</h2>
       <p>
         Grün: mindestens ein Ladepunkt frei. Rot: alle Ladepunkte belegt, die ihren Status melden. Grau: kein Status oder

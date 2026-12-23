@@ -900,3 +900,47 @@ Regel in `CLAUDE.md`, die deshalb jetzt das Menü nennt.
   reicht, gehört zu den offenen Lizenzfragen (Plan Abschnitt 10).
 - **Bedienung.** Escape schließt und gibt den Fokus an den Knopf zurück, ein Klick daneben schließt. axe prüft jede
   Seite mit offenem Menü.
+
+## Wege zu Fuß und mit dem Rad (23.12.2026)
+
+Auftrag `data/raw/route/AUFTRAG.md`. Zwei Häuser oder Orte wählen, den Weg in der Stadt sehen, Länge und Dauer lesen;
+„Zum Bahnhof“ sagt, wann man losgehen muss.
+
+- **Kein Auto.** Verkehrslage, Baustellen und Abbiegeverbote sind nicht verlässlich bekannt, und der Plan schließt
+  Straßenverkehr aus (Abschnitt 1, Nicht-Ziele). Eine Dauer mit dem Auto wäre erfunden.
+- **Kein fremder Routendienst, kein Server.** Adressen und Routen verlassen das Gerät nie und stehen nicht in der URL.
+  Das Netz (`public/city/osm/paths.bin`, 85 kB nach gzip) lädt erst mit der Routenplanung, A* läuft im Browser
+  (`frontend/src/engine/route/`). Playwright prüft das Netzwerkprotokoll (`e2e/route.spec.ts`).
+- **Netz.** `scripts/city/paths.py`: Linien mit `highway`, ohne `proposed`, `construction`, `platform` und Flächen.
+  Knoten an Kreuzungen, Enden, Bahnübergängen und wo sich Merkmale eines Weges ändern (sonst hätte eine Kante zwei
+  Beläge). Behalten wird der größte zusammenhängende Teil des öffentlichen Fußnetzes mit allem, was daran hängt.
+  Prüfgrößen: 10 517 Knoten zu Fuß (Auftrag 10 589), 4 381 mit Grad ≠ 2 (4 398), 274,8 km (277), größter Teil 98,1 %.
+  Die Zahlen des Auftrags stimmen auf unter 1 % nur ohne die privaten Wege; deshalb zählen die Prüfgrößen das
+  öffentliche Fußnetz.
+- **Zugang.** `foot` bzw. `bicycle` vor `access`. `no`, `use_sidepath`, `agricultural`, `forestry` sperren; `private`
+  bleibt im Netz mit Merkmal; `dismount` heißt schieben (Rad im Schritttempo). Fußwege, Fußgängerzonen und Treppen nur
+  mit `bicycle`; `path` ist fürs Rad offen, wenn nichts anderes eingetragen ist (deutsche Voreinstellung in OSM).
+  Radwege ohne `foot` nicht zu Fuß. Treppen nie mit dem Rad, auch wenn `bicycle` es erlaubt.
+- **Private Zufahrten** (1 676 im Netz) nur am Anfang oder Ende: Die Suche kennt drei Phasen (bisher nur privat,
+  öffentlich, wieder privat); aus der letzten führt keine Kante zurück ins Öffentliche. Der Anfang darf aus mehreren
+  privaten Wegen bestehen (Zufahrt an einer Privatstraße).
+- **Start und Ziel** hängen am nächsten Punkt einer Kante, nicht am nächsten Knoten; von dort gerade zum Haus (diese
+  Stücke zählen zur Länge). Liegt ein Punkt weiter als 150 m vom Netz, steht „außerhalb des Wegenetzes“: Der Auszug
+  endet am Stadtrand.
+- **Tempo und Vorlieben** (`engine/route/config.ts`), angenommen: 4,8 km/h zu Fuß, 15 km/h mit dem Rad, Treppen halb
+  so schnell, 30 s am Bahnübergang. Unbeleuchtete und unbefestigte Wege kosten etwas mehr Zeit; der so gewählte Weg
+  darf höchstens 15 % länger sein als der schnellste, sonst gilt der schnellste.
+- **Bahnhof.** Ziel ist der Bahnsteig: der Wegpunkt auf dem Bahnsteig (OSM `railway=platform`, `ref`), der seiner
+  Mitte am nächsten liegt. Gleis 3 (Augsburg) und 2 liegen auf der Insel, erreichbar nur durch die Unterführung.
+  Gerechnet wird mit der planmäßigen Abfahrt und 3 Minuten Puffer, Losgehzeit auf die Minute abgerundet. Verspätungen
+  stehen nur daneben, weil sie schrumpfen können; ausgefallene Züge zählen nicht. Bei veralteten Zugdaten gibt es keine
+  Empfehlung. Fehlt in den Abfahrten ein erreichbarer Zug, steht das so da (keine Fahrplanannahme).
+- **Bahnübergang.** Führt die Route über einen Knoten mit `railway=level_crossing`, steht „über den Bahnübergang,
+  Schranke möglich“. Keine Prognose der Schranke.
+- **Oberfläche.** Keine neue Tafel: Die Routenplanung steht in der Tafel oben links. Am Telefon klappt die
+  Wegbeschreibung erst auf (für Screenreader steht sie immer da), und das gewählte Haus der Suche klappt zu.
+- **Engine.** Rechnen in `engine/route/draw.ts` (Band, Blick, Figur; getestet), Zeichnen in `engine/webgl/RouteLayer.ts`
+  (von der Abdeckung ausgenommen wie der übrige WebGL-Teil, geprüft mit Playwright). Das Band ist 6 m breit, damit es
+  auch in der Übersicht zu sehen ist. Der Blick rückt die Route aus der Tafel heraus. Mit Gelände (Versuch,
+  `?gelaende=1`) folgt das Band `heightAt` aus `terrain.ts`.
+- **Offen für den Betreiber:** fünf Routen aus Ortskenntnis prüfen (Ausgabe von `scripts/route-samples.mjs`).
