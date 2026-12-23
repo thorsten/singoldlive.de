@@ -13,8 +13,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const buildDir = process.env.E2E_BUILD ?? join(here, '.build');
 const publicDir = join(here, '..', '..', 'public');
 const port = Number(process.env.E2E_PORT ?? 4173);
-// Versuch „Gelände“ (docs/spikes/terrain.md): E2E_LIVE=off liefert die Seite ohne Live-Daten, also ohne den Schnee aus
-// den Fixtures und mit dem Himmel nach der Uhr. Ohne die Variable bleibt alles wie bisher.
+// E2E_LIVE=off liefert die Seite ohne Live-Daten, also ohne den Schnee aus den Fixtures und mit dem Himmel nach der
+// Uhr (scripts/terrain-measure.mjs). Ohne die Variable bleibt alles wie bisher.
 const withoutLive = process.env.E2E_LIVE === 'off';
 
 /** Feste API-Antworten je Pfad mit Abfrage, aus e2e/fixtures (README dort). */
@@ -37,6 +37,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
   '.txt': 'text/plain; charset=utf-8',
+  '.dat': 'application/octet-stream',
   '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2',
 };

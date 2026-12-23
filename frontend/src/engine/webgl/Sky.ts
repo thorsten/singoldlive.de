@@ -287,11 +287,16 @@ export class Sky {
 
   /**
    * Stellt Wolken und Niederschlag für diesen Zeitpunkt; target und distance sind Blickpunkt und Abstand der Kamera,
-   * clock die Uhr (Millisekunden seit 1970), nach der das Radarbild gewählt wird. Liefert true, wenn sich etwas bewegt
+   * clock die Uhr (Millisekunden seit 1970), nach der das Radarbild gewählt wird, ground der Boden am Blickpunkt. Liefert true, wenn sich etwas bewegt
    * hat und neu gezeichnet werden muss.
    */
-  update(time: number, target: Vector3, distance: number, clock: number): boolean {
+  update(time: number, target: Vector3, distance: number, clock: number, ground = 0): boolean {
     let moved = this.fresh;
+    // Schleier über Regengebieten stehen wie der Niederschlag auf dem Boden am Blickpunkt
+    if (this.veils.position.y !== ground) {
+      this.veils.position.y = ground;
+      moved = true;
+    }
     if ((this.radar !== null || this.rain !== null) && (this.fresh || time - this.lastRadar >= RADAR_STEP)) {
       this.lastRadar = time;
       this.followRadar(clock);
@@ -310,7 +315,7 @@ export class Sky {
     }
     if (this.falling !== null && this.layers.length > 0 && (this.fresh || time - this.lastFall >= 1000 / this.falling.fps)) {
       this.lastFall = time;
-      this.placeFall(this.falling, (time - this.started) / 1000, target, distance);
+      this.placeFall(this.falling, (time - this.started) / 1000, target, distance, ground);
       moved = true;
     }
     this.fresh = false;
@@ -343,8 +348,8 @@ export class Sky {
     }
   }
 
-  /** Der Quader folgt dem Blickpunkt und wächst mit dem Abstand; im Wind fällt alles schräg */
-  private placeFall(falling: Fall, seconds: number, target: Vector3, distance: number): void {
+  /** Der Quader folgt dem Blickpunkt und wächst mit dem Abstand; im Wind fällt alles schräg. Er steht auf dem Boden am Blickpunkt (ground) */
+  private placeFall(falling: Fall, seconds: number, target: Vector3, distance: number, ground: number): void {
     const size = Math.max(1, Math.min(6, distance / 700));
     const width = BOX.width * size;
     const height = BOX.height * size;
@@ -356,7 +361,7 @@ export class Sky {
       // zuletzt an den Blickpunkt; die Schräge ist um die halbe Höhe zurückgenommen, damit der Quader mittig bleibt
       layer.matrix.set(
         width, -sx * height, 0, target.x - sx * lift + (sx * height) / 2,
-        0, height, 0, lift,
+        0, height, 0, ground + lift,
         0, -sz * height, width, target.z - sz * lift + (sz * height) / 2,
         0, 0, 0, 1,
       );

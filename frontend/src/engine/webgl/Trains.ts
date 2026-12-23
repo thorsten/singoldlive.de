@@ -6,10 +6,8 @@
  */
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Scene } from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { STATION, trainLabel, trainPosition, trainStates, type Route, type Track, type TrainDeparture, type TrainState } from '../trains';
-
-const CARS = 4;
-const CAR = 19.2;
+import { CAR, CARS, carPlacement, LABEL_LIFT, SIGN_LIFT, STATION, trainLabel, trainPosition, trainStates, type Route, type Track, type TrainDeparture, type TrainState } from '../trains';
+import { FLAT, type HeightAt } from '../groundModel';
 
 interface TrackParts {
   route: Route;
@@ -45,6 +43,8 @@ export class Trains {
     private readonly scene: Scene,
     routes: Record<Track, Route>,
     private readonly reducedMotion: boolean,
+    /** Gleishöhe (groundModel.ts trackHeight); flach: 0 */
+    private readonly height: HeightAt = FLAT,
   ) {
     this.tracks = { east: this.track(routes.east), west: this.track(routes.west) };
   }
@@ -91,7 +91,7 @@ export class Trains {
     const middle = route.nearest(STATION.x, STATION.z);
     const halt = middle + (CARS * CAR) / 2;
     const stop = route.pointAt(middle);
-    sign.position.set(stop.x, 7, stop.z);
+    sign.position.set(stop.x, this.height(stop.x, stop.z) + SIGN_LIFT, stop.z);
     return { route, halt, train, cars, label, sign };
   }
 
@@ -139,15 +139,15 @@ export class Trains {
     }
     parts.cars.forEach((car, index) => {
       const middle = front - CAR / 2 - index * CAR;
-      const a = parts.route.pointAt(middle + 7);
-      const b = parts.route.pointAt(middle - 7);
-      car.position.set((a.x + b.x) / 2, 0.2, (a.z + b.z) / 2);
-      car.rotation.y = -Math.atan2(a.z - b.z, a.x - b.x);
+      const place = carPlacement(parts.route, middle, this.height);
+      car.position.set(place.x, place.y, place.z);
+      // Erst um die Hochachse, dann geneigt entlang der Fahrt (Wagen liegen längs der x-Achse)
+      car.rotation.set(0, place.yaw, place.pitch, 'YXZ');
       car.visible = middle > 0 && middle < parts.route.length;
     });
     const second = parts.cars[1] ?? parts.cars[0];
     if (second !== undefined) {
-      parts.label.position.set(second.position.x, 9, second.position.z);
+      parts.label.position.set(second.position.x, second.position.y - 0.2 + LABEL_LIFT, second.position.z);
     }
     const { title, delay } = trainLabel(state.departure);
     const text = `${title} · ${delay}`;

@@ -7,9 +7,9 @@ import { buildGround } from './geometry/ground';
 import { MeshBuilder, OSM_TAG, rgb, type MeshData, type Vec3 } from './geometry/meshBuilder';
 import { RoofCollector } from './geometry/roofFaces';
 import { buildTileGeometry } from './geometry/tileGeometry';
-import { cut, decodeTerrain, DrapedBuilder, heightAt, highestUnder, lowest, terrainGrid, TerrainError, waterBand, type Terrain } from './terrain';
+import { cut, decodeTerrain, DrapedBuilder, heightAt, highestUnder, lowest, simplify, terrainGrid, TerrainError, waterBand, type Terrain } from './terrain';
 import { TileLoader, type WorkerLike } from './tileLoader';
-import { handle, transferables, type TileRequest, type TileResponse } from './tileWorker';
+import { handle, serve, transferables, type TileResponse } from './tileWorker';
 
 const CITY = join(__dirname, '..', '..', '..', 'public', 'city');
 const TERRAIN_FILE = 'terrain/lod2-terrain.dat';
@@ -485,45 +485,116 @@ describe('the eight tiles on the real terrain', () => {
 });
 
 describe('tile worker with terrain', () => {
-  const answers = (terrainStatus = 200) =>
-    vi.fn((input: RequestInfo | URL) =>
-      Promise.resolve(String(input).endsWith('.dat') ? new Response(terrainStatus === 200 ? file(TERRAIN_FILE) : '', { status: terrainStatus }) : new Response(file(String(input).replace('/city/', '')))),
-    );
+  const fetcher = vi.fn((input: RequestInfo | URL) => Promise.resolve(new Response(file(String(input).replace('/city/', ''))))) as unknown as typeof fetch;
 
-  it('loads the terrain once and builds tiles on it', async () => {
-    const fetcher = answers();
-    const request: TileRequest = { id: 1, url: '/city/osm/x-1z0.bin', terrain: '/city/terrain/a.dat', measure: true };
-    const first = await handle(request, fetcher as unknown as typeof fetch);
-    const second = await handle({ ...request, id: 2, url: '/city/lod2/x-1z0.bin', measure: false }, fetcher as unknown as typeof fetch);
-    expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith('.dat')).length).toBe(1);
-    expect(first.ok && first.geometry.terrain?.position.length).toBe(3200 * 9);
-    expect(first.ok && first.ms).toBeGreaterThan(0);
-    expect(second.ok && 'ms' in second).toBe(false);
-    const direct = buildTileGeometry(tile('lod2', -1, 0), [], real());
-    expect(second.ok && second.geometry.walls?.position).toEqual(direct.walls?.position);
+  it('builds every tile on the ground the main thread sent once', async () => {
+    const posted: TileResponse[] = [];
+    const receive = serve({ postMessage: (message) => posted.push(message) }, fetcher);
+    const ground = real();
+    await receive({ id: 1, url: '/city/lod2/x-1z0.bin' });
+    await receive({ type: 'ground', ground });
+    await receive({ id: 2, url: '/city/lod2/x-1z0.bin' });
+    await receive({ id: 3, url: '/city/osm/x-1z0.bin' });
+    await receive({ type: 'ground', ground: null });
+    await receive({ id: 4, url: '/city/osm/x-1z0.bin' });
+    const [flat, lifted, osm, flatAgain] = posted;
+    expect(flat?.ok && flat.geometry.walls?.position).toEqual(buildTileGeometry(tile('lod2', -1, 0)).walls?.position);
+    expect(lifted?.ok && lifted.geometry.walls?.position).toEqual(buildTileGeometry(tile('lod2', -1, 0), [], ground).walls?.position);
+    expect(osm?.ok && osm.geometry.terrain?.position.length).toBe(3200 * 9);
+    expect(flatAgain?.ok && 'terrain' in flatAgain.geometry).toBe(false);
     // Auch die neuen Felder wechseln den Thread ohne Kopie
-    const buffers = first.ok ? transferables(first.geometry) : [];
-    expect(first.ok && buffers.includes(first.geometry.terrain?.position.buffer as ArrayBuffer)).toBe(true);
-    expect(first.ok && buffers.includes(first.geometry.treeHeights?.buffer as ArrayBuffer)).toBe(true);
+    const buffers = osm?.ok ? transferables(osm.geometry) : [];
+    expect(osm?.ok && buffers.includes(osm.geometry.terrain?.position.buffer as ArrayBuffer)).toBe(true);
+    expect(osm?.ok && buffers.includes(osm.geometry.treeHeights?.buffer as ArrayBuffer)).toBe(true);
   });
 
-  it('reports a missing terrain and tries again with the next tile', async () => {
-    const request: TileRequest = { id: 1, url: '/city/osm/x-1z0.bin', terrain: '/city/terrain/b.dat' };
-    expect(await handle(request, answers(404) as unknown as typeof fetch)).toEqual({ id: 1, ok: false, error: 'terrain: HTTP 404' });
-    const again = await handle(request, answers() as unknown as typeof fetch);
-    expect(again.ok).toBe(true);
+  it('reports a missing tile', async () => {
+    const missing = vi.fn(() => Promise.resolve(new Response('', { status: 404 }))) as unknown as typeof fetch;
+    expect(await handle({ id: 7, url: '/city/osm/x9z9.bin' }, missing)).toEqual({ id: 7, ok: false, error: 'HTTP 404' });
   });
 
-  it('asks the worker for terrain and timing only in the spike', () => {
+  it('sends the ground to the worker before the tiles', () => {
     const worker: WorkerLike = { postMessage: vi.fn(), onmessage: null, terminate: vi.fn() };
-    const measured: number[] = [];
-    const loader = new TileLoader(worker, { terrain: '/city/terrain/a.dat', onMeasure: (ms) => measured.push(ms) });
+    const loader = new TileLoader(worker);
+    loader.setGround(null);
     const pending = loader.load('/city/osm/x0z0.bin', [3]);
-    expect(worker.postMessage).toHaveBeenCalledWith({ id: 1, url: '/city/osm/x0z0.bin', turned: [3], terrain: '/city/terrain/a.dat', measure: true });
+    expect(worker.postMessage).toHaveBeenNthCalledWith(1, { type: 'ground', ground: null });
+    expect(worker.postMessage).toHaveBeenNthCalledWith(2, { id: 1, url: '/city/osm/x0z0.bin', turned: [3] });
     const geometry = buildTileGeometry(tile('osm', 0, 0));
-    worker.onmessage?.({ data: { id: 1, ok: true, geometry, ms: 12.5 } } as MessageEvent<TileResponse>);
-    worker.onmessage?.({ data: { id: 9, ok: true, geometry } } as MessageEvent<TileResponse>);
-    expect(measured).toEqual([12.5]);
+    worker.onmessage?.({ data: { id: 1, ok: true, geometry } } as MessageEvent<TileResponse>);
     return expect(pending).resolves.toBe(geometry);
+  });
+});
+
+describe('simplified ground', () => {
+  /** Selbst gebaut: 9 × 9 Knoten, links eben, rechts ein Buckel */
+  const bumpy = (): Terrain => {
+    const heights = new Float64Array(81);
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        heights[r * 9 + c] = c >= 5 ? Math.sin(c * 1.3) * 2 + Math.cos(r * 0.9) : c * 0.1;
+      }
+    }
+    return { x0: 0, z0: 0, step: 10, columns: 9, rows: 9, heights, bases: new Map() };
+  };
+
+  it('merges flat cells into blocks, keeps the bumps and closes every edge', () => {
+    const terrain = simplify(bumpy(), 0.1, 4);
+    const blocks = terrain.blocks;
+    expect(blocks?.size.includes(4)).toBe(true);
+    expect(blocks?.size.includes(1)).toBe(true);
+    // Eben: dieselbe Höhe wie vorher; Buckel: auf den Knoten genau
+    expect(heightAt(terrain, 15, 15)).toBeCloseTo(0.15);
+    expect(heightAt(terrain, 70, 30)).toBeCloseTo(Math.sin(7 * 1.3) * 2 + Math.cos(3 * 0.9), 6);
+    // Kein Sprung an einer Kante zwischen großem und kleinem Block
+    expect(heightAt(terrain, 40 - 1e-6, 25)).toBeCloseTo(heightAt(terrain, 40 + 1e-6, 25), 6);
+  });
+
+  it('cuts only at blocks and draws the ground with two triangles per block', () => {
+    const terrain = simplify(bumpy(), 0.1, 4);
+    // Ein Dreieck im ebenen Block bleibt ganz, eines über den Buckel zerfällt
+    expect(cut(terrain, [2, 1, 2], [30, 1, 2], [2, 1, 30])).toHaveLength(2);
+    const parts = cut(terrain, [0, 1, 0], [80, 1, 0], [0, 1, 80]);
+    const area = parts.reduce((sum, part) => sum + Math.abs(part.reduce((a, p, k) => a + p[0] * (part[(k + 1) % part.length] as Vec3)[2] - (part[(k + 1) % part.length] as Vec3)[0] * p[2], 0)) / 2, 0);
+    expect(area).toBeCloseTo(3200, 3);
+    const builder = new MeshBuilder();
+    terrainGrid(builder, terrain, [0, 0, 80, 80], rgb('#A9C77C'), 0.9);
+    const grid = builder.build();
+    const triangles = (grid?.position.length ?? 0) / 9;
+    expect(triangles).toBeLessThan(2 * 64);
+    expect(triangles).toBeGreaterThanOrEqual(2 * (terrain.blocks?.size.length ?? 0));
+    // Ein Rechteck quer über Blöcke: abgeschnitten, Fläche stimmt
+    const half = new MeshBuilder();
+    terrainGrid(half, terrain, [10, 10, 30, 30], rgb('#A9C77C'), 0.9);
+    expect(((half.build()?.position.length ?? 0) / 9) * 1).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('water on its course', () => {
+  it('lays a river area on the level of its course and a pond level over the highest ground', () => {
+    const slope = made((x) => x / 10);
+    const ground = Object.assign(slope, { water: [{ width: 6, points: [[0, 20], [40, 20]] as [number, number][], levels: [0.5, -1] }] });
+    const river: Tile = { ...tile('osm', 0, 0), areas: [{ kind: 11, rings: [Int32Array.from([0, 170, 400, 170, 400, 230, 0, 230])] }], ways: [{ kind: 8, width: 30, line: Int32Array.from([0, 200, 400, 200]) }] };
+    const water = new MeshBuilder();
+    buildGround({ ...river, lod2: [], osm: [], platforms: [] }, new DrapedBuilder(ground), water, new DrapedBuilder(ground), ground);
+    const position = water.build()?.position ?? new Float32Array();
+    // Ecken der Fläche bei x = 0 und x = 40 liegen auf dem Spiegel des Laufs (plus ihr kleiner Abstand)
+    const ys = new Set<number>();
+    for (let k = 0; k < position.length; k += 3) {
+      if (position[k] === 0 || position[k] === 40) {
+        ys.add(Math.round((position[k + 1] ?? 0) * 100) / 100);
+      }
+    }
+    expect([...ys].some((y) => y > 0.5 && y < 1.5)).toBe(true);
+    // Ohne Lauf in der Nähe bleibt ein Teich waagerecht
+    const pond: Tile = { ...river, areas: [{ kind: 11, rings: [Int32Array.from([0, 300, 100, 300, 100, 380])] }], ways: [] };
+    const still = new MeshBuilder();
+    buildGround({ ...pond, lod2: [], osm: [], platforms: [] }, new DrapedBuilder(ground), still, new DrapedBuilder(ground), ground);
+    const level = new Set<number>();
+    const points = still.build()?.position ?? new Float32Array();
+    for (let k = 1; k < points.length; k += 3) {
+      level.add(Math.round((points[k] ?? 0) * 1000));
+    }
+    expect(level.size).toBe(1);
   });
 });

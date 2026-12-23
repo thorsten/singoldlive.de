@@ -9,7 +9,6 @@ import { loadQuality, saveQuality, type QualityLevel } from '../../engine/qualit
 import { decodeRadar, type RadarResponse } from '../../engine/radar';
 import { skyState, type SkyInput } from '../../engine/sky';
 import { HOME_EVENT, loadHome, loadHomeSettings } from '../../search/house';
-import { spikeFromUrl, spikeStatus, type SpikeOptions } from '../../engine/spike';
 import type { Engine } from '../../engine/webgl/Engine';
 import type { EngineRoute } from '../../engine/webgl/RouteLayer';
 
@@ -40,28 +39,6 @@ function Still() {
         Standbild: Dieser Browser zeigt die Stadt nicht in 3D.
       </figcaption>
     </figure>
-  );
-}
-
-/**
- * Versuch „Gelände“ (docs/spikes/terrain.md): Bildrate und Last auf dem Schirm, dazu der Wechsel zwischen mit und ohne
- * Gelände bei gleichem Blick. Nur mit dem Schalter ?gelaende=… in Entwicklung und Tests.
- */
-function SpikeStatus({ spike, canvas }: { spike: SpikeOptions; canvas: { current: HTMLCanvasElement | null } }) {
-  const [text, setText] = useState(() => spikeStatus(spike.terrain, {}));
-  useEffect(() => {
-    const timer = window.setInterval(() => setText(spikeStatus(spike.terrain, canvas.current?.dataset ?? {})), 500);
-    return () => window.clearInterval(timer);
-  }, [spike, canvas]);
-  const other = new URLSearchParams(window.location.search);
-  other.set('gelaende', spike.terrain ? '0' : '1');
-  return (
-    <p data-spike="" className="absolute bottom-8 left-1/2 z-20 w-max max-w-[96vw] -translate-x-1/2 rounded-lg bg-panel/95 px-2.5 py-1 text-center text-xs tabular-nums text-panel-ink">
-      {text} ·{' '}
-      <a href={`?${other.toString()}`} className="underline">
-        {spike.terrain ? 'ohne Gelände' : 'mit Gelände'}
-      </a>
-    </p>
   );
 }
 
@@ -136,8 +113,6 @@ export function CityView({
   // Stufe von Hand nur für diesen Besuch; „auto“ überlässt sie der Bildrate
   const [quality, setQuality] = useState<QualityLevel | 'auto'>(loadQuality);
   const [level, setLevel] = useState<QualityLevel | null>(null);
-  // Versuch „Gelände“: nur in Entwicklung und Tests (Build mit VITE_TERRAIN=1) und nur mit ?gelaende=…
-  const [spike] = useState(() => spikeFromUrl(window.location.search, import.meta.env.DEV || import.meta.env['VITE_TERRAIN'] === '1'));
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
   const onChargingPickRef = useRef(onChargingPick);
@@ -185,7 +160,8 @@ export function CityView({
         }
         const created = new EngineClass(element, {
           reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-          ...(spike === null ? {} : { spike }),
+          // Interner Schalter: ein Build mit VITE_TERRAIN=0 zeichnet die Stadt flach (docs/DECISIONS.md)
+          terrain: import.meta.env['VITE_TERRAIN'] !== '0',
         });
         engine.current = created;
         observer = new ResizeObserver(() => created.resize());
@@ -352,7 +328,6 @@ export function CityView({
         <p className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-panel-soft">Die Stadt wird geladen …</p>
       ) : null}
       {toolbar}
-      {spike === null ? null : <SpikeStatus spike={spike} canvas={canvas} />}
     </>
   );
 }

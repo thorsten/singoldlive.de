@@ -15,7 +15,7 @@ export GID := $(shell id -g)
 
 .PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
         npm-install npm-test npm-coverage typecheck check check-browser precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily samples \
-        city city-test prototype prototype-serve og-image icons terrain terrain-serve terrain-shots
+        city city-test prototype prototype-serve og-image icons terrain-shots terrain-measure
 
 help: ## Diese Hilfe anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
@@ -79,29 +79,12 @@ prototype-serve: ## Entwurf im WLAN ausliefern: http://<IP dieses Rechners>:8090
 	@echo "Im WLAN: http://$$(ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | cut -d' ' -f1):8090"
 	python3 -m http.server 8090 --bind 0.0.0.0 --directory var/prototype/seite
 
-# Versuch „Gelände“ (docs/spikes/terrain.md), nur auf dem Branch spike/terrain
-TERRAIN_PORT ?= 8092
+# Gelände (docs/PLAN.md 5.7): Bilder der Seite und Messung der Dreiecke, beide im Chromium ohne Grafikkarte (SwiftShader)
+terrain-shots: ## Gelände: Bilder der ausgelieferten Seite nach docs/terrain (Start, Bahnhof, Ladesäule, Mein Haus, Route, Regen, Nacht, Telefon)
+	$(NODE) sh -c 'npx vite build --outDir /tmp/singoldlive-terrain-build --emptyOutDir && E2E_BUILD=/tmp/singoldlive-terrain-build node scripts/terrain-shots.mjs'
 
-terrain: var/venv/bin/python ## Versuch „Gelände“: Höhenraster aus den LoD2-Bodenhöhen nach public/city/terrain bauen
-	var/venv/bin/python -m scripts.city.terrain --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city
-
-terrain-serve: ## Versuch „Gelände“ im WLAN ausliefern (ohne Live-Daten): http://<IP dieses Rechners>:8092/?gelaende=1 auf Mac und iPad öffnen
-ifdef LOCAL
-	cd frontend && VITE_TERRAIN=1 npx vite build --outDir ../var/terrain-build
-else
-	$(DC) run --rm -e VITE_TERRAIN=1 node npx vite build --outDir ../var/terrain-build
-endif
-	@echo "Mac:   http://localhost:$(TERRAIN_PORT)/?gelaende=1"
-	@echo "WLAN:  http://$$(ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | cut -d' ' -f1):$(TERRAIN_PORT)/?gelaende=1"
-	@echo "Unten steht die Bildrate; der Link daneben wechselt zwischen mit und ohne Gelände bei gleichem Blick."
-ifdef LOCAL
-	cd frontend && E2E_BUILD=../var/terrain-build E2E_PORT=$(TERRAIN_PORT) E2E_LIVE=off node e2e/server.mjs
-else
-	$(DC) run --rm -p $(TERRAIN_PORT):$(TERRAIN_PORT) -e E2E_BUILD=../var/terrain-build -e E2E_PORT=$(TERRAIN_PORT) -e E2E_LIVE=off node node e2e/server.mjs
-endif
-
-terrain-shots: ## Versuch „Gelände“: Bildpaare und Messwerte nach docs/spikes/terrain (Chromium ohne Grafikkarte: SwiftShader)
-	$(NODE) sh -c 'VITE_TERRAIN=1 npx vite build --outDir /tmp/singoldlive-terrain && E2E_BUILD=/tmp/singoldlive-terrain node scripts/terrain-spike.mjs'
+terrain-measure: ## Gelände: gezeichnete Dreiecke der ganzen Stadt mit und ohne Gelände (Build mit VITE_TERRAIN=0)
+	$(NODE) sh -c 'npx vite build --outDir /tmp/singoldlive-terrain-mit --emptyOutDir && VITE_TERRAIN=0 npx vite build --outDir /tmp/singoldlive-terrain-ohne --emptyOutDir && MEASURE_BUILDS=mit=/tmp/singoldlive-terrain-mit,ohne=/tmp/singoldlive-terrain-ohne node scripts/terrain-measure.mjs'
 
 icons: ## App-Icons der PWA aus public/favicon.svg neu erzeugen (public/icon-*.png, apple-touch-icon.png)
 	$(NODE) node scripts/icons.mjs

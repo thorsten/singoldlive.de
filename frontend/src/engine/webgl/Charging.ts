@@ -7,7 +7,8 @@
  */
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Object3D, type Scene, type Vector3 } from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { chargingMarkers, chargingSign, type ChargingInput, type ChargingMarker, type ChargingShape } from '../charging';
+import { chargingMarkers, chargingSign, DOT_LIFT, LABEL_LIFT, type ChargingInput, type ChargingMarker, type ChargingShape } from '../charging';
+import { FLAT, type HeightAt } from '../groundModel';
 
 const LABEL =
   'pointer-events-auto relative -mt-[18px] whitespace-nowrap rounded-lg bg-panel px-2 py-0.5 text-xs font-bold text-panel-ink shadow after:absolute after:left-1/2 after:top-full after:-ml-[4px] after:border-4 after:border-transparent after:border-t-panel after:content-[""]';
@@ -35,6 +36,8 @@ export class Charging {
   private readonly carGlass = new MeshStandardMaterial({ color: '#33456B', roughness: 0.2 });
   private readonly heads = new Map<string, MeshStandardMaterial>();
   private sites: Site[] = [];
+  private input: { sites: readonly ChargingInput[]; stale: boolean } = { sites: [], stale: true };
+  private height: HeightAt = FLAT;
 
   /** onPick: Standort angeklickt; far heißt über das Zeichen der Übersicht (dann fliegt die Stadt hin) */
   constructor(
@@ -59,12 +62,19 @@ export class Charging {
     return mesh;
   }
 
+  /** Boden (groundModel.ts): Säulen stehen darauf; stehende Säulen rücken mit */
+  setGround(height: HeightAt): void {
+    this.height = height;
+    this.set(this.input.sites, this.input.stale);
+  }
+
   /** Standorte aus /api/live; bei veralteten Daten alle grau */
   set(input: readonly ChargingInput[], stale: boolean): void {
     this.clear();
-    this.sites = chargingMarkers(input, stale).map((marker) => {
+    this.input = { sites: input, stale };
+    this.sites = chargingMarkers(input, stale, this.height).map((marker) => {
       const group = new Group();
-      group.position.set(marker.x, 0, marker.z);
+      group.position.set(marker.x, marker.y, marker.z);
       const solid = [this.mesh(this.pillar, [1, 4, 1], [0, 2, 0]), this.mesh(this.head(marker.color), [1.3, 1, 1.3], [0, 4.6, 0])];
       group.add(...solid);
       // Ein Auto davor heißt: belegt (wie im Entwurf), Lack neutral
@@ -81,7 +91,7 @@ export class Charging {
       element.textContent = `Ladesäule: ${marker.word}`;
       element.addEventListener('click', () => this.onPick(marker, false));
       const label = new CSS2DObject(element);
-      label.position.set(0, 7.5, 0);
+      label.position.set(0, LABEL_LIFT, 0);
       group.add(label);
       // Übersicht: kleines Zeichen, Form je Status
       const button = document.createElement('button');
@@ -96,7 +106,7 @@ export class Charging {
       button.append(shape);
       button.addEventListener('click', () => this.onPick(marker, true));
       const dot = new CSS2DObject(button);
-      dot.position.set(0, 6, 0);
+      dot.position.set(0, DOT_LIFT, 0);
       group.add(dot);
       this.scene.add(group);
       return { group, solid, dot, label, marker };
@@ -107,7 +117,7 @@ export class Charging {
   showLabels(camera: Vector3): boolean {
     let changed = false;
     for (const site of this.sites) {
-      const near = chargingSign(Math.hypot(camera.x - site.marker.x, camera.y, camera.z - site.marker.z)) === 'label';
+      const near = chargingSign(Math.hypot(camera.x - site.marker.x, camera.y - site.marker.y, camera.z - site.marker.z)) === 'label';
       if (site.label.visible !== near || site.dot.visible === near) {
         site.label.visible = near;
         site.dot.visible = !near;

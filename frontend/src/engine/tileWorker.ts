@@ -1,42 +1,31 @@
 /**
  * Lädt, dekodiert und baut Kacheln im Web Worker, damit der Hauptthread beim Nachladen nicht ruckelt (docs/PLAN.md
  * Phase 3). Zurück geht nur die fertige Geometrie; die Engine lädt sie direkt in den Grafikspeicher. Die Logik steht in
- * handle(), rein und testbar; der Worker selbst bindet sie nur an onmessage.
+ * handle() und serve(), rein und testbar; der Worker selbst bindet sie nur an onmessage.
  */
 import { decodeTile } from './decode';
 import { buildTileGeometry, type TileGeometry } from './geometry/tileGeometry';
-import { decodeTerrain, type Terrain } from './terrain';
+import type { Terrain } from './terrain';
 
 export interface TileRequest {
   id: number;
   url: string;
   /** OSM-Gebäude mit gedrehtem Dach (Index in der Kachel), Einstellung von „Mein Haus“ */
   turned?: number[];
-  /** Versuch „Gelände“: Adresse von lod2-terrain.dat; dann liegt die Kachel auf dem Gelände */
-  terrain?: string;
-  /** Versuch „Gelände“: Dauer von Dekodieren und Bauen in der Antwort melden (ms) */
-  measure?: boolean;
 }
 
-export type TileResponse = { id: number; ok: true; geometry: TileGeometry; ms?: number } | { id: number; ok: false; error: string };
-
-/** Das Gelände lädt der Worker einmal je Adresse; scheitert es, versucht die nächste Kachel es wieder */
-const terrains = new Map<string, Promise<Terrain>>();
-
-function loadTerrain(url: string, fetcher: typeof fetch): Promise<Terrain> {
-  let terrain = terrains.get(url);
-  if (terrain === undefined) {
-    terrain = fetcher(url).then(async (response) => {
-      if (!response.ok) {
-        throw new Error(`terrain: HTTP ${response.status}`);
-      }
-      return decodeTerrain(await response.arrayBuffer());
-    });
-    terrain.catch(() => terrains.delete(url));
-    terrains.set(url, terrain);
-  }
-  return terrain;
+/**
+ * Gelände für alle folgenden Kacheln, einmal vom Hauptthread geschickt (groundModel.ts): so rechnen Worker und
+ * Hauptthread mit genau demselben Boden. null: die flache Stadt.
+ */
+export interface GroundMessage {
+  type: 'ground';
+  ground: Terrain | null;
 }
+
+export type WorkerMessage = TileRequest | GroundMessage;
+
+export type TileResponse = { id: number; ok: true; geometry: TileGeometry } | { id: number; ok: false; error: string };
 
 /** Die großen Felder als Transferables: Sie wechseln den Thread, ohne kopiert zu werden */
 export function transferables(geometry: TileGeometry): ArrayBuffer[] {
@@ -61,18 +50,28 @@ export function transferables(geometry: TileGeometry): ArrayBuffer[] {
   return [...new Set(buffers)].filter((buffer): buffer is ArrayBuffer => buffer instanceof ArrayBuffer && buffer.byteLength > 0);
 }
 
-export async function handle(request: TileRequest, fetcher: typeof fetch = fetch): Promise<TileResponse> {
+export async function handle(request: TileRequest, fetcher: typeof fetch = fetch, ground: Terrain | null = null): Promise<TileResponse> {
   try {
     const response = await fetcher(request.url);
     if (!response.ok) {
       return { id: request.id, ok: false, error: `HTTP ${response.status}` };
     }
-    const terrain = request.terrain === undefined ? null : await loadTerrain(request.terrain, fetcher);
-    const buffer = await response.arrayBuffer();
-    const started = performance.now();
-    const geometry = buildTileGeometry(decodeTile(buffer), request.turned, terrain);
-    return request.measure === true ? { id: request.id, ok: true, geometry, ms: performance.now() - started } : { id: request.id, ok: true, geometry };
+    const geometry = buildTileGeometry(decodeTile(await response.arrayBuffer()), request.turned, ground);
+    return { id: request.id, ok: true, geometry };
   } catch (error: unknown) {
     return { id: request.id, ok: false, error: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/** Bindet handle() an den Worker: Gelände merken, Kacheln bauen und mit Transferables zurückschicken */
+export function serve(scope: { postMessage: (message: TileResponse, transfer: Transferable[]) => void }, fetcher: typeof fetch = fetch): (message: WorkerMessage) => Promise<void> {
+  let ground: Terrain | null = null;
+  return async (message) => {
+    if ('type' in message) {
+      ground = message.ground;
+      return;
+    }
+    const response = await handle(message, fetcher, ground);
+    scope.postMessage(response, response.ok ? transferables(response.geometry) : []);
+  };
 }

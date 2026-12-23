@@ -6,7 +6,8 @@
 import type { Scene, Vector3 } from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { houseView, type View } from '../camera';
-import { LANDMARKS, landmarkVisible, type Landmark } from '../landmarks';
+import { HOME_HEIGHT, LANDMARKS, landmarkVisible, signPosition, type Landmark } from '../landmarks';
+import { FLAT, type HeightAt } from '../groundModel';
 
 /** Etikett mit Spitze nach unten; die Spitze zeigt auf den Punkt (margin hebt das Etikett über ihn) */
 const SIGN =
@@ -23,6 +24,7 @@ export class Landmarks {
   private signs: Sign[];
   private places: Sign[] = [];
   private home: Sign | null = null;
+  private height: HeightAt = FLAT;
 
   constructor(
     private readonly scene: Scene,
@@ -41,9 +43,19 @@ export class Landmarks {
     element.dataset['landmark'] = text;
     element.addEventListener('click', () => (text === 'Mein Haus' && this.onHome !== null ? this.onHome() : this.fly(landmark.view)));
     const object = new CSS2DObject(element);
-    object.position.set(landmark.x, landmark.y, landmark.z);
+    const at = signPosition(landmark, this.height);
+    object.position.set(at.x, at.y, at.z);
     this.scene.add(object);
     return { landmark, object };
+  }
+
+  /** Boden (groundModel.ts): Schilder stehen ihre Höhe über ihm; stehende Schilder rücken mit */
+  setGround(height: HeightAt): void {
+    this.height = height;
+    for (const sign of this.all()) {
+      const at = signPosition(sign.landmark, height);
+      sign.object.position.set(at.x, at.y, at.z);
+    }
   }
 
   /** Orte aus places-osm.json (engine/landmarks.ts); ersetzt die bisherigen */
@@ -67,7 +79,7 @@ export class Landmarks {
       this.home = null;
     }
     if (home !== null) {
-      const landmark = { name: 'Mein Haus', x: home.x, y: 16, z: home.z, view: houseView(home.x, home.z), reach: 9000 };
+      const landmark = { name: 'Mein Haus', x: home.x, y: HOME_HEIGHT, z: home.z, view: houseView(home.x, home.z), reach: 9000 };
       this.home = this.sign(landmark, 'Mein Haus', LIME);
     }
   }
@@ -76,7 +88,7 @@ export class Landmarks {
   show(camera: Vector3): boolean {
     let changed = false;
     for (const sign of this.all()) {
-      const visible = landmarkVisible(sign.landmark, camera);
+      const visible = landmarkVisible({ ...sign.landmark, ...sign.object.position }, camera);
       if (sign.object.visible !== visible) {
         sign.object.visible = visible;
         changed = true;

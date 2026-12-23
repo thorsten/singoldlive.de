@@ -33,7 +33,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { BOUNDS, LIMITS, applyKey, cameraPosition, clampView, coveredShare, fitDistance, flight, focusAlongView, framedView, houseView, keyCommand, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type Insets, type View } from '../camera';
+import { BOUNDS, LIMITS, applyKey, cameraLift, cameraPosition, clampView, coveredShare, fitDistance, flight, focusAlongView, framedView, houseView, keyCommand, onGround, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type Insets, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
 import { decodeTile } from '../decode';
@@ -45,8 +45,8 @@ import { BusStops } from './BusStops';
 import { loadBusStops } from '../busStops';
 import { Landmarks } from './Landmarks';
 import { RouteLayer, type EngineRoute } from './RouteLayer';
-import { routeView, type HeightAt } from '../route/draw';
-import { decodeTerrain, heightAt, type Terrain } from '../terrain';
+import { routeView } from '../route/draw';
+import { FLAT, groundAt, groundFromFiles, plateMesh, trackHeight, type Ground, type HeightAt } from '../groundModel';
 import { placeLandmarks, type PlacesFile } from '../landmarks';
 import type { ChargingInput } from '../charging';
 import { MeshBuilder, OSM_TAG } from '../geometry/meshBuilder';
@@ -58,7 +58,6 @@ import type { RadarField } from '../radar';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
 import { planTiles, withinReach, type ManifestTile } from '../tilePlan';
-import { inSpike, PLATE_BELOW, SPIKE_BOUNDS, TERRAIN_PATH, type SpikeOptions } from '../spike';
 
 export interface EngineOptions {
   /** Basis der Stadtdaten, Standard /city */
@@ -66,8 +65,8 @@ export interface EngineOptions {
   reducedMotion?: boolean;
   /** Startzeit für Sonnenstand (Tests); sonst jetzt */
   now?: () => Date;
-  /** Versuch „Gelände“ (docs/spikes/terrain.md); ohne diese Option bleibt alles wie bisher */
-  spike?: SpikeOptions;
+  /** Gelände (docs/PLAN.md 5.7), Standard an. Interner Schalter: false zeichnet die Stadt flach */
+  terrain?: boolean;
 }
 
 /** „Mein Haus“ aus dem localStorage: Lage fürs Schild, Gebäude und eigene Einstellungen (docs/PLAN.md 5.3) */
@@ -98,7 +97,7 @@ interface LoadedTile {
   trunks: InstancedMesh[];
   /** Wände und Dächer mit der Marke des Gebäudes je Dreieck, für die Auswahl per Klick */
   pickable: { mesh: Mesh; tags: Int32Array; heights: TileGeometry['heights'] }[];
-  /** Versuch „Gelände“: der Boden unter der Kachel; ersetzt die Grundplatte als Ziel des Zooms */
+  /** Der Boden unter der Kachel (mit Gelände); Ziel des Zooms und der Klicks neben die Häuser */
   grounds: Mesh[];
   /** Dachflächen je Gebäude (LoD2 und OSM zusammen, Marken eindeutig) für die Solarmodule */
   roofs: ReturnType<typeof facesByBuilding>;
@@ -184,9 +183,10 @@ export class Engine {
   );
   private readonly routeLayer: RouteLayer;
   private routeMoving = false;
-  private routeToken = 0;
-  /** Gelände im Hauptthread, nur für das Band der Route und nur mit eingeschaltetem Gelände */
-  private terrain: Promise<Terrain | null> | null = null;
+  /** Gelände (groundModel.ts), dasselbe wie im Worker; null: flach */
+  private ground: Ground | null = null;
+  /** Boden unter (x, z); flach 0 */
+  private height: HeightAt = FLAT;
   private plants: RoofPlant[] = [];
   private solar: Mesh | null = null;
   private solarDirty = false;
@@ -209,9 +209,7 @@ export class Engine {
   private readonly base: string;
   private readonly now: () => Date;
   private readonly reducedMotion: boolean;
-  private readonly spike: SpikeOptions | null;
-  /** Versuch „Gelände“: Summe der Rechenzeit im Worker über alle geladenen Kacheln, Millisekunden */
-  private workerMs = 0;
+  private readonly useTerrain: boolean;
   /** Für Tests und die Statusanzeige */
   loadedTiles = 0;
 
@@ -222,7 +220,7 @@ export class Engine {
     this.base = options.base ?? '/city';
     this.now = options.now ?? (() => new Date());
     this.reducedMotion = options.reducedMotion ?? false;
-    this.spike = options.spike ?? null;
+    this.useTerrain = options.terrain ?? true;
     this.routeLayer = new RouteLayer(this.scene, this.reducedMotion);
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = NeutralToneMapping;
@@ -270,20 +268,10 @@ export class Engine {
     canvas.dataset['sky'] = skyLabel(this.skyState);
     this.addGroundPlate();
 
-    const worker = createTileWorker();
-    this.loader =
-      this.spike === null
-        ? new TileLoader(worker)
-        : new TileLoader(worker, {
-            ...(this.spike.terrain ? { terrain: `${this.base}/${TERRAIN_PATH}` } : {}),
-            onMeasure: (ms) => {
-              this.workerMs += ms;
-              this.canvas.dataset['workerMs'] = this.workerMs.toFixed(0);
-            },
-          });
+    this.loader = new TileLoader(createTileWorker());
     this.applyQuality();
     this.resize();
-    this.setView(this.spike?.view ?? fitDistance(startView(this.aspect()), this.aspect()));
+    this.setView(fitDistance(startView(this.aspect()), this.aspect()));
     canvas.addEventListener('webglcontextlost', this.onContextLost);
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointerup', this.onPointerUp);
@@ -296,10 +284,11 @@ export class Engine {
     if (!response.ok) {
       throw new Error(`manifest: HTTP ${response.status}`);
     }
-    const manifest = (await response.json()) as { tiles: ManifestTile[]; places?: string; stops?: { osm?: string } };
-    // Versuch „Gelände“, Ausschnitt: nur die acht Kacheln, damit die Bildpaare vergleichbar bleiben
-    this.manifest = this.spike?.cutout === true ? manifest.tiles.filter(inSpike) : manifest.tiles;
-    await this.loadTrains();
+    const manifest = (await response.json()) as { tiles: ManifestTile[]; places?: string; trains?: string; water?: string; terrain?: { path?: unknown }; stops?: { osm?: string } };
+    this.manifest = manifest.tiles;
+    const trains = await this.fetchBuffer(manifest.trains ?? 'osm/trains.bin');
+    await this.loadGround(manifest, trains);
+    this.loadTrains(trains);
     void this.loadPlaces(manifest.places);
     void this.loadBusStops(manifest.stops);
     this.updateSun();
@@ -323,31 +312,72 @@ export class Engine {
     }
   }
 
-  /** Bushaltestellen (engine/busStops.ts) auf dem Boden; fehlen sie im Manifest, gibt es keine */
+  /** Bushaltestellen (engine/busStops.ts) auf dem Boden (Gelände schon geladen); fehlen sie im Manifest, gibt es keine */
   private async loadBusStops(stops: { osm?: string } | undefined): Promise<void> {
     if (typeof stops?.osm !== 'string') {
       return;
     }
-    const [{ stops: list }, height] = await Promise.all([loadBusStops(this.base), this.groundHeight()]);
+    const { stops: list } = await loadBusStops(this.base);
     if (this.disposed) {
       return;
     }
-    this.busStops.set(list, height);
+    this.busStops.set(list, this.height);
     this.busStops.show(this.camera.position);
     this.canvas.dataset['busStops'] = String(list.length);
     this.canvas.dataset['busStopCalls'] = String(this.busStops.drawCalls());
     this.invalidate();
   }
 
-  /** Zugwege aus osm/trains.bin; fehlen sie, bleibt die Stadt ohne Züge */
-  private async loadTrains(): Promise<void> {
+  /** Datei unter /city; null, wenn sie fehlt oder nicht lädt */
+  private async fetchBuffer(path: string): Promise<ArrayBuffer | null> {
     try {
-      const response = await fetch(`${this.base}/osm/trains.bin`);
-      const routes = response.ok ? trackRoutes(decodeTile(await response.arrayBuffer()).trains) : null;
+      const response = await fetch(`${this.base}/${path}`);
+      return response.ok ? await response.arrayBuffer() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Gelände aus dem Manifest: Höhenraster, geformt nach Zugwegen und Wasserläufen (groundModel.ts). Lädt es nicht oder
+   * ist es abgeschaltet, bleibt die Stadt flach und voll bedienbar. Für Tests: data-terrain am Canvas (on, flat, failed).
+   */
+  private async loadGround(manifest: { water?: string; terrain?: { path?: unknown } }, trains: ArrayBuffer | null): Promise<void> {
+    const path = manifest.terrain?.path;
+    let ground: Ground | null = null;
+    if (this.useTerrain && typeof path === 'string') {
+      const [raster, water] = await Promise.all([this.fetchBuffer(path), manifest.water === undefined ? null : this.fetchBuffer(manifest.water)]);
+      try {
+        ground = raster === null ? null : groundFromFiles(raster, trains, water);
+      } catch {
+        ground = null;
+      }
+      this.canvas.dataset['terrain'] = ground === null ? 'failed' : 'on';
+    } else {
+      this.canvas.dataset['terrain'] = 'flat';
+    }
+    if (this.disposed) {
+      return;
+    }
+    this.ground = ground;
+    this.height = groundAt(ground);
+    this.loader.setGround(ground);
+    this.landmarks.setGround(this.height);
+    this.charging.setGround(this.height);
+    this.addGroundPlate();
+    // Der Startblick lag auf 0; jetzt auf dem Boden am Ziel
+    const view = this.currentView();
+    this.setView({ ...view, y: view.y + this.height(view.x, view.z) });
+  }
+
+  /** Zugwege aus osm/trains.bin; fehlen sie, bleibt die Stadt ohne Züge */
+  private loadTrains(buffer: ArrayBuffer | null): void {
+    try {
+      const routes = buffer === null ? null : trackRoutes(decodeTile(buffer).trains);
       if (routes === null || this.disposed) {
         return;
       }
-      this.trains = new Trains(this.scene, routes, this.reducedMotion);
+      this.trains = new Trains(this.scene, routes, this.reducedMotion, trackHeight(this.ground));
       this.trains.set(this.departures.list, this.departures.stale);
     } catch {
       // Ohne Zugwege keine Züge; der Rest der Stadt läuft weiter
@@ -551,7 +581,8 @@ export class Engine {
    * 'keep' behält Abstand und Richtung, 'fixed' (nur intern beim Nachrechnen) nimmt sie wörtlich.
    */
   flyTo(view: View & { framed?: 'house' | 'keep' | 'fixed' }): void {
-    let fitted = fitDistance(view, this.aspect());
+    // y relativ zum Boden am Ziel (Gelände)
+    let fitted = fitDistance(onGround(view, this.height), this.aspect());
     if (view.framed !== undefined) {
       const { distance, azimuth, elevation } = view.framed === 'keep' ? this.currentView() : view.framed === 'fixed' ? view : fitted;
       // Beim Nachrechnen gilt der Blick vom Start der ersten Fahrt, nicht der mitten im Flug
@@ -562,7 +593,7 @@ export class Engine {
     } else {
       this.framed = null;
     }
-    const target = clampView(fitted);
+    const target = clampView(fitted, this.height(view.x, view.z));
     if (this.reducedMotion) {
       this.setView(target);
       return;
@@ -576,37 +607,17 @@ export class Engine {
    * ruht das Bild wieder.
    */
   setRoute(route: EngineRoute | null): void {
-    this.routeToken += 1;
-    const token = this.routeToken;
-    void this.groundHeight().then((height) => {
-      if (token !== this.routeToken || this.disposed) {
-        return;
-      }
-      this.routeLayer.set(route, height, performance.now());
-      this.routeMoving = route !== null;
-      this.canvas.dataset['route'] = route === null ? '' : String(route.points.length);
-      if (route !== null) {
-        // Die Tafel oben links: am Telefon (hochkant) oben, sonst links
-        // Kopf und Karte verdecken einen Teil: Die Route liegt in der Mitte des freien Teils
-        const { width, height } = this.canvas.getBoundingClientRect();
-        const view = routeView(route.points, this.aspect());
-        const spread = { ...view, distance: (view.distance * 1.1) / (1 - coveredShare(width, height, this.insets)) };
-        this.flyTo({ ...framedView(fitDistance(spread, this.aspect()), height, this.insets), distance: spread.distance });
-      }
-      this.invalidate();
-    });
-  }
-
-  /** Boden für das Band: mit Gelände dessen Höhe (terrain.ts), sonst 0 */
-  private groundHeight(): Promise<HeightAt> {
-    if (this.spike?.terrain !== true) {
-      return Promise.resolve(() => 0);
+    this.routeLayer.set(route, this.height, performance.now());
+    this.routeMoving = route !== null;
+    this.canvas.dataset['route'] = route === null ? '' : String(route.points.length);
+    if (route !== null) {
+      // Kopf und Karte verdecken einen Teil: Die Route liegt in der Mitte des freien Teils
+      const { width, height } = this.canvas.getBoundingClientRect();
+      const view = routeView(route.points, this.aspect());
+      const spread = { ...view, distance: (view.distance * 1.1) / (1 - coveredShare(width, height, this.insets)) };
+      this.flyTo({ ...framedView(fitDistance(spread, this.aspect()), height, this.insets), distance: spread.distance });
     }
-    this.terrain ??= fetch(`${this.base}/${TERRAIN_PATH}`)
-      .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`HTTP ${response.status}`))))
-      .then(decodeTerrain)
-      .catch(() => null);
-    return this.terrain.then((terrain) => (terrain === null ? () => 0 : (x: number, z: number) => heightAt(terrain, x, z)));
+    this.invalidate();
   }
 
   /** Stufe von Hand; null überlässt sie wieder der Bildrate */
@@ -676,10 +687,6 @@ export class Engine {
       return;
     }
     const surface = this.surfaceAt(event.clientX, event.clientY);
-    if (this.spike !== null && surface !== null) {
-      // Versuch „Gelände“, für die Prüfung: die Fläche unter dem Zeiger, auf die der Zoom zielt
-      this.canvas.dataset['surface'] = `${surface.x.toFixed(1)} ${surface.y.toFixed(1)} ${surface.z.toFixed(1)}`;
-    }
     const focus = focusAlongView(this.camera.position, this.controls.target, surface);
     if (focus !== null) {
       this.controls.target.set(focus.x, focus.y, focus.z);
@@ -694,8 +701,8 @@ export class Engine {
     raycaster.setFromCamera(pointer, this.camera);
     const tiles = [...this.tiles.values()];
     const meshes = tiles.flatMap((tile) => tile.pickable.map((p) => p.mesh));
-    // Mit Gelände ist der Boden der Kacheln die Fläche unter dem Zeiger; die Grundplatte nur, wo sie zu sehen ist
-    const ground = this.spike?.terrain === true ? [...tiles.flatMap((tile) => tile.grounds), ...(this.plate.parent === null ? [] : [this.plate])] : [this.plate];
+    // Mit Gelände ist der Boden der Kacheln die Fläche unter dem Zeiger; die Grundplatte, wo noch keine Kachel liegt
+    const ground = [...tiles.flatMap((tile) => tile.grounds), this.plate];
     const [hit] = raycaster.intersectObjects([...meshes, ...ground], false);
     return hit?.point ?? null;
   }
@@ -813,18 +820,24 @@ export class Engine {
     const position = cameraPosition(view);
     this.camera.position.set(position.x, position.y, position.z);
     this.controls.target.set(view.x, view.y, view.z);
+    this.keepTargetInTown();
     this.controls.update();
     this.invalidate();
   }
 
-  /** Blickpunkt zurück in die Stadt; die Kamera rückt mit, damit sich der Blick nicht dreht */
+  /**
+   * Blickpunkt zurück in die Stadt und über den Boden; die Kamera rückt mit, damit sich der Blick nicht dreht. Dann die
+   * Kamera selbst über den Boden unter ihr: Sie taucht nie unter das Gelände.
+   */
   private keepTargetInTown(): void {
     const { x, y, z } = this.controls.target;
-    const { dx, dy, dz } = targetCorrection(x, y, z);
+    const { dx, dy, dz } = targetCorrection(x, y, z, this.height(x, z));
     if (dx !== 0 || dy !== 0 || dz !== 0) {
       this.controls.target.add(new Vector3(dx, dy, dz));
       this.camera.position.add(new Vector3(dx, dy, dz));
     }
+    const camera = this.camera.position;
+    camera.y += cameraLift(camera.y, this.height(camera.x, camera.z));
   }
 
     private applyQuality(): void {
@@ -882,31 +895,48 @@ export class Engine {
     const target = this.controls.target;
     const camera = this.sun.shadow.camera;
     const width = half * 2 + 400;
-    this.sun.target.position.set(target.x, 0, target.z);
-    this.sun.position.set(target.x + this.sunDirection.x * width, this.sunDirection.y * width, target.z + this.sunDirection.z * width);
+    // Auf den Boden am Blickpunkt, nicht auf 0: sonst wandert der Schattenausschnitt bei Gelände aus dem Bild
+    const ground = this.height(target.x, target.z);
+    this.sun.target.position.set(target.x, ground, target.z);
+    this.sun.position.set(target.x + this.sunDirection.x * width, ground + this.sunDirection.y * width, target.z + this.sunDirection.z * width);
     Object.assign(camera, { left: -half, right: half, top: half, bottom: -half, near: 10, far: width * 2 });
     camera.updateProjectionMatrix();
     this.sun.shadow.normalBias = half / 900;
   }
 
   /** Grundplatte unter der ganzen Stadt; auch Ziel des Zooms, wo keine Kachel liegt */
-  private readonly plate = new Mesh(new PlaneGeometry(1, 1), new MeshStandardMaterial({ color: '#A9C77C', roughness: 1 }));
+  private readonly plate = new Mesh<BufferGeometry, MeshStandardMaterial>(new PlaneGeometry(1, 1), new MeshStandardMaterial({ color: '#A9C77C', roughness: 1 }));
 
+  /**
+   * Grundplatte unter der ganzen Stadt: flach eine Ebene in Höhe 0, mit Gelände ein grobes Netz knapp unter dem Boden
+   * (plateMesh). So zeigt sich keine Kante, wo eine ferne Kachel noch nicht geladen ist.
+   */
   private addGroundPlate(): void {
-    // Versuch „Gelände“: im Ausschnitt die Platte nur unter den acht Kacheln, mit Gelände dort gar keine. In der
-    // ganzen Stadt kommt der Boden mit den Kacheln; die Platte liegt unter dem tiefsten Boden und zeigt sich nur, wo
-    // eine ferne Kachel noch nicht geladen ist.
-    const bounds = this.spike?.cutout === true ? SPIKE_BOUNDS : BOUNDS;
-    const width = bounds.x1 - bounds.x0;
-    const depth = bounds.z1 - bounds.z0;
     const plate = this.plate;
-    plate.rotation.x = -Math.PI / 2;
-    plate.scale.set(width, depth, 1);
-    plate.position.set(bounds.x0 + width / 2, this.spike?.terrain === true ? PLATE_BELOW : 0, bounds.z0 + depth / 2);
     plate.receiveShadow = true;
-    if (this.spike?.terrain !== true || !this.spike.cutout) {
+    if (this.ground === null) {
+      const width = BOUNDS.x1 - BOUNDS.x0;
+      const depth = BOUNDS.z1 - BOUNDS.z0;
+      plate.rotation.x = -Math.PI / 2;
+      plate.scale.set(width, depth, 1);
+      plate.position.set(BOUNDS.x0 + width / 2, 0, BOUNDS.z0 + depth / 2);
+    } else {
+      const mesh = plateMesh(this.ground, BOUNDS);
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new BufferAttribute(mesh.position, 3));
+      geometry.setIndex(new BufferAttribute(mesh.index, 1));
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
+      plate.geometry.dispose();
+      plate.geometry = geometry;
+      plate.rotation.set(0, 0, 0);
+      plate.scale.set(1, 1, 1);
+      plate.position.set(0, 0, 0);
+    }
+    if (plate.parent === null) {
       this.scene.add(plate);
     }
+    this.invalidate();
   }
 
   private loop = (time: number): void => {
@@ -961,13 +991,10 @@ export class Engine {
     const distance = this.camera.position.distanceTo(this.controls.target);
     // Wolken ziehen, Regen und Schnee fallen: mit eigener, gedrosselter Bildrate (sky.ts). Solche Bilder zählen nicht
     // für die Qualitätsstufe, sonst hielte die Drosselung sie für ein langsames Gerät.
-    const weatherOnly = this.weather.update(time, this.controls.target, distance, this.now().getTime()) && !this.dirty;
+    const target = this.controls.target;
+    const weatherOnly = this.weather.update(time, target, distance, this.now().getTime(), this.height(target.x, target.z)) && !this.dirty;
     this.canvas.dataset['radar'] = this.weather.radarLabel();
     if (weatherOnly) {
-      this.dirty = true;
-    }
-    if (this.spike !== null) {
-      // Versuch „Gelände“: durchgehend zeichnen, damit die Bildrate auf dem Schirm stimmt
       this.dirty = true;
     }
     if (!this.dirty) {
@@ -989,11 +1016,9 @@ export class Engine {
     this.camera.updateProjectionMatrix();
     this.placeShadow(distance);
     this.renderer.render(this.scene, this.camera);
-    // Für Tests und Fehlersuche: Zeichenaufrufe des letzten Bilds
+    // Für Tests und Fehlersuche: Zeichenaufrufe und Dreiecke des letzten Bilds (mit Schattenlauf)
     this.canvas.dataset['calls'] = String(this.renderer.info.render.calls);
-    if (this.spike !== null) {
-      this.canvas.dataset['triangles'] = String(this.renderer.info.render.triangles);
-    }
+    this.canvas.dataset['triangles'] = String(this.renderer.info.render.triangles);
     this.fenceFrame();
     this.labels.render(this.scene, this.camera);
     if (weatherOnly) {
@@ -1037,9 +1062,6 @@ export class Engine {
       return;
     }
     const fps = (this.frames * 1000) / (time - this.secondStart);
-    if (this.spike !== null) {
-      this.canvas.dataset['fps'] = fps.toFixed(0);
-    }
     this.frames = 0;
     this.secondStart = time;
     if (this.governor.second(fps) !== null) {
@@ -1054,8 +1076,7 @@ export class Engine {
     const view = this.currentView();
     const loaded = new Set([...this.tiles.keys(), ...this.loading]);
     const centre = tileCentre(view);
-    // Versuch „Gelände“: immer der ganze Ausschnitt, damit die Messwerte nicht vom Blick abhängen
-    const radius = this.spike?.cutout === true ? Number.POSITIVE_INFINITY : tileRadius(view);
+    const radius = tileRadius(view);
     const { load, unload } = planTiles(this.manifest, centre.x, centre.z, radius, loaded);
     unload.forEach((key) => this.unload(key));
     for (const tile of load.slice(0, 4)) {
@@ -1176,7 +1197,7 @@ export class Engine {
         const x = geometry.trees[k * 3] ?? 0;
         const z = geometry.trees[k * 3 + 1] ?? 0;
         const r = geometry.trees[k * 3 + 2] ?? 1;
-        // Versuch „Gelände“: Fuß des Baums auf dem Boden
+        // Fuß des Baums auf dem Boden (mit Gelände)
         const foot = geometry.treeHeights?.[k] ?? 0;
         rotation.setFromAxisAngle(up, k);
         trees.setMatrixAt(k, matrix.compose(position.set(x, foot + r * 1.75, z), rotation, scale.set(r, r * 1.2, r)));

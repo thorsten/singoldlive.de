@@ -1,9 +1,10 @@
 import type { TileGeometry } from './geometry/tileGeometry';
-import type { TileRequest, TileResponse } from './tileWorker';
+import type { Terrain } from './terrain';
+import type { TileResponse, WorkerMessage } from './tileWorker';
 
 /** Was der Loader vom Worker braucht; im Test ein einfacher Ersatz */
 export interface WorkerLike {
-  postMessage(message: TileRequest): void;
+  postMessage(message: WorkerMessage): void;
   onmessage: ((event: MessageEvent<TileResponse>) => void) | null;
   terminate(): void;
 }
@@ -17,18 +18,8 @@ export class TileLoader {
   private readonly pending = new Map<number, { resolve: (geometry: TileGeometry) => void; reject: (error: Error) => void }>();
   private readonly running = new Map<string, Promise<TileGeometry>>();
 
-  /**
-   * spike (Versuch „Gelände“): terrain legt jede Kachel auf das Gelände dieser Adresse; onMeasure bekommt je Kachel die
-   * Dauer von Dekodieren und Bauen im Worker in Millisekunden.
-   */
-  constructor(
-    private readonly worker: WorkerLike,
-    private readonly spike: { terrain?: string; onMeasure?: (ms: number) => void } = {},
-  ) {
+  constructor(private readonly worker: WorkerLike) {
     worker.onmessage = (event) => {
-      if (event.data.ok && event.data.ms !== undefined) {
-        this.spike.onMeasure?.(event.data.ms);
-      }
       const waiting = this.pending.get(event.data.id);
       if (waiting === undefined) {
         return;
@@ -57,10 +48,13 @@ export class TileLoader {
       id,
       url,
       ...(turned.length === 0 ? {} : { turned: [...turned] }),
-      ...(this.spike.terrain === undefined ? {} : { terrain: this.spike.terrain }),
-      ...(this.spike.onMeasure === undefined ? {} : { measure: true }),
     });
     return promise;
+  }
+
+  /** Gelände für alle folgenden Kacheln (null: flach); vor der ersten Kachel schicken */
+  setGround(ground: Terrain | null): void {
+    this.worker.postMessage({ type: 'ground', ground });
   }
 
   dispose(): void {
