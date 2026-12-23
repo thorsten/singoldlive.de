@@ -5,6 +5,7 @@ Schalter: `?gelaende=1` (mit) und `?gelaende=0` (derselbe Ausschnitt flach), nur
 
 **Ansehen auf Mac und iPad mini:** `make terrain-serve`, dann die ausgegebene Adresse öffnen (`http://<IP>:8092/?gelaende=1`).
 Unten steht die Bildrate; der Link daneben wechselt bei gleichem Blick zwischen mit und ohne. Ohne Live-Daten, also ohne Züge und Säulen.
+So sieht die Seite in der Größe des iPad mini aus (Sandbox, Bildrate dort ohne Grafikkarte): [Bild](terrain/seite-ipad-mini.jpg).
 
 ## Bilder (links ohne, rechts mit Gelände; `make terrain-shots`)
 
