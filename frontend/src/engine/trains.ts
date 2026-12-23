@@ -169,3 +169,32 @@ export function trainPosition(state: TrainState, halt: number, length: number, r
   }
   return halt + (length - halt + 120) * state.progress ** 2;
 }
+
+/** Wagen: so viele je Zug, so lang (Meter); Achsen 7 m vor und hinter der Mitte */
+export const CARS = 4;
+export const CAR = 19.2;
+export const AXLE = 7;
+/** Unterkante des Wagens über der Gleishöhe, wie in der flachen Stadt */
+export const CAR_LIFT = 0.2;
+/** Schilder über der Gleishöhe: Zugart am zweiten Wagen, „fällt aus“ am Bahnsteig */
+export const LABEL_LIFT = 9;
+export const SIGN_LIFT = 7;
+
+/**
+ * Lage eines Wagens, dessen Mitte bei Strecke middle steht: Mitte zwischen den Achsen, Höhe aus height (Gleishöhe,
+ * groundModel.ts) an beiden Achsen, Drehung um die Hochachse (yaw) und Neigung entlang der Fahrt (pitch, Bogenmaß).
+ */
+export function carPlacement(route: Route, middle: number, height: (x: number, z: number) => number = () => 0): { x: number; y: number; z: number; yaw: number; pitch: number } {
+  const a = route.pointAt(middle + AXLE);
+  const b = route.pointAt(middle - AXLE);
+  const ya = height(a.x, a.z);
+  const yb = height(b.x, b.z);
+  const length = Math.hypot(a.x - b.x, a.z - b.z) || 1;
+  return {
+    x: (a.x + b.x) / 2,
+    y: (ya + yb) / 2 + CAR_LIFT,
+    z: (a.z + b.z) / 2,
+    yaw: -Math.atan2(a.z - b.z, a.x - b.x),
+    pitch: Math.atan2(ya - yb, length),
+  };
+}

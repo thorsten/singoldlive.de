@@ -52,3 +52,10 @@ describe('landmarks', () => {
     expect(placeLandmarks({ entries: 'x' })).toEqual([]);
   });
 });
+
+describe('signs on the ground', () => {
+  it('stand their own height above the ground', async () => {
+    const { signPosition } = await import('./landmarks');
+    expect(signPosition({ x: 1, y: 16, z: 2 }, (x, z) => x - z)).toEqual({ x: 1, y: 15, z: 2 });
+  });
+});

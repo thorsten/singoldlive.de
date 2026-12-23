@@ -131,3 +131,15 @@ describe('trainPosition', () => {
     expect(trainPosition(state('leaving', 0.1), 1000, 3000, true)).toBeNull();
   });
 });
+
+describe('cars on the track height', () => {
+  it('sits between the axles, lifted and tilted with the track', async () => {
+    const { Route, carPlacement, CAR_LIFT, AXLE } = await import('./trains');
+    const route = new Route([[0, 0], [100, 0]]);
+    const flat = carPlacement(route, 50);
+    expect(flat).toEqual({ x: 50, y: CAR_LIFT, z: 0, yaw: -0, pitch: 0 });
+    const rising = carPlacement(route, 50, (x) => x / 100);
+    expect(rising.y).toBeCloseTo(0.5 + CAR_LIFT);
+    expect(rising.pitch).toBeCloseTo(Math.atan2((2 * AXLE) / 100, 2 * AXLE));
+  });
+});

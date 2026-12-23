@@ -1,7 +1,8 @@
 import type { Tile } from '../decode';
 import { MeshBuilder, pick, rgb, seeded, type Rgb } from './meshBuilder';
 import { metres, signedArea, triangulate, type Point2 } from './polygon';
-import { highestUnder, waterBand, type Terrain } from '../terrain';
+import { waterLevel, type Ground } from '../groundModel';
+import { heightAt, highestUnder, waterBand, type Terrain } from '../terrain';
 
 /** Flächenarten in Zeichenreihenfolge (scripts/city/FORMAT.md) mit Farben aus dem Entwurf */
 const AREA_COLORS: readonly (readonly Rgb[])[] = [
@@ -101,9 +102,36 @@ function highestUnderArea(terrain: Terrain, rings: readonly (readonly Point2[])[
   return Number.isFinite(high) ? high : 0;
 }
 
+/** Spiegel der Wasserläufe aus dem geformten Gelände (groundModel.ts); ohne Läufe immer null */
+function courseLevel(terrain: Terrain): (x: number, z: number) => number | null {
+  const water = (terrain as Partial<Ground>).water ?? [];
+  return water.length === 0 ? () => null : (x, z) => waterLevel({ water }, x, z, 3);
+}
+
 /**
- * Flächen, Wege und Schienen einer Kachel. Mit terrain (Versuch „Gelände“) sind ground und steel DrapedBuilder, die
- * alles auf den Boden legen; Wasser kommt hier eigens: Teiche waagerecht, Bäche dem Gefälle nach.
+ * Wasserfläche an einem Lauf (Fluss mit Ufern als Fläche): jede Ecke auf dem Spiegel des Laufs, so fällt sie mit ihm.
+ * Liegt keine Ecke an einem Lauf (Teich, Becken), bleibt sie waagerecht über dem höchsten Boden darunter.
+ */
+function waterArea(builder: MeshBuilder, terrain: Terrain, rings: readonly (readonly Point2[])[], lift: number, color: Rgb, snow: number): void {
+  const level = courseLevel(terrain);
+  const [outer, ...holes] = rings;
+  if (outer === undefined || outer.length < 3) {
+    return;
+  }
+  if (!outer.some(([x, z]) => level(x, z) !== null)) {
+    flat(builder, rings, highestUnderArea(terrain, rings) + lift, color, snow);
+    return;
+  }
+  const { points, triangles } = triangulate(outer, holes);
+  const at = (p: Point2): [number, number, number] => [p[0], (level(p[0], p[1]) ?? heightAt(terrain, p[0], p[1])) + lift, p[1]];
+  for (const [i, j, k] of triangles) {
+    builder.triUp(at(points[i ?? 0] as Point2), at(points[j ?? 0] as Point2), at(points[k ?? 0] as Point2), color, snow);
+  }
+}
+
+/**
+ * Flächen, Wege und Schienen einer Kachel. Mit terrain sind ground und steel DrapedBuilder, die alles auf den Boden
+ * legen; Wasser kommt hier eigens: Teiche waagerecht, Flüsse und Bäche auf dem Spiegel ihres Laufs, nie bergauf.
  */
 export function buildGround(tile: Tile, ground: MeshBuilder, water: MeshBuilder, steel: MeshBuilder, terrain: Terrain | null = null): void {
   for (const area of tile.areas) {
@@ -112,9 +140,14 @@ export function buildGround(tile: Tile, ground: MeshBuilder, water: MeshBuilder,
     const random = seeded(first[0], first[1]);
     const colors = AREA_COLORS[area.kind] ?? AREA_COLORS[2] ?? [];
     const wet = WATER.has(area.kind);
-    const level = wet && terrain !== null ? highestUnderArea(terrain, rings) : 0;
     // Gleiche Lage wie im Entwurf: jede Art ein paar Zentimeter über der vorigen, damit nichts flimmert
-    flat(wet ? water : ground, rings, level + 0.12 + area.kind * 0.06, pick(random, colors), wet ? 0.1 : area.kind === 4 ? 0.7 : 0.93);
+    const lift = 0.12 + area.kind * 0.06;
+    const color = pick(random, colors);
+    if (wet && terrain !== null) {
+      waterArea(water, terrain, rings, lift, color, 0.1);
+      continue;
+    }
+    flat(wet ? water : ground, rings, lift, color, wet ? 0.1 : area.kind === 4 ? 0.7 : 0.93);
   }
   for (const way of tile.ways) {
     const style = WAYS[way.kind];
@@ -124,7 +157,7 @@ export function buildGround(tile: Tile, ground: MeshBuilder, water: MeshBuilder,
     const points = metres(way.line);
     const width = way.width > 0 ? way.width / 10 : style.width;
     if (way.kind === 8 && terrain !== null) {
-      waterBand(water, terrain, points, width, style.y, style.color, style.snow);
+      waterBand(water, terrain, points, width, style.y, style.color, style.snow, 5, courseLevel(terrain));
       continue;
     }
     band(way.kind === 8 ? water : ground, points, width, style.y, style.color, style.snow);

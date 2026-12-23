@@ -1,6 +1,8 @@
 /**
  * Kamerarechnung ohne WebGL (docs/PLAN.md Phase 3): Blickziele, Grenzen und Kamerafahrten. Ein Blick ist Ziel (x, y, z),
  * Abstand und Richtung wie im Entwurf: Azimut in Grad (0 = von Süden, 90 = von Osten), Höhe über dem Horizont in Grad.
+ * Mit Gelände (groundModel.ts) ist y der festen Blicke (Startansicht, PLACES, houseView, Schilder) relativ zum Boden
+ * am Ziel; onGround() macht daraus die Höhe in der Szene. Grenzen und Korrekturen nehmen den Boden als Argument.
  */
 export interface View {
   x: number;
@@ -38,19 +40,35 @@ export function houseView(x: number, z: number): View {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** Hält das Ziel im Ausschnitt und Abstand und Höhe in den Grenzen */
-/**
- * Blickpunkt beim freien Bewegen: in der Stadt und nahe am Boden. Sonst wandert er beim Verschieben aus der Stadt oder in
- * die Luft, und die Kamera kommt nicht mehr nah heran. Liefert die Verschiebung, die ihn zurückholt (0, wenn er passt).
- */
-export function targetCorrection(x: number, y: number, z: number): { dx: number; dy: number; dz: number } {
-  return { dx: clamp(x, BOUNDS.x0, BOUNDS.x1) - x, dy: clamp(y, 0, 80) - y, dz: clamp(z, BOUNDS.z0, BOUNDS.z1) - z };
+/** So hoch darf der Blickpunkt über dem Boden liegen (Meter) */
+export const TARGET_ABOVE = 80;
+/** So nah kommt die Kamera dem Boden unter ihr höchstens (Meter) */
+export const CAMERA_CLEARANCE = 3;
+
+/** Blick mit y relativ zum Boden am Ziel in die Höhe der Szene (height: Boden, groundModel.ts) */
+export function onGround(view: View, height: (x: number, z: number) => number): View {
+  return { ...view, y: view.y + height(view.x, view.z) };
 }
 
-export function clampView(view: View): View {
+/**
+ * Blickpunkt beim freien Bewegen: in der Stadt und nahe am Boden (ground: Höhe des Bodens dort). Sonst wandert er beim
+ * Verschieben aus der Stadt, in die Luft oder unter den Boden, und die Kamera kommt nicht mehr nah heran. Liefert die
+ * Verschiebung, die ihn zurückholt (0, wenn er passt).
+ */
+export function targetCorrection(x: number, y: number, z: number, ground = 0): { dx: number; dy: number; dz: number } {
+  return { dx: clamp(x, BOUNDS.x0, BOUNDS.x1) - x, dy: clamp(y, ground, ground + TARGET_ABOVE) - y, dz: clamp(z, BOUNDS.z0, BOUNDS.z1) - z };
+}
+
+/** Wie weit die Kamera steigen muss, damit sie nie unter den Boden taucht (0, wenn sie hoch genug ist) */
+export function cameraLift(cameraY: number, ground: number, clearance: number = CAMERA_CLEARANCE): number {
+  return Math.max(0, ground + clearance - cameraY);
+}
+
+/** Hält das Ziel im Ausschnitt, nicht unter dem Boden (ground am Ziel) und Abstand und Höhe in den Grenzen */
+export function clampView(view: View, ground = 0): View {
   return {
     x: clamp(view.x, BOUNDS.x0, BOUNDS.x1),
-    y: clamp(view.y, 0, 80),
+    y: clamp(view.y, ground, ground + TARGET_ABOVE),
     z: clamp(view.z, BOUNDS.z0, BOUNDS.z1),
     distance: clamp(view.distance, LIMITS.minDistance, LIMITS.maxDistance),
     azimuth: view.azimuth,

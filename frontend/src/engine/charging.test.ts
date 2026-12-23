@@ -41,3 +41,12 @@ describe('chargingSign', () => {
     expect(chargingMarkers(sites, false).map((m) => m.shape)).toEqual(['circle', 'square', 'ring']);
   });
 });
+
+describe('charging sites on the ground', () => {
+  it('stand at the height of the ground', async () => {
+    const { chargingMarkers } = await import('./charging');
+    const [marker] = chargingMarkers([{ id: 'a', name: null, lon: 10.7625, lat: 48.1785, state: 'free' }], false, () => 4.5);
+    expect(marker?.y).toBe(4.5);
+    expect(chargingMarkers([{ id: 'a', name: null, lon: 10.7625, lat: 48.1785, state: 'free' }], false)[0]?.y).toBe(0);
+  });
+});

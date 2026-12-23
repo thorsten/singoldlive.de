@@ -167,3 +167,16 @@ describe('freie Fläche', () => {
     expect(coveredShare(390, 844, { top: 800, right: 0, bottom: 0, left: 0 })).toBe(0.7);
   });
 });
+
+describe('camera on the terrain', () => {
+  it('puts fixed views on the ground and keeps the target between ground and 80 m above', async () => {
+    const { onGround, targetCorrection, clampView, cameraLift, CAMERA_CLEARANCE, TARGET_ABOVE } = await import('./camera');
+    const view = { x: 10, y: 3, z: 20, distance: 100, azimuth: 0, elevation: 30 };
+    expect(onGround(view, (x, z) => x + z)).toEqual({ ...view, y: 33 });
+    expect(targetCorrection(0, -12, 0, -8).dy).toBe(4);
+    expect(targetCorrection(0, 100, 0, 10).dy).toBe(10 + TARGET_ABOVE - 100);
+    expect(clampView({ ...view, y: -20 }, -11).y).toBe(-11);
+    expect(cameraLift(5, 4)).toBe(CAMERA_CLEARANCE - 1);
+    expect(cameraLift(50, 4)).toBe(0);
+  });
+});

@@ -21,6 +21,23 @@ export interface Terrain {
   heights: Float64Array;
   /** Bodenhöhe je LoD2-Gebäude einer Kachel „i,j“, Reihenfolge wie in lod2/x{i}z{j}.bin, Meter relativ zur Basis */
   bases: Map<string, Float64Array>;
+  /** Vereinfachtes Netz (simplify): ebene Blöcke statt einzelner Zellen; fehlt es, gilt jede Zelle für sich */
+  blocks?: Blocks;
+}
+
+/**
+ * Ebene Blöcke aus 1 bis LARGEST_BLOCK Zellen Kantenlänge (Zweierpotenzen), ausgerichtet am Raster. Jeder Block ist an seiner Diagonale geteilt wie eine Zelle; seine Ecken liegen auf langen Nachbarkanten, damit es keine
+ * Ritzen gibt.
+ */
+export interface Blocks {
+  /** Block je Zelle, zeilenweise ((rows − 1) × (columns − 1)) */
+  of: Int32Array;
+  /** Je Block: erste Spalte, erste Zeile, Größe in Zellen */
+  column: Int32Array;
+  row: Int32Array;
+  size: Int32Array;
+  /** Je Block die Höhen der Ecken (x0, z0), (x1, z0), (x0, z1), (x1, z1) hintereinander */
+  corners: Float64Array;
 }
 
 export class TerrainError extends Error {}
@@ -79,6 +96,15 @@ export function heightAt(terrain: Terrain, x: number, z: number): number {
   const v = Math.min(Math.max((z - terrain.z0) / terrain.step, 0), terrain.rows - 1);
   const c = Math.min(Math.floor(u), terrain.columns - 2);
   const r = Math.min(Math.floor(v), terrain.rows - 2);
+  const blocks = terrain.blocks;
+  if (blocks !== undefined) {
+    const block = blocks.of[r * (terrain.columns - 1) + c] as number;
+    const size = blocks.size[block] as number;
+    const fu = (u - (blocks.column[block] as number)) / size;
+    const fv = (v - (blocks.row[block] as number)) / size;
+    const [h00, h10, h01, h11] = [0, 1, 2, 3].map((k) => blocks.corners[block * 4 + k] as number) as [number, number, number, number];
+    return fu >= fv ? h00 + (h10 - h00) * fu + (h11 - h10) * fv : h00 + (h11 - h01) * fu + (h01 - h00) * fv;
+  }
   const fu = u - c;
   const fv = v - r;
   const k = r * terrain.columns + c;
@@ -180,6 +206,9 @@ const MIN_AREA2 = 2e-6;
  * Dreieck des Netzes; y der neuen Ecken ist entlang der Kanten gemittelt. Umlaufsinn wie das Dreieck.
  */
 export function cut(terrain: Terrain, a: Vec3, b: Vec3, c: Vec3): Polygon[] {
+  if (terrain.blocks !== undefined) {
+    return cutBlocks(terrain, terrain.blocks, a, b, c);
+  }
   const { x0, z0, step } = terrain;
   const result: Polygon[] = [];
   for (const column of strips([a, b, c], 0, x0, step)) {
@@ -212,6 +241,155 @@ export function cut(terrain: Terrain, a: Vec3, b: Vec3, c: Vec3): Polygon[] {
   return result;
 }
 
+/** Wie cut(), aber an den Blöcken des vereinfachten Netzes: Rechteck des Blocks, dann seine Diagonale */
+function cutBlocks(terrain: Terrain, blocks: Blocks, a: Vec3, b: Vec3, c: Vec3): Polygon[] {
+  const { x0, z0, step, columns, rows } = terrain;
+  const cell = (value: number, origin: number, count: number) => Math.min(count - 2, Math.max(0, Math.floor((value - origin) / step)));
+  const c0 = cell(Math.min(a[0], b[0], c[0]), x0, columns);
+  const c1 = cell(Math.max(a[0], b[0], c[0]), x0, columns);
+  const r0 = cell(Math.min(a[2], b[2], c[2]), z0, rows);
+  const r1 = cell(Math.max(a[2], b[2], c[2]), z0, rows);
+  const result: Polygon[] = [];
+  const seen = new Set<number>();
+  for (let r = r0; r <= r1; r++) {
+    for (let col = c0; col <= c1; col++) {
+      const block = blocks.of[r * (columns - 1) + col] as number;
+      if (seen.has(block)) {
+        continue;
+      }
+      seen.add(block);
+      const size = (blocks.size[block] as number) * step;
+      const bx = x0 + (blocks.column[block] as number) * step;
+      const bz = z0 + (blocks.row[block] as number) * step;
+      // Am Rand des Rasters gilt der Randblock auch dahinter (wie heightAt): dort nicht abschneiden
+      const left = col === 0 ? Number.NEGATIVE_INFINITY : bx;
+      const right = (blocks.column[block] as number) + (blocks.size[block] as number) >= columns - 1 ? Number.POSITIVE_INFINITY : bx + size;
+      const top = r === 0 ? Number.NEGATIVE_INFINITY : bz;
+      const bottom = (blocks.row[block] as number) + (blocks.size[block] as number) >= rows - 1 ? Number.POSITIVE_INFINITY : bz + size;
+      let part: Polygon = [a, b, c];
+      for (const [axis, line, keep] of [
+        [0, left, 1],
+        [0, right, 0],
+        [2, top, 1],
+        [2, bottom, 0],
+      ] as const) {
+        if (!Number.isFinite(line) || part.length < 3) {
+          continue;
+        }
+        part = split(
+          part,
+          (p) => p[axis] - line,
+          (p) => (axis === 0 ? [line, p[1], p[2]] : [p[0], p[1], line]),
+        )[keep];
+      }
+      if (part.length < 3) {
+        continue;
+      }
+      const side = (p: Vec3) => p[2] - bz - (p[0] - bx);
+      const parts = part.some((p) => side(p) < 0) && part.some((p) => side(p) > 0) ? split(part, side, (p) => p) : [part];
+      for (const piece of parts) {
+        if (piece.length >= 3 && area2(piece) > MIN_AREA2) {
+          result.push(piece);
+        }
+      }
+    }
+  }
+  return result;
+}
+
+/** Größter Block in Zellen (Kanten in Zellen, Zweierpotenz) */
+export const LARGEST_BLOCK = 32;
+/** Abweichung eines Blocks vom Raster beim Bauen; mit dem Anlegen an Nachbarkanten höchstens doppelt so viel (10 cm) */
+export const BLOCK_TOLERANCE = 0.1;
+
+/**
+ * Vereinfacht das Netz: Zellen, die zusammen eben sind (höchstens tolerance neben jedem Knoten des Rasters), werden
+ * ein Block mit zwei Dreiecken. Danach liegen Ecken kleiner Blöcke, die auf der Kante eines größeren liegen, genau auf
+ * dieser Kante; so schließt das Netz ohne Ritzen. Abweichung vom Raster höchstens 2 × tolerance.
+ */
+export function simplify<T extends Terrain>(terrain: T, tolerance = BLOCK_TOLERANCE, largest = LARGEST_BLOCK): T {
+  const { columns, rows, heights } = terrain;
+  const cellColumns = columns - 1;
+  const cellRows = rows - 1;
+  const of = new Int32Array(cellColumns * cellRows);
+  const column: number[] = [];
+  const row: number[] = [];
+  const size: number[] = [];
+  const node = (c: number, r: number) => heights[r * columns + c] as number;
+  const fits = (c0: number, r0: number, n: number): boolean => {
+    if (c0 + n > cellColumns || r0 + n > cellRows) {
+      return false;
+    }
+    const h00 = node(c0, r0);
+    const h10 = node(c0 + n, r0);
+    const h01 = node(c0, r0 + n);
+    const h11 = node(c0 + n, r0 + n);
+    for (let r = 0; r <= n; r++) {
+      for (let c = 0; c <= n; c++) {
+        const fu = c / n;
+        const fv = r / n;
+        const surface = fu >= fv ? h00 + (h10 - h00) * fu + (h11 - h10) * fv : h00 + (h11 - h01) * fu + (h01 - h00) * fv;
+        if (Math.abs(node(c0 + c, r0 + r) - surface) > tolerance) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+  const place = (c0: number, r0: number, n: number): void => {
+    if (c0 >= cellColumns || r0 >= cellRows) {
+      return;
+    }
+    if (n > 1 && !fits(c0, r0, n)) {
+      const half = n / 2;
+      place(c0, r0, half);
+      place(c0 + half, r0, half);
+      place(c0, r0 + half, half);
+      place(c0 + half, r0 + half, half);
+      return;
+    }
+    const index = size.length;
+    column.push(c0);
+    row.push(r0);
+    size.push(n);
+    for (let r = r0; r < r0 + n; r++) {
+      of.fill(index, r * cellColumns + c0, r * cellColumns + c0 + n);
+    }
+  };
+  for (let r0 = 0; r0 < cellRows; r0 += largest) {
+    for (let c0 = 0; c0 < cellColumns; c0 += largest) {
+      place(c0, r0, largest);
+    }
+  }
+  // Ecken auf langen Kanten: größte Blöcke zuerst, ihre eigenen Ecken stehen dann schon fest
+  const vertex = Float64Array.from(heights);
+  const order = size.map((_, k) => k).sort((p, q) => (size[q] as number) - (size[p] as number) || p - q);
+  for (const k of order) {
+    const n = size[k] as number;
+    const c0 = column[k] as number;
+    const r0 = row[k] as number;
+    for (const [ca, ra, dc, dr] of [
+      [c0, r0, 1, 0],
+      [c0, r0 + n, 1, 0],
+      [c0, r0, 0, 1],
+      [c0 + n, r0, 0, 1],
+    ] as const) {
+      const from = vertex[ra * columns + ca] as number;
+      const to = vertex[(ra + dr * n) * columns + ca + dc * n] as number;
+      for (let t = 1; t < n; t++) {
+        vertex[(ra + dr * t) * columns + ca + dc * t] = from + ((to - from) * t) / n;
+      }
+    }
+  }
+  const corners = new Float64Array(size.length * 4);
+  size.forEach((n, k) => {
+    const c0 = column[k] as number;
+    const r0 = row[k] as number;
+    corners.set([vertex[r0 * columns + c0] as number, vertex[r0 * columns + c0 + n] as number, vertex[(r0 + n) * columns + c0] as number, vertex[(r0 + n) * columns + c0 + n] as number], k * 4);
+  });
+  return { ...terrain, blocks: { of, column: Int32Array.from(column), row: Int32Array.from(row), size: Int32Array.from(size), corners } };
+}
+
 /** Höchster Punkt des Bodens unter einem Dreieck (y der Ecken zählt nicht): Dort liegt ein waagerechter Wasserspiegel */
 export function highestUnder(terrain: Terrain, a: Point2, b: Point2, c: Point2): number {
   let high = Math.max(heightAt(terrain, a[0], a[1]), heightAt(terrain, b[0], b[1]), heightAt(terrain, c[0], c[1]));
@@ -225,7 +403,8 @@ export function highestUnder(terrain: Terrain, a: Point2, b: Point2, c: Point2):
 
 /**
  * Sammelt Dreiecke und legt sie auf den Boden: Jedes wird am Netz zerschnitten, dann kommt je Ecke die Höhe des Bodens
- * zu y dazu. Die kleinen Abstände der Ebenen (Fläche, Weg, Schiene) bleiben also erhalten.
+ * zu y dazu. Die kleinen Abstände der Ebenen (Fläche, Weg, Schiene) bleiben also erhalten. Mit vereinfachtem Netz
+ * (simplify) wird nur an den Kanten und Diagonalen der Blöcke geschnitten.
  */
 export class DrapedBuilder extends MeshBuilder {
   constructor(private readonly terrain: Terrain) {
@@ -246,10 +425,56 @@ export class DrapedBuilder extends MeshBuilder {
   }
 }
 
-/** Der Boden selbst über einem Rechteck [x0, z0, x1, z1]: je Rasterzelle zwei Dreiecke, geteilt wie in heightAt() */
+/**
+ * Der Boden selbst über einem Rechteck [x0, z0, x1, z1]: je Rasterzelle zwei Dreiecke, geteilt wie in heightAt(); mit
+ * vereinfachtem Netz je Block zwei, am Rand des Rechtecks abgeschnitten.
+ */
 export function terrainGrid(builder: MeshBuilder, terrain: Terrain, bounds: readonly [number, number, number, number], color: Rgb, snow: number): void {
-  const { step } = terrain;
+  const { step, blocks } = terrain;
   const at = (x: number, z: number): Vec3 => [x, heightAt(terrain, x, z), z];
+  if (blocks !== undefined) {
+    // Je Block, der das Rechteck berührt: sein Teil im Rechteck, geteilt an seiner Diagonale
+    const cell = (value: number, origin: number, count: number) => Math.min(count - 2, Math.max(0, Math.floor((value - origin) / step)));
+    const c0 = cell(bounds[0], terrain.x0, terrain.columns);
+    const r0 = cell(bounds[1], terrain.z0, terrain.rows);
+    const c1 = cell(bounds[2] - step / 2, terrain.x0, terrain.columns);
+    const r1 = cell(bounds[3] - step / 2, terrain.z0, terrain.rows);
+    const seen = new Set<number>();
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const block = blocks.of[r * (terrain.columns - 1) + c] as number;
+        if (seen.has(block)) {
+          continue;
+        }
+        seen.add(block);
+        const size = (blocks.size[block] as number) * step;
+        const bx = terrain.x0 + (blocks.column[block] as number) * step;
+        const bz = terrain.z0 + (blocks.row[block] as number) * step;
+        const xa = Math.max(bx, bounds[0]);
+        const xb = Math.min(bx + size, bounds[2]);
+        const za = Math.max(bz, bounds[1]);
+        const zb = Math.min(bz + size, bounds[3]);
+        const rect: Polygon = [
+          [xa, 0, za],
+          [xb, 0, za],
+          [xb, 0, zb],
+          [xa, 0, zb],
+        ];
+        const side = (p: Vec3) => p[2] - bz - (p[0] - bx);
+        const parts = rect.some((p) => side(p) < 0) && rect.some((p) => side(p) > 0) ? split(rect, side, (p) => p) : [rect];
+        for (const part of parts) {
+          if (part.length < 3 || area2(part) <= MIN_AREA2) {
+            continue;
+          }
+          const [first, ...rest] = part.map((p) => at(p[0], p[2]));
+          for (let k = 1; k < rest.length; k++) {
+            builder.triUp(first as Vec3, rest[k - 1] as Vec3, rest[k] as Vec3, color, snow);
+          }
+        }
+      }
+    }
+    return;
+  }
   for (let z = bounds[1]; z < bounds[3]; z += step) {
     for (let x = bounds[0]; x < bounds[2]; x += step) {
       const x1 = Math.min(x + step, bounds[2]);
@@ -262,7 +487,8 @@ export function terrainGrid(builder: MeshBuilder, terrain: Terrain, bounds: read
 
 /**
  * Bach oder Fluss als Band: folgt dem Gefälle, ist quer aber waagerecht. Der Linienzug wird höchstens alle spacing Meter
- * gestützt; an jeder Stütze liegt der Spiegel y über dem höchsten Punkt des Bodens quer zum Band (Mitte und beide Ufer).
+ * gestützt. An jeder Stütze liegt der Spiegel y über level (Spiegel des Laufs aus groundModel.ts, nie bergauf); ohne
+ * Wert dort über dem höchsten Punkt des Bodens quer zum Band (Mitte und beide Ufer).
  */
 export function waterBand(
   builder: MeshBuilder,
@@ -273,12 +499,14 @@ export function waterBand(
   color: Rgb,
   snow: number,
   spacing = 5,
+  level: (x: number, z: number) => number | null = () => null,
 ): void {
   const r = width / 2;
   const stations: { x: number; z: number; y: number }[] = [];
   const station = (x: number, z: number, nx: number, nz: number) => {
-    const level = Math.max(heightAt(terrain, x, z), heightAt(terrain, x + nx, z + nz), heightAt(terrain, x - nx, z - nz));
-    stations.push({ x, z, y: y + level });
+    const course = level(x, z);
+    const surface = course ?? Math.max(heightAt(terrain, x, z), heightAt(terrain, x + nx, z + nz), heightAt(terrain, x - nx, z - nz));
+    stations.push({ x, z, y: y + surface });
   };
   points.forEach(([x, z], index) => {
     const [u, w] = points[Math.max(0, index - 1)] as Point2;

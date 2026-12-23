@@ -8,6 +8,7 @@ import { houseView, PLACES, type View } from './camera';
 export interface Landmark {
   name: string;
   x: number;
+  /** Höhe des Schilds über dem Boden; in der Szene steht es bei onGround() */
   y: number;
   z: number;
   view: View;
@@ -23,6 +24,14 @@ export const LANDMARKS: readonly Landmark[] = [
   { name: 'TSV-Sportgelände', x: -1227, y: 10, z: -328, view: { x: -1235, y: 0, z: -380, distance: 430, azimuth: 15, elevation: 36 }, reach: 3200 },
   { name: 'Singold', x: -540, y: 4, z: -8, view: { x: -575, y: 0, z: 10, distance: 290, azimuth: -38, elevation: 32 }, reach: 3200 },
 ];
+
+/** Höhe des Schilds „Mein Haus“ über dem Boden */
+export const HOME_HEIGHT = 16;
+
+/** Punkt des Schilds in der Szene: y über dem Boden am Ort (height, groundModel.ts) */
+export function signPosition(landmark: Pick<Landmark, 'x' | 'y' | 'z'>, height: (x: number, z: number) => number): { x: number; y: number; z: number } {
+  return { x: landmark.x, y: landmark.y + height(landmark.x, landmark.z), z: landmark.z };
+}
 
 /** Steht das Schild bei dieser Kameraposition? */
 export function landmarkVisible(landmark: Pick<Landmark, 'x' | 'y' | 'z' | 'reach'>, camera: { x: number; y: number; z: number }): boolean {
