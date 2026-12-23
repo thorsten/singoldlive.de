@@ -1,0 +1,144 @@
+{
+ "bilder": [
+  {
+   "shot": "uebersicht",
+   "terrain": false,
+   "file": "uebersicht-ohne.jpg",
+   "triangles": 528315,
+   "calls": 113,
+   "workerMs": 122,
+   "fps": 5,
+   "quality": "high",
+   "tiles": 8,
+   "terrainFile": false,
+   "cityRequests": 19,
+   "failures": []
+  },
+  {
+   "shot": "uebersicht",
+   "terrain": true,
+   "file": "uebersicht-mit.jpg",
+   "triangles": 662511,
+   "calls": 120,
+   "workerMs": 151,
+   "fps": 4,
+   "quality": "high",
+   "tiles": 8,
+   "terrainFile": true,
+   "cityRequests": 20,
+   "failures": []
+  },
+  {
+   "shot": "stufe-von-westen",
+   "terrain": false,
+   "file": "stufe-von-westen-ohne.jpg",
+   "triangles": 546207,
+   "calls": 114,
+   "workerMs": 96,
+   "fps": 5,
+   "quality": "high",
+   "tiles": 8,
+   "terrainFile": false,
+   "cityRequests": 19,
+   "failures": []
+  },
+  {
+   "shot": "stufe-von-westen",
+   "terrain": true,
+   "file": "stufe-von-westen-mit.jpg",
+   "triangles": 679779,
+   "calls": 121,
+   "workerMs": 161,
+   "fps": 4,
+   "quality": "high",
+   "tiles": 8,
+   "terrainFile": true,
+   "cityRequests": 20,
+   "failures": []
+  },
+  {
+   "shot": "strasse-ueber-die-stufe",
+   "terrain": false,
+   "file": "strasse-ueber-die-stufe-ohne.jpg",
+   "triangles": 370725,
+   "calls": 70,
+   "workerMs": 97,
+   "fps": 6,
+   "quality": "high",
+   "tiles": 8,
+   "terrainFile": false,
+   "cityRequests": 19,
+   "failures": []
+  },
+  {
+   "shot": "strasse-ueber-die-stufe",
+   "terrain": true,
+   "file": "strasse-ueber-die-stufe-mit.jpg",
+   "triangles": 467173,
+   "calls": 75,
+   "workerMs": 150,
+   "fps": 5,
+   "quality": "high",
+   "tiles": 8,
+   "terrainFile": true,
+   "cityRequests": 20,
+   "failures": []
+  },
+  {
+   "shot": "telefon",
+   "terrain": false,
+   "file": "telefon-ohne.jpg",
+   "triangles": 523183,
+   "calls": 100,
+   "workerMs": 91,
+   "fps": 6,
+   "quality": "high",
+   "tiles": 8,
+   "terrainFile": false,
+   "cityRequests": 19,
+   "failures": []
+  },
+  {
+   "shot": "telefon",
+   "terrain": true,
+   "file": "telefon-mit.jpg",
+   "triangles": 656091,
+   "calls": 107,
+   "workerMs": 148,
+   "fps": 5,
+   "quality": "high",
+   "tiles": 8,
+   "terrainFile": true,
+   "cityRequests": 20,
+   "failures": []
+  }
+ ],
+ "bedienung": [
+  {
+   "terrain": false,
+   "clicks": 15,
+   "housesPicked": 1,
+   "heightsOfPickedHouses": 1,
+   "surfacesUnderPointer": [
+    "-147.7 -0.0 86.2",
+    "-102.8 -0.0 95.8",
+    "-62.4 4.0 109.7"
+   ],
+   "distanceBeforeZoom": 260,
+   "distanceAfterZoom": 212.5
+  },
+  {
+   "terrain": true,
+   "clicks": 15,
+   "housesPicked": 3,
+   "heightsOfPickedHouses": 3,
+   "surfacesUnderPointer": [
+    "-146.1 7.6 91.1",
+    "-102.7 7.2 103.4",
+    "-64.9 11.9 117.0"
+   ],
+   "distanceBeforeZoom": 260,
+   "distanceAfterZoom": 199.1
+  }
+ ]
+}
