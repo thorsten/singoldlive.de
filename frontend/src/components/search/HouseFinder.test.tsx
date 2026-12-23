@@ -9,7 +9,8 @@ describe('HouseFinder', () => {
   it('finds an address despite a typo, shows its height and remembers it', async () => {
     const fetchMock = mockCity();
     const user = userEvent.setup();
-    render(<HouseFinder />);
+    const onChosen = vi.fn();
+    render(<HouseFinder onChosen={onChosen} />);
 
     // Adressen laden erst beim Tippen
     expect(fetchMock).not.toHaveBeenCalled();
@@ -18,6 +19,7 @@ describe('HouseFinder', () => {
     await user.click(within(hits).getAllByRole('button')[0] as HTMLElement);
 
     expect(screen.getByText(/^Augsburger Straße 1/)).toBeInTheDocument();
+    expect(onChosen).toHaveBeenCalledOnce();
     expect(await screen.findByText(/^\d+,\d m hoch$/)).toBeInTheDocument();
     expect(screen.getByText(/^Adresse: /)).toHaveTextContent('Bayerische Vermessungsverwaltung');
 
@@ -63,6 +65,39 @@ describe('HouseFinder', () => {
 
     await user.click(screen.getByLabelText('Adresse suchen'));
     expect(await screen.findByText('Die Adressen konnten nicht geladen werden.')).toBeInTheDocument();
+  });
+
+  it('keeps the texts behind "Details" on the phone and the controls in view', async () => {
+    window.localStorage.setItem(HOME_KEY, JSON.stringify({ street: 'Testweg', number: '2', x: 0, z: 0, buildings: [], sources: ['osm'], solar: 1 }));
+    mockCity();
+    const user = userEvent.setup();
+    render(<HouseFinder onShow={vi.fn()} roof={{ sides: 2, registered: false, turnable: true }} />);
+
+    // jsdom kennt kein CSS: Geprüft wird die Klasse, die unter sm ausblendet. Ab sm steht alles.
+    const texts = () => [
+      screen.getByText('Höhe unbekannt'),
+      screen.getByText(/^Adresse: /),
+      screen.getByText(/nur gezeichnet und zählen in keinem Wert mit/),
+      screen.getByText('Gemerkt wird nur in diesem Browser, nichts davon geht an uns.'),
+    ];
+    const details = screen.getByRole('button', { name: 'Details' });
+    expect(details).toHaveAttribute('aria-expanded', 'false');
+    expect(details).toHaveClass('sm:hidden');
+    for (const text of texts()) {
+      expect(text).toHaveClass('max-sm:hidden');
+    }
+    // Was man in der Stadt sehen will, bleibt stehen
+    for (const control of [screen.getByLabelText('Eigene Solarmodule'), screen.getByRole('button', { name: 'Dach drehen' }), screen.getByRole('button', { name: 'Zeigen' })]) {
+      expect(control.closest('.max-sm\\:hidden')).toBeNull();
+    }
+
+    await user.click(details);
+    expect(details).toHaveAttribute('aria-expanded', 'true');
+    for (const text of texts()) {
+      expect(text).not.toHaveClass('max-sm:hidden');
+    }
+    await user.click(details);
+    expect(screen.getByText('Höhe unbekannt')).toHaveClass('max-sm:hidden');
   });
 
   describe('roof of my house', () => {

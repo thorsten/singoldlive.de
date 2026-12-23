@@ -173,7 +173,7 @@ test('zoomt mit dem Mausrad bis nah an die Häuser unter dem Zeiger', async ({ p
   expect(Number(await canvas.getAttribute('data-height'))).toBeLessThan(40);
 });
 
-test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', async ({ page }, testInfo) => {
+test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', async ({ page, isMobile }, testInfo) => {
   test.setTimeout(120_000);
   // Mittags, damit die Module im Bild zu erkennen sind
   await page.clock.setFixedTime(new Date('2026-12-21T12:30:00+01:00'));
@@ -189,6 +189,21 @@ test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', 
   // Sobald die Kachel des Hauses geladen ist, bietet die Tafel die Einstellungen an
   const modules = page.getByLabel('Eigene Solarmodule');
   await expect(modules).toBeVisible({ timeout: 60_000 });
+  if (isMobile) {
+    // Telefon: Die Tafel zeigt nur Adresse und Bedienung, die Texte klappt „Details“ auf; die Stadt bleibt zu sehen
+    // (Pixel 7, gemessen am 23.12.2026: 308 von 839 px, vorher 514)
+    const panel = page.locator('section[aria-labelledby="schlagzeile"]');
+    const closed = await panel.boundingBox();
+    expect((closed?.y ?? 0) + (closed?.height ?? 0)).toBeLessThan((page.viewportSize()?.height ?? 0) * 0.42);
+    await expect(page.getByText('Gemerkt wird nur in diesem Browser')).toBeHidden();
+    await shot(page, testInfo.outputPath('mein-haus-telefon.png'));
+    await page.getByRole('button', { name: 'Details' }).click();
+    await expect(page.getByText('Gemerkt wird nur in diesem Browser')).toBeVisible();
+    await page.getByRole('button', { name: 'Details' }).click();
+  } else {
+    await expect(page.getByRole('button', { name: 'Details' })).toBeHidden();
+    await expect(page.getByText('Gemerkt wird nur in diesem Browser')).toBeVisible();
+  }
   await modules.selectOption('Sonnenseite');
   await expect.poll(async () => Number((await canvas.getAttribute('data-home-modules')) ?? 0), { timeout: 20_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(3000);

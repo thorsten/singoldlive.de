@@ -21,7 +21,6 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Meilenstein Phase 5: am Bahnhof stehen, die Seite öffnen: Der Zug kommt im Bild auf dem richtigen Gleis und zur gemeldeten Zeit | 5     |
 | Akku und Wärme auf echten Telefonen bei Regen oder Schneefall (dann wird durchgehend gezeichnet, siehe unten)  | 5     |
 | Meilenstein Phase 6: drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug             | 6     |
-| Telefon: Die Tafel mit „Mein Haus“ und den Dacheinstellungen verdeckt die Stadt fast ganz (siehe unten)       | 6     |
 | „Gerade passiert“ ist mit 3D-Stadt nur noch für Screenreader da: eigene Tafel über der Stadt? (siehe unten)                | 6     |
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
 | Freiflächenanlagen: Singoldstrom müsste sie in `/api/plants` einzeln ausweisen (heute nur `pv-roof`), am besten mit Umriss | 5     |
@@ -618,9 +617,13 @@ für jedes angeklickte.
   Leistung und in keinem Wert. Steht auf `/methodik` unter „Gezeichnet“ und „Mein Haus“.
 - Dach drehen nur bei Häusern nur aus OSM mit Satteldach. Die Kachel wird im Worker neu gebaut (`turned` in der
   Anfrage), die alte bleibt stehen, bis die neue da ist. Bei LoD2 ist das Dach amtlich und bleibt.
-- Offen: Auf dem Telefon füllt die Tafel mit gemerktem Haus und Einstellungen fast den ganzen Bildschirm, das Haus ist
-  erst nach „Schließen“ oder „Nur Stadt“ zu sehen. Schon vorher war die Tafel dort hoch; eine schmalere Fassung für das
-  Telefon braucht eine Gestaltungsentscheidung.
+- Telefon (23.12.2026, mit dem Betreiber abgestimmt): Die Tafel mit gemerktem Haus und Einstellungen füllte fast den
+  ganzen Bildschirm. Unter `sm` stehen jetzt nur Adresse und Bedienung („Nicht mehr merken“, „Zeigen“, „Schließen“,
+  Module, „Dach drehen“); Höhe, Quelle der Adresse und die Hinweise klappt „Details“ in der Adresszeile auf. Nach
+  einem Treffer klappt das Suchfeld wieder zu. Kein Text entfällt, ab `sm` steht alles wie bisher. Gemessen in
+  Playwright (Pixel 7, 412 × 839): Tafel 308 px hoch statt 514, geprüft in `frontend/e2e/city.spec.ts` (unter 42 % der
+  Höhe). Abweichend vom Entwurf bleibt „Als mein Haus merken“ ungekürzt: Ein kürzerer sichtbarer Text hätte nicht mehr
+  zum Namen des Knopfs gepasst. Nicht geprüft: echte Telefone und schmalere als 412 px; dort bricht die Knopfzeile um.
 
 **Tastatur.** Die Engine hört selbst auf Tasten (`keyCommand` und `applyKey` in `engine/camera.ts`, getestet), statt
 `listenToKeyEvents` der OrbitControls: Pfeile verschieben in Blickrichtung, Umschalt + Pfeile drehen und neigen, Plus

@@ -137,6 +137,7 @@ export function HomePage() {
           <HouseFinder
             open={searching}
             roof={homeRoof}
+            onChosen={() => setSearching(false)}
             onShow={(address) => {
               setPlace(null);
               setTarget(houseView(address.x, address.z));

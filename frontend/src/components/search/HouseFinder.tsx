@@ -15,7 +15,17 @@ const SIDES: Record<HomeSettings['solar'], string> = { 0: 'keine', 1: 'Sonnensei
  * Dach von „Mein Haus“ selbst einstellen: eigene Module (nicht auf Dächern mit einer Anlage aus /api/plants) und der
  * First eines geschätzten Dachs. Beides ist nur gezeichnet und liegt nur im localStorage.
  */
-function RoofSettings({ roof, settings, onChange }: { roof: HomeRoof; settings: HomeSettings; onChange: (settings: HomeSettings) => void }) {
+function RoofSettings({
+  roof,
+  settings,
+  onChange,
+  textClass,
+}: {
+  roof: HomeRoof;
+  settings: HomeSettings;
+  onChange: (settings: HomeSettings) => void;
+  textClass: string;
+}) {
   const sides = ([0, 1, 2, 3] as const).filter((side) => side < 2 || roof.sides > 1);
   const solar = !roof.registered && roof.sides > 0;
   if (!solar && !roof.turnable && !roof.registered) {
@@ -52,7 +62,7 @@ function RoofSettings({ roof, settings, onChange }: { roof: HomeRoof; settings: 
         </button>
       ) : null}
       {solar || roof.turnable ? (
-        <p className="w-full text-xs text-panel-soft">
+        <p className={`w-full text-xs text-panel-soft ${textClass}`}>
           {[solar ? 'Eigene Module sind nur gezeichnet und zählen in keinem Wert mit.' : null, roof.turnable ? 'Das Dach dieses Hauses ist geschätzt, nicht vermessen.' : null]
             .filter((text) => text !== null)
             .join(' ')}
@@ -69,14 +79,28 @@ type IndexState = { status: 'idle' } | { status: 'loading' } | { status: 'error'
  * das gemerkte Haus liegt nur im localStorage. Mit onShow fliegt die Stadt hin. roof meldet die 3D-Stadt, sobald das
  * gemerkte Haus geladen ist: Dann lassen sich eigene Module setzen und ein geschätztes Dach drehen (Plan 5.3).
  * Auf dem Telefon steht das Suchfeld nur mit open (die Lupe der Startseite); ab sm steht es immer.
+ * Auf dem Telefon stehen vom Haus nur Adresse und Bedienung, damit die Stadt zu sehen bleibt; Höhe, Quelle und Hinweise
+ * klappt „Details“ auf. Ab sm steht alles.
  */
-export function HouseFinder({ onShow, roof = null, open = true }: { onShow?: (address: Address) => void; roof?: HomeRoof | null; open?: boolean } = {}) {
+export function HouseFinder({
+  onShow,
+  onChosen,
+  roof = null,
+  open = true,
+}: {
+  onShow?: (address: Address) => void;
+  /** Ein Treffer ist gewählt: Auf dem Telefon klappt die Seite das Suchfeld wieder zu */
+  onChosen?: () => void;
+  roof?: HomeRoof | null;
+  open?: boolean;
+} = {}) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState<IndexState>({ status: 'idle' });
   const [selected, setSelected] = useState<Address | null>(() => loadHome());
   const [home, setHome] = useState<Address | null>(() => loadHome());
   const [height, setHeight] = useState<{ height: number; estimated: boolean } | null>(null);
   const [settings, setSettings] = useState<HomeSettings>(() => loadHomeSettings());
+  const [details, setDetails] = useState(false);
   const started = useRef(false);
   const field = useRef<HTMLInputElement>(null);
   const wasOpen = useRef(open);
@@ -117,6 +141,8 @@ export function HouseFinder({ onShow, roof = null, open = true }: { onShow?: (ad
   }, [selected]);
 
   const hits = index.status === 'ok' && query.trim().length >= 2 ? search(index.index, query) : [];
+  // Unter sm ausgeblendet, bis „Details“ aufklappt
+  const textClass = details ? '' : 'max-sm:hidden';
   const isHome = selected !== null && home !== null && selected.street === home.street && selected.number === home.number;
 
   return (
@@ -148,6 +174,7 @@ export function HouseFinder({ onShow, roof = null, open = true }: { onShow?: (ad
                 onClick={() => {
                   setSelected(hit);
                   setQuery('');
+                  onChosen?.();
                   onShow?.(hit);
                 }}
               >
@@ -163,16 +190,28 @@ export function HouseFinder({ onShow, roof = null, open = true }: { onShow?: (ad
 
       {selected === null ? null : (
         <section id="haus" aria-label="Mein Haus" className="mt-3 border-t border-panel-line pt-3">
-          <p className="font-bold">
-            {selected.street} {selected.number}
-            {isHome ? <span className="ml-2 text-sm font-normal text-panel-soft">(gemerkt)</span> : null}
-          </p>
-          <p className="text-sm">{height === null ? 'Höhe unbekannt' : height.estimated ? `etwa ${HEIGHT.format(height.height)} m hoch (geschätzt)` : `${HEIGHT.format(height.height)} m hoch`}</p>
-          <p className="mt-1 text-xs text-panel-soft">Adresse: {selected.sources.map((source) => SOURCE[source]).join('; ')}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-bold">
+              {selected.street} {selected.number}
+              {isHome ? <span className="ml-2 text-sm font-normal text-panel-soft">(gemerkt)</span> : null}
+            </p>
+            <button
+              type="button"
+              aria-expanded={details}
+              className="-my-2 min-h-11 shrink-0 rounded-full px-3 text-sm font-bold text-lime underline-offset-2 hover:underline sm:hidden"
+              onClick={() => setDetails(!details)}
+            >
+              Details
+            </button>
+          </div>
+          <p className={`text-sm ${textClass}`}>{height === null ? 'Höhe unbekannt' : height.estimated ? `etwa ${HEIGHT.format(height.height)} m hoch (geschätzt)` : `${HEIGHT.format(height.height)} m hoch`}</p>
+          <p className={`mt-1 text-xs text-panel-soft ${textClass}`}>Adresse: {selected.sources.map((source) => SOURCE[source]).join('; ')}</p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             <button
               type="button"
-              className="min-h-11 rounded-full bg-lime px-4 text-[15px] font-bold text-panel"
+              // Am Telefon steht nur „Merken“, damit die Knöpfe in eine Zeile passen
+              aria-label={isHome ? undefined : 'Als mein Haus merken'}
+              className="min-h-11 rounded-full bg-lime px-3 text-[15px] font-bold text-panel sm:px-4"
               onClick={() => {
                 // Nur die Adresse: Einstellungen eines früher gemerkten Hauses wandern nicht mit
                 const { street, number, x, z, buildings, sources } = selected;
@@ -182,16 +221,23 @@ export function HouseFinder({ onShow, roof = null, open = true }: { onShow?: (ad
                 setSettings(NO_SETTINGS);
               }}
             >
-              {isHome ? 'Nicht mehr merken' : 'Als mein Haus merken'}
+              {isHome ? (
+                'Nicht mehr merken'
+              ) : (
+                <>
+                  <span className="sm:hidden">Merken</span>
+                  <span className="max-sm:hidden">Als mein Haus merken</span>
+                </>
+              )}
             </button>
             {onShow === undefined ? null : (
-              <button type="button" className="min-h-11 rounded-full border border-panel-line px-4 text-[15px] font-bold" onClick={() => onShow(selected)}>
+              <button type="button" className="min-h-11 rounded-full border border-panel-line px-3 text-[15px] font-bold sm:px-4" onClick={() => onShow(selected)}>
                 Zeigen
               </button>
             )}
             <button
               type="button"
-              className="min-h-11 rounded-full border border-panel-line px-4 text-[15px] font-bold"
+              className="min-h-11 rounded-full border border-panel-line px-3 text-[15px] font-bold sm:px-4"
               onClick={() => setSelected(null)}
             >
               Schließen
@@ -201,13 +247,14 @@ export function HouseFinder({ onShow, roof = null, open = true }: { onShow?: (ad
             <RoofSettings
               roof={roof}
               settings={settings}
+              textClass={textClass}
               onChange={(next) => {
                 saveHomeSettings(next);
                 setSettings(next);
               }}
             />
           ) : null}
-          <p className="mt-2 text-xs text-panel-soft">Gemerkt wird nur in diesem Browser, nichts davon geht an uns.</p>
+          <p className={`mt-2 text-xs text-panel-soft ${textClass}`}>Gemerkt wird nur in diesem Browser, nichts davon geht an uns.</p>
         </section>
       )}
     </div>
