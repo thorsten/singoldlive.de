@@ -48,7 +48,7 @@ describe('the map', () => {
     expect(augsburg?.x).toBeGreaterThan(40);
   });
 
-  it('reaches about 37 km from the town to the nearest edge', () => {
+  it('reaches about 37 km from the town to the nearest edge, the number on /methodik', () => {
     expect(reachKm(field())).toBe(37);
     expect(reachKm({ ...field(), corners: [] })).toBe(0);
   });
@@ -74,7 +74,7 @@ describe('describeFrame', () => {
   it('names the reach when nothing falls, and small or central rain', () => {
     const decoded = field();
     const dry = { time: RUN, forecast: false, levels: new Uint8Array(81 * 81) };
-    expect(describeFrame(decoded, dry, front.levelsMmH)).toBe('Kein Niederschlag im Umkreis von etwa 37 km.');
+    expect(describeFrame(decoded, dry, front.levelsMmH)).toBe('Kein Niederschlag im Umkreis von 40 km.');
     const shower = { ...dry, levels: new Uint8Array(81 * 81) };
     shower.levels[40 * 81 + 39] = 2;
     expect(describeFrame(decoded, shower, front.levelsMmH)).toBe(

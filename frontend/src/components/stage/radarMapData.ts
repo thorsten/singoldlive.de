@@ -56,7 +56,10 @@ export function levelRange(level: number, bounds: readonly number[]): string {
   return to === undefined ? `über ${number(from)}` : `${number(from)} bis ${number(to)}`;
 }
 
-/** Kürzester Abstand von der Stadtmitte zum Rand der Karte in Kilometern, aus den Ecken: So weit reicht jede Aussage */
+/**
+ * Kürzester Abstand von der Stadtmitte zum Rand der Karte in Kilometern, aus den Ecken. Diese Zahl nennt /methodik:
+ * Abgefragt werden 40 km um die Stadtmitte, das Raster dazu reicht bis zum nächsten Rand etwas weniger weit.
+ */
 export function reachKm(field: RadarField): number {
   const [nw, sw, , ne] = field.corners;
   if (nw === undefined || sw === undefined || ne === undefined) {
@@ -70,11 +73,14 @@ export function reachKm(field: RadarField): number {
   return Math.round(Math.min(town.x * cellX, (field.width - town.x) * cellX, town.y * cellY, (field.height - town.y) * cellY));
 }
 
+/** Wortlaut aus dem Auftrag; 40 km ist der Umkreis der Abfrage bei Bright Sky (app.radar.distance, docs/PLAN.md 3.7) */
+export const DRY_SENTENCE = 'Kein Niederschlag im Umkreis von 40 km.';
+
 const DIRECTIONS = ['Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten', 'Norden', 'Nordosten'] as const;
 
 /**
  * Ein Radarbild als Satz: wie viel der Karte nass ist, auf welcher Seite der Stadt vor allem, wie stark höchstens und
- * was über der Stadt selbst steht. Ohne Niederschlag der Satz für den ganzen Umkreis.
+ * was über der Stadt selbst steht. Ohne Niederschlag der Satz für den ganzen Umkreis (DRY_SENTENCE).
  */
 export function describeFrame(field: RadarField, frame: RadarFrame, bounds: readonly number[]): string {
   const town = mapPoint(field, ORIGIN.lon, ORIGIN.lat);
@@ -91,7 +97,7 @@ export function describeFrame(field: RadarField, frame: RadarFrame, bounds: read
     }
   });
   if (wet === 0) {
-    return `Kein Niederschlag im Umkreis von etwa ${reachKm(field)} km.`;
+    return DRY_SENTENCE;
   }
   const share = (wet / frame.levels.length) * 100;
   const area = share < 1 ? 'weniger als 1 %' : `${Math.round(share)} %`;

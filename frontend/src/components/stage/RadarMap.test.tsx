@@ -58,6 +58,6 @@ describe('RadarMap', () => {
   it('names the reach when no picture shows anything', () => {
     const empty = btoa(String.fromCharCode(...new Uint8Array(81 * 81)));
     render(<RadarMap response={{ ...front, frames: front.frames.map((frame) => ({ ...frame, levels: empty })) }} loading={false} outlook={null} now={RUN} />);
-    expect(screen.getByText('Kein Niederschlag im Umkreis von etwa 37 km.')).toBeInTheDocument();
+    expect(screen.getByText('Kein Niederschlag im Umkreis von 40 km.')).toBeInTheDocument();
   });
 });

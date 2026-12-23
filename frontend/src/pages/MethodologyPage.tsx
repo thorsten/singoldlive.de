@@ -174,8 +174,9 @@ export function MethodologyPage() {
         <li>
           Die Karte zeigt sieben Stufen ab 0,25, 1, 2,5, 5, 10, 25 und 50 mm je Stunde, von dunklem zu hellem Blau. Der
           Wert „Himmel“ nennt unter 2,5 mm je Stunde „leichten“, ab 10 mm je Stunde „starken“ Regen oder Schneefall.
-          Norden ist oben; das Raster des Wetterdienstes ist dabei um weniger als ein Grad gedreht. Die Karte reicht von
-          der Stadtmitte bis zum nächsten Rand etwa 37 Kilometer weit.
+          Norden ist oben; das Raster des Wetterdienstes ist dabei um weniger als ein Grad gedreht. Abgefragt
+          wird ein Umkreis von 40 Kilometern um die Stadtmitte; das Raster dazu reicht bis zum nächsten Rand etwa 37
+          Kilometer weit, in die Ecken weiter. Der Satz „Kein Niederschlag im Umkreis von 40 km.“ meint diesen Ausschnitt.
         </li>
       </ul>
       <p>

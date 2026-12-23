@@ -827,10 +827,11 @@ Auftrag des Betreibers (`data/raw/regen/AUFTRAG.md`), umgesetzt auf dem Branch `
   letzte Bild allein beginnt nichts.
 - **Überschrift.** Die neue Regel steht auf Rang 4; Solar, Ladesäulen und Tageszeit rücken auf 5 bis 7 (`rule` in
   `/api/live`).
-- **Abweichung: „40 km“ und „80 × 80 km“.** `distance=40000` liefert 81 Zellen von rund 0,935 km, also etwa 76 km
-  Kantenlänge; von der Stadtmitte zum nächsten Rand sind es rund 37 km. Die Seite rechnet den Wert aus den Ecken und
-  schreibt „Kein Niederschlag im Umkreis von etwa 37 km.“ statt der 40 km aus dem Auftrag: Für die fehlenden drei
-  Kilometer gibt es keine Daten.
+- **„40 km“ und „80 × 80 km“: Wortlaut des Auftrags, genaue Zahl auf `/methodik`.** Die Seite schreibt wie im
+  Auftrag „Kein Niederschlag im Umkreis von 40 km.“; 40 km ist der Umkreis der Abfrage (`distance=40000`). Das Raster
+  dazu hat 81 Zellen von rund 0,935 km, also etwa 76 km Kantenlänge statt 80; von der Stadtmitte zum nächsten Rand
+  sind es rund 37 km (gerechnet aus den Ecken, `reachKm`, mit Test), in die Ecken mehr. `/methodik` nennt beide
+  Zahlen. Offen für den Betreiber: ob der Satz bei „40 km“ bleiben soll oder „etwa 37 km“ nennen soll.
 - **Abweichung: Norden oben, ungefähr.** Die Karte zeichnet das Raster, wie es kommt. Es ist gegen Norden um weniger
   als ein Grad gedreht; die Orte liegen trotzdem richtig, weil sie über dieselbe Umrechnung auf die Karte kommen.
 - **Karte.** SVG, ein Pfad je Stufe. Ein Blauton von dunkel (schwach) nach hell (stark) auf der dunklen Tafel, die
