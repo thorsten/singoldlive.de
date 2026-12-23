@@ -35,7 +35,7 @@ Unten steht die Bildrate; der Link daneben wechselt bei gleichem Blick zwischen 
 | Bildrate in der Sandbox | 5 bis 6 | 4 bis 5 |
 
 Die Bildrate stammt von SwiftShader **ohne Grafikkarte** und sagt nichts über Mac und iPad; dort bitte selbst ablesen.
-Prüfgrößen getroffen: 1. bis 99. Perzentil 543,9 bis 561,5 m, Median 552,2 m, 38 Ausreißer, alle neun Streifenwerte auf 0,2 m (`test_terrain.py`).
+Prüfgrößen getroffen: 1. bis 99. Perzentil 543,9 bis 561,5 m, Median 552,2 m, 38 Ausreißer, Streifenwerte der Gebäude auf 0,29 m, das Raster an den Standorten der Häuser auf 0,68 m (`test_terrain.py`). Median aller Rasterknoten im Feld `x` 0: +1,00 m, dort ist zwischen den Häusern geraten.
 Klick und Zoom arbeiten ohne Sonderfall auf der gehobenen Geometrie (`messwerte.json`, Abschnitt `bedienung`).
 
 ## Grenzen und Abweichungen
