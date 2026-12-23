@@ -92,6 +92,8 @@ plain.describe('PWA mit echter Uhr', () => {
   plain.use({ serviceWorkers: 'allow' });
 
   plain('ist schon nach dem ersten Besuch ohne Netz zu öffnen', async ({ page, context }) => {
+    // Startet der Browser langsam (Docker unter Last: 18 s am 23.12.2026), reichen die üblichen 30 s nicht
+    plain.setTimeout(120_000);
     await page.goto('/');
     // Die Seite nennt dem Service Worker, was sie vor ihm geladen hat (src/lib/serviceWorker.ts)
     const loaded = await page.evaluate(() =>
