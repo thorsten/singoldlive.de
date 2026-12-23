@@ -42,6 +42,9 @@ import { trackRoutes, type TrainDeparture } from '../trains';
 import { Trains } from './Trains';
 import { Charging } from './Charging';
 import { Landmarks } from './Landmarks';
+import { RouteLayer, type EngineRoute } from './RouteLayer';
+import { routeView, type HeightAt } from '../route/draw';
+import { decodeTerrain, heightAt, type Terrain } from '../terrain';
 import { placeLandmarks, type PlacesFile } from '../landmarks';
 import type { ChargingInput } from '../charging';
 import { MeshBuilder, OSM_TAG } from '../geometry/meshBuilder';
@@ -167,6 +170,11 @@ export class Engine {
     this.canvas.dispatchEvent(new CustomEvent('chargingpick', { detail: marker.id }));
   });
   private readonly landmarks = new Landmarks(this.scene, (view) => this.flyTo(view));
+  private readonly routeLayer: RouteLayer;
+  private routeMoving = false;
+  private routeToken = 0;
+  /** Gelände im Hauptthread, nur für das Band der Route und nur mit eingeschaltetem Gelände */
+  private terrain: Promise<Terrain | null> | null = null;
   private plants: RoofPlant[] = [];
   private solar: Mesh | null = null;
   private solarDirty = false;
@@ -203,6 +211,7 @@ export class Engine {
     this.now = options.now ?? (() => new Date());
     this.reducedMotion = options.reducedMotion ?? false;
     this.spike = options.spike ?? null;
+    this.routeLayer = new RouteLayer(this.scene, this.reducedMotion);
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.shadowMap.type = PCFShadowMap;
@@ -504,6 +513,39 @@ export class Engine {
     this.invalidate();
   }
 
+  /**
+   * Route zeigen (null: wegnehmen). Die Kamera rückt so, dass die ganze Route im Bild ist; die Figur läuft einmal, dann
+   * ruht das Bild wieder.
+   */
+  setRoute(route: EngineRoute | null): void {
+    this.routeToken += 1;
+    const token = this.routeToken;
+    void this.groundHeight().then((height) => {
+      if (token !== this.routeToken || this.disposed) {
+        return;
+      }
+      this.routeLayer.set(route, height, performance.now());
+      this.routeMoving = route !== null;
+      this.canvas.dataset['route'] = route === null ? '' : String(route.points.length);
+      if (route !== null) {
+        this.flyTo(routeView(route.points, this.aspect()));
+      }
+      this.invalidate();
+    });
+  }
+
+  /** Boden für das Band: mit Gelände dessen Höhe (terrain.ts), sonst 0 */
+  private groundHeight(): Promise<HeightAt> {
+    if (this.spike?.terrain !== true) {
+      return Promise.resolve(() => 0);
+    }
+    this.terrain ??= fetch(`${this.base}/${TERRAIN_PATH}`)
+      .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`HTTP ${response.status}`))))
+      .then(decodeTerrain)
+      .catch(() => null);
+    return this.terrain.then((terrain) => (terrain === null ? () => 0 : (x: number, z: number) => heightAt(terrain, x, z)));
+  }
+
   /** Stufe von Hand; null überlässt sie wieder der Bildrate */
   setQuality(level: QualityLevel | null): void {
     this.governor.set(level);
@@ -546,6 +588,7 @@ export class Engine {
     this.trains = null;
     this.charging.dispose();
     this.landmarks.dispose();
+    this.routeLayer.dispose();
     this.weather.dispose();
     this.solar?.geometry.dispose();
     this.homeSolar?.geometry.dispose();
@@ -826,6 +869,11 @@ export class Engine {
         this.dirty = true;
       }
       this.trainsMoving = moving;
+    }
+    // Die Figur der Route läuft: jedes Bild zeichnen, bis sie angekommen ist
+    if (this.routeMoving) {
+      this.routeMoving = this.routeLayer.update(time);
+      this.dirty = true;
     }
     if (time - this.lastSun > 60_000) {
       this.lastSun = time;
