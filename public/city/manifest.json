@@ -1,6 +1,6 @@
 {
  "format": 1,
- "dataVersion": "faecbef3583d27cf",
+ "dataVersion": "9ab43e115f0b531f",
  "dataDate": "2026-12-22",
  "origin": {
   "lat": 48.1785,
@@ -553,6 +553,12 @@
    "set": "lod2",
    "bytes": 97,
    "sha256": "1ece311765f704fc06ebf6f8ee47317e0cb336c9b3a1c6fb1e4e91e651ea7897"
+  },
+  {
+   "path": "osm/paths.bin",
+   "set": "osm",
+   "bytes": 128474,
+   "sha256": "3da9a1a0db1c97b824eedc8101035fbfb3f316dde5afe259affda46e5d1083bb"
   },
   {
    "path": "osm/trains.bin",
@@ -2796,6 +2802,7 @@
   "osm": "addresses-osm.json"
  },
  "places": "places-osm.json",
+ "paths": "osm/paths.bin",
  "stats": {
   "charging_stations": 17,
   "lod2_all": 11638,
@@ -2803,6 +2810,13 @@
   "lod2_official_addresses": 3587,
   "lod2_with_address": 4366,
   "osm_only_buildings": 135,
+  "paths_edges": 9072,
+  "paths_foot_junctions": 4381,
+  "paths_foot_largest_permille": 981,
+  "paths_foot_m": 274771,
+  "paths_foot_nodes": 10517,
+  "paths_nodes": 7988,
+  "paths_private_ways": 1676,
   "street_names": 239,
   "trees": 23323,
   "trees_woodland": 14797

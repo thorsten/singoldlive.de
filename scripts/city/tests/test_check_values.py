@@ -18,8 +18,10 @@ from pathlib import Path
 import pytest
 
 from scripts.city import build
+from scripts.city.binary import read_header
 from scripts.city.geo import EXTENT, project
 from scripts.city.lod2 import read_lod2
+from scripts.city.paths import decode_paths
 from scripts.city.tiles import decode_tile
 
 from .conftest import REPO, raw_dir
@@ -133,7 +135,7 @@ def test_extent(result: build.BuildResult) -> None:
 def test_licences_stay_separate(result: build.BuildResult) -> None:
     for f in result.files:
         if f.path.endswith('.bin'):
-            assert decode_tile(f.data)['set'] == f.set == f.path.split('/')[0]
+            assert read_header(f.data)[0] == f.set == f.path.split('/')[0]
         else:
             assert json.loads(f.data)['set'] == f.set
 
@@ -160,3 +162,23 @@ def test_two_builds_are_byte_identical(tmp_path: Path) -> None:
     second = _run_build(tmp_path / 'b', '2')
     assert first == second
     assert 'manifest.json' in first and len(first) > 100
+
+
+def _near(value: float, expected: float, tolerance: float = 0.03) -> bool:
+    return abs(value - expected) <= tolerance * expected
+
+
+def test_path_network(stats: dict[str, int], result: build.BuildResult) -> None:
+    # Gezählt am 23.12.2026 (data/raw/route/AUFTRAG.md): zu Fuß 10 589 Knoten, 4 398 Kreuzungen und Enden, 277 km,
+    # größter zusammenhängender Teil 98 % der Knoten; 1 679 private Wege im Auszug. Abweichung bis 3 %.
+    assert _near(stats['paths_foot_nodes'], 10589)
+    assert _near(stats['paths_foot_junctions'], 4398)
+    assert _near(stats['paths_foot_m'], 277_000)
+    assert _near(stats['paths_foot_largest_permille'], 980)
+    assert _near(stats['paths_private_ways'], 1679)
+    paths = next(f for f in result.files if f.path == 'osm/paths.bin')
+    assert paths.set == 'osm'
+    assert paths.gzip_size <= 100_000
+    assert result.manifest['paths'] == 'osm/paths.bin'
+    network = decode_paths(paths.data)
+    assert [ref for ref, _x, _z in network.platforms] == [1, 2, 3]

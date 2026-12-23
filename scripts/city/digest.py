@@ -61,9 +61,14 @@ def digest(data: bytes) -> dict[str, int]:
     return out
 
 
+def tile_files(city: Path) -> list[Path]:
+    """All tile files; the path network has its own format and reader (scripts/city/paths.py, engine/route/decode.ts)."""
+    return sorted(p for p in city.rglob('*.bin') if p.name != 'paths.bin')
+
+
 def main() -> None:
     city, target = Path(sys.argv[1]), Path(sys.argv[2])
-    files = sorted(p for p in city.rglob('*.bin'))
+    files = tile_files(city)
     result = {str(p.relative_to(city)): digest(p.read_bytes()) for p in files}
     lines = [f'{json.dumps(name)}: {json.dumps(result[name], sort_keys=True, separators=(",", ":"))}' for name in result]
     target.write_text('{\n' + ',\n'.join(lines) + '\n}\n', encoding='utf-8')

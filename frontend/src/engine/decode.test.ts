@@ -88,7 +88,7 @@ describe('decodeTile', () => {
   const files = Object.keys(digests);
 
   it('covers every tile in public/city', () => {
-    const onDisk = ['lod2', 'osm'].flatMap((dir) => readdirSync(join(CITY, dir)).map((name) => `${dir}/${name}`)).sort();
+    const onDisk = ['lod2', 'osm'].flatMap((dir) => readdirSync(join(CITY, dir)).filter((name) => name !== 'paths.bin').map((name) => `${dir}/${name}`)).sort();
     expect(files.sort()).toEqual(onDisk);
   });
 

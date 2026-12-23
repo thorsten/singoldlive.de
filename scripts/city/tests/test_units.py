@@ -420,7 +420,7 @@ def test_cli_writes_manifest_with_checksums(town: tuple[Path, Path], tmp_path: P
         assert len(data) == entry['bytes']
         assert hashlib.sha256(data).hexdigest() == entry['sha256']
         if entry['path'].endswith('.bin'):
-            assert decode_tile(data)['set'] == entry['set'] == entry['path'].split('/')[0]
+            assert read_header(data)[0] == entry['set'] == entry['path'].split('/')[0]
     assert manifest['sets']['lod2']['license'] == 'CC BY 4.0'
     assert manifest['sets']['osm']['license'] == 'ODbL 1.0'
     assert manifest['startView']['tiles']

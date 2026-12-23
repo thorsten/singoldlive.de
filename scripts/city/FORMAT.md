@@ -22,6 +22,7 @@ gegeneinander.
 | `lod2/x{i}z{j}.bin`          | LoD2-Gebäude einer Kachel                             | CC BY 4.0  |
 | `osm/x{i}z{j}.bin`           | OSM-Gebäude, Flächen, Wege, Bahnsteige, Bäume, Silos, Schlote einer Kachel | ODbL 1.0 |
 | `osm/trains.bin`             | die zwei Zugwege (Süd–Nord und zurück), ganze Stadt    | ODbL 1.0   |
+| `osm/paths.bin`              | Wegenetz für Wege zu Fuß und mit dem Rad, ganze Stadt; lädt erst mit der Routenplanung | ODbL 1.0 |
 | `addresses-lod2.json`        | amtliche Adressen aus LoD2 (xAL)                      | CC BY 4.0  |
 | `addresses-osm.json`         | Adressen aus OpenStreetMap, auch an LoD2-Gebäuden     | ODbL 1.0   |
 | `places-osm.json`            | Orte für Schilder: Supermärkte, Schulen, Bäder, Sporthallen, Spielplätze | ODbL 1.0 |
@@ -83,6 +84,35 @@ Bahnsteige und Wege sind am Kachelrand abgeschnitten.
 **Bäume:** Größe in Dezimetern. 28 = Baumreihe aus OSM, 32 = einzeln gemessener Baum aus OSM (`natural=tree`),
 alles andere ist nach festen Zufallszahlen ergänzt (gezeichnet, nicht gemessen).
 
+## Wegenetz (`osm/paths.bin`)
+
+Gebaut von `scripts/city/paths.py`, gelesen von `frontend/src/engine/route/decode.ts`. Gleicher Kopf wie die Kacheln
+(Datensatz 2, Kachel 0, 0), danach eigene Abschnitte. Höchstens 100 kB nach gzip (pytest prüft das).
+
+| Typ | Abschnitt     | Eintrag                                                                                              |
+|-----|---------------|------------------------------------------------------------------------------------------------------|
+| 10  | Straßennamen  | `uvar Länge in Byte`, dann der Name in UTF-8; alphabetisch, Name `k` hat in den Kanten die Nummer `k + 1` |
+| 11  | Knoten        | `svar dx`, `svar dz` (der erste zum Nullpunkt, jeder weitere zum vorigen), `u8 Merkmale` (Bit 0: Bahnübergang); nach `z`, dann `x` sortiert |
+| 12  | Kanten        | `uvar a` minus `a` der vorigen Kante, `uvar b − a` (immer `a ≤ b`), `uvar Merkmale`, `u8 Klasse`, `uvar Name` (0 = ohne), `uvar Länge` (Dezimeter, entlang des Linienzugs), Linienzug der Zwischenpunkte mit Bezugspunkt Knoten `a` (ohne die zwei Endknoten) |
+| 13  | Bahnsteige    | `uvar Gleis` (`ref` des Bahnsteigs), `svar x`, `svar z`: Wegpunkt auf dem Bahnsteig, der seiner Mitte am nächsten liegt |
+
+Knoten gibt es nur an Kreuzungen, Enden, Bahnübergängen und wo sich Merkmale, Klasse oder Name eines Weges ändern;
+dazwischen steht der Linienzug. Die Kanten sind nach `a`, `b` sortiert.
+
+**Merkmale einer Kante** (Bits): 0 zu Fuß erlaubt, 1 Rad von `a` nach `b`, 2 Rad von `b` nach `a`, 3 zu Fuß nur privat,
+4 Rad nur privat, 5 Rad schieben (`bicycle=dismount`), 6 beleuchtet, 7 unbeleuchtet, 8 befestigt, 9 unbefestigt,
+10 Treppe, 11 Unterführung oder Tunnel, 12 Brücke. Fehlt bei Licht oder Belag beides, ist es nicht eingetragen.
+
+**Klassen:** 1 Hauptstraße, 2 Kreisstraße, 3 Ortsstraße, 4 Fußgängerzone, 5 Zufahrt, 6 Feldweg, 7 Fußweg, 8 Pfad,
+9 Radweg, 10 Treppe, 11 Reitweg, 12 sonstige.
+
+**Auswahl:** Linien mit `highway`, ohne `proposed`, `construction`, `platform` und Flächen (`area=yes`). Zugang je Art:
+`foot` bzw. `bicycle` vor `access`; `no`, `use_sidepath`, `agricultural`, `forestry` sperren, `private` bleibt als
+Merkmal (nur Anfang oder Ende einer Route), `dismount` heißt schieben. Fußwege (`footway`, `pedestrian`, `steps`)
+nur mit Rad, wenn `bicycle` es erlaubt, Treppen nie; Radwege ohne `foot` nicht zu Fuß. Einbahn fürs Rad aus
+`oneway:bicycle`, sonst `oneway` und Kreisverkehr. Behalten wird der größte zusammenhängende Teil des öffentlichen
+Fußnetzes mit allen Wegen, die daran hängen. Prüfgrößen im Manifest unter `stats` (`paths_*`).
+
 ## Adressdateien (`addresses-*.json`)
 
 ```json
@@ -134,7 +164,7 @@ eingetragene hat einen Eintrag. Nur Orte im Ausschnitt. Sortiert nach Art, Name,
 - `tiles`: jede Kachel mit Inhalt, `i`, `j`, `bounds` (`[x0, z0, x1, z1]` in Metern) und die Pfade `lod2`, `osm`
   (fehlt, wenn leer).
 - `startView`: die zwei Startkameras des Entwurfs und die Kacheln, die sie zeigen (siehe `docs/DECISIONS.md`).
-- `trains`, `addresses`, `places`: Pfade der übrigen Dateien.
+- `trains`, `addresses`, `places`, `paths`: Pfade der übrigen Dateien.
 - `stats`: Zählwerte des Laufs (Prüfgrößen aus Abschnitt 6 von `docs/PLAN.md`).
 
 Zwei Läufe auf denselben Eingangsdaten liefern bytegleiche Dateien.

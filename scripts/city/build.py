@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from . import addresses, places
+from .paths import build_paths, encode_paths
 from .binary import FORMAT_VERSION
 from .geo import EXTENT, ORIGIN_LAT, ORIGIN_LON, STEPS_PER_METRE, TILE_SIZE, Extent
 from .lod2 import GmlSource, read_lod2
@@ -48,6 +49,7 @@ SETS: dict[str, dict[str, str]] = {
 }
 
 TRAINS_FILE = 'osm/trains.bin'
+PATHS_FILE = 'osm/paths.bin'
 ADDRESS_FILES = {'lod2': 'addresses-lod2.json', 'osm': 'addresses-osm.json'}
 PLACES_FILE = 'places-osm.json'
 MANIFEST = 'manifest.json'
@@ -119,6 +121,11 @@ def assemble(
     meta = {'format': FORMAT_VERSION, 'set': 'osm', **SETS['osm']}
     meta['modified'] = 'Auswahl benannter Orte, Lage als Mittel der Punkte, auf Dezimeter gerundet'
     result.files.append(OutputFile(PLACES_FILE, 'osm', places.encode(named, meta)))
+    path_stats: dict[str, int] = {}
+    if osm is not None:
+        network = build_paths(osm)
+        path_stats = network.stats
+        result.files.append(OutputFile(PATHS_FILE, 'osm', encode_paths(network)))
     result.files.sort(key=lambda f: f.path)
 
     available: list[Tile] = [(e['i'], e['j']) for e in tile_entries]
@@ -157,7 +164,8 @@ def assemble(
         'trains': TRAINS_FILE,
         'addresses': ADDRESS_FILES,
         'places': PLACES_FILE,
-        'stats': dict(sorted(scene.stats.items())),
+        **({'paths': PATHS_FILE} if path_stats else {}),
+        'stats': dict(sorted({**scene.stats, **path_stats}.items())),
     }
     return result
 
