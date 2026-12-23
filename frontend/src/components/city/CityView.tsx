@@ -55,7 +55,7 @@ function SpikeStatus({ spike, canvas }: { spike: SpikeOptions; canvas: { current
   const other = new URLSearchParams(window.location.search);
   other.set('gelaende', spike.terrain ? '0' : '1');
   return (
-    <p data-spike="" className="absolute bottom-1 left-1/2 z-20 w-max max-w-[96vw] -translate-x-1/2 rounded-lg bg-panel/95 px-2.5 py-1 text-center text-xs tabular-nums text-panel-ink">
+    <p data-spike="" className="absolute bottom-8 left-1/2 z-20 w-max max-w-[96vw] -translate-x-1/2 rounded-lg bg-panel/95 px-2.5 py-1 text-center text-xs tabular-nums text-panel-ink">
       {text} ·{' '}
       <a href={`?${other.toString()}`} className="underline">
         {spike.terrain ? 'ohne Gelände' : 'mit Gelände'}
