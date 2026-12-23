@@ -47,6 +47,7 @@ import { assignPlants, buildingId, facesByBuilding, homeRoofState, ownModules, m
 import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
 import { CLEAR, daylight, skyLabel, type SkyState } from '../sky';
 import { Sky } from './Sky';
+import type { RadarField } from '../radar';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
 import { planTiles, withinReach, type ManifestTile } from '../tilePlan';
@@ -404,6 +405,15 @@ export class Engine {
     this.invalidate();
   }
 
+  /**
+   * Radarbilder aus /api/radar (radar.ts): Regen und Schnee fallen dann nur dort, wo das Radar etwas zeigt, und die Uhr
+   * wählt das Bild. null: wieder gleichmäßig nach dem Zustand aus /api/live.
+   */
+  setRadar(field: RadarField | null): void {
+    this.weather.setRadar(field);
+    this.invalidate();
+  }
+
   /** Abfahrten aus /api/live (docs/PLAN.md 5.2); veraltet heißt: kein Zug fährt */
   setTrains(departures: TrainDeparture[], stale: boolean): void {
     this.departures = { list: departures, stale };
@@ -758,7 +768,8 @@ export class Engine {
     const distance = this.camera.position.distanceTo(this.controls.target);
     // Wolken ziehen, Regen und Schnee fallen: mit eigener, gedrosselter Bildrate (sky.ts). Solche Bilder zählen nicht
     // für die Qualitätsstufe, sonst hielte die Drosselung sie für ein langsames Gerät.
-    const weatherOnly = this.weather.update(time, this.controls.target, distance) && !this.dirty;
+    const weatherOnly = this.weather.update(time, this.controls.target, distance, this.now().getTime()) && !this.dirty;
+    this.canvas.dataset['radar'] = this.weather.radarLabel();
     if (weatherOnly) {
       this.dirty = true;
     }
@@ -780,6 +791,8 @@ export class Engine {
     this.camera.updateProjectionMatrix();
     this.placeShadow(distance);
     this.renderer.render(this.scene, this.camera);
+    // Für Tests und Fehlersuche: Zeichenaufrufe des letzten Bilds
+    this.canvas.dataset['calls'] = String(this.renderer.info.render.calls);
     this.fenceFrame();
     this.labels.render(this.scene, this.camera);
     if (weatherOnly) {

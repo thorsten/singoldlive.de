@@ -42,6 +42,31 @@ describe('skyState', () => {
     expect(skyState({ ...calm, weatherCode: null, snowing: null })).toMatchObject({ precipitation: 'none', intensity: 0 });
   });
 
+  it('lässt das Radar entscheiden, ob und wie stark es fällt, solange es frisch ist', () => {
+    // Selbst gebaut in der Form des Blocks rain von /api/live
+    const dry = { stale: false, state: 'dry', kind: null, mmH: 0 } as const;
+    const snowModel = { ...calm, snowing: true, weatherCode: 73, precipitation: 0.3 };
+    // Das Modell meldet Schneefall, das Radar ist trocken: Es fällt nichts
+    expect(skyState({ ...snowModel, rain: dry }).precipitation).toBe('none');
+    // Das Radar kündigt nur an: noch nichts über der Stadtmitte, aber die Art steht für den Stadtrand fest
+    expect(skyState({ ...calm, rain: { stale: false, state: 'coming', kind: 'snow', mmH: 0 } })).toMatchObject({ precipitation: 'none', kind: 'snow' });
+    // Es fällt: Art vom Backend, Stärke aus mm je Stunde
+    expect(skyState({ ...calm, rain: { stale: false, state: 'falling', kind: 'rain', mmH: 2 } })).toMatchObject({ precipitation: 'rain', intensity: 0.5 });
+    expect(skyState({ ...calm, rain: { stale: false, state: 'falling', kind: 'snow', mmH: 40 } })).toMatchObject({ precipitation: 'snow', intensity: 1 });
+    expect(skyState({ ...calm, rain: { stale: false, state: 'falling', kind: 'unknown', mmH: null } })).toMatchObject({ precipitation: 'rain', intensity: 0.25 });
+  });
+
+  it('fällt ohne frisches Radar auf das Wetter zurück und zeichnet mit Radar auch ohne Wetter', () => {
+    const snowModel = { ...calm, snowing: true, weatherCode: 73, precipitation: 0.3 };
+    expect(skyState({ ...snowModel, rain: null }).precipitation).toBe('snow');
+    expect(skyState({ ...snowModel, rain: { stale: true, state: 'dry', kind: null, mmH: 0 } }).precipitation).toBe('snow');
+    expect(skyState({ ...snowModel, rain: { stale: false, state: null, kind: null, mmH: null } }).precipitation).toBe('snow');
+    // Wetter veraltet, Radar frisch: Es regnet, aber ohne Wolken, Wind und Nebel aus dem Modell
+    const onlyRadar = skyState({ ...calm, stale: true, cloudCover: 100, windSpeed: 30, rain: { stale: false, state: 'falling', kind: 'unknown', mmH: 6 } });
+    expect(onlyRadar).toMatchObject({ precipitation: 'rain', clouds: 0, fog: null, snowCover: false, wind: CLEAR.wind });
+    expect(skyState({ ...calm, stale: true, rain: { stale: true, state: 'falling', kind: 'rain', mmH: 6 } })).toBe(CLEAR);
+  });
+
   it('legt die Schneedecke nach der Schneehöhe, nicht nach dem Schneefall', () => {
     expect(skyState({ ...calm, snowDepth: 0.04 }).snowCover).toBe(true);
     expect(skyState({ ...calm, snowDepth: 0.01 }).snowCover).toBe(true);

@@ -24,12 +24,27 @@ export interface SkyInput {
   windDirection: number | null;
   /** Sichtweite in Metern */
   visibility: number | null;
+  /**
+   * Der Block „rain“ aus /api/live: Ist das Radar frisch (state nicht null), bestimmt es, ob und wie stark es fällt;
+   * sonst das Wetter oben. Die Art (Regen oder Schnee) nennt das Backend aus dem Wetter, das Radar kennt sie nicht.
+   */
+  rain?: RainInput | null;
+}
+
+export interface RainInput {
+  stale: boolean;
+  state: 'dry' | 'falling' | 'coming' | null;
+  kind: 'rain' | 'snow' | 'unknown' | null;
+  /** mm je Stunde um die Stadtmitte, jetzt */
+  mmH: number | null;
 }
 
 export interface SkyState {
   /** Anteil der gezeichneten Wolken, 0 bis 1 */
   clouds: number;
   precipitation: 'none' | 'rain' | 'snow';
+  /** Was fällt oder fallen würde: Zeigt das Radar nur am Stadtrand etwas, fällt dort diese Art */
+  kind: 'rain' | 'snow';
   /** Dichte von Regen oder Schneefall, 0 bis 1 */
   intensity: number;
   /** Dächer und Wiesen weiß */
@@ -41,7 +56,7 @@ export interface SkyState {
 }
 
 /** Klarer Himmel nach Sonnenstand: ohne Wetterdaten und bei veralteten (docs/PLAN.md 5.1) */
-export const CLEAR: SkyState = { clouds: 0, precipitation: 'none', intensity: 0, snowCover: false, fog: null, wind: { x: 0, z: 0, speed: 0 } };
+export const CLEAR: SkyState = { clouds: 0, precipitation: 'none', kind: 'rain', intensity: 0, snowCover: false, fog: null, wind: { x: 0, z: 0, speed: 0 } };
 
 /** Ab dieser Schneehöhe (1 cm) sind Dächer und Wiesen weiß */
 export const SNOW_COVER_DEPTH = 0.01;
@@ -62,22 +77,39 @@ function fogOf(input: SkyInput): number | null {
   return input.weatherCode !== null && FOG_CODES.includes(input.weatherCode) ? FOG_CODE_VISIBILITY : null;
 }
 
-/** Was am Himmel zu zeichnen ist; null oder veraltet ergibt klaren Himmel */
+/** Dichte im Bild aus mm je Stunde: schon schwacher Niederschlag ist zu sehen, ab 6 mm je Stunde ist das Bild voll */
+const intensityOf = (mmH: number): number => clamp(0.25 + mmH / 8, 0.25, 1);
+
+/**
+ * Was am Himmel zu zeichnen ist; ohne Wetter oder mit veraltetem klarer Himmel. Ob und wie stark es fällt, sagt das
+ * Radar, solange es frisch ist (input.rain), sonst das Wetter: dieselbe Regel wie im Backend, damit Bild und Text sich
+ * nie widersprechen.
+ */
 export function skyState(input: SkyInput | null): SkyState {
-  if (input === null || input.stale) {
+  if (input === null) {
     return CLEAR;
   }
-  const snowing = input.snowing === true;
-  const raining = !snowing && ((input.weatherCode !== null && RAIN_CODES.includes(input.weatherCode)) || (input.precipitation ?? 0) > 0);
-  const direction = ((input.windDirection ?? 0) * Math.PI) / 180;
-  const speed = input.windDirection === null ? 0 : Math.max(0, input.windSpeed ?? 0) / 3.6;
+  const radar = input.rain !== null && input.rain !== undefined && !input.rain.stale && input.rain.state !== null ? input.rain : null;
+  const weather = input.stale ? null : input;
+  if (weather === null && radar === null) {
+    return CLEAR;
+  }
+  const snowing = weather?.snowing === true;
+  const raining = weather !== null && !snowing && ((weather.weatherCode !== null && RAIN_CODES.includes(weather.weatherCode)) || (weather.precipitation ?? 0) > 0);
+  // Ohne frisches Wetter kennt niemand die Art: Dann wird Regen gezeichnet
+  const kind = radar === null ? (snowing ? 'snow' : 'rain') : radar.kind === 'snow' ? 'snow' : 'rain';
+  const falling = radar === null ? snowing || raining : radar.state === 'falling';
+  const direction = ((weather?.windDirection ?? 0) * Math.PI) / 180;
+  const speed = weather === null || weather.windDirection === null ? 0 : Math.max(0, weather.windSpeed ?? 0) / 3.6;
   return {
-    clouds: clamp((input.cloudCover ?? 0) / 100, 0, 1),
-    precipitation: snowing ? 'snow' : raining ? 'rain' : 'none',
-    intensity: snowing || raining ? clamp(0.25 + (input.precipitation ?? 0) / 2, 0.25, 1) : 0,
+    clouds: clamp((weather?.cloudCover ?? 0) / 100, 0, 1),
+    precipitation: falling ? kind : 'none',
+    kind,
+    // Open-Meteo nennt mm in der letzten Viertelstunde, das Radar mm je Stunde
+    intensity: falling ? intensityOf(radar === null ? (weather?.precipitation ?? 0) * 4 : (radar.mmH ?? 0)) : 0,
     // Ohne gemeldete Schneehöhe bleibt nur der Schneefall selbst als Hinweis
-    snowCover: input.snowDepth === null ? snowing : input.snowDepth >= SNOW_COVER_DEPTH,
-    fog: fogOf(input),
+    snowCover: weather === null ? false : weather.snowDepth === null ? snowing : weather.snowDepth >= SNOW_COVER_DEPTH,
+    fog: weather === null ? null : fogOf(weather),
     // Der Wind kommt aus der gemeldeten Richtung und weht in die Gegenrichtung; Norden ist −z
     wind: speed === 0 ? CLEAR.wind : { x: -Math.sin(direction), z: Math.cos(direction), speed },
   };
