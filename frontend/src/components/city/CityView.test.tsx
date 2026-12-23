@@ -79,6 +79,18 @@ function withWebGl() {
   );
 }
 
+/**
+ * Wartet, bis die Stadt bereit ist und die Effekte dazu gelaufen sind. React schreibt das DOM (Hinweis „wird geladen“
+ * weg) einen Task vor den Effekten, wenn setState aus einem Promise kommt; unter Last prüfte der Test sonst dazwischen.
+ * setQuality ruft der Effekt mit state, also im selben Durchgang wie alle anderen.
+ */
+async function cityReady(): Promise<void> {
+  await waitFor(() => {
+    expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument();
+    expect(engine.instances[0]?.setQuality).toHaveBeenCalled();
+  });
+}
+
 describe('CityView', () => {
   beforeEach(() => {
     engine.instances.length = 0;
@@ -114,7 +126,7 @@ describe('CityView', () => {
     const { rerender, unmount } = render(<CityView target={null} />);
 
     expect(screen.getByText('Die Stadt wird geladen …')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
+    await cityReady();
     const created = engine.instances[0];
     expect(created?.start).toHaveBeenCalled();
 
@@ -157,7 +169,7 @@ describe('CityView', () => {
     withWebGl();
     const user = userEvent.setup();
     const { container } = render(<CityView target={null} />);
-    await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
+    await cityReady();
     const created = engine.instances[0];
     expect(created?.setQuality).toHaveBeenLastCalledWith(null);
 
@@ -180,7 +192,7 @@ describe('CityView', () => {
     withWebGl();
     window.localStorage.setItem('singoldlive-quality', 'high');
     render(<CityView target={null} />);
-    await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
+    await cityReady();
     expect(engine.instances[0]?.setQuality).toHaveBeenLastCalledWith('high');
     expect(screen.getByRole('combobox', { name: 'Bildqualität' })).toHaveValue('high');
   });
@@ -194,7 +206,7 @@ describe('CityView', () => {
     const { container } = render(
       <CityView target={null} onPick={onPick} onChargingPick={onChargingPick} onHomeRoof={onHomeRoof} controls={<button type="button">Nur Stadt</button>} />,
     );
-    await waitFor(() => expect(screen.queryByText('Die Stadt wird geladen …')).not.toBeInTheDocument());
+    await cityReady();
     expect(screen.getByRole('button', { name: 'Nur Stadt' })).toBeInTheDocument();
     const pick = { set: 'lod2', i: 0, j: -2, index: 46, height: 8.44, estimated: false };
     act(() => {
