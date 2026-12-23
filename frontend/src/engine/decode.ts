@@ -53,7 +53,7 @@ const SECTION = { lod2: 1, osm: 2, areas: 3, ways: 4, platforms: 5, trees: 6, si
 
 export class FormatError extends Error {}
 
-class Reader {
+export class Reader {
   private offset: number;
 
   constructor(
@@ -117,7 +117,7 @@ class Reader {
   }
 }
 
-function header(view: DataView): { set: DataSet; i: number; j: number } {
+export function header(view: DataView): { set: DataSet; i: number; j: number } {
   if (view.byteLength < 12) {
     throw new FormatError('file too short');
   }
