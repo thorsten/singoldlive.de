@@ -67,6 +67,7 @@ export function CityView({
   charging = null,
   solarGlow = null,
   onPick,
+  onChargingPick,
   onHomeRoof,
   onOff,
   controls = null,
@@ -84,6 +85,8 @@ export function CityView({
   solarGlow?: number | null;
   /** Klick auf ein Haus (null: daneben); die Seite zeigt Adresse und Höhe in der Tafel oben links */
   onPick?: (pick: BuildingPick | null) => void;
+  /** Klick auf eine Ladesäule, ihr Schild oder ihr Zeichen: id des Standorts aus /api/live */
+  onChargingPick?: (id: string) => void;
   /** Was sich am Dach von „Mein Haus“ einstellen lässt; null, solange das Haus nicht geladen ist */
   onHomeRoof?: (roof: HomeRoof | null) => void;
   /** Die Stadt wird nicht (mehr) in 3D gezeichnet: kein WebGL, Start gescheitert oder Kontext verloren */
@@ -99,6 +102,8 @@ export function CityView({
   const [level, setLevel] = useState<QualityLevel | null>(null);
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
+  const onChargingPickRef = useRef(onChargingPick);
+  onChargingPickRef.current = onChargingPick;
   const onHomeRoofRef = useRef(onHomeRoof);
   onHomeRoofRef.current = onHomeRoof;
   const onOffRef = useRef(onOff);
@@ -124,6 +129,8 @@ export function CityView({
     element.addEventListener('qualitychange', changed);
     const homeRoof = (event: Event) => onHomeRoofRef.current?.((event as CustomEvent<HomeRoof | null>).detail);
     element.addEventListener('buildingpick', picked);
+    const chargingPicked = (event: Event) => onChargingPickRef.current?.((event as CustomEvent<string>).detail);
+    element.addEventListener('chargingpick', chargingPicked);
     element.addEventListener('homeroof', homeRoof);
     void import('../../engine/webgl/Engine')
       .then(async ({ Engine: EngineClass }) => {
@@ -146,6 +153,7 @@ export function CityView({
       element.removeEventListener('cityfailed', failed);
       element.removeEventListener('qualitychange', changed);
       element.removeEventListener('buildingpick', picked);
+      element.removeEventListener('chargingpick', chargingPicked);
       element.removeEventListener('homeroof', homeRoof);
       engine.current?.dispose();
       engine.current = null;

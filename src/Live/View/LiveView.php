@@ -203,13 +203,20 @@ final readonly class LiveView
             'available' => $stale ? null : $charging?->available(),
             'occupied' => $stale ? null : $charging?->occupied(),
             'withoutStatus' => $stale ? null : $charging?->withoutStatus(),
-            'sites' => array_map(static fn(ChargingSite $site): array => [
-                'id' => $site->id,
-                'name' => $site->name,
-                'lon' => $site->lon,
-                'lat' => $site->lat,
-                'state' => $stale ? ChargingSite::UNKNOWN : $site->state(),
-            ], $charging->sites ?? []),
+            'sites' => array_map(
+                static fn(ChargingSite $site): array => [
+                    'id' => $site->id,
+                    'name' => $site->name,
+                    'lon' => $site->lon,
+                    'lat' => $site->lat,
+                    'state' => $stale ? ChargingSite::UNKNOWN : $site->state(),
+                    // Points of this site, for the panel of a picked site; unknown on stale data like the totals above
+                    'available' => $stale ? null : $site->available,
+                    'occupied' => $stale ? null : $site->occupied,
+                    'withoutStatus' => $stale ? null : $site->outOfService + $site->unknown,
+                ],
+                $charging->sites ?? [],
+            ),
         ];
     }
 

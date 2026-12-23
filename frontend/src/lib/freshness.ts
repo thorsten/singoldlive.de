@@ -32,7 +32,7 @@ export function asOutdated(data: LiveResponse): LiveResponse {
       available: null,
       occupied: null,
       withoutStatus: null,
-      sites: data.charging.sites.map((site) => ({ ...site, state: 'unknown' })),
+      sites: data.charging.sites.map((site) => ({ ...site, state: 'unknown', available: null, occupied: null, withoutStatus: null })),
     },
     weather: { ...data.weather, stale: true },
     ...(data.rain === undefined ? {} : { rain: { ...data.rain, stale: true, text: null } }),

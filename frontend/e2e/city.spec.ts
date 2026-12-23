@@ -111,6 +111,49 @@ test('lässt den Zug am Bahnsteig stehen, mit Zugart, Ziel und Verspätung', asy
   await shot(page, testInfo.outputPath('zug.png'));
 });
 
+test('zeigt Ladesäulen in der Übersicht als kleines Zeichen und nennt nach dem Klick die Ladepunkte', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  // Selbst gebaut: Die Fixture live.json nennt noch keine Ladepunkte je Standort (e2e/fixtures/README.md)
+  // Die Zahlen stehen in /api/live und im ersten HTML (live-data)
+  for (const url of ['**/api/live', '/']) {
+    await page.route(url, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/"id":\s*"900001"/, '$&,"available":1,"occupied":1,"withoutStatus":0');
+      await route.fulfill({ response, body });
+    });
+  }
+  await page.goto('/');
+  await expectWebGl(page);
+  const canvas = page.locator('canvas');
+  await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
+  await page.getByRole('button', { name: 'SingoldLive: ganze Stadt zeigen' }).click();
+  await page.waitForTimeout(3000);
+
+  // Musterstraße 1 (frei) liegt neben dem Bahnhof. Das Zeichen ist ein Knopf fester Größe, keine Stecknadel im Bild
+  const dot = page.getByRole('button', { name: 'Ladesäule Musterstraße 1: frei' });
+  await expect(dot).toBeVisible();
+  const box = await dot.boundingBox();
+  expect(box?.width).toBe(28);
+  expect(box?.height).toBe(28);
+  await shot(page, testInfo.outputPath('ladesaeulen-uebersicht.png'));
+
+  await dot.click();
+  const card = page.getByRole('region', { name: 'Gewählte Ladesäule' });
+  await expect(card).toContainText('Musterstraße 1');
+  await expect(card).toContainText('Ladesäule: frei. 1 von 2 Ladepunkten frei.');
+  await expect(card).toContainText('Quelle: Singoldstrom (Ladesäulenregister)');
+  // Die Stadt fliegt hin: In der Nähe steht das Schild mit dem Wort, auch das lässt sich anklicken
+  const label = page.locator('[data-charging="free"]');
+  await expect(label).toBeVisible({ timeout: 15_000 });
+  await expect(dot).toBeHidden();
+  await card.getByRole('button', { name: 'Auswahl schließen' }).click();
+  await expect(card).toHaveCount(0);
+  await page.waitForTimeout(2500);
+  await label.click();
+  await expect(card).toContainText('Musterstraße 1');
+  await shot(page, testInfo.outputPath('ladesaeule-gewaehlt.png'));
+});
+
 test('zeigt Ladesäulen mit Farbe und Wort', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await page.goto('/');

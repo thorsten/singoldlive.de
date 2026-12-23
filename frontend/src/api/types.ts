@@ -34,6 +34,11 @@ export interface ChargingSite {
   lon: number;
   lat: number;
   state: 'free' | 'occupied' | 'unknown';
+  /** Ladepunkte dieses Standorts; null bei veralteten Daten, fehlt in älteren Antworten (Cache des Service Workers) */
+  available?: number | null;
+  occupied?: number | null;
+  /** Ohne Status oder außer Betrieb */
+  withoutStatus?: number | null;
 }
 
 export interface LiveResponse {

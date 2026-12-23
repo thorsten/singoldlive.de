@@ -70,6 +70,10 @@ final class ApiTest extends LiveTestCase
         static::assertSame(2, $live['charging']['occupied']);
         static::assertSame(3, $live['charging']['withoutStatus']);
         static::assertSame(['free', 'free', 'unknown', 'free'], array_column($live['charging']['sites'], 'state'));
+        // Points per site; they add up to the totals of the block above
+        static::assertSame([1, 1, 0, 8], array_column($live['charging']['sites'], 'available'));
+        static::assertSame([1, 1, 0, 0], array_column($live['charging']['sites'], 'occupied'));
+        static::assertSame([0, 0, 2, 1], array_column($live['charging']['sites'], 'withoutStatus'));
         static::assertSame(-0.6, $live['weather']['temperature']);
         static::assertSame(45, $live['weather']['weatherCode']);
         static::assertFalse($live['weather']['snowing']);
@@ -120,6 +124,7 @@ final class ApiTest extends LiveTestCase
             ['unknown', 'unknown', 'unknown', 'unknown'],
             array_column($live['charging']['sites'], 'state'),
         );
+        static::assertSame([null, null, null, null], array_column($live['charging']['sites'], 'available'));
         static::assertFalse($live['weather']['stale']);
         static::assertSame('Es schneit in Schwabmünchen.', $live['headline']['text']);
 

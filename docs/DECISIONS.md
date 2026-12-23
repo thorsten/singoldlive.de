@@ -451,6 +451,17 @@ Module einmal.
   Ab 300 m Abstand der Kamera wächst deshalb eine Stecknadel über ihr: Stab und Würfel in der Farbe des Kopfes, bis
   zur sechsfachen Größe ab 1 800 m (`pinScale` in `engine/charging.ts`). In der Nähe verschwindet sie, dort stehen
   Säule und Wort. In der Übersicht trägt damit nur die Farbe den Status; die Wörter stehen in der Textfassung.
+- Nachtrag 23.12.2026: Die Stecknadel war dem Betreiber zu groß (Würfel bis 21 m Kante, höher als die Häuser), ließ
+  sich nicht anklicken und nannte nichts. Sie ist weg. Ab 450 m Abstand steht stattdessen ein Zeichen fester Größe
+  über der Säule (Knopf 28 px, Zeichen 14 px, `chargingSign` in `engine/charging.ts`): Kreis frei, Quadrat belegt,
+  Ring kein Status, wie in der Textfassung; die Form trägt den Status neben der Farbe. Zeichen, Schild und Säule lassen
+  sich anklicken (Ereignis `chargingpick` am Canvas); ein Klick auf das Zeichen fliegt hin. Die Tafel oben links nennt
+  dann Standort, Status, Ladepunkte, Quelle und Stand (`components/stage/ChargingCard.tsx`).
+- Dafür liefert `/api/live` je Standort `available`, `occupied` und `withoutStatus` (außer Betrieb und ohne Status
+  zusammen), bei veralteten Daten `null`. Singoldstrom nennt je Standort mehr (Leistung, Stecker, Preise, Betreiber);
+  das Backend speichert davon bisher nichts, deshalb steht es nicht in der Tafel. Offen für den Betreiber: ob Leistung
+  und Stecker dazukommen sollen. `frontend/e2e/fixtures/live.json` hat die Felder noch nicht (nicht von Hand ergänzt,
+  siehe dort); der Test in `e2e/city.spec.ts` setzt sie selbst und nennt das.
 
 ## Himmel und veraltete Daten (Phase 5)
 

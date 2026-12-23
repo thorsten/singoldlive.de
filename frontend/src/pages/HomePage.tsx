@@ -8,6 +8,7 @@ import { ChargingList } from '../components/live/ChargingList';
 import { Departures } from '../components/live/Departures';
 import { EventList } from '../components/live/EventList';
 import { HouseFinder } from '../components/search/HouseFinder';
+import { ChargingCard } from '../components/stage/ChargingCard';
 import { HeadCard } from '../components/stage/HeadCard';
 import { PickedHouse } from '../components/stage/PickedHouse';
 import { PlaceCard } from '../components/stage/PlaceCard';
@@ -49,6 +50,8 @@ export function HomePage() {
   const radar = useRadar(data?.rain ?? null, place === 'sky');
   const weather = useMemo(() => (data === null ? null : { ...data.weather, rain: data.rain ?? null }), [data]);
   const [picked, setPicked] = useState<BuildingPick | null>(null);
+  // Angeklickte Ladesäule: nur die id, der Stand kommt mit jeder Antwort neu aus /api/live
+  const [chargerId, setChargerId] = useState<string | null>(null);
   const [homeRoof, setHomeRoof] = useState<HomeRoof | null>(null);
   const [pure, setPure] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -70,6 +73,7 @@ export function HomePage() {
   };
 
   const shown = data?.values.find((value) => value.key === place);
+  const charger = data?.charging.sites.find((site) => site.id === chargerId);
 
   const controls = (
     <>
@@ -104,7 +108,14 @@ export function HomePage() {
           trains={data?.trains ?? null}
           charging={data?.charging ?? null}
           solarGlow={data?.solar.glow ?? null}
-          onPick={setPicked}
+          onPick={(pick) => {
+            setChargerId(null);
+            setPicked(pick);
+          }}
+          onChargingPick={(id) => {
+            setPicked(null);
+            setChargerId(id);
+          }}
           onHomeRoof={setHomeRoof}
           onOff={() => setFlat(true)}
           controls={controls}
@@ -129,7 +140,8 @@ export function HomePage() {
           }
         >
           {picked === null ? null : <PickedHouse pick={picked} onClose={() => setPicked(null)} />}
-          {picked !== null || shown === undefined || data === null ? null : (
+          {charger === undefined || data === null ? null : <ChargingCard site={charger} block={data.charging} onClose={() => setChargerId(null)} />}
+          {picked !== null || charger !== undefined || shown === undefined || data === null ? null : (
             <PlaceCard value={shown} block={blockOf(data, shown.key)} onClose={wholeTown}>
               {shown.key === 'sky' ? <RadarMap response={radar.data} loading={radar.loading} outlook={data.rain?.stale === false ? data.rain.text : null} now={now} /> : null}
             </PlaceCard>
@@ -149,6 +161,7 @@ export function HomePage() {
           active={place}
           onSelect={(key) => {
             setPicked(null);
+            setChargerId(null);
             setPlace(key);
             setTarget({ ...PLACES[key] });
           }}

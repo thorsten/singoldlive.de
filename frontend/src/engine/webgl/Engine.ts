@@ -31,7 +31,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { BOUNDS, LIMITS, applyKey, cameraPosition, clampView, fitDistance, flight, focusAlongView, keyCommand, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
+import { BOUNDS, LIMITS, applyKey, cameraPosition, clampView, fitDistance, flight, focusAlongView, houseView, keyCommand, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
 import { decodeTile } from '../decode';
@@ -132,7 +132,12 @@ export class Engine {
   private lastTrains = 0;
   private trainsMoving = false;
   private trains: Trains | null = null;
-  private readonly charging = new Charging(this.scene);
+  private readonly charging = new Charging(this.scene, (marker, far) => {
+    if (far) {
+      this.flyTo(houseView(marker.x, marker.z));
+    }
+    this.canvas.dispatchEvent(new CustomEvent('chargingpick', { detail: marker.id }));
+  });
   private readonly landmarks = new Landmarks(this.scene, (view) => this.flyTo(view));
   private plants: RoofPlant[] = [];
   private solar: Mesh | null = null;
@@ -556,10 +561,13 @@ export class Engine {
     const raycaster = new Raycaster();
     raycaster.setFromCamera(pointer, this.camera);
     const candidates = [...this.tiles.values()].flatMap((tile) => tile.pickable);
-    const [hit] = raycaster.intersectObjects(
-      candidates.map((c) => c.mesh),
-      false,
-    );
+    const [hit] = raycaster.intersectObjects([...candidates.map((c) => c.mesh), ...this.charging.solids()], false);
+    // Eine Ladesäule vor dem Haus: Sie ist gemeint (Ereignis chargingpick mit der id des Standorts)
+    const site = hit === undefined ? null : this.charging.markerOf(hit.object);
+    if (site !== null) {
+      this.canvas.dispatchEvent(new CustomEvent('chargingpick', { detail: site.id }));
+      return;
+    }
     const picked = candidates.find((c) => c.mesh === hit?.object);
     const detail =
       hit === undefined || picked === undefined || hit.faceIndex == null

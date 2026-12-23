@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { chargingMarkers, pinScale, type ChargingInput } from './charging';
+import { chargingMarkers, chargingSign, LABEL_DISTANCE, type ChargingInput } from './charging';
 import { ORIGIN } from './geo';
 
 // Selbst gebaute Beispiele in der Form von ChargingSite aus /api/live
 const sites: ChargingInput[] = [
   { id: 'b', lon: ORIGIN.lon, lat: ORIGIN.lat, state: 'occupied' },
-  { id: 'a', lon: ORIGIN.lon + 0.001, lat: ORIGIN.lat - 0.001, state: 'free' },
+  { id: 'a', name: 'Musterstraße 1', lon: ORIGIN.lon + 0.001, lat: ORIGIN.lat - 0.001, state: 'free' },
   { id: 'c', lon: ORIGIN.lon, lat: ORIGIN.lat, state: 'unknown' },
   { id: 'd', lon: Number.NaN, lat: ORIGIN.lat, state: 'free' },
 ];
@@ -18,7 +18,8 @@ describe('chargingMarkers', () => {
       ['b', 'occupied', 'belegt', true],
       ['c', 'unknown', 'kein Status', false],
     ]);
-    expect(markers[1]).toMatchObject({ x: 0, z: 0, color: '#C93A32' });
+    expect(markers[1]).toMatchObject({ x: 0, z: 0, color: '#C93A32', title: 'Ladesäule: belegt' });
+    expect(markers[0]?.title).toBe('Ladesäule Musterstraße 1: frei');
     expect(markers[0]?.x).toBeCloseTo(74.2, 0);
     expect(markers[0]?.z).toBeCloseTo(110.6, 0);
   });
@@ -28,12 +29,15 @@ describe('chargingMarkers', () => {
   });
 });
 
-describe('pinScale', () => {
-  it('hides the pin near the station and lets it grow with the distance of the camera', () => {
-    expect(pinScale(0)).toBe(0);
-    expect(pinScale(300)).toBe(0);
-    expect(pinScale(800)).toBe(2);
-    expect(pinScale(1800)).toBe(6);
-    expect(pinScale(5000)).toBe(6);
+describe('chargingSign', () => {
+  it('shows the word near the site and a small sign from afar', () => {
+    expect(chargingSign(0)).toBe('label');
+    expect(chargingSign(LABEL_DISTANCE - 1)).toBe('label');
+    expect(chargingSign(LABEL_DISTANCE)).toBe('dot');
+    expect(chargingSign(5000)).toBe('dot');
+  });
+
+  it('gives every state its own shape, so colour is never the only cue', () => {
+    expect(chargingMarkers(sites, false).map((m) => m.shape)).toEqual(['circle', 'square', 'ring']);
   });
 });
