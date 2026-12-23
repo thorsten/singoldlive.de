@@ -800,3 +800,64 @@ Breite (`sm`), der Desktop bleibt wie in der Vorlage:
 - **Zeitlimit dreier Tests.** Die Vitest-Fälle, die alle Kacheln lesen (`decode`, `geometry`, `solar`), haben 30 s statt
   5 s: Unter Coverage in Docker brauchten zwei davon über 5 s, und `make check` brach beim Push ab.
 
+
+## Regenradar (Phase 9, 23.12.2026)
+
+Auftrag des Betreibers (`data/raw/regen/AUFTRAG.md`), umgesetzt auf dem Branch `feat/rain-radar`.
+
+- **Bright Sky statt Rohdateien des DWD.** Die Rohdateien decken ganz Deutschland ab und kommen alle fünf Minuten
+  als Archiv im Binärformat; dafür müsste auf dem Hosting (nur PHP, kein SSH) ein eigener Leser samt Projektion
+  entstehen und laufen. Bright Sky liefert denselben Datensatz als JSON für einen Ausschnitt. Preis: eine weitere Stelle, die ausfallen kann. Deshalb ist das
+  Radar keine Pflichtquelle.
+- **Rückfall auf Open-Meteo.** Ist das Radar älter als 20 Minuten, nicht lesbar oder fehlt für jetzt ein Bild (Lücke
+  über zehn Minuten), gilt für Bild, Wert, Überschrift und Ereignisse wieder das Wettermodell, wie vor dem Radar.
+  `/api/status` bleibt bei 200.
+- **Eine Wahrheit, mit Folge.** Solange das Radar frisch ist, entscheidet es allein. Meldet Open-Meteo leichten
+  Schneefall, das Radar aber weniger als 0,25 mm je Stunde, schneit es auf der Seite nicht. Das ist gewollt (kein
+  Widerspruch zwischen Bild und Text), kann bei feinem Schnee aber falsch sein; `/methodik` nennt die Grenze.
+- **Art des Niederschlags.** Schnee, wenn Open-Meteo Schneefall meldet oder die Temperatur höchstens 0 °C beträgt,
+  sonst Regen. Die Grenze 0 °C ist eine eigene Festlegung. Ohne frisches Wetter heißt es „Niederschlag“, im Bild
+  fällt dann Regen.
+- **Lage im Raster.** Bilinear aus den vier Ecken, aber in der Ebene der Projektion (polarstereografisch), nicht in
+  Länge und Breite: In Grad läge die Stadt bei Zeile 40,03 statt 40,17. Die Antwort wird verworfen, wenn die so
+  gerechnete Lage der Stadt mehr als eine halbe Zelle von `latlon_position` abweicht.
+- **Stufen.** Sieben Stufen ab 0,25, 1, 2,5, 5, 10, 25 und 50 mm je Stunde, eigene Festlegung. „Leicht“ unter 2,5,
+  „stark“ ab 10 mm je Stunde; stark deckt sich mit der bisherigen Regel (2,5 mm in der Viertelstunde).
+- **Hysterese.** Ein Wechsel zwischen trocken und nass braucht zwei Bilder nacheinander und zählt ab dem ersten. Das
+  letzte Bild allein beginnt nichts.
+- **Überschrift.** Die neue Regel steht auf Rang 4; Solar, Ladesäulen und Tageszeit rücken auf 5 bis 7 (`rule` in
+  `/api/live`).
+- **Abweichung: „40 km“ und „80 × 80 km“.** `distance=40000` liefert 81 Zellen von rund 0,935 km, also etwa 76 km
+  Kantenlänge; von der Stadtmitte zum nächsten Rand sind es rund 37 km. Die Seite rechnet den Wert aus den Ecken und
+  schreibt „Kein Niederschlag im Umkreis von etwa 37 km.“ statt der 40 km aus dem Auftrag: Für die fehlenden drei
+  Kilometer gibt es keine Daten.
+- **Abweichung: Norden oben, ungefähr.** Die Karte zeichnet das Raster, wie es kommt. Es ist gegen Norden um weniger
+  als ein Grad gedreht; die Orte liegen trotzdem richtig, weil sie über dieselbe Umrechnung auf die Karte kommen.
+- **Karte.** SVG, ein Pfad je Stufe. Ein Blauton von dunkel (schwach) nach hell (stark) auf der dunklen Tafel, die
+  Stufen unterscheiden sich allein in der Helligkeit (geprüft auf Abstand der Stufen und Kontrast zur Tafel). Kein
+  Zeigen auf einzelne Zellen; der Satz über der Karte nennt Fläche, Seite, stärkste Stufe und die Stufe über der Stadt.
+  Die Koordinaten von Augsburg (Rathausplatz) und Landsberg am Lech (Hauptplatz) stehen im Code, auf rund einen
+  Kilometer genau.
+- **Bild.** Tropfen und Flocken lesen ihre Dichte aus einer Textur von 16 × 16 Punkten über Stadt und Rand; dafür
+  gibt es keine zusätzlichen Zeichenaufrufe. Die Regenschleier sind ein einziges Netz. Gemessen im Test-Chromium
+  (SwiftShader, Stufe „niedrig“, Desktop, Regen über der ganzen Stadt): 168 Zeichenaufrufe ohne Radar, 170 mit; der
+  Abstand zweier Bilder lag in beiden Fällen bei 16 ms im Median (95 %: 21 bis 23 ms). Auf einem echten Gerät ist das
+  nicht gemessen.
+- **Nasse Straßen: nicht gebaut.** Der Auftrag wollte sie nur, wenn sie nichts kosten. Die Straßen teilen ihr Material
+  mit anderen Flächen; ein eigener Zustand je Stelle hätte einen eigenen Shader gebraucht.
+- **Kein Test geht ins Netz.** Im Testmodus beantwortet `tests/Support/NoNetwork.php` jeden nicht gemockten Aufruf mit
+  einem Fehler; `ApiTest::testNoTestReachesTheNet` prüft den Wächter selbst.
+
+Offen für den Betreiber:
+
+- **Echte Antwort von Bright Sky fehlt.** Die Sandbox kam nicht ins Netz (HTTP 403 am Proxy). Alle Radar-Antworten der
+  Tests sind selbst gebaut (`tests/Support/BuiltRadar.php`, `frontend/e2e/fixtures/radar-front.json`) und so
+  gekennzeichnet. Bitte einmal `make samples` ausführen und `var/samples/real-brightsky-radar.json` ansehen: Stimmen
+  die Schachtelung von `geometry` und `bbox`, die Reihenfolge der Ecken und `latlon_position` mit dem überein, was
+  `BrightSkyGeometry` liest? Der Client verwirft eine Antwort, deren Lage nicht passt, und die Seite fällt dann auf
+  Open-Meteo zurück; ein Fehler dort zeigt sich also als „Regenradar veraltet“ auf `/status`, nicht als falsches Bild.
+- **`live.json` der E2E-Tests** hat noch keinen Block `rain` (die Datei wird nicht von Hand ergänzt); die Tests zur
+  Front bauen ihn selbst.
+- **Cron.** Das Radar hängt am bestehenden Aufruf `/api/internal/cron/live` und ist alle fünf Minuten fällig; läuft
+  der Cron bei all-inkl seltener, altert das Radar entsprechend.
+- **Bilder der Front** sind nur mit Software-Grafik angesehen; Schleier und Tropfen auf einem echten Telefon ansehen.

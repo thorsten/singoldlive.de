@@ -125,6 +125,22 @@ Der Hochwassernachrichtendienst darf nicht genutzt werden, und der Gewässerkund
 Abrufe (dokumentiert in `docs/DECISIONS.md` von Singoldstrom). Der Fluss wird deshalb nur gezeichnet, ohne Wert.
 Das ändert sich erst mit einer Zustimmung des Landesamts für Umwelt.
 
+### 3.7 Bright Sky (Regenradar des Deutschen Wetterdienstes)
+
+- `GET https://api.brightsky.dev/radar?lat=48.1785&lon=10.7625&distance=40000&date=<UTC>&last_date=<UTC>`, Format
+  `compressed` (Base64, zlib, 2-Byte-Zahlen, Little Endian). `date` ist jetzt minus 30 Minuten, abgerundet auf fünf
+  Minuten, `last_date` jetzt plus zwei Stunden: höchstens 31 Bilder mit 81 × 81 Zellen, es können weniger sein.
+- Messung und Vorhersage stehen in einer Liste. `source` nennt den Lauf (`RADARCOMP::RV::<Zeit>`); Bilder nach dem
+  jüngsten Lauf sind Vorhersage.
+- Werte in 0,01 mm je fünf Minuten: mm je Stunde = Wert × 0,12.
+- Das Raster ist polarstereografisch, eine Zelle rund 0,935 km, leicht gegen Norden gedreht. Ein Ort wird bilinear
+  aus den vier Ecken (`geometry`: Nordwest, Südwest, Südost, Nordost) bestimmt; die Stadtmitte liegt bei Spalte 39,8
+  und Zeile 40,2 (`latlon_position`).
+- Das Radar unterscheidet Regen und Schnee nicht: Die Art kommt aus Open-Meteo.
+- Daten des DWD, CC BY 4.0. Im Footer und auf `/methodik`: „Radardaten: Deutscher Wetterdienst, bearbeitet“, mit Link
+  zum DWD und zur Lizenz, dazu „über Bright Sky“.
+- Gespeichert wird nur der letzte Stand (`live_snapshot`), keine Zeitreihe.
+
 ---
 
 ## 4. Datenmodell
@@ -144,17 +160,20 @@ Das ändert sich erst mit einer Zustimmung des Landesamts für Umwelt.
 
 | Endpunkt                      | Inhalt                                                                                         |
 |-------------------------------|------------------------------------------------------------------------------------------------|
-| `GET /api/live`               | Überschrift, vier Werte, Züge, Ladesäulen, Wetter; je Block `updatedAt`, `stale`, `source`      |
+| `GET /api/live`               | Überschrift, vier Werte, Züge, Ladesäulen, Wetter, Block `rain` des Radars; je Block `updatedAt`, `stale`, `source` |
+| `GET /api/radar`              | Raster des Regenradars: Stufen 0 bis 7 je Zelle (Bytes in Base64), Zeiten, Messung oder Vorhersage, Ecken; `ETag` |
 | `GET /api/events`             | die letzten 20 Ereignisse                                                                      |
 | `GET /api/plants`             | einzeln darstellbare Anlagen, täglich aktualisiert                                             |
 | `GET /api/meta`               | Version, Stand der Stadtdaten, Quellen und Lizenzen                                            |
 | `GET /api/status`             | Alter und letzter Fehler je Quelle; HTTP 503, wenn eine Pflichtquelle veraltet ist             |
-| `/api/internal/cron/live`     | sammelt Züge, Solar, Ladesäulen und Wetter; nur mit `CRON_TOKEN`                               |
+| `/api/internal/cron/live`     | sammelt Züge, Solar, Ladesäulen, Wetter und Regenradar; nur mit `CRON_TOKEN`                   |
 | `/api/internal/cron/daily`    | holt Anlagen und räumt auf; nur mit `CRON_TOKEN`                                               |
 
 Jede Arbeit des Crons steckt in einem Service, den auch ein Console-Command aufruft (`app:live:collect`, `app:daily`).
 Jede Quelle wird für sich abgefragt: Fällt eine aus, laufen die anderen weiter. `/api/live` antwortet mit `ETag` und
 `Cache-Control: public, max-age=30`. Der Browser fragt jede Minute und pausiert, wenn der Tab nicht sichtbar ist.
+`/api/radar` lädt er nur, wenn der Block `rain` Niederschlag meldet oder ankündigt oder jemand die Ansicht „Himmel“
+öffnet. Die Antwort bleibt nach gzip unter 60 kB; sonst liefert sie nur jedes zweite Bild (alle zehn Minuten).
 
 ---
 
@@ -168,8 +187,10 @@ Jede Quelle wird für sich abgefragt: Fällt eine aus, laufen die anderen weiter
 | Solar        | 5 Minuten     | 45 Minuten    | Module neutral, Wert mit Uhrzeit                                  |
 | Ladesäulen   | 10 Minuten    | 45 Minuten    | alle Säulen grau                                                  |
 | Wetter       | 15 Minuten    | 90 Minuten    | klarer Himmel nach Sonnenstand, Wert „keine aktuellen Daten“      |
+| Regenradar   | 5 Minuten     | 20 Minuten    | Regen und Schneefall nach dem Wetter; Karte „Keine aktuellen Radardaten.“ |
 
-Bei den Zügen zählt zusätzlich `collector.stale` von Singoldtakt. Die Grenzen liegen in der Config.
+Bei den Zügen zählt zusätzlich `collector.stale` von Singoldtakt. Die Grenzen liegen in der Config. Das Regenradar
+ist keine Pflichtquelle: Fehlt es, bleibt `/api/status` bei 200.
 
 ### 5.2 Züge
 
@@ -205,9 +226,10 @@ Regeln in fester Reihenfolge, die erste zutreffende gewinnt. Die Schwellen liege
 | 1    | nächster Zug in höchstens 20 Minuten fällt aus                | „Der 07:00 nach Augsburg fällt aus.“                        |
 | 2    | Zug fährt gerade ein, mindestens 5 Minuten zu spät            | „Der 07:00 nach Augsburg rollt ein. Sechs Minuten zu spät.“ |
 | 3    | Schneefall oder starker Regen                                 | „Es schneit in Schwabmünchen.“                              |
-| 4    | Solarstrom deckt rechnerisch den Verbrauch                    | „Die Sonne versorgt gerade die ganze Stadt.“                |
-| 5    | alle Ladepunkte mit Status belegt                             | „Alle gemeldeten Ladepunkte sind belegt.“                   |
-| 6    | sonst nach Tageszeit                                          | „Der nächste Zug nach Augsburg kommt in 12 Minuten.“        |
+| 4    | Niederschlag beginnt laut Radar in höchstens 30 Minuten       | „Regen in etwa 20 Minuten.“, „Schnee in etwa 20 Minuten.“   |
+| 5    | Solarstrom deckt rechnerisch den Verbrauch                    | „Die Sonne versorgt gerade die ganze Stadt.“                |
+| 6    | alle Ladepunkte mit Status belegt                             | „Alle gemeldeten Ladepunkte sind belegt.“                   |
+| 7    | sonst nach Tageszeit                                          | „Der nächste Zug nach Augsburg kommt in 12 Minuten.“        |
 
 Eine Überschrift bleibt mindestens zwei Minuten stehen, außer ihre Grundlage stimmt nicht mehr.
 
@@ -220,11 +242,27 @@ des Tages, neuer Höchstwert des Tages am Abend, alle Ladepunkte belegt, Schneef
 
 | Einstufung | Was                                                                                                     |
 |------------|---------------------------------------------------------------------------------------------------------|
-| Gemessen   | Gebäudehöhen und Dachformen (amtlich), Zugzeiten, Status der Ladesäulen                                  |
-| Geschätzt  | Solarleistung, Wetter (Modell)                                                                          |
-| Gezeichnet | Farben, Fenster, Lage der Module, die meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos |
+| Gemessen   | Gebäudehöhen und Dachformen (amtlich), Zugzeiten, Status der Ladesäulen, Regenradar bis zum jüngsten Lauf |
+| Geschätzt  | Solarleistung, Wetter (Modell); die Vorhersage des Regenradars ist gerechnet                             |
+| Gezeichnet | Farben, Fenster, Lage der Module, die meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos, Tropfen, Flocken, Regenschleier und Wolken |
 
 Autos und Menschen im Bild sind Dekoration. Ihre Menge ändert sich nie so, dass sie wie eine Messung wirkt.
+
+### 5.8 Regenradar
+
+- **Eine Wahrheit:** Solange das Radar frisch ist, entscheidet es, ob und wie stark es in der Stadt fällt: für das
+  Bild, den Wert „Himmel“, die Überschrift und die Ereignisse. Sonst gilt Open-Meteo. Die Art (Regen, Schnee) kommt
+  immer aus Open-Meteo.
+- **Stadt:** Mittel der 3 × 3 Zellen um die Stadtmitte. Niederschlag ab 0,25 mm je Stunde in mindestens zwei Bildern
+  nacheinander. Zustand `dry`, `falling` oder `coming`, dazu Beginn, Ende und stärkster Wert. Zeiten auf fünf Minuten
+  gerundet, immer „etwa“. Ein Beginn wird nur genannt, wenn er höchstens 60 Minuten entfernt ist.
+- **Bild:** Regen und Schnee fallen nur, wo die Zelle etwas zeigt, weich überblendet zwischen Bildern und
+  Nachbarzellen. Bis zwei Kilometer außerhalb der Stadt Regenschleier, wo das Radar dort etwas zeigt, weiter außen
+  nichts. Wolken über nassen Zellen dunkler. Die Uhr entscheidet über das Bild, notfalls aus der Vorhersage. Die
+  Grenzen aus `sky.ts` (Zahl der Tropfen, Bildrate, `prefers-reduced-motion`) gelten weiter.
+- **Karte:** in der Ansicht „Himmel“, Norden oben, Schwabmünchen in der Mitte, Augsburg und Landsberg am Lech als
+  Punkte, Schieber von minus 30 Minuten bis plus zwei Stunden, Vorhersage als solche beschriftet, Legende in mm je
+  Stunde, derselbe Inhalt als Satz.
 
 ---
 
@@ -392,7 +430,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 
 ### Phase 9: Später
 - [ ] Kioskmodus unter `/kiosk` für Bildschirme: langsamer Rundflug, keine Bedienung
-- [ ] Regenradar des Deutschen Wetterdienstes über der Stadt
+- [x] Regenradar des Deutschen Wetterdienstes über der Stadt (Abschnitte 3.7 und 5.8)
 - [ ] Amtliche Warnungen (NINA)
 - [ ] Flugzeuge über der Stadt (ADSB.lol, ODbL)
 - [ ] Busse, wenn der AVV Echtzeitdaten mit passender Lizenz anbietet; reine Fahrplanfahrten wären als solche zu kennzeichnen

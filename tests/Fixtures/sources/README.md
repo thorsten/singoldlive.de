@@ -1,7 +1,8 @@
 # Antworten der Quellen für Tests
 
-Alle HTTP-Aufrufe in Tests sind gemockt (`MockHttpClient`). Die Dateien hier sind die Antworten dafür. Alle sind echt
-(`real-*`); selbst gebaute Dateien gibt es nicht mehr.
+Alle HTTP-Aufrufe in Tests sind gemockt (`MockHttpClient`); ein Test, der trotzdem ins Netz will, scheitert
+(`tests/Support/NoNetwork.php`). Die Dateien hier sind die Antworten dafür. Alle sind echt (`real-*`). Selbst gebaut
+ist nur das Regenradar, und das liegt nicht hier, sondern im Code (siehe unten).
 
 ## Echt (`real-*`)
 
@@ -35,3 +36,17 @@ Tests nennt, was er geändert hat. Die Form bleibt die der echten Antwort.
 
 Neue Stichprobe: `make samples` (braucht Netzzugang) legt die Antworten in `var/samples` ab. Wer sie hierher kopiert,
 stellt die Uhr in `LiveTestCase` nach und passt die erwarteten Werte in den Tests an.
+
+## Regenradar: selbst gebaut, echte Antwort fehlt noch
+
+Für Bright Sky (`GET https://api.brightsky.dev/radar`, docs/PLAN.md 3.7) gibt es noch **keine echte Antwort**: Die
+Umgebung, in der das Radar entstand, kam nicht ins Netz. Alle Radar-Antworten der Tests baut
+`tests/Support/BuiltRadar.php` (trocken, Front von Westen, Regen hört auf, Lücken), in der Form, die die Dokumentation
+von Bright Sky beschreibt: `radar[]` mit `timestamp`, `source` und `precipitation_5` (Base64, zlib, 2-Byte-Zahlen),
+dazu `geometry`, `bbox` und `latlon_position`. Die Ecken sind aus der veröffentlichten Projektion des DWD für den
+Ausschnitt gerechnet, nicht abgelesen. Nichts davon ist eine Messung.
+
+Echte Antwort holen: `make samples` (oder `php bin/console app:live:fetch-samples`) legt sie ungekürzt als
+`var/samples/real-brightsky-radar.json` ab. Danach hierher kopieren, einen Test gegen die Datei ergänzen und prüfen,
+ob `geometry` und `bbox` so geschachtelt sind, wie `BrightSkyGeometry` sie liest (offener Punkt in
+`docs/DECISIONS.md`).
