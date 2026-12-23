@@ -12,3 +12,12 @@ Ausliefern auf die Uhr des Rechners, wie das Backend.
 
 `plants.json` (`/api/plants`) ist eine echte Antwort von `https://singoldlive.de/api/plants` vom 22.12.2026, 12:19 Uhr
 UTC, gekürzt wie `tests/Fixtures/sources/real-singoldstrom-plants.json` (11 von 62 Anlagen).
+
+`radar-front.json` und `radar-none.json` sind Antworten von `/api/radar`, erzeugt aus dem Backend im Testmodus
+(`UPDATE_FIXTURES=1 vendor/bin/phpunit --filter RadarFixtureTest`; derselbe Test prüft bei jedem Lauf, dass das Backend
+noch genau diese Dateien liefert). Die Antwort von Bright Sky dahinter ist **selbst gebaut**
+(`tests/Support/BuiltRadar.php`), keine Messung: `radar-front.json` ist eine Regenfront, die von Westen kommt und alle
+fünf Minuten eine Zelle weiter nach Osten rückt (Lauf 21.12.2026, 19:15 Uhr Ortszeit, 31 Bilder), `radar-none.json` der
+Stand vor dem ersten Abruf. Der Testserver liefert `radar-none.json`; `live.json` hat noch keinen Block `rain` (siehe
+oben: nicht von Hand ergänzt), die Seite behandelt das wie „kein Radar“. Den Block `rain` und die Verschiebung der Front
+auf den Mittag baut `e2e/radar.spec.ts` selbst und nennt das dort.
