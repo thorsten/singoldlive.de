@@ -178,6 +178,9 @@ def test_strip_medians_within_a_metre(result: terrain.TerrainResult, x0: int, ex
     columns = slice((x0 - raster.x0) // 10, (x0 - raster.x0) // 10 + 11)
     rows = slice((0 - raster.z0) // 10, (0 - raster.z0) // 10 + 21)
     assert float(np.median(raster.heights[rows, columns])) / 10 + BASE == pytest.approx(expected, abs=1.0)
+    # The raster where the houses stand: there it must repeat the check value, away from them it is a guess
+    under = [terrain.height_at(raster, p.x, p.z) + BASE for p in result.points if x0 <= p.x < x0 + 100 and 0 <= p.z < 200]
+    assert float(np.median(under)) == pytest.approx(expected, abs=0.8)
 
 
 @raw
