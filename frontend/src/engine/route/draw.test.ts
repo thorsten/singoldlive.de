@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAND_LIFT, routeBand, routeView, walkerAt, walkerSeconds } from './draw';
+import { BAND_LIFT, BAND_WIDTH, routeBand, routeView, walkerAt, walkerSeconds } from './draw';
 
 // Selbst gebautes Beispiel: 100 m nach Osten, davon 20 m in einer Unterführung
 const points = [
@@ -13,8 +13,21 @@ describe('routeBand', () => {
     const flat = routeBand(points);
     expect(flat.solid.length).toBe(10 * 2 * 9);
     expect(flat.solid[1]).toBeCloseTo(BAND_LIFT);
+    expect(flat.solid[2]).toBeCloseTo(-BAND_WIDTH / 2);
     const hilly = routeBand(points, (x) => x / 10);
     expect(hilly.solid[4]).toBeCloseTo(0.8 + BAND_LIFT);
+  });
+
+  it('faces up, so the camera above sees it', () => {
+    const t = routeBand(points).solid;
+    for (let k = 0; k < 18; k += 9) {
+      const [ax, ay, az, bx, by, bz, cx, cy, cz] = [...t.slice(k, k + 9)] as number[];
+      const ny = (bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!);
+      expect(ny, `triangle ${k / 9}`).toBeGreaterThan(0);
+      void ay;
+      void by;
+      void cy;
+    }
   });
 
   it('is dashed in underpasses', () => {
@@ -39,6 +52,13 @@ describe('routeView', () => {
     expect(long.distance).toBeGreaterThan(2000);
     expect(narrow.distance).toBeGreaterThan(long.distance);
     expect(routeView([], 1).distance).toBe(1000);
+    // Die Tafel verdeckt links oder oben einen Teil: weiter weg, Blickpunkt zur Tafel hin verschoben
+    const left = routeView([{ x: 0, z: 0 }, { x: 0, z: 2000 }], 1.6, 'left');
+    expect(left.distance).toBeGreaterThan(long.distance);
+    expect(left.x).toBeLessThan(0);
+    const top = routeView([{ x: 0, z: 0 }, { x: 0, z: 2000 }], 0.5, 'top');
+    expect(top.z).toBeLessThan(1000);
+    expect(top.x).toBe(0);
   });
 });
 

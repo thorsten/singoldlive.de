@@ -528,7 +528,8 @@ export class Engine {
       this.routeMoving = route !== null;
       this.canvas.dataset['route'] = route === null ? '' : String(route.points.length);
       if (route !== null) {
-        this.flyTo(routeView(route.points, this.aspect()));
+        // Die Tafel oben links: am Telefon (hochkant) oben, sonst links
+        this.flyTo(routeView(route.points, this.aspect(), this.aspect() < 0.8 ? 'top' : 'left'));
       }
       this.invalidate();
     });

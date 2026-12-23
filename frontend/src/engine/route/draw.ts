@@ -7,8 +7,8 @@ import { Route as Line } from '../trains';
 import type { RoutePoint } from './router';
 
 /** Breite des Bands in Metern und Höhe über dem Boden */
-export const BAND_WIDTH = 3.2;
-export const BAND_LIFT = 0.45;
+export const BAND_WIDTH = 6;
+export const BAND_LIFT = 0.6;
 /** Strich und Lücke in Unterführungen (Meter) */
 export const DASH = 4;
 export const GAP = 3;
@@ -30,9 +30,9 @@ function quad(out: number[], ax: number, az: number, bx: number, bz: number, hei
   const nz = ((bx - ax) / length) * (BAND_WIDTH / 2);
   const ya = height(ax, az) + BAND_LIFT;
   const yb = height(bx, bz) + BAND_LIFT;
-  // Zwei Dreiecke, von oben gesehen gegen den Uhrzeigersinn (Normale nach oben)
-  out.push(ax - nx, ya, az - nz, bx - nx, yb, bz - nz, bx + nx, yb, bz + nz);
-  out.push(ax - nx, ya, az - nz, bx + nx, yb, bz + nz, ax + nx, ya, az + nz);
+  // Zwei Dreiecke mit der Normale nach oben (y), sonst lässt three.js die Rückseite weg
+  out.push(ax - nx, ya, az - nz, bx + nx, yb, bz + nz, bx - nx, yb, bz - nz);
+  out.push(ax - nx, ya, az - nz, ax + nx, ya, az + nz, bx + nx, yb, bz + nz);
 }
 
 /**
@@ -67,8 +67,11 @@ export function routeBand(points: readonly RoutePoint[], height: HeightAt = () =
 /** Senkrechter Öffnungswinkel der Kamera in Grad (Engine.ts) */
 const FOV = 30;
 
-/** Blick, in dem die ganze Route liegt: von Süden, schräg von oben, mit Rand */
-export function routeView(points: readonly { x: number; z: number }[], aspect: number): View {
+/**
+ * Blick, in dem die ganze Route liegt: von Süden, schräg von oben, mit Rand. panel: wo die Tafel das Bild verdeckt
+ * (am Rechner links etwa ein Drittel, am Telefon oben etwa zwei Fünftel); die Route rückt in den freien Teil.
+ */
+export function routeView(points: readonly { x: number; z: number }[], aspect: number, panel: 'left' | 'top' | null = null): View {
   let x0 = Infinity;
   let x1 = -Infinity;
   let z0 = Infinity;
@@ -88,8 +91,15 @@ export function routeView(points: readonly { x: number; z: number }[], aspect: n
   // Fenster rückt flyTo selbst weiter weg (camera.ts, fitDistance)
   const depth = (z1 - z0) * Math.sin((elevation * Math.PI) / 180) + 40;
   const width = x1 - x0 + 40;
-  const distance = (Math.max(depth, width / Math.max(1, aspect)) * 1.25) / (2 * half);
-  return { x: (x0 + x1) / 2, y: 0, z: (z0 + z1) / 2, distance: Math.max(120, distance), azimuth: 0, elevation };
+  const covered = panel === 'left' ? 0.34 : panel === 'top' ? 0.4 : 0;
+  const fit = Math.max(depth, width / Math.max(1, aspect)) * 1.25;
+  const distance = Math.max(120, fit / (1 - covered) / (2 * half));
+  // Sichtbare Breite und Tiefe am Blickpunkt; der Blickpunkt rückt um die halbe verdeckte Fläche zur Tafel hin
+  const spanX = 2 * distance * half * Math.max(1, aspect);
+  const spanZ = (2 * distance * half) / Math.sin((elevation * Math.PI) / 180);
+  const x = (x0 + x1) / 2 - (panel === 'left' ? (spanX * covered) / 2 : 0);
+  const z = (z0 + z1) / 2 - (panel === 'top' ? (spanZ * covered) / 2 : 0);
+  return { x, y: 0, z, distance, azimuth: 0, elevation };
 }
 
 /** Sekunden, die die Figur für die ganze Strecke braucht: zügig, aber zu sehen */

@@ -92,7 +92,10 @@ export function HouseFinder({
   open = true,
   onRoute,
   onPlace,
+  folded = false,
 }: {
+  /** Am Telefon das gewählte Haus zuklappen (die Routenplanung steht darüber), damit die Stadt zu sehen bleibt */
+  folded?: boolean;
   onShow?: (address: Address) => void;
   /** „Von hier“, „Hierher“, „Zum Bahnhof“ am gewählten Haus */
   onRoute?: (kind: 'from' | 'to' | 'station', end: Endpoint) => void;
@@ -222,7 +225,7 @@ export function HouseFinder({
       ) : null}
 
       {selected === null ? null : (
-        <section id="haus" aria-label="Mein Haus" className="mt-3 border-t border-panel-line pt-3">
+        <section id="haus" aria-label="Mein Haus" className={`mt-3 border-t border-panel-line pt-3 ${folded ? 'max-sm:hidden' : ''}`}>
           <div className="flex items-center justify-between gap-2">
             <p className="font-bold">
               {selected.street} {selected.number}

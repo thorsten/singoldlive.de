@@ -140,7 +140,7 @@ export function RoutePlanner({
                 </li>
               ))}
             </ol>
-            <p className="mt-1 text-xs text-panel-soft">Gerechnet nur in diesem Browser. Tempo angenommen, die Karte kann veraltet sein.</p>
+            <p className="mt-1 text-xs text-panel-soft max-sm:hidden">Gerechnet nur in diesem Browser. Tempo angenommen, die Karte kann veraltet sein.</p>
           </>
         ) : null}
       </div>

@@ -196,6 +196,7 @@ export function HomePage() {
             roof={homeRoof}
             onChosen={() => setSearching(false)}
             onRoute={routeTo}
+            folded={trip !== null}
             onPlace={(found) => routeTo('to', { label: found.name, x: found.x, z: found.z })}
             onShow={(address) => {
               setPlace(null);
