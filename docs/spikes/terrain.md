@@ -1,5 +1,8 @@
 # Versuch „Gelände“
 
+> **Umgesetzt am 23.12.2026** gegen die Empfehlung unten, siehe `docs/DECISIONS.md` („Gelände für alle“) und
+> `docs/terrain/README.md`. Schalter, Ausschnitt und `make terrain-serve` gibt es nicht mehr.
+
 Branch `spike/terrain`, Auftrag: `data/raw/gelaende/AUFTRAG.md`. Maßstab 1:1, keine Überhöhung. Zuerst acht Kacheln (`i` −3 bis 0, `j` −1 bis 0),
 danach auf Wunsch die **ganze Stadt** (120 Kacheln). Schalter: `?gelaende=1` (mit) und `?gelaende=0` (dieselbe Stadt flach), nur in Entwicklung
 und in Builds mit `VITE_TERRAIN=1`; `&ausschnitt=1` zeigt nur die acht Kacheln, alle auf einmal geladen (Bildpaare und Messwerte unten).

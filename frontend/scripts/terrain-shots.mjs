@@ -135,11 +135,16 @@ const SHOTS = {
     await view.page.waitForTimeout(12_000);
     // Flacher Blick von Süden: Shift und Pfeil nach unten neigen in Schritten von 5 Grad
     await view.page.locator('canvas').focus();
-    for (let k = 0; k < 6; k++) {
+    // Die Belegung der Tasten erscheint, solange die Stadt per Tastatur den Fokus hat; fürs Bild ausblenden
+    await view.page.addStyleTag({ content: '#stadt-tasten { display: none !important; }' });
+    for (let k = 0; k < 3; k++) {
+      await view.page.keyboard.press('+');
+    }
+    for (let k = 0; k < 5; k++) {
       await view.page.keyboard.press('Shift+ArrowDown');
     }
     await settle(view.page, 3);
-    await save('route-ueber-die-stufe-flach', view, 'Derselbe Weg, flacher Blick (30 Grad tiefer geneigt)');
+    await save('route-ueber-die-stufe-flach', view, 'Derselbe Weg, näher und flacher (dreimal Plus, 25 Grad tiefer geneigt)');
   },
   regen: async (browser) => save('regen', await open(browser, { time: NOON, data: rain }), 'Regen am Mittag, Wind aus Westen'),
   nacht: async (browser) => save('nacht', await open(browser, { time: NIGHT }), 'Startansicht um 19:15 Uhr'),

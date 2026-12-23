@@ -262,11 +262,18 @@ des Tages, neuer Höchstwert des Tages am Abend, alle Ladepunkte belegt, Schneef
 
 | Einstufung | Was                                                                                                     |
 |------------|---------------------------------------------------------------------------------------------------------|
-| Gemessen   | Gebäudehöhen und Dachformen (amtlich), Zugzeiten, Status der Ladesäulen, Regenradar bis zum jüngsten Lauf |
-| Geschätzt  | Solarleistung, Wetter (Modell); die Vorhersage des Regenradars ist gerechnet                             |
+| Gemessen   | Gebäudehöhen, Dachformen und Bodenhöhe je Gebäude (amtlich), Zugzeiten, Status der Ladesäulen, Regenradar bis zum jüngsten Lauf |
+| Geschätzt  | Solarleistung, Wetter (Modell); die Vorhersage des Regenradars ist gerechnet; Gelände zwischen den Gebäuden (berechnet) |
 | Gezeichnet | Farben, Fenster, Lage der Module, die meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos, Tropfen, Flocken, Regenschleier und Wolken |
 
 Autos und Menschen im Bild sind Dekoration. Ihre Menge ändert sich nie so, dass sie wie eine Messung wirkt.
+
+**Gelände** (seit 23.12.2026 für alle, `docs/DECISIONS.md`): Maßstab 1:1. Höhenraster (10 m) aus den amtlichen
+Bodenhöhen der LoD2-Gebäude (CC BY 4.0, bearbeitet), dazwischen berechnet; an Wiesen, Fluss und Gleisen ungenau. Im
+Browser zusätzlich geformt: Gleise höchstens 1 % Steigung, Wasser nie bergauf und quer waagerecht, ebene Zellen (10 cm)
+zu Blöcken zusammengefasst (höchstens 20 cm neben dem Raster). Raster im Manifest (`terrain`, Prüfsumme, Lizenz), im
+Cache des Service Workers und im Budget des ersten Blicks. Lädt es nicht, bleibt die Stadt flach. DGM1 ist nicht
+eingebaut; das Einlesen ist so getrennt, dass es dasselbe Raster schreiben kann (`scripts/city/terrain.py`).
 
 ### 5.8 Regenradar
 
@@ -458,10 +465,26 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
       mit 3 Minuten Puffer nach Plan, Verspätung nur daneben, ausgefallene Züge übersprungen, bei alten Daten nur Weg und Dauer
 - [x] Oberfläche (abgelöst durch die Hauskarte, docs/DESIGN.md): „Von hier“, „Hierher“, „Zum Bahnhof“ in der Karte eines Hauses, „Mein Haus“ als Vorschlag für den
       Start, Orte aus `places-osm.json` in der Suche, zu Fuß und Rad, Wegbeschreibung als Liste; keine eigene Tafel
-- [x] Engine: helles Band über den Wegen (Gelände: `heightAt`), in Unterführungen gestrichelt, Schilder an Start und Ziel,
+- [x] Engine: helles Band über den Wegen (auf dem Gelände), in Unterführungen gestrichelt, Schilder an Start und Ziel,
       Kamera zeigt die ganze Route, kleine Figur läuft einmal (nicht bei `prefers-reduced-motion`)
 - [x] Playwright: Haus wählen, „Zum Bahnhof“, Bildschirmfoto Desktop und Telefon, keine Adresse im Netzwerkprotokoll
 - [ ] Fünf Routen aus Ortskenntnis prüfen (Betreiber)
+
+### Phase 8b: Gelände für alle (Auftrag vom 23.12.2026)
+- [x] Gelände als Normalfall in der ausgelieferten Seite; Schalter, Ausschnitt, Statuszeile und URL-Parameter des
+      Versuchs entfernt, intern abschaltbar (`VITE_TERRAIN=0`)
+- [x] Eine Bodenhöhe für Hauptthread und Worker (`engine/groundModel.ts`): Züge samt Schildern, Bahnsteige, Ladesäulen,
+      Ortsschilder, „Mein Haus“, Route, Solarmodule
+- [x] Kamera relativ zum Boden (Blickziele, Startansicht, `houseView`, `clampView`, `targetCorrection`), nie unter dem Boden
+- [x] Schatten, Grundplatte, Regen, Schnee und Schleier relativ zum Boden am Blickpunkt; Grundplatte als grobes Netz
+      knapp unter dem Gelände, ohne Kante zu noch nicht geladenen Kacheln
+- [x] Gleise geglättet (höchstens 1 %), Bahnsteige und Züge darauf, Gelände angeschlossen
+- [x] Wasser nie bergauf, quer waagerecht (Wasserläufe in `osm/water.bin`)
+- [x] Höhenraster im Manifest mit Prüfsumme und Lizenz, im Service Worker und im Budget; ohne Raster flach
+- [x] Ebene Zellen nicht zerschneiden: +14,1 % gezeichnete Dreiecke (Ziel höchstens 15 %)
+- [x] Standbild neu, Vorschaubild geprüft (enthält keine Stadt), Startkacheln geprüft
+- [x] `/methodik`, Plan und Entscheidungen
+- **Meilenstein:** Das Gelände ist für alle sichtbar; Tests zeigen, dass nichts unter dem Boden liegt.
 
 ### Phase 9: Später
 - [ ] Kioskmodus unter `/kiosk` für Bildschirme: langsamer Rundflug, keine Bedienung

@@ -27,13 +27,14 @@ export function MethodologyPage() {
         <tbody>
           <tr>
             <td className="font-bold">Gemessen</td>
-            <td>Gebäudehöhen und Dachformen (amtlich), Zugzeiten, Status der Ladesäulen, Niederschlag im Regenradar bis zum jüngsten Bild</td>
+            <td>Gebäudehöhen, Dachformen und die Bodenhöhe an jedem Gebäude (amtlich), Zugzeiten, Status der Ladesäulen, Niederschlag im Regenradar bis zum jüngsten Bild</td>
           </tr>
           <tr>
             <td className="font-bold">Geschätzt</td>
             <td>
               Solarleistung (aus den Anlagen im Marktstammdatenregister und dem Wetter), Wetter (Modellwerte, keine Messstation),
-              Höhe und Dach der Häuser ohne amtliches Modell (aus OpenStreetMap), die Vorhersage des Regenradars (gerechnet)
+              Höhe und Dach der Häuser ohne amtliches Modell (aus OpenStreetMap), die Vorhersage des Regenradars (gerechnet), das
+              Gelände zwischen den Gebäuden (berechnet, siehe unten)
             </td>
           </tr>
           <tr>
@@ -215,6 +216,22 @@ export function MethodologyPage() {
         lokalen Speicher des eigenen Browsers, niemand sonst sieht es.
       </p>
 
+      <h2>Gelände</h2>
+      <p>
+        Die Stadt steht auf ihrem Gelände, im Maßstab 1:1 und ohne Überhöhung. Von der Singold nach Osten steigt der Boden um
+        rund zehn Meter. Die Höhen stammen aus den amtlichen Bodenhöhen der Gebäude (3D-Gebäudemodelle der Bayerischen
+        Vermessungsverwaltung, CC BY 4.0, bearbeitet): Jedes amtliche Gebäude steht auf seiner eigenen Bodenhöhe. Dazwischen
+        ist der Boden berechnet, auf einem Raster von zehn Metern aus den vier nächsten Gebäuden. Wo keine Häuser stehen, an
+        Wiesen, an der Singold und an den Gleisen, ist er deshalb ungenau; ein Flussbett ist nicht vermessen.
+      </p>
+      <p>
+        Zwei Dinge sind zusätzlich gerechnet, nicht gemessen: Die Gleise liegen auf einer geglätteten Höhe, die höchstens 1 %
+        steigt, und das Gelände daneben schließt daran an. Bäche und die Singold fließen nie bergauf und liegen quer
+        waagerecht. Wo der Boden auf zehn Zentimeter eben ist, ist er zu größeren Flächen zusammengefasst; dort weicht er
+        höchstens 20 Zentimeter vom Raster ab. Züge, Bahnsteige, Ladesäulen, Schilder, „Mein Haus“ und Wege stehen auf
+        diesem Boden.
+      </p>
+
       <h2>Wege zu Fuß und mit dem Rad</h2>
       <p>
         Wege rechnet Ihr Browser selbst auf dem Wegenetz aus OpenStreetMap; Adressen und Routen verlassen das Gerät nicht.
@@ -319,8 +336,8 @@ export function MethodologyPage() {
           erzeugten Kartendateien stehen ebenfalls unter der ODbL.
         </li>
         <li>
-          Gebäude: Bayerische Vermessungsverwaltung – <a href="https://www.geodaten.bayern.de">www.geodaten.bayern.de</a>, CC BY
-          4.0, bearbeitet.
+          Gebäude und Bodenhöhen: Bayerische Vermessungsverwaltung – <a href="https://www.geodaten.bayern.de">www.geodaten.bayern.de</a>,
+          CC BY 4.0, bearbeitet (das Gelände dazwischen ist daraus berechnet).
         </li>
       </ul>
       <p>

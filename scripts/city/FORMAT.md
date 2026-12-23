@@ -22,6 +22,8 @@ gegeneinander.
 | `lod2/x{i}z{j}.bin`          | LoD2-Gebäude einer Kachel                             | CC BY 4.0  |
 | `osm/x{i}z{j}.bin`           | OSM-Gebäude, Flächen, Wege, Bahnsteige, Bäume, Silos, Schlote einer Kachel | ODbL 1.0 |
 | `osm/trains.bin`             | die zwei Zugwege (Süd–Nord und zurück), ganze Stadt    | ODbL 1.0   |
+| `osm/water.bin`              | Wasserläufe der ganzen Stadt, ungeschnitten und in Fließrichtung (Abschnitt Wege, nur Art 8); für das Gelände | ODbL 1.0 |
+| `terrain/lod2-terrain.dat`   | Höhenraster (10 m) aus den Bodenhöhen der LoD2-Gebäude und Bodenhöhe je Gebäude; Aufbau in `terrain.py`, im Manifest unter `terrain` | CC BY 4.0 |
 | `osm/paths.bin`              | Wegenetz für Wege zu Fuß und mit dem Rad, ganze Stadt; lädt erst mit der Routenplanung | ODbL 1.0 |
 | `addresses-lod2.json`        | amtliche Adressen aus LoD2 (xAL)                      | CC BY 4.0  |
 | `addresses-osm.json`         | Adressen aus OpenStreetMap, auch an LoD2-Gebäuden     | ODbL 1.0   |

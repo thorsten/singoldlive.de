@@ -1,0 +1,13 @@
+[
+ {
+  "name": "route-ueber-die-stufe-flach",
+  "note": "Derselbe Weg, näher und flacher (dreimal Plus, 25 Grad tiefer geneigt)",
+  "terrain": "on",
+  "tiles": 120,
+  "target": "-661.2 18.3",
+  "cameraHeight": 632.1,
+  "distance": 1392.3,
+  "route": "234",
+  "problems": []
+ }
+]

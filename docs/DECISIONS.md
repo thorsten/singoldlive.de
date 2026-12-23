@@ -941,8 +941,8 @@ Auftrag `data/raw/route/AUFTRAG.md`. Zwei Häuser oder Orte wählen, den Weg in 
   Wegbeschreibung erst auf (für Screenreader steht sie immer da), und das gewählte Haus der Suche klappt zu.
 - **Engine.** Rechnen in `engine/route/draw.ts` (Band, Blick, Figur; getestet), Zeichnen in `engine/webgl/RouteLayer.ts`
   (von der Abdeckung ausgenommen wie der übrige WebGL-Teil, geprüft mit Playwright). Das Band ist 6 m breit, damit es
-  auch in der Übersicht zu sehen ist. Der Blick rückt die Route aus der Tafel heraus. Mit Gelände (Versuch,
-  `?gelaende=1`) folgt das Band `heightAt` aus `terrain.ts`.
+  auch in der Übersicht zu sehen ist. Der Blick rückt die Route aus der Tafel heraus. Das Band folgt dem Gelände
+  (`groundAt` aus `groundModel.ts`).
 - **Offen für den Betreiber:** fünf Routen aus Ortskenntnis prüfen (Ausgabe von `scripts/route-samples.mjs`).
 
 ## Hauskarte für Desktop und Telefon (24.12.2026)
@@ -1038,11 +1038,9 @@ Auftrag `data/raw/avv/AUFTRAG.md`, Branch `feat/bus-stops`.
   `https://www.avv-augsburg.de/aktivvo-buchung` laut Seite des AVV zum Gebiet Schwabmünchen. Feiertage kennt die Seite
   nicht; an Werktagen steht deshalb „an Feiertagen 7 bis 24 Uhr“ dabei, statt einen Feiertagskalender zu pflegen. Die
   eigenen Haltepunkte des AktiVVo fehlen in beiden Quellen und sind auf `/methodik` als Lücke genannt.
-- **Gelände.** Der Auftrag setzt `feat/terrain` voraus; der Branch ist noch nicht gemergt und lässt sich nicht ohne
-  Konflikt auf `main` mergen. `feat/bus-stops` baut deshalb auf `main` und stellt die Masten auf den Boden der Engine
-  (`groundHeight()`): heute ohne Gelände auf 0, mit Gelände auf `heightAt`. Nach dem Merge von `feat/terrain` stehen
-  sie ohne Änderung auf dem Gelände. Der Betreiber hat am 24.12.2026 entschieden, es so zu lassen: erst
-  `feat/terrain` mergen, dann `feat/bus-stops`.
+- **Gelände.** Der Auftrag setzt `feat/terrain` voraus. `feat/bus-stops` kam zuerst nach `main`; beim anschließenden
+  Merge von `feat/terrain` (24.12.2026) stehen die Masten auf `this.height` der Engine, also auf dem Gelände (`heightAt`).
+  Die Bushaltestellen laden erst nach dem Gelände.
 - **Schilder.** Masten und Schilder sind zwei `InstancedMesh`, zusammen zwei Zeichenaufrufe (`data-bus-stop-calls`).
   Name ab 1600 m Abstand wie die Orte, sonst nur das Zeichen. Wo ein festes Ortsschild gleichen Namens näher als
   120 m steht (Bahnhof), trägt der Mast nur das Zeichen, seitlich versetzt; das Zugschild bleibt frei (e2e).
@@ -1052,3 +1050,50 @@ Auftrag `data/raw/avv/AUFTRAG.md`, Branch `feat/bus-stops`.
   ist eine echte Antwort des eigenen Backends. Die e2e-Tests ändern für die Karte mit Linien nur die Gültigkeit des
   echten Fahrplans und sagen das.
 
+## Gelände für alle (Auftrag vom 23.12.2026)
+
+**Entscheidung des Betreibers gegen die Empfehlung.** Der Versuch (`docs/spikes/terrain.md`) riet ab: Bei 1:1 sieht man
+die zehn Meter Stufe kaum, dafür fast doppelt so viele Dreiecke und geratene Höhen an Fluss und Gleisen. Thorsten hat am
+23.12.2026 entschieden, das Gelände trotzdem allen zu zeigen. Umgesetzt nach `data/raw/gelaende-live/AUFTRAG.md`.
+
+- **Raster bleibt reines LoD2.** `terrain/lod2-terrain.dat` enthält nur Bodenhöhen der LoD2-Gebäude (CC BY 4.0) und steht
+  im Manifest unter `terrain` mit Pfad, Prüfsumme, Größe, Lizenz und Bearbeitungsvermerk; `build.py` baut es mit. Gleise
+  und Wasserläufe stammen aus OpenStreetMap (ODbL); damit die Lizenzen getrennt bleiben, formt erst der Browser das
+  Raster (`engine/groundModel.ts`). Neu ist dafür `osm/water.bin` (ganze Wasserläufe in Fließrichtung, ungeschnitten).
+- **Eine Bodenhöhe.** Der Hauptthread formt einmal (rund 60 ms in Node) und schickt das Ergebnis an den Worker der
+  Kacheln (Nachricht `ground`); beide rechnen mit `heightAt` auf demselben Netz. Lädt das Raster nicht, bekommt der
+  Worker `null`, die Stadt bleibt flach und voll bedienbar (`data-terrain` am Canvas: `on`, `flat`, `failed`).
+- **Gleise.** Gleishöhe entlang des östlichen Zugwegs alle 10 m, gleitendes Mittel über ±200 m, dann untere und obere
+  Hülle mit höchstens 1 % Steigung und deren Mittel. Bis 14 m neben einem Gleis liegt das Raster genau darauf, bis 45 m
+  geht es über. Das zweite Gleis nimmt dieselbe Höhe, damit Bahnsteige dazwischen eben liegen. Bis zu 3,9 m weicht die
+  Gleishöhe vom Raster ab (Damm oder Einschnitt; das Raster ist dort ohnehin geraten). Unterführungen bleiben
+  geschlossen: Wo ein Bach unter der Bahn durchgeht, gewinnt das Gleis.
+- **Züge** stehen im Raster auf genau dem gezeichneten Boden, jenseits davon (die Zugwege reichen über die Stadt hinaus)
+  auf der Gleishöhe. Abweichung vom Auftrag „auf diese Höhe“: Die Vereinfachung (unten) verschiebt den Boden um bis zu
+  20 cm gegen die Gleishöhe; ein Wagen auf der reinen Gleishöhe lag dadurch stellenweise 4 cm im Boden. Wagen neigen
+  sich mit dem Gleis.
+- **Wasser.** Je Lauf Stützpunkte alle 5 m, Spiegel am tiefsten Boden quer (Mitte und Ufer), nie höher als davor;
+  Läufe, die am Ende eines anderen beginnen, setzen dessen Spiegel fort. Das Bett liegt 20 cm unter dem Spiegel,
+  2 m über die Ufer hinaus, 14 m Übergang. Wasserflächen an einem Lauf (Wertach) nehmen je Ecke dessen Spiegel,
+  Teiche bleiben waagerecht über dem höchsten Boden.
+- **Leistung: ebene Blöcke.** Zellen, deren Knoten auf 10 cm in der Fläche eines größeren Blocks liegen (1 bis 32
+  Zellen, Vierer-Baum), werden ein Block mit zwei Dreiecken; Ecken kleiner Blöcke auf der Kante eines größeren werden
+  auf diese Kante gelegt, damit keine Ritzen entstehen. Dadurch weicht der Boden höchstens 20 cm (2 × 10 cm) vom Raster
+  ab. Wege und Flächen werden nur an Blockkanten geschnitten, das Bodennetz zeichnet je Block zwei Dreiecke. 5 cm
+  Toleranz hätten kaum Blöcke ergeben, weil das Raster auf Dezimeter gerundet ist. Gemessen mit `make terrain-measure`
+  (ganze Stadt, 120 Kacheln, SwiftShader): 4 413 102 gezeichnete Dreiecke flach, 5 034 367 mit Gelände (+14,1 %,
+  Ziel höchstens 15 %; der Versuch lag bei +26 %), Zeichenaufrufe 883 und 1 003.
+- **Kamera.** Feste Blicke (Startansicht, `PLACES`, `houseView`, Schilder) tragen `y` relativ zum Boden am Ziel;
+  `flyTo` und der Start setzen sie auf den Boden. Der Blickpunkt bleibt zwischen Boden und 80 m darüber, die Kamera
+  mindestens 3 m über dem Boden unter ihr.
+- **Grundplatte** mit Gelände als Netz alle 40 m, je Knoten 30 cm unter dem tiefsten Boden im Umkreis: Sie zeigt sich
+  nur, wo eine Kachel fehlt, und dann ohne Kante (vorher 13 m unter der Bezugshöhe).
+- **Interner Schalter:** ein Build mit `VITE_TERRAIN=0` zeichnet flach (für Messungen); die Adresse schaltet nichts mehr.
+- **Vorschaubild** (`public/og-image.png`) neu erzeugt: bytegleich, es zeigt keine Stadt. **Startkacheln** unverändert,
+  auch mit dem Blick auf dem Boden (`test_terrain.py`).
+- **Bilder:** `docs/terrain/README.md` (`make terrain-shots`).
+- **DGM1** ist nicht Teil des Auftrags. `scripts/city/terrain.py` trennt Quelle und Ausgabe: Eine zweite Quelle schreibt
+  ein `Raster` auf dem Gitter von `grid_extent()` und gibt es `build(raster=…)`; die Gebäude stehen weiter auf ihren
+  amtlichen Bodenhöhen.
+- **Von der Abdeckung ausgenommen** bleibt nur der WebGL-Teil wie bisher (`engine/webgl/**`, Einstieg des Workers);
+  Bodenmodell, Blöcke, Lagen von Zügen, Säulen und Schildern sind reine, getestete Funktionen.
