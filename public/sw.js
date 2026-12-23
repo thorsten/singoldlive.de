@@ -10,7 +10,7 @@
  *   kennzeichnet sie dann als alten Stand (frontend/src/lib/freshness.ts)
  * - /city/*.json (Manifest, Adressen): erst Netz, offline aus dem Cache. Meldet das Manifest eine neue dataVersion,
  *   wird der Cache der Stadt geleert: Die Kacheln tragen keine Version im Namen
- * - /city/* sonst (Kacheln, Standbild): erst Cache
+ * - /city/* sonst (Kacheln, Höhenraster terrain/*.dat, Wasserläufe, Standbild): erst Cache
  * - Nachricht { type: 'cache-assets', urls } von der Seite: Programmdateien unter /build, die sie schon geladen hat,
  *   bevor der Service Worker lief. So ist die Seite schon nach dem ersten Besuch ohne Netz zu öffnen
  * - Nachricht { type: 'cache-city' } von der installierten App: alle Dateien aus dem Manifest in den Cache

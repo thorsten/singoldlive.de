@@ -33,6 +33,9 @@ test.describe('PWA', () => {
     const cached = await page.evaluate(async () => (await (await caches.open('city-v1')).keys()).map((request) => new URL(request.url).pathname));
     expect(cached).toContain('/city/manifest.json');
     expect(cached).toContain('/city/osm/trains.bin');
+    // Gelände (docs/PLAN.md 5.7): Höhenraster und Wasserläufe gehören zum ersten Blick und sind offline da
+    expect(cached).toContain('/city/terrain/lod2-terrain.dat');
+    expect(cached).toContain('/city/osm/water.bin');
     expect(cached.filter((path) => path.endsWith('.bin')).length).toBeGreaterThan(3);
 
     // Zehn Minuten später ohne Netz: Seite, Programm und Stadt kommen aus dem Cache, die Live-Werte sind die alten

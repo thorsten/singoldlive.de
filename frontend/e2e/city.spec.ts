@@ -321,3 +321,19 @@ test.describe('im großen Fenster', () => {
     expect(seen).toEqual([1.5, 3, 6]);
   });
 });
+
+/**
+ * Gelände (docs/PLAN.md 5.7) im Produktions-Build, ohne URL-Parameter: Das Höhenraster aus dem Manifest lädt, und die
+ * Engine meldet es am Canvas (data-terrain="on"). Der Blickpunkt liegt dabei auf dem Boden, nicht auf 0.
+ */
+test('lädt das Gelände in der ausgelieferten Seite ohne Parameter', async ({ page }) => {
+  test.setTimeout(90_000);
+  const raster = page.waitForResponse((response) => response.url().endsWith('/city/terrain/lod2-terrain.dat') && response.ok());
+  await page.goto('/');
+  await expectWebGl(page);
+  expect(new URL(page.url()).search).toBe('');
+  await raster;
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-terrain', 'on', { timeout: 60_000 });
+  await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
+});
