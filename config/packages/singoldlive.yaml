@@ -5,8 +5,8 @@ parameters:
     app.location.latitude: 48.1785
     app.location.longitude: 10.7625
 
-    # Abrufe: User-Agent mit Kontakt (Projektseite, docs/DECISIONS.md), Timeout in Sekunden
-    app.http.user_agent: 'Singoldlive/1.0 (+https://singoldlive.de)'
+    # Abrufe: User-Agent mit Kontakt (Projektseite und Mailadresse, docs/DECISIONS.md), Timeout in Sekunden
+    app.http.user_agent: 'Singoldlive/1.0 (+https://singoldlive.de; info@singoldlive.de)'
     app.http.timeout: 10
 
     app.source.singoldtakt: 'https://singoldtakt.de'

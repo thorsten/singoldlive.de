@@ -9,7 +9,6 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 
 | Punkt                                                                                                   | Phase |
 |---------------------------------------------------------------------------------------------------------|-------|
-| Kontakt im User-Agent der Abrufe: vorerst die Projekt-URL, keine Mailadresse (siehe unten)               | 4     |
 | Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke (seit 22.12.2026), Stichprobe von zehn Zügen gegen `singoldtakt.de` | 4     |
 | PWA auf echten Telefonen: installieren (iOS, Android), Flugmodus, App öffnen; Stadt und „Keine neuen Daten“ müssen erscheinen | 8     |
 | Fixtures des Frontends (`frontend/e2e/fixtures`) aus den echten Quell-Fixtures neu erzeugen? Sie zeigen noch den selbst gebauten Schneefall (siehe unten) | 4     |
@@ -180,8 +179,8 @@ GitHub erreichbar war. Daraus folgt:
   „kein Status“. Benannt wird ein Standort nach `street`, nicht nach dem Betreiber.
 - `/api/plants` ist GeoJSON mit `aggregate` und wird unverändert weitergereicht.
 
-**User-Agent.** `SingoldLive/1.0 (+https://singoldlive.de)`: Kontakt über die Projektseite mit Impressum. Eine
-Mailadresse steht bewusst nicht im Code, bis der Betreiber eine nennt (`app.http.user_agent`).
+**User-Agent.** `Singoldlive/1.0 (+https://singoldlive.de; info@singoldlive.de)`: Kontakt über die Projektseite mit
+Impressum und über die Mailadresse, die der Betreiber am 23.12.2026 genannt hat (`app.http.user_agent`).
 
 **Snapshots in eigener Form.** `live_snapshot.payload` speichert nicht die Rohantwort, sondern die geprüften Modelle
 (`App\Live\Model`). So lesen Sammler, Überschrift und API dieselben Felder, und eine geänderte Quelle fällt beim
