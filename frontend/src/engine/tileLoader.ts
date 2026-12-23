@@ -17,8 +17,18 @@ export class TileLoader {
   private readonly pending = new Map<number, { resolve: (geometry: TileGeometry) => void; reject: (error: Error) => void }>();
   private readonly running = new Map<string, Promise<TileGeometry>>();
 
-  constructor(private readonly worker: WorkerLike) {
+  /**
+   * spike (Versuch „Gelände“): terrain legt jede Kachel auf das Gelände dieser Adresse; onMeasure bekommt je Kachel die
+   * Dauer von Dekodieren und Bauen im Worker in Millisekunden.
+   */
+  constructor(
+    private readonly worker: WorkerLike,
+    private readonly spike: { terrain?: string; onMeasure?: (ms: number) => void } = {},
+  ) {
     worker.onmessage = (event) => {
+      if (event.data.ok && event.data.ms !== undefined) {
+        this.spike.onMeasure?.(event.data.ms);
+      }
       const waiting = this.pending.get(event.data.id);
       if (waiting === undefined) {
         return;
@@ -43,7 +53,13 @@ export class TileLoader {
       this.pending.set(id, { resolve, reject });
     }).finally(() => this.running.delete(key));
     this.running.set(key, promise);
-    this.worker.postMessage(turned.length === 0 ? { id, url } : { id, url, turned: [...turned] });
+    this.worker.postMessage({
+      id,
+      url,
+      ...(turned.length === 0 ? {} : { turned: [...turned] }),
+      ...(this.spike.terrain === undefined ? {} : { terrain: this.spike.terrain }),
+      ...(this.spike.onMeasure === undefined ? {} : { measure: true }),
+    });
     return promise;
   }
 

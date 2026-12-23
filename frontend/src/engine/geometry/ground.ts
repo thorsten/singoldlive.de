@@ -1,6 +1,7 @@
 import type { Tile } from '../decode';
 import { MeshBuilder, pick, rgb, seeded, type Rgb } from './meshBuilder';
 import { metres, signedArea, triangulate, type Point2 } from './polygon';
+import { highestUnder, waterBand, type Terrain } from '../terrain';
 
 /** Flächenarten in Zeichenreihenfolge (scripts/city/FORMAT.md) mit Farben aus dem Entwurf */
 const AREA_COLORS: readonly (readonly Rgb[])[] = [
@@ -86,15 +87,34 @@ export function rails(builder: MeshBuilder, points: readonly Point2[]): void {
   }
 }
 
-export function buildGround(tile: Tile, ground: MeshBuilder, water: MeshBuilder, steel: MeshBuilder): void {
+/** Höchster Punkt des Bodens unter einer Fläche: Ein Teich liegt waagerecht dort, nie unter dem Ufer */
+function highestUnderArea(terrain: Terrain, rings: readonly (readonly Point2[])[]): number {
+  const [outer, ...holes] = rings;
+  if (outer === undefined || outer.length < 3) {
+    return 0;
+  }
+  const { points, triangles } = triangulate(outer, holes);
+  let high = -Infinity;
+  for (const [i, j, k] of triangles) {
+    high = Math.max(high, highestUnder(terrain, points[i ?? 0] as Point2, points[j ?? 0] as Point2, points[k ?? 0] as Point2));
+  }
+  return Number.isFinite(high) ? high : 0;
+}
+
+/**
+ * Flächen, Wege und Schienen einer Kachel. Mit terrain (Versuch „Gelände“) sind ground und steel DrapedBuilder, die
+ * alles auf den Boden legen; Wasser kommt hier eigens: Teiche waagerecht, Bäche dem Gefälle nach.
+ */
+export function buildGround(tile: Tile, ground: MeshBuilder, water: MeshBuilder, steel: MeshBuilder, terrain: Terrain | null = null): void {
   for (const area of tile.areas) {
     const rings = area.rings.map(metres);
     const first = rings[0]?.[0] ?? [0, 0];
     const random = seeded(first[0], first[1]);
     const colors = AREA_COLORS[area.kind] ?? AREA_COLORS[2] ?? [];
     const wet = WATER.has(area.kind);
+    const level = wet && terrain !== null ? highestUnderArea(terrain, rings) : 0;
     // Gleiche Lage wie im Entwurf: jede Art ein paar Zentimeter über der vorigen, damit nichts flimmert
-    flat(wet ? water : ground, rings, 0.12 + area.kind * 0.06, pick(random, colors), wet ? 0.1 : area.kind === 4 ? 0.7 : 0.93);
+    flat(wet ? water : ground, rings, level + 0.12 + area.kind * 0.06, pick(random, colors), wet ? 0.1 : area.kind === 4 ? 0.7 : 0.93);
   }
   for (const way of tile.ways) {
     const style = WAYS[way.kind];
@@ -103,6 +123,10 @@ export function buildGround(tile: Tile, ground: MeshBuilder, water: MeshBuilder,
     }
     const points = metres(way.line);
     const width = way.width > 0 ? way.width / 10 : style.width;
+    if (way.kind === 8 && terrain !== null) {
+      waterBand(water, terrain, points, width, style.y, style.color, style.snow);
+      continue;
+    }
     band(way.kind === 8 ? water : ground, points, width, style.y, style.color, style.snow);
     if (way.kind === RAIL) {
       rails(steel, points);

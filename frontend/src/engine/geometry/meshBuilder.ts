@@ -48,6 +48,8 @@ export class MeshBuilder {
   private readonly tagList: number[] = [];
   /** Gebäude, zu dem die folgenden Dreiecke gehören */
   tag = NO_TAG;
+  /** Versuch „Gelände“: Die folgenden Dreiecke stehen um so viele Meter höher (Bodenhöhe des Gebäudes) */
+  lift = 0;
 
   get triangles(): number {
     return this.positions.length / 9;
@@ -55,7 +57,11 @@ export class MeshBuilder {
 
   /** Dreieck so, wie es kommt */
   tri(a: Vec3, b: Vec3, c: Vec3, color: Rgb, snow = 0): void {
-    this.positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    if (this.lift === 0) {
+      this.positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    } else {
+      this.positions.push(a[0], a[1] + this.lift, a[2], b[0], b[1] + this.lift, b[2], c[0], c[1] + this.lift, c[2]);
+    }
     const winter: Rgb = [
       color[0] + (SNOW[0] - color[0]) * snow,
       color[1] + (SNOW[1] - color[1]) * snow,

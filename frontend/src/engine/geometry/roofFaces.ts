@@ -15,6 +15,8 @@ export interface RoofFaces {
 export class RoofCollector {
   /** Gebäude, zu dem die folgenden Flächen gehören; NO_TAG: nichts sammeln */
   tag = NO_TAG;
+  /** Versuch „Gelände“: Die folgenden Flächen stehen um so viele Meter höher, wie ihr Gebäude */
+  lift = 0;
   private readonly tags: number[] = [];
   private readonly normals: number[] = [];
   private readonly offsets: number[] = [0];
@@ -28,7 +30,7 @@ export class RoofCollector {
     this.tags.push(this.tag);
     this.normals.push(n[0] * up, n[1] * up, n[2] * up);
     for (const p of points) {
-      this.points.push(p[0], p[1], p[2]);
+      this.points.push(p[0], this.lift === 0 ? p[1] : p[1] + this.lift, p[2]);
     }
     this.offsets.push(this.points.length / 3);
   }
