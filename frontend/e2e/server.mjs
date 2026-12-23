@@ -13,6 +13,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const buildDir = process.env.E2E_BUILD ?? join(here, '.build');
 const publicDir = join(here, '..', '..', 'public');
 const port = Number(process.env.E2E_PORT ?? 4173);
+// Versuch „Gelände“ (docs/spikes/terrain.md): E2E_LIVE=off liefert die Seite ohne Live-Daten, also ohne den Schnee aus
+// den Fixtures und mit dem Himmel nach der Uhr. Ohne die Variable bleibt alles wie bisher.
+const withoutLive = process.env.E2E_LIVE === 'off';
 
 /** Feste API-Antworten je Pfad mit Abfrage, aus e2e/fixtures (README dort). */
 const API = {
@@ -91,7 +94,7 @@ function liveNow() {
 
 function shell(path) {
   // Wie FrontendController: nur die Startseite bringt die Live-Daten im ersten HTML mit
-  const live = path === '/' ? liveNow() : null;
+  const live = path === '/' && !withoutLive ? liveNow() : null;
   const app = live === null
     ? '<div id="app"></div>'
     : `<script type="application/json" id="live-data">${JSON.stringify(live).replace(/</g, '\\u003C')}</script><div id="app">${liveHero(live)}</div>`;
@@ -149,6 +152,10 @@ createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
   const path = decodeURIComponent(url.pathname);
 
+  if (path.startsWith('/api/') && withoutLive) {
+    send(request, response, 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, Buffer.from(JSON.stringify({ error: 'no live data' })));
+    return;
+  }
   if (path.startsWith('/api/')) {
     const file = API[path + url.search];
     const body = path + url.search === '/api/live'
