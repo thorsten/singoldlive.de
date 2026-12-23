@@ -53,6 +53,7 @@ import type { RadarField } from '../radar';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
 import { planTiles, withinReach, type ManifestTile } from '../tilePlan';
+import { inSpike, SPIKE_BOUNDS, TERRAIN_PATH, type SpikeOptions } from '../spike';
 
 export interface EngineOptions {
   /** Basis der Stadtdaten, Standard /city */
@@ -60,6 +61,8 @@ export interface EngineOptions {
   reducedMotion?: boolean;
   /** Startzeit für Sonnenstand (Tests); sonst jetzt */
   now?: () => Date;
+  /** Versuch „Gelände“ (docs/spikes/terrain.md); ohne diese Option bleibt alles wie bisher */
+  spike?: SpikeOptions;
 }
 
 /** „Mein Haus“ aus dem localStorage: Lage fürs Schild, Gebäude und eigene Einstellungen (docs/PLAN.md 5.3) */
@@ -90,6 +93,8 @@ interface LoadedTile {
   trunks: InstancedMesh[];
   /** Wände und Dächer mit der Marke des Gebäudes je Dreieck, für die Auswahl per Klick */
   pickable: { mesh: Mesh; tags: Int32Array; heights: TileGeometry['heights'] }[];
+  /** Versuch „Gelände“: der Boden unter der Kachel; ersetzt die Grundplatte als Ziel des Zooms */
+  grounds: Mesh[];
   /** Dachflächen je Gebäude (LoD2 und OSM zusammen, Marken eindeutig) für die Solarmodule */
   roofs: ReturnType<typeof facesByBuilding>;
   meshes: { mesh: Mesh | InstancedMesh; summer?: BufferAttribute; winter?: BufferAttribute }[];
@@ -163,6 +168,9 @@ export class Engine {
   private readonly base: string;
   private readonly now: () => Date;
   private readonly reducedMotion: boolean;
+  private readonly spike: SpikeOptions | null;
+  /** Versuch „Gelände“: Summe der Rechenzeit im Worker über alle geladenen Kacheln, Millisekunden */
+  private workerMs = 0;
   /** Für Tests und die Statusanzeige */
   loadedTiles = 0;
 
@@ -173,6 +181,7 @@ export class Engine {
     this.base = options.base ?? '/city';
     this.now = options.now ?? (() => new Date());
     this.reducedMotion = options.reducedMotion ?? false;
+    this.spike = options.spike ?? null;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.shadowMap.type = PCFShadowMap;
@@ -219,10 +228,20 @@ export class Engine {
     canvas.dataset['sky'] = skyLabel(this.skyState);
     this.addGroundPlate();
 
-    this.loader = new TileLoader(new Worker(new URL('../tileWorker.entry.ts', import.meta.url), { type: 'module' }));
+    const worker = new Worker(new URL('../tileWorker.entry.ts', import.meta.url), { type: 'module' });
+    this.loader =
+      this.spike === null
+        ? new TileLoader(worker)
+        : new TileLoader(worker, {
+            ...(this.spike.terrain ? { terrain: `${this.base}/${TERRAIN_PATH}` } : {}),
+            onMeasure: (ms) => {
+              this.workerMs += ms;
+              this.canvas.dataset['workerMs'] = this.workerMs.toFixed(0);
+            },
+          });
     this.applyQuality();
     this.resize();
-    this.setView(fitDistance(startView(this.aspect()), this.aspect()));
+    this.setView(this.spike?.view ?? fitDistance(startView(this.aspect()), this.aspect()));
     canvas.addEventListener('webglcontextlost', this.onContextLost);
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointerup', this.onPointerUp);
@@ -236,7 +255,8 @@ export class Engine {
       throw new Error(`manifest: HTTP ${response.status}`);
     }
     const manifest = (await response.json()) as { tiles: ManifestTile[]; places?: string };
-    this.manifest = manifest.tiles;
+    // Versuch „Gelände“: nur der Ausschnitt, damit kein Rand zwischen Gelände und Platte stört
+    this.manifest = this.spike === null ? manifest.tiles : manifest.tiles.filter(inSpike);
     await this.loadTrains();
     void this.loadPlaces(manifest.places);
     this.updateSun();
@@ -527,7 +547,12 @@ export class Engine {
     if (event.deltaY >= 0) {
       return;
     }
-    const focus = focusAlongView(this.camera.position, this.controls.target, this.surfaceAt(event.clientX, event.clientY));
+    const surface = this.surfaceAt(event.clientX, event.clientY);
+    if (this.spike !== null && surface !== null) {
+      // Versuch „Gelände“, für die Prüfung: die Fläche unter dem Zeiger, auf die der Zoom zielt
+      this.canvas.dataset['surface'] = `${surface.x.toFixed(1)} ${surface.y.toFixed(1)} ${surface.z.toFixed(1)}`;
+    }
+    const focus = focusAlongView(this.camera.position, this.controls.target, surface);
     if (focus !== null) {
       this.controls.target.set(focus.x, focus.y, focus.z);
     }
@@ -539,8 +564,11 @@ export class Engine {
     const pointer = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     const raycaster = new Raycaster();
     raycaster.setFromCamera(pointer, this.camera);
-    const meshes = [...this.tiles.values()].flatMap((tile) => tile.pickable.map((p) => p.mesh));
-    const [hit] = raycaster.intersectObjects([...meshes, this.plate], false);
+    const tiles = [...this.tiles.values()];
+    const meshes = tiles.flatMap((tile) => tile.pickable.map((p) => p.mesh));
+    // Mit Gelände ist der Boden der Kacheln die Fläche unter dem Zeiger, sonst die Grundplatte
+    const ground = this.spike?.terrain === true ? tiles.flatMap((tile) => tile.grounds) : [this.plate];
+    const [hit] = raycaster.intersectObjects([...meshes, ...ground], false);
     return hit?.point ?? null;
   }
 
@@ -721,19 +749,21 @@ export class Engine {
   }
 
   /** Grundplatte unter der ganzen Stadt; auch Ziel des Zooms, wo keine Kachel liegt */
-  private readonly plate = new Mesh(
-    new PlaneGeometry(BOUNDS.x1 - BOUNDS.x0, BOUNDS.z1 - BOUNDS.z0),
-    new MeshStandardMaterial({ color: '#A9C77C', roughness: 1 }),
-  );
+  private readonly plate = new Mesh(new PlaneGeometry(1, 1), new MeshStandardMaterial({ color: '#A9C77C', roughness: 1 }));
 
   private addGroundPlate(): void {
-    const width = BOUNDS.x1 - BOUNDS.x0;
-    const depth = BOUNDS.z1 - BOUNDS.z0;
+    // Versuch „Gelände“: Platte nur unter dem Ausschnitt; mit Gelände gar keine, der Boden kommt mit den Kacheln
+    const bounds = this.spike === null ? BOUNDS : SPIKE_BOUNDS;
+    const width = bounds.x1 - bounds.x0;
+    const depth = bounds.z1 - bounds.z0;
     const plate = this.plate;
     plate.rotation.x = -Math.PI / 2;
-    plate.position.set(BOUNDS.x0 + width / 2, 0, BOUNDS.z0 + depth / 2);
+    plate.scale.set(width, depth, 1);
+    plate.position.set(bounds.x0 + width / 2, 0, bounds.z0 + depth / 2);
     plate.receiveShadow = true;
-    this.scene.add(plate);
+    if (this.spike?.terrain !== true) {
+      this.scene.add(plate);
+    }
   }
 
   private loop = (time: number): void => {
@@ -787,6 +817,10 @@ export class Engine {
     if (weatherOnly) {
       this.dirty = true;
     }
+    if (this.spike !== null) {
+      // Versuch „Gelände“: durchgehend zeichnen, damit die Bildrate auf dem Schirm stimmt
+      this.dirty = true;
+    }
     if (!this.dirty) {
       this.frames = 0;
       this.secondStart = time;
@@ -808,6 +842,9 @@ export class Engine {
     this.renderer.render(this.scene, this.camera);
     // Für Tests und Fehlersuche: Zeichenaufrufe des letzten Bilds
     this.canvas.dataset['calls'] = String(this.renderer.info.render.calls);
+    if (this.spike !== null) {
+      this.canvas.dataset['triangles'] = String(this.renderer.info.render.triangles);
+    }
     this.fenceFrame();
     this.labels.render(this.scene, this.camera);
     if (weatherOnly) {
@@ -851,6 +888,9 @@ export class Engine {
       return;
     }
     const fps = (this.frames * 1000) / (time - this.secondStart);
+    if (this.spike !== null) {
+      this.canvas.dataset['fps'] = fps.toFixed(0);
+    }
     this.frames = 0;
     this.secondStart = time;
     if (this.governor.second(fps) !== null) {
@@ -865,7 +905,9 @@ export class Engine {
     const view = this.currentView();
     const loaded = new Set([...this.tiles.keys(), ...this.loading]);
     const centre = tileCentre(view);
-    const { load, unload } = planTiles(this.manifest, centre.x, centre.z, tileRadius(view), loaded);
+    // Versuch „Gelände“: immer der ganze Ausschnitt, damit die Messwerte nicht vom Blick abhängen
+    const radius = this.spike === null ? tileRadius(view) : Number.POSITIVE_INFINITY;
+    const { load, unload } = planTiles(this.manifest, centre.x, centre.z, radius, loaded);
     unload.forEach((key) => this.unload(key));
     for (const tile of load.slice(0, 4)) {
       const key = `${tile.i},${tile.j}`;
@@ -900,7 +942,7 @@ export class Engine {
       return;
     }
     const group = new Group();
-    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], trunks: [], pickable: [], roofs: new Map(), meshes: [], turned: turned.join(',') };
+    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], trunks: [], pickable: [], grounds: [], roofs: new Map(), meshes: [], turned: turned.join(',') };
     for (const result of results) {
       if (result.status === 'fulfilled') {
         this.addTile(loaded, result.value, entry);
@@ -923,6 +965,7 @@ export class Engine {
     }
     this.solarDirty = true;
     const parts: [MeshData | null, MeshStandardMaterial, boolean][] = [
+      [geometry.terrain ?? null, this.materials.ground, false],
       [geometry.ground, this.materials.ground, false],
       [geometry.water, this.materials.water, false],
       [geometry.steel, this.materials.steel, false],
@@ -945,6 +988,9 @@ export class Engine {
       mesh.receiveShadow = true;
       target.group.add(mesh);
       target.meshes.push({ mesh, summer, winter });
+      if (data === geometry.terrain) {
+        target.grounds.push(mesh);
+      }
       if (casts) {
         mesh.userData['tile'] = { i: entry.i, j: entry.j };
         target.pickable.push({ mesh, tags: data.tags, heights: geometry.heights });
@@ -981,10 +1027,12 @@ export class Engine {
         const x = geometry.trees[k * 3] ?? 0;
         const z = geometry.trees[k * 3 + 1] ?? 0;
         const r = geometry.trees[k * 3 + 2] ?? 1;
+        // Versuch „Gelände“: Fuß des Baums auf dem Boden
+        const foot = geometry.treeHeights?.[k] ?? 0;
         rotation.setFromAxisAngle(up, k);
-        trees.setMatrixAt(k, matrix.compose(position.set(x, r * 1.75, z), rotation, scale.set(r, r * 1.2, r)));
+        trees.setMatrixAt(k, matrix.compose(position.set(x, foot + r * 1.75, z), rotation, scale.set(r, r * 1.2, r)));
         trees.setColorAt(k, greens[k % greens.length] as Color);
-        trunks.setMatrixAt(k, matrix.compose(position.set(x, r * 0.5, z), rotation, scale.set(r * 0.4, r, r * 0.4)));
+        trunks.setMatrixAt(k, matrix.compose(position.set(x, foot + r * 0.5, z), rotation, scale.set(r * 0.4, r, r * 0.4)));
       }
       // Stämme erst in der Nähe (showWindows): In der Übersicht verdecken die Kronen sie ohnehin
       trunks.visible = false;
