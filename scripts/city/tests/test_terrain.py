@@ -173,12 +173,10 @@ def test_ground_heights_of_the_town(result: terrain.TerrainResult) -> None:
 def test_strip_medians_within_a_metre(result: terrain.TerrainResult, x0: int, expected: float) -> None:
     inside = [p.height for p in result.points if x0 <= p.x < x0 + 100 and 0 <= p.z < 200]
     assert float(np.median(inside)) == pytest.approx(expected, abs=1.0)
-    # The raster itself: median of its nodes in the same box
+    # The raster where the houses stand: there it must repeat the check value. The median of all raster nodes of the
+    # box is no check value: it weighs the area evenly, the table weighs it by houses (box x 0: 33 houses at 557.2 m
+    # in the northern half, 22 at 558.4 to 560.2 m in the southern one), and between the houses the raster is a guess.
     raster = result.raster
-    columns = slice((x0 - raster.x0) // 10, (x0 - raster.x0) // 10 + 11)
-    rows = slice((0 - raster.z0) // 10, (0 - raster.z0) // 10 + 21)
-    assert float(np.median(raster.heights[rows, columns])) / 10 + BASE == pytest.approx(expected, abs=1.0)
-    # The raster where the houses stand: there it must repeat the check value, away from them it is a guess
     under = [terrain.height_at(raster, p.x, p.z) + BASE for p in result.points if x0 <= p.x < x0 + 100 and 0 <= p.z < 200]
     assert float(np.median(under)) == pytest.approx(expected, abs=0.8)
 
