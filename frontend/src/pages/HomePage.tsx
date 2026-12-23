@@ -14,6 +14,10 @@ import { HeadCard } from '../components/stage/HeadCard';
 import { PickedHouse } from '../components/stage/PickedHouse';
 import { PlaceCard } from '../components/stage/PlaceCard';
 import { RadarMap } from '../components/stage/RadarMap';
+import { RoutePlanner } from '../components/route/RoutePlanner';
+import type { Mode } from '../engine/route/config';
+import type { Endpoint, TripRequest } from '../engine/route/trip';
+import type { EngineRoute } from '../engine/webgl/RouteLayer';
 import { SourceLine } from '../components/stage/SourceLine';
 import { ValueBar } from '../components/stage/ValueBar';
 import { houseView, PLACES, startView, type View } from '../engine/camera';
@@ -61,6 +65,27 @@ export function HomePage() {
   // Ohne 3D-Stadt trägt der Text unter dem Bild Züge und Ladesäulen auch für Sehende
   const [flat, setFlat] = useState(() => !hasWebGl());
   const stage = useRef<HTMLDivElement>(null);
+  // Routenplanung: Start, Ziel und Art nur im Zustand der Seite, nie in der URL oder im Netz
+  const [trip, setTrip] = useState<TripRequest | null>(null);
+  const [mode, setMode] = useState<Mode>('foot');
+  const [route, setRoute] = useState<EngineRoute | null>(null);
+  const clockNow = useMemo(() => new Date(now), [now]);
+  const trainsForTrip = useMemo(() => (data === null ? null : { departures: data.trains.departures, stale: data.trains.stale }), [data]);
+  const routeTo = (kind: 'from' | 'to' | 'station', end: Endpoint) => {
+    setPicked(null);
+    setChargerId(null);
+    setPlace(null);
+    setTrip((previous) => {
+      const base: TripRequest = previous ?? { from: null, to: null, station: false, direction: 'east' };
+      if (kind === 'from') {
+        return { ...base, from: end };
+      }
+      if (kind === 'to') {
+        return { ...base, to: end, station: false };
+      }
+      return { ...base, from: end, to: null, station: true };
+    });
+  };
 
   useEffect(() => {
     const changed = () => setFullscreen(document.fullscreenElement !== null);
@@ -121,6 +146,7 @@ export function HomePage() {
           onHomeRoof={setHomeRoof}
           onOff={() => setFlat(true)}
           controls={controls}
+          route={trip === null ? null : route}
         />
         <HeadCard
           headline={data === null ? 'Schwabmünchen, live' : data.headline.text}
@@ -142,7 +168,23 @@ export function HomePage() {
             </button>
           }
         >
-          {picked === null ? null : <PickedHouse pick={picked} onClose={() => setPicked(null)} />}
+          {trip === null ? null : (
+            <RoutePlanner
+              request={trip}
+              mode={mode}
+              trains={trainsForTrip}
+              now={clockNow}
+              onMode={setMode}
+              onDirection={(direction) => setTrip({ ...trip, direction })}
+              onFrom={(from) => setTrip({ ...trip, from })}
+              onRoute={setRoute}
+              onClose={() => {
+                setTrip(null);
+                setRoute(null);
+              }}
+            />
+          )}
+          {picked === null ? null : <PickedHouse pick={picked} onClose={() => setPicked(null)} onRoute={routeTo} />}
           {charger === undefined || data === null ? null : <ChargingCard site={charger} block={data.charging} onClose={() => setChargerId(null)} />}
           {picked !== null || charger !== undefined || shown === undefined || data === null ? null : (
             <PlaceCard value={shown} block={blockOf(data, shown.key)} onClose={wholeTown}>
@@ -153,6 +195,8 @@ export function HomePage() {
             open={searching}
             roof={homeRoof}
             onChosen={() => setSearching(false)}
+            onRoute={routeTo}
+            onPlace={(found) => routeTo('to', { label: found.name, x: found.x, z: found.z })}
             onShow={(address) => {
               setPlace(null);
               setTarget(houseView(address.x, address.z));

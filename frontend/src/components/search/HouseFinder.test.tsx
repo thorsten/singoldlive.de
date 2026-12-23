@@ -6,6 +6,24 @@ import { mockCity } from '../../test/city';
 import { HouseFinder } from './HouseFinder';
 
 describe('HouseFinder', () => {
+  it('offers places as targets and plans a way from a found house', async () => {
+    mockCity();
+    const user = userEvent.setup();
+    const onPlace = vi.fn();
+    const onRoute = vi.fn();
+    render(<HouseFinder onPlace={onPlace} onRoute={onRoute} />);
+    await user.type(screen.getByLabelText('Adresse suchen'), 'singoldwelle');
+    const places = await screen.findByRole('list', { name: 'Orte als Ziel' });
+    expect(places).toHaveTextContent('Ziel: Freibad Singoldwelle (Bad)');
+    await user.click(within(places).getByRole('button'));
+    expect(onPlace).toHaveBeenCalledWith(expect.objectContaining({ name: 'Freibad Singoldwelle', kind: 'pool' }));
+
+    await user.type(screen.getByLabelText('Adresse suchen'), 'augsburger strase 1');
+    await user.click(within(await screen.findByRole('list', { name: 'Treffer' })).getAllByRole('button')[0] as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'Zum Bahnhof' }));
+    expect(onRoute).toHaveBeenCalledWith('station', expect.objectContaining({ label: expect.stringMatching(/^Augsburger Straße 1/) as unknown }));
+  });
+
   it('finds an address despite a typo, shows its height and remembers it', async () => {
     const fetchMock = mockCity();
     const user = userEvent.setup();

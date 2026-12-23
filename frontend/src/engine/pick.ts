@@ -10,6 +10,9 @@ export interface BuildingPick {
   height: number;
   /** Häuser nur aus OSM: Höhe geschätzt (Stockwerke oder Art), sonst amtlich gemessen */
   estimated: boolean;
+  /** Wo das Haus angeklickt wurde (Meter der Stadt); fehlt, wenn nicht per Klick gewählt */
+  x?: number;
+  z?: number;
   /** Anlagen aus /api/plants, deren Module auf diesem Dach liegen; fehlt ohne Anlage */
   plants?: PickedPlant[];
 }

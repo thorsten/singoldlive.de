@@ -36,6 +36,20 @@ describe('PickedHouse', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('plans a way from or to the house, also without an address', async () => {
+    resetAddressCache();
+    const user = userEvent.setup();
+    const onRoute = vi.fn();
+    const { rerender } = render(<PickedHouse pick={{ set: 'lod2', i: 0, j: -2, index: 46, height: 8.44, estimated: false }} onClose={vi.fn()} onRoute={onRoute} />);
+    await screen.findByText('Adolph-Kolping-Straße 1');
+    await user.click(screen.getByRole('button', { name: 'Zum Bahnhof' }));
+    expect(onRoute).toHaveBeenLastCalledWith('station', expect.objectContaining({ label: 'Adolph-Kolping-Straße 1' }));
+    rerender(<PickedHouse pick={{ set: 'osm', i: 9, j: 9, index: 0, height: 6, estimated: true, x: 12, z: 34 }} onClose={vi.fn()} onRoute={onRoute} />);
+    await screen.findByText('Ohne Adresse');
+    await user.click(screen.getByRole('button', { name: 'Hierher' }));
+    expect(onRoute).toHaveBeenLastCalledWith('to', { label: 'Haus ohne Adresse', x: 12, z: 34 });
+  });
+
   it('names the plants whose modules lie on the roof', async () => {
     resetAddressCache();
     // Zwei echte Anlagen aus /api/plants (tests/Fixtures/sources), die dritte selbst gebaut ohne Name und Datum

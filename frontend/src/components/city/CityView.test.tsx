@@ -37,6 +37,7 @@ const engine = vi.hoisted(() => ({
     setAddresses: ReturnType<typeof vi.fn>;
     needsAddresses: ReturnType<typeof vi.fn>;
     setHome: ReturnType<typeof vi.fn>;
+    setRoute: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
   }[],
   failStart: false,
@@ -58,6 +59,7 @@ vi.mock('../../engine/webgl/Engine', () => ({
     setAddresses = vi.fn();
     needsAddresses = vi.fn(() => engine.needsAddresses);
     setHome = vi.fn();
+    setRoute = vi.fn();
     dispose = vi.fn();
     constructor() {
       engine.instances.push(this);

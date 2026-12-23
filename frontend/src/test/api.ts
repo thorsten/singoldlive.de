@@ -34,6 +34,14 @@ export function mockApi(overrides: Record<string, unknown> = {}) {
   const fetchMock = vi.fn((input: RequestInfo | URL) => {
     const path = String(input);
     const override = overrides[path];
+    // Stadtdaten (Adressen, Orte, Wegenetz) aus public/city
+    if (path.startsWith('/city/') && override === undefined) {
+      try {
+        return Promise.resolve(new Response(readFileSync(join(__dirname, '..', '..', '..', 'public', path))));
+      } catch {
+        return Promise.resolve(new Response('', { status: 404 }));
+      }
+    }
     if (typeof override === 'number') {
       return Promise.resolve(new Response('{}', { status: override }));
     }

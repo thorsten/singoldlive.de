@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadAddresses, search, type Address, type AddressIndex } from '../../search/addressIndex';
+import type { Endpoint } from '../../engine/route/trip';
 import type { HomeRoof } from '../../engine/solar';
+import { loadPlaces, PLACE_KINDS, searchPlaces, type Place } from '../../search/places';
+import { RouteButtons } from '../route/RouteButtons';
 import { buildingHeight, loadHome, loadHomeSettings, NO_SETTINGS, saveHome, saveHomeSettings, type HomeSettings } from '../../search/house';
 
 const HEIGHT = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -87,8 +90,14 @@ export function HouseFinder({
   onChosen,
   roof = null,
   open = true,
+  onRoute,
+  onPlace,
 }: {
   onShow?: (address: Address) => void;
+  /** „Von hier“, „Hierher“, „Zum Bahnhof“ am gewählten Haus */
+  onRoute?: (kind: 'from' | 'to' | 'station', end: Endpoint) => void;
+  /** Ein Ort aus places-osm.json ist als Ziel gewählt */
+  onPlace?: (place: Place) => void;
   /** Ein Treffer ist gewählt: Auf dem Telefon klappt die Seite das Suchfeld wieder zu */
   onChosen?: () => void;
   roof?: HomeRoof | null;
@@ -101,6 +110,7 @@ export function HouseFinder({
   const [height, setHeight] = useState<{ height: number; estimated: boolean } | null>(null);
   const [settings, setSettings] = useState<HomeSettings>(() => loadHomeSettings());
   const [details, setDetails] = useState(false);
+  const [places, setPlaces] = useState<Place[]>([]);
   const started = useRef(false);
   const field = useRef<HTMLInputElement>(null);
   const wasOpen = useRef(open);
@@ -119,6 +129,9 @@ export function HouseFinder({
     }
     started.current = true;
     setIndex({ status: 'loading' });
+    if (onPlace !== undefined) {
+      void loadPlaces().then(setPlaces);
+    }
     loadAddresses()
       .then((loaded) => setIndex({ status: 'ok', index: loaded }))
       .catch(() => setIndex({ status: 'error' }));
@@ -141,6 +154,7 @@ export function HouseFinder({
   }, [selected]);
 
   const hits = index.status === 'ok' && query.trim().length >= 2 ? search(index.index, query) : [];
+  const placeHits = onPlace === undefined ? [] : searchPlaces(places, query);
   // Unter sm ausgeblendet, bis „Details“ aufklappt
   const textClass = details ? '' : 'max-sm:hidden';
   const isHome = selected !== null && home !== null && selected.street === home.street && selected.number === home.number;
@@ -153,7 +167,7 @@ export function HouseFinder({
         type="search"
         autoComplete="off"
         aria-label="Adresse suchen"
-        placeholder="Straße und Hausnummer suchen"
+        placeholder={onPlace === undefined ? 'Straße und Hausnummer suchen' : 'Adresse oder Ort suchen'}
         value={query}
         onFocus={ensureIndex}
         onChange={(event) => {
@@ -184,7 +198,26 @@ export function HouseFinder({
           ))}
         </ul>
       ) : null}
-      {index.status === 'ok' && query.trim().length >= 2 && hits.length === 0 ? (
+      {placeHits.length > 0 ? (
+        <ul aria-label="Orte als Ziel" className="mt-1">
+          {placeHits.map((place) => (
+            <li key={`${place.kind}-${place.name}-${place.x}`}>
+              <button
+                type="button"
+                className="min-h-11 w-full rounded-[10px] px-3.5 text-left hover:bg-panel-raise focus-visible:bg-panel-raise"
+                onClick={() => {
+                  setQuery('');
+                  onChosen?.();
+                  onPlace?.(place);
+                }}
+              >
+                Ziel: {place.name} <span className="text-sm text-panel-soft">({PLACE_KINDS[place.kind] ?? 'Ort'})</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {index.status === 'ok' && query.trim().length >= 2 && hits.length === 0 && placeHits.length === 0 ? (
         <p className="mt-2 px-3.5 text-sm text-panel-soft">Keine Adresse gefunden.</p>
       ) : null}
 
@@ -243,6 +276,7 @@ export function HouseFinder({
               Schließen
             </button>
           </div>
+          {onRoute === undefined ? null : <RouteButtons end={{ label: `${selected.street} ${selected.number}`, x: selected.x, z: selected.z }} onRoute={onRoute} />}
           {isHome && roof !== null ? (
             <RoofSettings
               roof={roof}

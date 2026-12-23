@@ -11,6 +11,7 @@ import { skyState, type SkyInput } from '../../engine/sky';
 import { HOME_EVENT, loadHome, loadHomeSettings } from '../../search/house';
 import { spikeFromUrl, spikeStatus, type SpikeOptions } from '../../engine/spike';
 import type { Engine } from '../../engine/webgl/Engine';
+import type { EngineRoute } from '../../engine/webgl/RouteLayer';
 
 const QUALITY_LABELS: Record<QualityLevel, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
 
@@ -94,7 +95,10 @@ export function CityView({
   onHomeRoof,
   onOff,
   controls = null,
+  route = null,
 }: {
+  /** Route der Routenplanung als Band in der Stadt; null: keine */
+  route?: EngineRoute | null;
   /** Wetter aus /api/live; null, solange nichts geladen ist. Dann und bei veralteten Daten bleibt der Himmel klar */
   weather?: SkyInput | null;
   /** Radarbilder aus /api/radar; null: keine geladen oder nicht aktuell, dann fällt Niederschlag über der ganzen Stadt */
@@ -232,6 +236,10 @@ export function CityView({
   useEffect(() => {
     engine.current?.setCharging(charging?.sites ?? [], charging?.stale ?? true);
   }, [charging, state]);
+
+  useEffect(() => {
+    engine.current?.setRoute(route);
+  }, [route, state]);
 
   useEffect(() => {
     if (target !== null) {

@@ -671,6 +671,11 @@ export class Engine {
       hit === undefined || picked === undefined || hit.faceIndex == null
         ? null
         : pickBuilding(picked.tags[hit.faceIndex], picked.mesh.userData['tile'] as { i: number; j: number }, picked.heights);
+    if (detail !== null && hit !== undefined) {
+      // Lage des Klicks: Start oder Ziel einer Route, wenn das Haus keine Adresse hat
+      detail.x = Math.round(hit.point.x * 10) / 10;
+      detail.z = Math.round(hit.point.z * 10) / 10;
+    }
     if (detail !== null) {
       const plants = this.registered.get(buildingId(`${detail.i},${detail.j}`, detail.set === 'osm' ? OSM_TAG + detail.index : detail.index));
       if (plants !== undefined) {

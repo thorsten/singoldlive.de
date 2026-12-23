@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { BuildingPick } from '../../engine/pick';
+import type { Endpoint } from '../../engine/route/trip';
 import { addressesOf, loadAddresses, type Address, type AddressIndex } from '../../search/addressIndex';
+import { RouteButtons } from '../route/RouteButtons';
 
 const HEIGHT = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -32,7 +34,16 @@ export function resetAddressCache(): void {
  * eine geschätzte Höhe. Liegen Module einer Anlage aus /api/plants auf dem Dach, stehen Name, Leistung und
  * Inbetriebnahme dabei, so wie das Register sie nennt; fehlt ein Feld, fehlt es auch hier.
  */
-export function PickedHouse({ pick, onClose }: { pick: BuildingPick; onClose: () => void }) {
+export function PickedHouse({
+  pick,
+  onClose,
+  onRoute,
+}: {
+  pick: BuildingPick;
+  onClose: () => void;
+  /** „Von hier“, „Hierher“, „Zum Bahnhof“: Start oder Ziel eines Wegs */
+  onRoute?: (kind: 'from' | 'to' | 'station', end: Endpoint) => void;
+}) {
   const [found, setFound] = useState<{ pick: BuildingPick; list: Address[] } | null>(null);
 
   useEffect(() => {
@@ -50,6 +61,9 @@ export function PickedHouse({ pick, onClose }: { pick: BuildingPick; onClose: ()
   }, [pick]);
 
   const list = found?.pick === pick ? found.list : null;
+  const first = list?.[0];
+  const label = list === null || list.length === 0 ? 'Haus ohne Adresse' : list.map((a) => `${a.street} ${a.number}`).join(', ');
+  const end: Endpoint | null = first !== undefined ? { label, x: first.x, z: first.z } : pick.x !== undefined && pick.z !== undefined && list !== null ? { label, x: pick.x, z: pick.z } : null;
   return (
     <section aria-label="Gewähltes Haus" aria-live="polite" className="relative mt-3 border-t border-panel-line pr-12 pt-3">
       <p className="font-bold">
@@ -69,6 +83,7 @@ export function PickedHouse({ pick, onClose }: { pick: BuildingPick; onClose: ()
           <p className="mt-1 text-xs">Quelle: Marktstammdatenregister. Lage und Zahl der Module sind gezeichnet.</p>
         </>
       )}
+      {onRoute === undefined || end === null ? null : <RouteButtons end={end} onRoute={onRoute} />}
       <button
         type="button"
         aria-label="Auswahl schließen"
