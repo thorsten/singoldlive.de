@@ -59,7 +59,7 @@ import { Sky } from './Sky';
 import type { RadarField } from '../radar';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
-import { planTiles, visibleTiles, withinReach, type ManifestTile, type Screen } from '../tilePlan';
+import { orderTiles, planTiles, visibleTiles, withinReach, type ManifestTile, type Screen } from '../tilePlan';
 
 export interface EngineOptions {
   /** Basis der Stadtdaten, Standard /city */
@@ -1197,7 +1197,8 @@ export class Engine {
     const radius = tileRadius(view);
     const { load, unload } = planTiles(this.manifest, centre.x, centre.z, radius, loaded);
     unload.forEach((key) => this.unload(key));
-    for (const tile of load.slice(0, 4)) {
+    // Erst was im Bild liegt, der Vordergrund zuerst (orderTiles); geladen wird dasselbe wie bisher
+    for (const tile of orderTiles(load, view, this.screen(), this.height).slice(0, 4)) {
       const key = `${tile.i},${tile.j}`;
       this.loading.add(key);
       void this.load(tile).finally(() => this.loading.delete(key));

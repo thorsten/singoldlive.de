@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fitDistance, houseView, startView, tileCentre, tileRadius, type View } from './camera';
-import { planTiles, tileOnScreen, visibleTiles, withinReach, type ManifestTile, type Screen } from './tilePlan';
+import { fitDistance, flight, houseView, PLACES, startView, tileCentre, tileRadius, viewAt, type View } from './camera';
+import { orderTiles, planTiles, tileOnScreen, visibleTiles, withinReach, type ManifestTile, type Screen } from './tilePlan';
 
 const manifest = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'public', 'city', 'manifest.json'), 'utf8')) as {
   tiles: ManifestTile[];
@@ -108,5 +108,77 @@ describe('visibleTiles', () => {
     // Läge der Boden 5000 m tiefer, wäre vom Haus nichts im Bild
     expect(flat.length).toBeGreaterThan(0);
     expect(visibleTiles(manifest.tiles, view, DESKTOP, () => -5000).length).toBeLessThan(flat.length);
+  });
+});
+
+describe('orderTiles', () => {
+  /** Die ersten Kacheln der Reihenfolge decken das Bild; danach kommt nur noch, was nicht zu sehen ist */
+  const expectPictureFirst = (view: View, screen: Screen) => {
+    const load = planned(view);
+    const order = orderTiles(load, view, screen);
+    const visible = new Set(keys(visibleTiles(load, view, screen)));
+    expect(visible.size).toBeGreaterThan(0);
+    expect(new Set(keys(order.slice(0, visible.size)))).toEqual(visible);
+    // Nur sortiert: dieselben Kacheln wie planTiles
+    expect(keys(order).sort()).toEqual(keys(load).sort());
+    return order;
+  };
+
+  it('starts on the desktop with the foreground', () => {
+    const order = expectPictureFirst(start(DESKTOP), DESKTOP);
+    // Die vier Kacheln um den Blickpunkt füllen drei Viertel des Bilds; bisher kamen sie an Stelle 13 bis 20
+    expect(keys(order.slice(0, 4))).toEqual(['0,0', '-1,0', '0,-1', '-1,-1']);
+    const before = keys(planned(start(DESKTOP)));
+    expect(before.indexOf('0,0')).toBeGreaterThan(12);
+    // Nach dem Bild: der Rest nach Abstand zum Blickpunkt
+    const rest = order.slice(17).map((tile) => Math.hypot(Math.max(tile.bounds[0] - 10, 0, 10 - tile.bounds[2]), Math.max(tile.bounds[1] - 5, 0, 5 - tile.bounds[3])));
+    expect(rest).toEqual([...rest].sort((a, b) => a - b));
+  });
+
+  it('starts on the phone with the station', () => {
+    const order = expectPictureFirst(start(PHONE), PHONE);
+    // Der Bahnhof (x 448, z -55) liegt in 1,-1; davor im Bild 1,0
+    expect(keys(order.slice(0, 3)).sort()).toEqual(['0,-1', '1,-1', '1,0']);
+  });
+
+  it('puts the free part before what card, sheet and values cover', () => {
+    // Blatt über der unteren Bildhälfte (Telefon mit Hauskarte): Was darunter liegt, kommt nach dem freien Teil
+    const view = start(PHONE);
+    const screen: Screen = { ...PHONE, insets: { top: 60, right: 0, bottom: 480, left: 0 } };
+    const load = planned(view);
+    const order = orderTiles(load, view, screen);
+    const groups = order.map((tile) => {
+      const { picture, free } = tileOnScreen(tile.bounds, 0, view, screen);
+      return free > 0.00002 ? 0 : picture > 0.00002 ? 1 : 2;
+    });
+    expect(groups).toEqual([...groups].sort((a, b) => a - b));
+    expect(groups.filter((group) => group === 1).length).toBeGreaterThan(0);
+    expect(keys(order).sort()).toEqual(keys(load).sort());
+    // Ohne Blatt stünde die vorderste Kachel vorn; mit Blatt die, die im freien Teil am meisten zeigt
+    expect(keys(order)[0]).not.toBe(keys(orderTiles(load, view, PHONE))[0]);
+  });
+
+  it('keeps the picture first in a flat view', () => {
+    // Blick über die Stadt zum Horizont (Wert „Himmel“): viele Kacheln im Bild, die nahen sind die großen
+    const view = fitDistance(PLACES.sky, 1.6);
+    const order = expectPictureFirst(view, DESKTOP);
+    const shares = order.slice(0, 6).map((tile) => tileOnScreen(tile.bounds, 0, view, DESKTOP).picture);
+    expect(shares).toEqual([...shares].sort((a, b) => b - a));
+    expect(visibleTiles(planned(view), view, DESKTOP).length).toBeGreaterThan(17);
+  });
+
+  it('follows a flight to a house', () => {
+    const journey = flight(start(DESKTOP), houseView(-900, 1200));
+    for (const t of [0, 0.5, 1, 1.5, 1.9]) {
+      expectPictureFirst(viewAt(journey, t), DESKTOP);
+    }
+    // Am Ziel: die Kachel des Hauses zuerst
+    const arrived = viewAt(journey, 1.9);
+    expect(keys(orderTiles(planned(arrived), arrived, DESKTOP))[0]).toBe('-3,3');
+  });
+
+  it('uses the ground under the tiles', () => {
+    const view = start(DESKTOP);
+    expect(keys(orderTiles(planned(view), view, DESKTOP, () => 0))).not.toEqual(keys(orderTiles(planned(view), view, DESKTOP, (x) => (x > 0 ? -400 : 0))));
   });
 });

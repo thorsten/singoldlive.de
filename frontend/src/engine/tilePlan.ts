@@ -137,3 +137,19 @@ const centreHeight = (tile: ManifestTile, ground: Height) => ground((tile.bounds
 export function visibleTiles(tiles: readonly ManifestTile[], view: View, screen: Screen, ground: Height = () => 0): ManifestTile[] {
   return tiles.filter((tile) => tileOnScreen(tile.bounds, centreHeight(tile, ground), view, screen).picture > VISIBLE_SHARE);
 }
+/**
+ * Reihenfolge des Ladens: zuerst Kacheln im freien Teil des Bilds, die größte Fläche auf dem Schirm zuerst (das ist der
+ * Vordergrund); dann Kacheln, die nur hinter Karte, Blatt oder Werten liegen; zuletzt der Rest nach Abstand zum
+ * Blickpunkt. Welche Kacheln geladen werden, entscheidet weiter planTiles(); hier wird nur sortiert.
+ */
+export function orderTiles(tiles: readonly ManifestTile[], view: View, screen: Screen, ground: Height = () => 0): ManifestTile[] {
+  const ranked = tiles.map((tile) => {
+    const { picture, free } = tileOnScreen(tile.bounds, centreHeight(tile, ground), view, screen);
+    const [x0, z0, x1, z1] = tile.bounds;
+    const away = Math.hypot(Math.max(x0 - view.x, 0, view.x - x1), Math.max(z0 - view.z, 0, view.z - z1));
+    return { tile, group: free > VISIBLE_SHARE ? 0 : picture > VISIBLE_SHARE ? 1 : 2, free, picture, away };
+  });
+  return ranked
+    .sort((a, b) => a.group - b.group || (a.group === 0 ? b.free - a.free : a.group === 1 ? b.picture - a.picture : a.away - b.away) || a.tile.i - b.tile.i || a.tile.j - b.tile.j)
+    .map((entry) => entry.tile);
+}
