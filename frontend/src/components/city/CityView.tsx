@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { KEY_HELP, type Insets, type Target } from '../../engine/camera';
 import { loadAddresses } from '../../search/addressIndex';
 import type { ChargingInput } from '../../engine/charging';
@@ -7,7 +7,10 @@ import type { HomeRoof, PlantsCollection } from '../../engine/solar';
 import type { TrainDeparture } from '../../engine/trains';
 import { loadQuality, saveQuality, type QualityLevel } from '../../engine/quality';
 import { decodeRadar, type RadarResponse } from '../../engine/radar';
-import { skyState, type SkyInput } from '../../engine/sky';
+import { skyState, type SkyInput, type SkyState } from '../../engine/sky';
+import { coverDone, COVER_FADE_MS, COVER_MAX_MS, stillFit, stillTone } from '../../engine/startStill';
+import { sunPosition } from '../../engine/sun';
+import { ORIGIN } from '../../engine/geo';
 import { HOME_EVENT, loadHome, loadHomeSettings } from '../../search/house';
 import type { Engine } from '../../engine/webgl/Engine';
 import type { EngineRoute } from '../../engine/webgl/RouteLayer';
@@ -40,6 +43,88 @@ function Still() {
         Standbild: Dieser Browser zeigt die Stadt nicht in 3D.
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * Standbild über der Stadt, solange ihre Kacheln laden (engine/startStill.ts): der Startblick für Desktop oder Telefon,
+ * genau über dem Bild der Engine, bei Nacht und Schnee getönt. Reine Zierde: Das Canvas der Stadt darunter trägt die
+ * Beschriftung, Maus und Finger gehen hindurch. Gezeichnet wird in ein eigenes 2D-Canvas statt als <img>: Ein Bild über
+ * die ganze Bühne wäre sonst das größte Element der Seite und damit das LCP, das die Überschrift im HTML tragen soll
+ * (docs/PLAN.md Abschnitt 7; gemessen 2,65 s statt 2,17 s). Das Canvas liegt in einem geschlossenen Shadow-DOM, damit
+ * „canvas“ auf der Seite eindeutig die Stadt bleibt (Tests, viewCentre). Fehlt das Bild, bleibt die Stadt sichtbar, wie
+ * sie lädt.
+ */
+const stillRoots = new WeakMap<HTMLElement, ShadowRoot>();
+
+function StartStill({ fading, sky, onGone }: { fading: boolean; sky: SkyState; onGone: () => void }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const picture = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (element !== null && element.clientWidth > 0 && element.clientHeight > 0) {
+      setStage({ width: element.clientWidth, height: element.clientHeight });
+    }
+  }, []);
+  // Ende des Überblendens; der Zeitgeber fängt Browser, die transitionend nicht melden (verdeckter Tab)
+  useEffect(() => {
+    if (!fading) {
+      return undefined;
+    }
+    const timer = window.setTimeout(onGone, COVER_FADE_MS + 200);
+    return () => window.clearTimeout(timer);
+  }, [fading, onGone]);
+  const fit = stillFit(stage.width, stage.height);
+  const [sun] = useState(() => sunPosition(new Date(), ORIGIN.lat, ORIGIN.lon).elevation);
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    const image = new Image();
+    image.decoding = 'async';
+    // Nach Schriften und Programm: Das Bild soll die Überschrift nicht aufhalten
+    image.fetchPriority = 'low';
+    image.onload = () => {
+      const host = picture.current;
+      if (cancelled || host === null) {
+        return;
+      }
+      // Ein Element bekommt nur einmal ein Shadow-DOM (StrictMode ruft den Effekt in der Entwicklung zweimal)
+      const root = stillRoots.get(host) ?? host.attachShadow({ mode: 'closed' });
+      stillRoots.set(host, root);
+      const target = document.createElement('canvas');
+      target.width = image.naturalWidth;
+      target.height = image.naturalHeight;
+      target.style.cssText = 'display:block;width:100%;height:100%';
+      target.getContext('2d')?.drawImage(image, 0, 0);
+      root.replaceChildren(target);
+      setDrawn(true);
+    };
+    image.onerror = () => {
+      if (!cancelled) {
+        onGone();
+      }
+    };
+    image.src = fit.src;
+    return () => {
+      cancelled = true;
+    };
+  }, [fit.src, onGone]);
+  return (
+    <div
+      ref={frame}
+      data-start-still={fading ? 'fading' : drawn ? 'shown' : 'loading'}
+      aria-hidden="true"
+      onTransitionEnd={onGone}
+      style={{ transitionDuration: `${COVER_FADE_MS}ms` }}
+      className={`pointer-events-none absolute inset-0 z-[1] overflow-hidden transition-opacity ease-out ${fading ? 'opacity-0' : 'opacity-100'}`}
+    >
+      <div
+        ref={picture}
+        style={{ width: fit.width, height: fit.height, filter: stillTone(sun, sky) }}
+        className={`absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2 ${drawn ? '' : 'invisible'}`}
+      />
+    </div>
   );
 }
 
@@ -132,6 +217,9 @@ export function CityView({
   // Stufe von Hand nur für diesen Besuch; „auto“ überlässt sie der Bildrate
   const [quality, setQuality] = useState<QualityLevel | 'auto'>(loadQuality);
   const [level, setLevel] = useState<QualityLevel | null>(null);
+  // Standbild über der ladenden Stadt: bleibt, bis die Kacheln im Bild da sind (höchstens vier Sekunden), dann blendet es aus
+  const [cover, setCover] = useState<'shown' | 'fading' | 'gone'>('shown');
+  const coverGone = useCallback(() => setCover('gone'), []);
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
   const onChargingPickRef = useRef(onChargingPick);
@@ -180,6 +268,31 @@ export function CityView({
     element.addEventListener('poipick', poiPicked);
     const poiCluster = (event: Event) => onPoiClusterRef.current?.((event as CustomEvent<string[]>).detail);
     element.addEventListener('poicluster', poiCluster);
+    // Wann das Standbild geht, entscheidet coverDone(); mit prefers-reduced-motion ohne Überblenden
+    const still = { ready: false, moved: false, have: 0, total: 0 };
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const uncover = () => {
+      if (!cancelled && coverDone(performance.now(), still)) {
+        setCover((current) => (current === 'shown' ? (reduced ? 'gone' : 'fading') : current));
+      }
+    };
+    const visibleReady = () => {
+      still.ready = true;
+      // Zwei Bilder warten: Das Bild mit allen Kacheln ist dann auch auf dem Schirm
+      requestAnimationFrame(() => requestAnimationFrame(uncover));
+    };
+    const visibleChange = (event: Event) => {
+      Object.assign(still, (event as CustomEvent<{ have: number; total: number }>).detail);
+      uncover();
+    };
+    const viewMoved = () => {
+      still.moved = true;
+      uncover();
+    };
+    element.addEventListener('visibleready', visibleReady);
+    element.addEventListener('visiblechange', visibleChange);
+    element.addEventListener('viewmoved', viewMoved);
+    const coverTimer = window.setTimeout(uncover, Math.max(0, COVER_MAX_MS - performance.now()));
     void import('../../engine/webgl/Engine')
       .then(async ({ Engine: EngineClass }) => {
         if (cancelled) {
@@ -214,6 +327,10 @@ export function CityView({
       element.removeEventListener('homepick', homePicked);
       element.removeEventListener('poipick', poiPicked);
       element.removeEventListener('poicluster', poiCluster);
+      element.removeEventListener('visibleready', visibleReady);
+      element.removeEventListener('visiblechange', visibleChange);
+      element.removeEventListener('viewmoved', viewMoved);
+      window.clearTimeout(coverTimer);
       engine.current?.dispose();
       engine.current = null;
     };
@@ -366,8 +483,11 @@ export function CityView({
       >
         {KEY_HELP}
       </p>
+      {cover === 'gone' ? null : <StartStill fading={cover === 'fading'} sky={skyState(weather)} onGone={coverGone} />}
       {state === 'loading' ? (
-        <p className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-panel-soft">Die Stadt wird geladen …</p>
+        <p className="pointer-events-none absolute inset-x-0 top-1/2 z-[2] text-center">
+          <span className="rounded-xl bg-panel/90 px-3 py-1 text-panel-soft">Die Stadt wird geladen …</span>
+        </p>
       ) : null}
       {toolbar}
     </>

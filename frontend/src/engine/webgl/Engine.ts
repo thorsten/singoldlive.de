@@ -279,6 +279,7 @@ export class Engine {
     });
     this.controls.addEventListener('start', () => {
       this.flightState = null;
+      this.noteMove();
     });
 
     this.sun.castShadow = true;
@@ -609,6 +610,7 @@ export class Engine {
    * 'keep' behält Abstand und Richtung, 'fixed' (nur intern beim Nachrechnen) nimmt sie wörtlich.
    */
   flyTo(view: View & { framed?: 'house' | 'keep' | 'fixed' }): void {
+    this.noteMove();
     // y relativ zum Boden am Ziel (Gelände)
     let fitted = fitDistance(onGround(view, this.height), this.aspect());
     if (view.framed !== undefined) {
@@ -790,6 +792,7 @@ export class Engine {
    * der Tiefe der Fläche unter dem Zeiger (focusAlongView); die Ansicht springt dabei nicht.
    */
   private readonly onWheel = (event: WheelEvent) => {
+    this.noteMove();
     if (event.deltaY >= 0) {
       return;
     }
@@ -878,6 +881,7 @@ export class Engine {
     if (command === null) {
       return;
     }
+    this.noteMove();
     event.preventDefault();
     if (command.type === 'pick') {
       // Gehaltene Taste wählt nur einmal
@@ -901,6 +905,19 @@ export class Engine {
       this.invalidate();
     }
   };
+
+  private moved = false;
+
+  /**
+   * Einmal, sobald der Blick den Startblick verlässt (Flug, Ziehen, Zoom, Taste): Ereignis viewmoved am Canvas. Das
+   * Standbild über der Stadt passt dann nicht mehr und geht sofort (CityView).
+   */
+  private noteMove(): void {
+    if (!this.moved) {
+      this.moved = true;
+      this.canvas.dispatchEvent(new CustomEvent('viewmoved'));
+    }
+  }
 
   private aspect(): number {
     return (this.canvas.clientWidth || 1) / (this.canvas.clientHeight || 1);
@@ -1196,7 +1213,8 @@ export class Engine {
   /**
    * Für Tests und Messungen, nach jedem Bild bis zum ersten Mal „alles da“: data-visible nennt, wie viele der Kacheln
    * im Bild gezeichnet sind („12/17“), data-visible-ready die Millisekunden seit dem Aufruf der Seite, nach denen keine
-   * mehr fehlte. Gezählt werden nur Kacheln, die planTiles() lädt. Dazu das Ereignis visibleready am Canvas.
+   * mehr fehlte. Gezählt werden nur Kacheln, die planTiles() lädt. Dazu die Ereignisse visiblechange und visibleready am
+   * Canvas (CityView nimmt danach das Standbild weg).
    */
   private reportVisible(): void {
     if (this.visibleReady || this.manifest.length === 0) {
@@ -1208,7 +1226,11 @@ export class Engine {
     const screen = this.screen();
     const missing = visibleTiles(planTiles(this.manifest, centre.x, centre.z, radius, new Set(this.tiles.keys())).load, view, screen, this.height).length;
     const wanted = visibleTiles(planTiles(this.manifest, centre.x, centre.z, radius, new Set()).load, view, screen, this.height).length;
-    this.canvas.dataset['visible'] = `${wanted - missing}/${wanted}`;
+    const visible = `${wanted - missing}/${wanted}`;
+    if (this.canvas.dataset['visible'] !== visible) {
+      this.canvas.dataset['visible'] = visible;
+      this.canvas.dispatchEvent(new CustomEvent('visiblechange', { detail: { have: wanted - missing, total: wanted } }));
+    }
     if (missing === 0 && wanted > 0) {
       this.visibleReady = true;
       this.canvas.dataset['visibleReady'] = String(Math.round(performance.now()));

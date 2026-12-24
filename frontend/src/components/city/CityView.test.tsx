@@ -346,3 +346,112 @@ describe('CityView', () => {
     expect(onOff).toHaveBeenCalledTimes(1);
   });
 });
+/** Bilder, die die Seite mit new Image() lädt (das Standbild über der ladenden Stadt); jsdom lädt keine */
+const images = vi.hoisted(() => ({ created: [] as { src: string; fetchPriority: string; onload: (() => void) | null; onerror: (() => void) | null }[] }));
+
+describe('CityView start still', () => {
+  const still = (container: HTMLElement) => container.querySelector('[data-start-still]');
+  const drawImage = vi.fn();
+  const dispatch = (container: HTMLElement, name: string, detail?: unknown) =>
+    act(() => {
+      container.querySelector('canvas')?.dispatchEvent(new CustomEvent(name, { detail }));
+    });
+  /** Zwei Bilder später nimmt die Seite das Standbild weg (requestAnimationFrame) */
+  const frames = () =>
+    act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))));
+    });
+
+  beforeEach(() => {
+    engine.instances.length = 0;
+    engine.failStart = false;
+    images.created.length = 0;
+    withWebGl();
+    drawImage.mockClear();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as unknown as RenderingContext);
+    vi.stubGlobal(
+      'Image',
+      class {
+        src = '';
+        decoding = '';
+        fetchPriority = '';
+        naturalWidth = 720;
+        naturalHeight = 1096;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor() {
+          images.created.push(this);
+        }
+      },
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('lays the still over the loading city, toned for snow, and draws it into its own canvas', async () => {
+    const { container } = render(<CityView target={null} weather={snowy} />);
+    expect(still(container)).toHaveAttribute('data-start-still', 'loading');
+    expect(still(container)).toHaveAttribute('aria-hidden', 'true');
+    // jsdom ist 1024 × 768: das breite Bild, mit niedriger Priorität geladen
+    expect(images.created[0]).toMatchObject({ src: '/city/still.webp', fetchPriority: 'low' });
+    const picture = still(container)?.firstElementChild as HTMLElement;
+    expect(picture.style.filter).toMatch(/^brightness\(.+\) saturate\(0\.[01]\d\)$/);
+    expect(picture.style.height).toBe('768px');
+    act(() => images.created[0]?.onload?.());
+    expect(still(container)).toHaveAttribute('data-start-still', 'shown');
+    expect(drawImage).toHaveBeenCalledWith(images.created[0], 0, 0);
+    // Kein zweites Canvas im Dokument: „canvas“ bleibt die Stadt
+    expect(container.querySelectorAll('canvas')).toHaveLength(1);
+    await cityReady();
+    expect(still(container)).not.toBeNull();
+  });
+
+  it('fades out once all tiles in the picture are drawn', async () => {
+    const { container } = render(<CityView target={null} />);
+    await cityReady();
+    dispatch(container, 'visiblechange', { have: 3, total: 17 });
+    expect(still(container)).toHaveAttribute('data-start-still', 'loading');
+    dispatch(container, 'visibleready');
+    await frames();
+    expect(still(container)).toHaveAttribute('data-start-still', 'fading');
+    expect(still(container)).toHaveClass('opacity-0');
+    fireEvent.transitionEnd(still(container) as Element);
+    expect(still(container)).toBeNull();
+  });
+
+  it('goes at once when the view moves, and without fading with reduced motion', async () => {
+    const first = render(<CityView target={null} />);
+    await cityReady();
+    dispatch(first.container, 'viewmoved');
+    expect(still(first.container)).toHaveAttribute('data-start-still', 'fading');
+    // Ohne transitionend (verdeckter Tab) räumt ein Zeitgeber auf
+    await waitFor(() => expect(still(first.container)).toBeNull(), { timeout: 2000 });
+    first.unmount();
+
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: query.includes('reduce'), media: query }) as MediaQueryList);
+    const second = render(<CityView target={null} />);
+    dispatch(second.container, 'viewmoved');
+    expect(still(second.container)).toBeNull();
+  });
+
+  it('stays at most four seconds, but not over an empty picture', async () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(5000);
+    const { container } = render(<CityView target={null} />);
+    await cityReady();
+    // Vier Sekunden sind um, aber noch keine Kachel im Bild: Das Standbild bleibt
+    dispatch(container, 'visiblechange', { have: 0, total: 17 });
+    expect(still(container)).toHaveAttribute('data-start-still', 'loading');
+    dispatch(container, 'visiblechange', { have: 9, total: 17 });
+    expect(still(container)).toHaveAttribute('data-start-still', 'fading');
+    now.mockRestore();
+  });
+
+  it('gives way when the still cannot be loaded', () => {
+    const { container } = render(<CityView target={null} />);
+    act(() => images.created[0]?.onerror?.());
+    expect(still(container)).toBeNull();
+    expect(container.querySelector('canvas')).not.toBeNull();
+  });
+});
