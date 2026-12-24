@@ -78,8 +78,9 @@ test('zeigt jede Haltestelle mit Schild in zwei Zeichenaufrufen, aus der Ferne a
   await expect(icon).toBeVisible();
   const box = await icon.boundingBox();
   // Trefferfläche am Telefon mindestens 44 px
-  expect(box?.width).toBe(isMobile ? 44 : 32);
-  expect(box?.height).toBe(isMobile ? 44 : 32);
+  // Ganze Pixel: Die Verschiebung des CSS2DRenderers ergibt Bruchteile (44,0000019 px)
+  expect(Math.round(box?.width ?? 0)).toBe(isMobile ? 44 : 32);
+  expect(Math.round(box?.height ?? 0)).toBe(isMobile ? 44 : 32);
   await blur(page);
   await page.screenshot({ path: testInfo.outputPath('haltestellen-uebersicht-nacht.png') });
 });
