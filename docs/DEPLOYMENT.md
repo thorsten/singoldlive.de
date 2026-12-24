@@ -43,6 +43,9 @@ Der Workflow startet nach grüner CI auf `main` oder manuell. Aufbau wie bei Sin
 3. `POST /api/internal/migrate` mit Bearer-Token: führt Doctrine-Migrationen aus und löscht die
    Container-Caches älterer Builds. Jeder Build bekommt über `APP_BUILD_ID` ein eigenes Cache-Verzeichnis
    (`var/cache/prod-<id>`), weil sich ohne SSH kein Cache leeren lässt.
+   `.env.prod` geht als letzte Datei hoch: Bis dahin bleibt der alte Cache in Gebrauch, und keine Anfrage während des
+   Uploads baut den Cache des neuen Builds aus halb hochgeladenem Code. Fehlt nach einem Deploy trotzdem eine Route,
+   hilft nur ein neuer Commit (neue ID); derselbe Deploy noch einmal findet denselben Cache.
 4. Smoke-Test: Startseite, `/api/meta` und `/api/internal/migrate` ohne Token (muss 401 liefern).
 
 ## Fehlersuche

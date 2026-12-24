@@ -87,7 +87,7 @@ jobs:
             '^var/' '^tests/' '^frontend/' '^docs/' '^starter/' '^data/' '^vorlage/' '^scripts/'
             '^PROMPT\.md$' '^README\.md$' '^CLAUDE\.md$' '^docker/' '^compose\.yaml$' '^Makefile$'
             '^mago\.toml$' '^phpunit\.dist\.xml$' '^commitlint\.config\.mjs$' '(^|/)node_modules/'
-            '^vendor/' '^public/build/' '^lftp\.script$'
+            '^vendor/' '^public/build/' '^lftp\.script$' '^\.env\.prod$'
           )
           # In lftp ist | eine Pipe: jedes Muster in einfache Anführungszeichen
           exclude=$(printf " -x '%s'" "${patterns[@]}")
@@ -115,6 +115,10 @@ jobs:
           mirror -R --no-perms --parallel=3 public/build/.vite public/build/.vite
           # Der Rest, einige hundert Dateien: immer ganz, damit jede Änderung sicher ankommt
           mirror -R --no-perms --parallel=3${exclude} . .
+          # Zuletzt .env.prod mit der neuen APP_BUILD_ID: Erst dann baut Symfony den Cache des neuen Builds
+          # (var/cache/prod-<id>). Käme sie früher, könnte eine Anfrage während des Uploads diesen Cache aus halb
+          # hochgeladenem src/ bauen, und er bliebe für den ganzen Build (24.12.2026: Route /api/meta fehlte)
+          put .env.prod
           SCRIPT
           for attempt in 1 2 3; do
             echo "Versuch ${attempt}"
