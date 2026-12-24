@@ -18,7 +18,12 @@ final class HomePageTest extends LiveTestCase
             'max-age=30',
             (string) $this->browser->getResponse()->headers->get('Cache-Control'),
         );
-        static::assertSame('Der nächste Zug nach Kempten kommt in neun Minuten.', $crawler->filter('#app h1')->text());
+        // One h1 with both texts: the long one from sm up, the short one on a phone (docs/DESIGN.md, house card)
+        static::assertCount(1, $crawler->filter('#app h1'));
+        static::assertSame(
+            ['Der nächste Zug nach Kempten kommt in neun Minuten.', 'Nächster Zug nach Kempten in neun Minuten'],
+            $crawler->filter('#app h1 span')->each(static fn($node): string => $node->text()),
+        );
         static::assertSame(
             ['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel'],
             $crawler->filter('#app dt')->each(static fn($node): string => $node->text()),
