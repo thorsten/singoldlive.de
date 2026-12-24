@@ -502,7 +502,7 @@ den reinen Modulen (`trains.test.ts`, `charging.test.ts`, `sky.test.ts`, `CityVi
 ## Standbild ohne WebGL (Phase 3)
 
 Ohne WebGL, wenn die Engine nicht startet oder der Kontext verloren geht, zeigt die Startseite statt der 3D-Stadt ein
-Standbild der Startansicht (`public/city/still.webp`, 1600 × 680, etwa 230 kB) mit dem Hinweis „Standbild: Dieser
+Standbild der Startansicht (`public/city/still.webp`, 1600 × 680, etwa 180 kB) mit dem Hinweis „Standbild: Dieser
 Browser zeigt die Stadt nicht in 3D“. Überschrift, Werte und Listen bleiben wie sonst. Das Bild lädt nur in diesem Fall
 und erst, wenn es in die Nähe des Sichtfelds kommt (`loading="lazy"`); fehlt es, bleibt die Seite reiner Text.
 Lighthouse lädt es nicht (der Browser dort hat WebGL), das Budget bleibt unverändert.
@@ -1201,3 +1201,116 @@ Verschieben 117,5 ms Mittel und 333 ms p95; mit Filter-Code 1054 ms, 232 ms, 125
 Streuung der Läufe. Gegenprobe unter höherer Last, Basis und Branch abwechselnd, je 8 warme Läufe: bis 4 Kacheln
 3436 gegen 2274 ms, LCP 598 gegen 512 ms, Bildzeit 335 gegen 327 ms Mittel und 1442 gegen 1200 ms p95; der Branch ist
 nirgends langsamer. Das Startpaket wächst um 1,8 kB (gzip), davon der größere Teil der neue Text auf `/methodik`.
+
+## Die Stadt ist sofort da (Auftrag `data/raw/start/AUFTRAG.md`, 24.12.2026)
+
+**Ergebnis.** Gemessen am 24.12.2026 im Produktions-Build mit `frontend/scripts/start-measure.mjs`, vorher (Stand
+`e3caa3d`: altes Verhalten, nur mit der Messgröße) und nachher in derselben Sitzung, je 5 Läufe, Median. Testbrowser
+ohne Grafikkarte (Chromium mit SwiftShader), feste API-Daten, Leitung und Rechenleistung gedrosselt wie angegeben.
+
+Kacheln in der Szene am Desktop (1280 × 800, Kacheln im Cache), von 88:
+
+| nach            | 0,7 s | 1,2 s | 2,2 s | 3,2 s | 5,3 s | 7,3 s | 9,4 s |
+|-----------------|-------|-------|-------|-------|-------|-------|-------|
+| live (Auftrag)  | 5     | 12    | 22    | 32    | 52    | 72    | 88    |
+| vorher, Sandbox | 4     | 8     | 12    | 20    | 40    | 52    | 68    |
+| nachher         | 0     | 15    | 31    | 88    | 88    | 88    | 88    |
+| davon im Bild   | 0     | 7/17  | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 |
+
+Alle Kacheln im Bild gezeichnet (`data-visible-ready`), in Klammern die fünf Läufe:
+
+| Fall                                                    | vorher  | nachher                 | Ziel  |
+|---------------------------------------------------------|---------|-------------------------|-------|
+| Desktop, Kacheln im Cache                               | 6,56 s  | 1,46 s (1,25 bis 1,89)  | ≤ 2 s |
+| Desktop, erster Besuch, 20 Mbit/s                       | 6,00 s  | 2,32 s (1,26 bis 2,42)  | ≤ 4 s |
+| Telefon wie Lighthouse mobil (1,6 Mbit/s, 150 ms, CPU ÷ 4) | 6,06 s | 3,90 s (3,89 bis 3,92) | ≤ 5 s |
+| Telefon, Kacheln im Cache                               | 2,58 s  | 0,93 s                  |       |
+| Telefon, erster Besuch, 20 Mbit/s                       | 2,30 s  | 1,34 s (0,67 bis 1,35)  |       |
+| Telefon, 20 Mbit/s, CPU ÷ 4                             | 2,86 s  | 1,17 s                  |       |
+
+Alle 88 Kacheln am Desktop: 12,1 s vorher, 2,5 s nachher. Die drei Ziele sind im Testbrowser erreicht. Nicht gemessen
+ist ein echtes Gerät mit Grafikkarte und die Seite im Netz (die Arbeitsumgebung erreicht singoldlive.de nicht); das
+bleibt nach dem Deploy zu prüfen, mit demselben Skript (`MEASURE_GL=gpu`) oder an `data-visible-ready` im Browser.
+
+LCP der Startseite in Lighthouse (mobil, simuliert): vorher 2162 bis 2168 ms, nachher 2002 bis 2029 ms (ein Lauf von
+fünf 2230 ms), CLS 0, Performance 0,59 wie vorher. Übertragen beim ersten Aufruf nach Lighthouse 342 statt 338 kB.
+Bis die Stadt steht, überträgt der erste Besuch am Desktop 1577 statt 1392 kB und am Telefon 1234 statt 1174 kB: Das
+ist das neue Standbild (178 und 54 kB), das der Auftrag verlangt; es lädt nach Überschrift und Programm. Die Budgets
+aus Abschnitt 7 des Plans und `frontend/lighthouserc.json` sind unverändert.
+
+**Reihenfolge** (`engine/tilePlan.ts`, `orderTiles`). Welche Kacheln geladen und freigegeben werden, ist unverändert.
+Zuerst kommen die Kacheln im Bild: Jede Kachel wird als Quader (25 m hoch) gegen den Sichtkegel der Kamera geschnitten,
+ihr Anteil an der Bildfläche bestimmt den Rang; der freie Teil neben Karte oder Blatt kommt vor dem verdeckten. Der
+Rest folgt nach Abstand zum Blickpunkt. Vorher zählte der Abstand zu einem Punkt hinter dem Blickziel, der Vordergrund
+kam zuletzt (am Desktop war das Bild erst mit der 70. von 88 Kacheln voll). Allein das: 6,5 auf 3,1 s.
+
+**Takt** (`engine/tilePacing.ts`). Statt alle 400 ms vier Kacheln sind immer acht unterwegs, und jede fertige zieht die
+nächste nach. Gemessen (Desktop, Cache / 20 Mbit/s): 6 unterwegs 2,40 / 2,47 s, 8 unterwegs 2,00 / 2,29 s, 12 unterwegs
+1,85 / 2,40 s; 12 bringt gegenüber 8 nichts Verlässliches. Was der Worker liefert, kommt Netz für Netz in die Szene, je
+Bild höchstens 4 ms, solange sich das Bild bewegt (Flug, Ziehen, Zug, Route), 12 ms, wenn es steht, und 32 ms, solange
+beim Start das Standbild darüber liegt. Ein Schritt läuft immer, auch wenn er länger dauert als das Budget; der längste
+gemessene Lauf lag bei 4 bis 17 ms (`data-insert-longest`). Normalen und Hüllkugeln rechnet schon der Worker, damit das
+Einfügen nur noch hochlädt.
+
+**Zweiter Worker.** Der Worker braucht für die 17 Kacheln im Bild am Desktop 0,4 bis 0,5 s und für alle 88 rund 1,6 s,
+am Telefon für 5 Kacheln 75 ms. Am Desktop war Rechnen also die Bremse: Mit zwei Workern sinkt der Fall „im Cache“ von
+2,0 auf 1,5 s, bei 20 Mbit/s bleibt er gleich (2,0 gegen 2,1 s). Telefone, Geräte mit höchstens 4 GB Arbeitsspeicher
+(`navigator.deviceMemory`) und mit weniger als vier Kernen behalten einen (`workerCount`).
+
+**Übergang** (`engine/startStill.ts`, `CityView`). Über der ladenden Stadt liegt ein Standbild des Startblicks, für
+Querformat `still.webp` (1600 × 680, 178 kB, vorher 230 kB bei höherer Qualität) und neu für das Telefon hochkant
+`still-phone.webp` (720 × 1096, 54 kB), beide aus `scripts/still.mjs` im Workflow `build-city.yml`. Es geht, sobald
+alle Kacheln im Bild gezeichnet sind, spätestens 4 s nach dem Aufruf der Seite, wenn dann mindestens die Hälfte der
+Kacheln im Bild da ist, und sofort, wenn der Blick sich bewegt (Flug, Ziehen, Taste, Rad). Überblendet wird in 0,6 s,
+mit `prefers-reduced-motion` gar nicht.
+- Das Bild ist am Sommervormittag gezeichnet. Ein Filter dunkelt und entfärbt es nach demselben Lichtmodell wie die
+  Engine (Sonnenhöhe, Bewölkung, Schneedecke), damit es nachts und bei Schnee nicht grell ist und der Wechsel nicht
+  springt. Es bleibt ein Sommerbild: Laub, keine Fensterlichter, kein Schnee auf den Dächern.
+- Es wird in ein 2D-Canvas in einem geschlossenen Shadow-DOM gezeichnet, nicht als `<img>`: Als Bild war es das größte
+  Element der Seite und hob LCP in Lighthouse von 2,17 auf 2,65 bis 2,71 s. Angefragt wird es erst nach dem ersten
+  Bild der Seite, mit niedriger Priorität.
+- Passt genau, wenn das Fenster höher als 5:4 hochkant oder ein übliches Querformat ist. In fast quadratischen
+  Fenstern wird es bis zum Rand vergrößert; der Ausschnitt weicht dann leicht ab, eine leere Fläche gibt es nicht.
+- Nicht erfüllt auf langsamer Leitung: Bis das Programm geladen ist, kann kein Standbild erscheinen. Auf der Leitung
+  von Lighthouse (1,6 Mbit/s) ist die Fläche der Stadt deshalb bis etwa 2 s dunkelblau wie vorher, Überschrift und
+  Werte stehen da; danach kommt das Standbild und nach 3,9 s die Stadt. Ein `<link rel="preload">` für das Bild
+  brächte es bei 2 s auf den Schirm, kostet aber LCP (Lighthouse 2,15 statt 2,0 s, im Messskript 1,63 statt 1,32 s)
+  und ist deshalb verworfen.
+
+**Vorab laden** (`engine/cityStart.ts`, `lib/afterPaint.ts`). Ein kleines eigenes Paket startet nach dem ersten Bild
+der Seite, während die Engine (three.js) noch lädt: Es holt das Manifest, gibt Gelände, Gleise und Wasser als rohe
+Dateien an die Worker und fragt die Kacheln des Startblicks in der Reihenfolge des Bilds an. Die Engine übernimmt
+Lader und Worker; dreht jemand vorher den Blick, verfallen nur die nicht gebrauchten Antworten. Kein
+`<link rel="preload">`: Im Hauptpaket und sofort gestartet lag LCP bei 2233 bis 2257 ms statt 2,0 s, weil die Abrufe
+mit Schrift und Programm um die Leitung streiten. Auf der Leitung von Lighthouse bringt der frühe Start 6,8 auf 3,9 s.
+Gelände und Wasser (`.bin`, `.dat`) liefert `public/.htaccess` komprimiert (im Testserver 405 auf 78 kB); ob all-inkl
+`.dat` tatsächlich komprimiert, ist nach dem Deploy zu prüfen.
+
+**Messung und ihre Grenzen.** Das Canvas trägt `data-visible` („12/17“), `data-visible-ready` (Millisekunden seit dem
+Aufruf, alle Kacheln im Bild gezeichnet) und `data-visible-loaded` (der Worker hat sie geliefert). Ohne Grafikkarte
+entstehen beim Laden nur ein bis drei Bilder je Sekunde; `data-visible-ready` springt deshalb zwischen Läufen um bis zu
+eine halbe Sekunde (siehe die Spannen oben), `data-visible-loaded` hängt nicht an der Bildrate (Desktop 1,0 bis 1,3 s,
+Telefon 0,6 s). Der Testserver spricht HTTP/1.1; mit HTTP/2 im Netz teilen sich die Abrufe eine Verbindung.
+
+**Prüfung in Playwright.** `e2e/start.spec.ts` läuft mit den übrigen Tests: Die Kacheln im Bild kommen zuerst (als der
+Worker sie geliefert hat, sind höchstens 24 weitere in der Szene), das Standbild ist zu sehen, blendet aus und ist weg;
+ohne Überblenden mit `prefers-reduced-motion`; sofort weg, wenn der Blick sich bewegt. Die Zeit prüft
+`e2e/start-timing.spec.ts` in einem eigenen Lauf (`npm run e2e:start`, in `make check` und in der CI nach dem ersten
+Teil der E2E-Tests), allein und nacheinander, weil sie neben anderen Tests um das Mehrfache schwankt. Grenzen: Desktop
+gezeichnet nach höchstens 5 s (heute 1,5 bis 3,3 s, vorher 6,4 bis 6,7 s), Telefon nach höchstens 1,7 s (heute 1,0 s,
+vorher 2,0 s). Sie sind in der Arbeitsumgebung gemessen; ist der Rechner der CI langsamer, dort neu messen. Dieser
+Test läuft ohne die feste Uhr der übrigen Tests: Mit ihr zählt `performance.now()` über den zweiten Aufruf weiter.
+
+**Smoke-Test und Watchdog.** `.github/scripts/smoke.sh` fragt nach dem Deploy alle öffentlichen Adressen ab (`/`,
+`/methodik`, `/status`, `/impressum`, `/datenschutz`, `/api/live`, `/api/events`, `/api/meta`, `/api/plants`,
+`/api/radar`, `/api/status`): Seiten müssen 200 und das Gerüst der Anwendung liefern, Schnittstellen 200 und JSON.
+`/api/status` darf 503 mit gültigem Inhalt liefern (eine Quelle ist alt; das meldet der Watchdog). Ein Fehler macht den
+Lauf rot. Eine eigene Mail verschickt die Anwendung nicht: Die Nachricht ist die von GitHub über den fehlgeschlagenen
+Workflow an den Betreiber; dafür muss sie in den Einstellungen von GitHub eingeschaltet sein. Der Watchdog fragt
+zusätzlich `/api/meta` ab.
+
+**Offen für den Betreiber.**
+- Messung auf echten Geräten und im Netz nach dem Deploy (siehe oben), auch `.dat` komprimiert.
+- Das Standbild bleibt ein Sommerbild; ein zweites für Winter oder Nacht wären je 54 und 178 kB mehr im Repository.
+- „Ladesäulen“ in der Werteleiste fliegt zu einem festen Blick aus dem Entwurf (`PLACES.charging`), an dem keine
+  Ladesäule eingezeichnet ist. Nicht Teil dieses Auftrags; Vorschlag: alle Standorte aus `/api/live` ins Bild nehmen.

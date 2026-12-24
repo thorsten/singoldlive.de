@@ -43,7 +43,7 @@ liest nur den jüngsten Stand des Branches.
    Dateien, gegen die lokal geprüft wurde, und der Stand bleibt nachvollziehbar.
 6. **Workflow starten.** `Build city data` von Hand starten, `overpass` aus lassen (sonst holt er einen neueren
    OSM-Auszug als den geprüften). Er baut `public/city`, die Prüfsummen für den Decoder
-   (`frontend/src/engine/city-digest.json`) und das Standbild für Browser ohne WebGL (`public/city/still.webp`) und
+   (`frontend/src/engine/city-digest.json`) und die Standbilder (`public/city/still.webp`, `still-phone.webp`) und
    öffnet einen Pull Request vom Branch `city-data`. Fallen die Tests durch, entsteht der Pull Request trotzdem, das
    Ergebnis steht in seiner Beschreibung, und der Lauf endet rot.
 7. **Pull Request prüfen.** Er startet die CI nicht von selbst: einmal schließen und wieder öffnen. Den Commit mit
