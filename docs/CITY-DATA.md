@@ -10,8 +10,9 @@ Pull Request nach `main`. Format der Dateien: `scripts/city/FORMAT.md`.
 |------------------------------|------------------------------------------------------------|-----------|
 | `schwabmuenchen-lod2.zip`    | LoD2 der Bayerischen Vermessungsverwaltung, sechs Kacheln  | CC BY 4.0 |
 | `map.osm`                    | OpenStreetMap, Ausschnitt 48,16 bis 48,20 N, 10,728 bis 10,776 E | ODbL |
+| `avv/GTFS_AVV.zip`           | Fahrplan des AVV (GTFS), für die Buslinien                 | CC BY 4.0 |
 
-Beide liegen auf dem Branch `daten-lod2` (nie auf `main`) und lokal in `data/raw/` (nicht versioniert). Der Workflow
+Alle drei liegen auf dem Branch `daten-lod2` (nie auf `main`) und lokal in `data/raw/` (nicht versioniert). Der Workflow
 liest nur den jüngsten Stand des Branches.
 
 ## Ablauf
@@ -49,6 +50,23 @@ liest nur den jüngsten Stand des Branches.
    Größen in der Beschreibung mit dem lokalen Lauf vergleichen, das Standbild ansehen.
 8. **Zusammenführen und deployen** wie in `docs/DEPLOYMENT.md`.
 
+## Fahrplan nach jedem Fahrplanwechsel erneuern
+
+Der Fahrplan des AVV ändert sich mit jedem Fahrplanwechsel (meist Mitte Dezember, dazu Baustellenfahrpläne). Ist er
+abgelaufen, zeigt die Karte einer Haltestelle „Fahrplan abgelaufen“ statt der Linien und `/api/status` einen Hinweis.
+
+1. Den aktuellen GTFS-Feed beim AVV laden (Open Data, CC BY 4.0) und als `data/raw/avv/GTFS_AVV.zip` ablegen.
+2. `make city` baut `public/city` neu und schreibt den Prüfbericht nach `var/stops-report.md`: je Haltestelle die
+   Linien laut AVV und laut OSM nebeneinander, Haltestellen nur in einer Quelle, Steige außerhalb des Mittels und wie
+   Ziele ausgeschrieben werden. Den Bericht lesen; unbekannte Abkürzungen in Zielen in `ABBREVIATIONS`
+   (`scripts/city/gtfs.py`) ergänzen. Haltestellen ohne Linie bekommen kein Schild, bis sie in
+   `CONFIRMED_WITHOUT_LINES` (`scripts/city/stops.py`) bestätigt sind.
+3. `make city-test`, dann die Datei auf `daten-lod2` unter `avv/GTFS_AVV.zip` ablegen und den Workflow starten wie oben
+   (Schritte 5 bis 8). Fehlt die Datei dort, baut der Workflow die Haltestellen ohne Linien und sagt das im Pull
+   Request.
+4. Ändert der AVV den Rufbus AktiVVo (Bedienzeit, Telefon, Buchung), `app.rufbus` in
+   `config/packages/singoldlive.yaml` anpassen und das Prüfdatum setzen.
+
 ## Was danach von selbst geschieht
 
 - `manifest.json` trägt eine neue `dataVersion` (Hash über alle Dateien). Der Service Worker leert daraufhin den Cache
@@ -62,4 +80,5 @@ liest nur den jüngsten Stand des Branches.
 - Adresssuche mit einer Adresse aus einem Neubaugebiet.
 - Ortsschilder (`public/city/places-osm.json`): Die Liste ansehen. Neue oder umbenannte Supermärkte, Schulen, Bäder,
   Sporthallen und Spielplätze kommen aus OpenStreetMap; die Zahl je Art steht als Prüfgröße in `test_check_values.py`.
+- Bushaltestellen: Prüfbericht `var/stops-report.md` (siehe oben).
 - Quellenangaben im Menü und auf `/methodik`: Hat eine Quelle Wortlaut oder Lizenz geändert, dort nachziehen.

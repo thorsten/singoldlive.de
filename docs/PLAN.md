@@ -147,6 +147,20 @@ Das ändert sich erst mit einer Zustimmung des Landesamts für Umwelt.
   zum DWD und zur Lizenz, dazu „über Bright Sky“.
 - Gespeichert wird nur der letzte Stand (`live_snapshot`), keine Zeitreihe.
 
+### 3.8 Fahrplan des AVV (Buslinien)
+
+- GTFS-Feed des Augsburger Verkehrs- und Tarifverbunds (`GTFS_AVV.zip`), CC BY 4.0. Liegt lokal in
+  `data/raw/avv/`, für den Workflow auf dem Branch `daten-lod2` unter `avv/GTFS_AVV.zip`, nie auf `main`.
+- Gelesen werden Haltestellen, Linien, Fahrten, Halte und Kalender (`calendar`, `calendar_dates`). Daraus entsteht
+  `public/city/stops-avv.json`: je Haltestelle die Linien mit bis zu zwei Zielen und „nur an Schultagen“, dazu die
+  Gültigkeit. Lage und Name der Haltestellen kommen aus OpenStreetMap (`stops-osm.json`); beide Dateien bleiben
+  getrennt, der Browser verbindet sie über die Haltestellennummer (Format in `scripts/city/FORMAT.md`).
+- Abfahrtszeiten liest das Skript mit ein, die Seite zeigt sie noch nicht (Phase 9).
+- Namensnennung im Menü, in `/api/meta` und auf `/methodik`: „Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY
+  4.0, bearbeitet“. Nach jedem Fahrplanwechsel neu einlesen (`docs/CITY-DATA.md`); ein abgelaufener Fahrplan ist ein
+  Hinweis in `/api/status`, kein 503.
+- Rufbus AktiVVo: Angaben samt Prüfdatum in `config/packages/singoldlive.yaml` (`app.rufbus`), nicht im Code.
+
 ---
 
 ## 4. Datenmodell
@@ -454,7 +468,11 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Regenradar des Deutschen Wetterdienstes über der Stadt (Abschnitte 3.7 und 5.8)
 - [ ] Amtliche Warnungen (NINA)
 - [ ] Flugzeuge über der Stadt (ADSB.lol, ODbL)
-- [ ] Busse, wenn der AVV Echtzeitdaten mit passender Lizenz anbietet; reine Fahrplanfahrten wären als solche zu kennzeichnen
+- [x] Bushaltestellen in der Stadt (Auftrag `data/raw/avv/AUFTRAG.md`, 24.12.2026): Schild je Haltestelle aus
+      OpenStreetMap, Linien aus dem Fahrplan des AVV (Abschnitt 3.8), Karte mit Rufbus AktiVVo, Haltestellen in der Suche
+- [ ] Linien und Rufbus aus Ortskenntnis prüfen (Betreiber, Prüfbericht `var/stops-report.md` aus `make city`)
+- [ ] Busse in Bewegung und Abfahrtszeiten, wenn der AVV Echtzeitdaten mit passender Lizenz anbietet; reine
+      Fahrplanfahrten wären als solche zu kennzeichnen
 - [ ] Verkehr auf der B17, falls eine frei nutzbare Quelle gefunden wird
 - [ ] Zeitraffer: der letzte Tag in 30 Sekunden aus `live_metric` und `event`
 

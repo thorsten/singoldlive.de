@@ -1000,3 +1000,54 @@ docs/DESIGN.md, Abschnitt „Hauskarte“. Abgelöst sind `HouseFinder`, `Picked
 - **Offen für den Betreiber:** am echten Telefon Wischen, Bildschirmtastatur bei „Anderer Weg“ und die Kurzformen der
   Überschrift ansehen.
 
+## Bushaltestellen aus zwei Quellen (24.12.2026)
+
+Auftrag `data/raw/avv/AUFTRAG.md`, Branch `feat/bus-stops`.
+
+- **Warum zwei Quellen.** Die Linien in OpenStreetMap sind veraltet: 711 und 720 fehlen als Strecken (nur als
+  `route_ref` am Schulzentrum), dafür stehen dort noch „Rufbus 709“, 705, 721 und 731. Lage, Name, Wartehäuschen und
+  Bank sind in OpenStreetMap dagegen genauer als im Fahrplan, der nur einen Punkt je Steig kennt. Deshalb Lage aus
+  OSM (`stops-osm.json`, ODbL), Linien aus dem Fahrplan des AVV (`stops-avv.json`, CC BY 4.0). Die Dateien bleiben
+  getrennt, der Browser verbindet sie über die Haltestellennummer. Nur bei einer OSM-Haltestelle ohne Nummer schreibt
+  der Build die OSM-Id in den Eintrag des AVV (Feld `osm`, über gleichen Namen und höchstens 60 m); das ist ein
+  Verweis, keine Übernahme von Daten. OSM-Linien stehen nur im Prüfbericht.
+- **Auswahl der Schilder im Build.** `stops-osm.json` enthält mit Fahrplan nur Haltestellen, an denen laut Fahrplan
+  eine Linie fährt (oder die in `CONFIRMED_WITHOUT_LINES` bestätigt sind). Ohne Fahrplan stehen alle benannten
+  Haltestellen darin, ohne Linien. Lerchenstraße und Fellhornstraße haben im Fahrplan keine Linie und bekommen kein
+  Schild (offen für den Betreiber).
+- **Steig weit weg.** Ein Steig über 150 m vom Median der übrigen zählt nicht ins Mittel. Das trifft zwei Steige:
+  „Altes Rathaus“ B (Knoten 8894708745), den der Fahrplan an derselben Stelle führt (4 m daneben), und einen Steig
+  „Schulzentrum“ (Knoten 1212492577, `de:09772:7211:0:A`), der dort liegt, wo der Fahrplan „Breitweg“ und
+  „Schulzentrum I“ führt, 120 m vom Steig A des Fahrplans. Der Auftrag sagt für Altes Rathaus „Lage mit dem Fahrplan
+  vergleichen, sonst nicht ins Mittel nehmen“; der Fahrplan bestätigt die Lage. Trotzdem bleibt das Schild bei den
+  drei Steigen an der Kreuzung, weil das Mittel mit B 50 m nördlich in einem Häuserblock stünde. Offen für den
+  Betreiber: Soll B ein eigenes Schild bekommen?
+- **Wartehäuschen und Bank.** `yes`, wenn jeder Steig eines hat; `some`, wenn nur manche (Karte: „Wartehäuschen nicht
+  an jedem Steig“). Barrierefreiheit nur, wenn alle Steige dasselbe sagen; im jetzigen Auszug trifft das auf keine
+  Haltestelle zu, die Karte nennt sie deshalb nirgends.
+- **Schultage.** Der Feed hat kein Feld dafür. Fahrten mit `+ss` in der `service_id` gelten als „nur an Schultagen“;
+  das passt zu den Herbstferien 2025 (3. bis 7. November ohne diese Fahrten, Test mit den Rohdaten). Annahme, steht im
+  Prüfbericht zur Bestätigung.
+- **Ziele.** Häufigstes zuerst, gewichtet mit den Verkehrstagen der Fahrten; Abkürzungen des AVV („Hbf“, „Schwabm.“,
+  „…str.“) ausgeschrieben, die Liste in `scripts/city/gtfs.py` und im Prüfbericht. Ein Halt, an dem man nur
+  aussteigen darf, und der Endhalt zählen nicht.
+- **Gültigkeit.** Erster bis letzter Verkehrstag des Feeds. Die Datei vom Betreiber (`data/raw/avv/GTFS_AVV.zip`) gilt vom
+  15.12.2024 bis 31.12.2025 und ist abgelaufen: Die Seite zeigt „Fahrplan abgelaufen“, `/api/status` einen Hinweis
+  (`notices`), weiter mit 200. **Offen für den Betreiber:** den Fahrplan ab 13.12.2026 besorgen und neu einlesen.
+- **Rufbus AktiVVo** in `config/packages/singoldlive.yaml` (`app.rufbus`), geliefert über `/api/meta`. Buchungslink
+  `https://www.avv-augsburg.de/aktivvo-buchung` laut Seite des AVV zum Gebiet Schwabmünchen. Feiertage kennt die Seite
+  nicht; an Werktagen steht deshalb „an Feiertagen 7 bis 24 Uhr“ dabei, statt einen Feiertagskalender zu pflegen. Die
+  eigenen Haltepunkte des AktiVVo fehlen in beiden Quellen und sind auf `/methodik` als Lücke genannt.
+- **Gelände.** Der Auftrag setzt `feat/terrain` voraus; der Branch ist noch nicht gemergt und lässt sich nicht ohne
+  Konflikt auf `main` mergen. `feat/bus-stops` baut deshalb auf `main` und stellt die Masten auf den Boden der Engine
+  (`groundHeight()`): heute ohne Gelände auf 0, mit Gelände auf `heightAt`. Nach dem Merge von `feat/terrain` stehen
+  sie ohne Änderung auf dem Gelände.
+- **Schilder.** Masten und Schilder sind zwei `InstancedMesh`, zusammen zwei Zeichenaufrufe (`data-bus-stop-calls`).
+  Name ab 1600 m Abstand wie die Orte, sonst nur das Zeichen. Wo ein festes Ortsschild gleichen Namens näher als
+  120 m steht (Bahnhof), trägt der Mast nur das Zeichen, seitlich versetzt; das Zugschild bleibt frei (e2e).
+- **Abdeckung.** Keine neue Ausnahme: `webgl/BusStops.ts` gehört zum ausgenommenen WebGL-Teil, die Rechnung steht in
+  `engine/busStops.ts` (getestet).
+- **Fixtures.** Das GTFS in `scripts/city/tests/fixtures/gtfs` ist selbst gebaut (README dort). `e2e/fixtures/meta.json`
+  ist eine echte Antwort des eigenen Backends. Die e2e-Tests ändern für die Karte mit Linien nur die Gültigkeit des
+  echten Fahrplans und sagen das.
+
