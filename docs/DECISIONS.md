@@ -986,6 +986,9 @@ docs/DESIGN.md, Abschnitt „Hauskarte“. Abgelöst sind `HouseFinder`, `Picked
   - Das Zeichen im Kopf ist 28 px groß wie im Entwurf, der Schriftzug „SingoldLive“ daneben entfällt (der Knopf heißt
     für Screenreader weiter „SingoldLive: ganze Stadt zeigen“).
   - „Dach drehen“ steht als eigener breiter Knopf unter den Seiten (im Entwurf nicht gezeichnet).
+  - Bei geschätzter Höhe bricht „Mein Haus · etwa 5,7 m hoch (geschätzt)“ in zwei Zeilen; die Karte wird dann 22 px
+    höher (die Grenze von 210 px gilt für das amtlich vermessene Haus ohne Anlage).
+  - Am Bahnhof überdeckt das Schild „Bahnsteig“ der Route das Ortsschild „Bahnhof“ teilweise (schon vor der Hauskarte so).
 - **Offen für den Betreiber:** am echten Telefon Wischen, Bildschirmtastatur bei „Anderer Weg“ und die Kurzformen der
   Überschrift ansehen.
 
