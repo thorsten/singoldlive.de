@@ -1236,10 +1236,18 @@ ist ein echtes Gerät mit Grafikkarte und die Seite im Netz (die Arbeitsumgebung
 bleibt nach dem Deploy zu prüfen, mit demselben Skript (`MEASURE_GL=gpu`) oder an `data-visible-ready` im Browser.
 
 LCP der Startseite in Lighthouse (mobil, simuliert): vorher 2162 bis 2168 ms, nachher 2002 bis 2029 ms (ein Lauf von
-fünf 2230 ms), CLS 0, Performance 0,59 wie vorher. Übertragen beim ersten Aufruf nach Lighthouse 342 statt 338 kB.
-Bis die Stadt steht, überträgt der erste Besuch am Desktop 1577 statt 1392 kB und am Telefon 1234 statt 1174 kB: Das
-ist das neue Standbild (178 und 54 kB), das der Auftrag verlangt; es lädt nach Überschrift und Programm. Die Budgets
-aus Abschnitt 7 des Plans und `frontend/lighthouserc.json` sind unverändert.
+fünf 2230 ms), CLS 0, Performance 0,59 wie vorher. Die Budgets aus Abschnitt 7 des Plans und
+`frontend/lighthouserc.json` sind unverändert.
+
+Größe des ersten Aufrufs: Lighthouse zählt 342,6 statt 338 kB (das kleine Paket für den frühen Start und der
+Platzhalter der Bühne). Bis die Stadt steht, überträgt der erste Besuch im Testserver am Desktop 1577 statt 1392 kB und
+am Telefon 1234 statt 1174 kB; das Mehr ist das neue Standbild (178 und 54 kB), das der Auftrag verlangt, es lädt nach
+Überschrift und Programm. Der Testserver komprimiert dabei in beiden Messungen das Höhenraster
+(`terrain/lod2-terrain.dat`, 405 kB, mit gzip 77 kB). Auf dem Server galt die Regel in `public/.htaccess` bisher nur
+für `.bin`; mit `.dat` spart jeder erste Besuch 328 kB. Gegen den Stand im Netz gerechnet (nicht dort gemessen) sind es
+damit am Desktop 1577 statt 1720 kB und am Telefon 1234 statt 1502 kB, also weniger als vorher, sofern all-inkl
+`.dat` so komprimiert wie `.bin`. Mit dem Testserver von vorher, der weder Kacheln noch Raster komprimiert, gemessen:
+2098 und 1794 kB.
 
 **Reihenfolge** (`engine/tilePlan.ts`, `orderTiles`). Welche Kacheln geladen und freigegeben werden, ist unverändert.
 Zuerst kommen die Kacheln im Bild: Jede Kachel wird als Quader (25 m hoch) gegen den Sichtkegel der Kamera geschnitten,
