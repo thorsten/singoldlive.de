@@ -101,28 +101,30 @@ export function StageCard({
       }}
     >
       <div aria-hidden="true" className="mx-auto mb-1.5 h-1 w-10 rounded-sm bg-panel-line sm:hidden" />
+      {/* Knöpfe ragen oben und unten über die Zeile der Überschrift hinaus (44 px Tippfläche), damit die Höhe darunter
+          die ganze Breite hat: „Mein Haus · etwa 5,7 m hoch (geschätzt)“ bleibt so einzeilig */}
       <div className="flex items-center gap-0.5 sm:gap-1">
         {onBack === null ? null : (
-          <button type="button" aria-label="Zurück zum Haus" className={`${ICON} -ml-3 text-lime sm:hidden`} onClick={onBack}>
+          <button type="button" aria-label="Zurück zum Haus" className={`${ICON} -my-2.5 -ml-3 text-lime sm:hidden`} onClick={onBack}>
             <BackIcon />
           </button>
         )}
-        <div className="min-w-0 flex-1">
-          <h2 ref={heading} tabIndex={-1} className="font-display text-lg font-semibold leading-[1.3] outline-none sm:text-[19px]">
-            {title}
-          </h2>
-          {subtitle === null ? null : <p className="mt-px text-sm text-panel-soft sm:mt-0.5 sm:text-[15px]">{subtitle}</p>}
+        <h2 ref={heading} tabIndex={-1} className="min-w-0 flex-1 font-display text-lg font-semibold leading-[1.3] outline-none sm:text-[19px]">
+          {title}
+        </h2>
+        <div className="-my-2.5 flex items-center gap-0.5 sm:gap-1">
+          {actions}
+          <button type="button" aria-label={closeLabel} className={`${ICON} -mr-2.5`} onClick={onClose}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
-        {actions}
-        <button type="button" aria-label={closeLabel} className={`${ICON} -mr-2.5`} onClick={onClose}>
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
       </div>
+      {subtitle === null ? null : <p className={`mt-px text-sm text-panel-soft sm:mt-0.5 sm:text-[15px] ${onBack === null ? '' : 'max-sm:pl-8'}`}>{subtitle}</p>}
       {children}
-      {footer === null ? null : // Links im Fließtext unterstrichen, nicht nur farbig (axe: link-in-text-block)
-        <div className="pt-3.5 text-center text-xs text-panel-soft sm:hidden [&_a]:underline">{footer}</div>}
+      {/* Links im Fließtext unterstrichen, nicht nur farbig (axe: link-in-text-block) */}
+      {footer === null ? null : <div className="pt-3.5 text-center text-xs text-panel-soft sm:hidden [&_a]:underline">{footer}</div>}
     </section>
   );
 }

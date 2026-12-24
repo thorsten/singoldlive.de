@@ -111,6 +111,16 @@ describe('Hauskarte', () => {
     expect(JSON.parse(window.localStorage.getItem(HOME_KEY) ?? '{}')).toMatchObject({ street: 'Augsburger Straße', solar: 3 });
   });
 
+  it('names OpenStreetMap as the source of an address only it knows, in the source line', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await search(user, 'augsburger strase 1');
+    expect(screen.queryAllByText(/^Karte und Adresse ©/)).toHaveLength(0);
+    await search(user, 'altmühlstr. 6');
+    await waitFor(() => expect(screen.getAllByText(/^Karte und Adresse ©/).length).toBeGreaterThan(0));
+  });
+
   it('lets the toast go after eight seconds', async () => {
     mockApi();
     const home = await house('Augsburger Straße', '1');

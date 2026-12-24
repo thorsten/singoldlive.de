@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode, Ref } from 'react';
 import type { HomeRoof } from '../../engine/solar';
 import type { HomeSettings } from '../../search/house';
 import { SourceText } from '../stage/SourceLine';
-import { addressSource, heightLine, houseEndpoint, houseTitle, type ChosenHouse, type HouseView } from './chosen';
+import { heightLine, houseEndpoint, houseTitle, osmAddress, type ChosenHouse, type HouseView } from './chosen';
 import { minutes, RouteView, stationWalk, useNetwork } from './RouteView';
 import { BackIcon, StageCard } from './StageCard';
 
@@ -79,7 +79,6 @@ export function HouseCard({
   const solar = home && roofAdjustable(roof);
   const back = () => onView('start');
   const canStar = house.addresses !== null && house.addresses.length > 0;
-  const source = addressSource(house);
 
   let body: ReactNode;
   if (view === 'station' || view === 'route') {
@@ -172,7 +171,6 @@ export function HouseCard({
             ) : null}
           </div>
         </div>
-        {source === null ? null : <p className="mt-2 text-xs text-panel-soft">{source}</p>}
       </>
     );
   }
@@ -215,7 +213,7 @@ export function HouseCard({
           </button>
         ) : null
       }
-      footer={<SourceText />}
+      footer={<SourceText osmAddress={osmAddress(house)} />}
     >
       {body}
     </StageCard>

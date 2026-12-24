@@ -13,7 +13,7 @@ import { ChargingCard } from '../components/stage/ChargingCard';
 import { HeadCard } from '../components/stage/HeadCard';
 import { PlaceCard } from '../components/stage/PlaceCard';
 import { RadarMap } from '../components/stage/RadarMap';
-import { addresses, fromAddress, fromPick, houseEndpoint, sameHouse, type ChosenHouse, type HouseView } from '../components/house/chosen';
+import { addresses, fromAddress, fromPick, houseEndpoint, osmAddress, sameHouse, type ChosenHouse, type HouseView } from '../components/house/chosen';
 import { HouseCard } from '../components/house/HouseCard';
 import { RouteView } from '../components/house/RouteView';
 import { StageCard } from '../components/house/StageCard';
@@ -442,7 +442,7 @@ export function HomePage() {
             setTarget({ ...PLACES[key] });
           }}
         />
-        <SourceLine carded={carded} />
+        <SourceLine carded={carded} osmAddress={house !== null && osmAddress(house)} />
       </div>
       <div data-testid="textfassung" className={flat || live.status === 'error' ? 'container-page mt-6 grid gap-6 pb-10 lg:grid-cols-2' : 'sr-only'}>
         {live.status === 'error' ? <p className="card font-bold text-problem">Die Live-Daten konnten nicht geladen werden.</p> : null}

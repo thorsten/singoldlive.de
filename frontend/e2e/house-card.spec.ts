@@ -69,6 +69,16 @@ for (const size of SIZES) {
       // Solarmodule: nur am gemerkten Haus mit bekanntem Dach (Altmühlstraße 6, geschätztes Satteldach)
       const home = await open(page, 'altmühlstr. 6');
       await home.getByRole('button', { name: 'Als mein Haus merken' }).click();
+      // Geschätzte Höhe und Quelle OSM: die längste Unterzeile, auch sie in einer Zeile
+      await expect(home).toContainText(/Mein Haus · etwa \d+,\d m hoch \(geschätzt\)/);
+      const line = home.getByText(/^Mein Haus · etwa/);
+      const lines = await line.evaluate((element) => Math.round(element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight)));
+      const estimated = Math.round((await home.boundingBox())?.height ?? 0);
+      console.log(`Höhe Startansicht geschätztes Haus ${size.name}: ${estimated} px, Unterzeile ${lines} Zeile(n)`);
+      expect(lines).toBe(1);
+      if (size.limit !== null) {
+        expect(estimated).toBeLessThanOrEqual(size.limit);
+      }
       await home.getByRole('button', { name: 'Solarmodule' }).click({ timeout: 60_000 });
       await home.getByRole('group', { name: 'Seite des Dachs' }).getByRole('button', { name: 'Sonnenseite' }).click();
       await shot('solar');

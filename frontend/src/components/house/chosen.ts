@@ -84,16 +84,12 @@ export function houseEndpoint(house: ChosenHouse): Endpoint | null {
   return Number.isFinite(house.x) && Number.isFinite(house.z) && house.addresses !== null ? { label: houseTitle(house), x: house.x, z: house.z } : null;
 }
 
-/** Woher die Adresse stammt, passend zur Quelle (nur OSM, nur Vermessungsverwaltung oder beides) */
-export const ADDRESS_SOURCE: Record<'lod2' | 'osm', string> = {
-  lod2: 'Bayerische Vermessungsverwaltung',
-  osm: '© OpenStreetMap-Mitwirkende',
-};
-
-export function addressSource(house: ChosenHouse): string | null {
-  // Die Quellenzeile der Seite nennt die Vermessungsverwaltung schon; eine Adresse aus OSM nennt die Karte selbst
-  const sources = [...new Set((house.addresses ?? []).flatMap((address) => address.sources))].sort();
-  return sources.includes('osm') ? `Adresse: ${sources.map((source) => ADDRESS_SOURCE[source]).join(', ')}` : null;
+/**
+ * Stammt eine Adresse des Hauses aus OpenStreetMap? Dann nennt die Quellenzeile OSM auch als Quelle der Adresse; die
+ * Vermessungsverwaltung nennt sie immer.
+ */
+export function osmAddress(house: ChosenHouse): boolean {
+  return (house.addresses ?? []).some((address) => address.sources.includes('osm'));
 }
 
 /** Adressdateien nur einmal laden, erst wenn sie jemand braucht (Klick, Suche, Weg) */
