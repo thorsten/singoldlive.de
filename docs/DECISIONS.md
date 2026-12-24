@@ -1015,13 +1015,13 @@ Auftrag `data/raw/avv/AUFTRAG.md`, Branch `feat/bus-stops`.
   eine Linie fährt (oder die in `CONFIRMED_WITHOUT_LINES` bestätigt sind). Ohne Fahrplan stehen alle benannten
   Haltestellen darin, ohne Linien. Lerchenstraße und Fellhornstraße haben im Fahrplan keine Linie und bekommen kein
   Schild (offen für den Betreiber).
-- **Steig weit weg.** Ein Steig über 150 m vom Median der übrigen zählt nicht ins Mittel. Das trifft zwei Steige:
-  „Altes Rathaus“ B (Knoten 8894708745), den der Fahrplan an derselben Stelle führt (4 m daneben), und einen Steig
-  „Schulzentrum“ (Knoten 1212492577, `de:09772:7211:0:A`), der dort liegt, wo der Fahrplan „Breitweg“ und
-  „Schulzentrum I“ führt, 120 m vom Steig A des Fahrplans. Der Auftrag sagt für Altes Rathaus „Lage mit dem Fahrplan
-  vergleichen, sonst nicht ins Mittel nehmen“; der Fahrplan bestätigt die Lage. Trotzdem bleibt das Schild bei den
-  drei Steigen an der Kreuzung, weil das Mittel mit B 50 m nördlich in einem Häuserblock stünde. Offen für den
-  Betreiber: Soll B ein eigenes Schild bekommen?
+- **Steig weit weg.** Ein Steig über 150 m vom Median der übrigen zählt nicht ins Mittel, außer der Fahrplan führt
+  seinen Steig (gleiche `ref:IFOPT`) höchstens 25 m daneben; so verlangt es der Auftrag („Lage mit dem Fahrplan
+  vergleichen, sonst nicht ins Mittel nehmen“). „Altes Rathaus“ B (Knoten 8894708745) bestätigt der Fahrplan (4 m
+  daneben): Er zählt mit, das Schild steht damit bei (−342, −269) statt (−333, −208), also rund 60 m weiter nördlich
+  als an der Kreuzung. Der Steig „Schulzentrum“ (Knoten 1212492577, `de:09772:7211:0:A`) liegt dort, wo der Fahrplan
+  „Breitweg“ und „Schulzentrum I“ führt, 120 m neben dem Steig A des Fahrplans: Er bleibt draußen. Beides steht im
+  Prüfbericht. Offen für den Betreiber: Steht das Schild am Alten Rathaus so richtig, oder soll B ein eigenes bekommen?
 - **Wartehäuschen und Bank.** `yes`, wenn jeder Steig eines hat; `some`, wenn nur manche (Karte: „Wartehäuschen nicht
   an jedem Steig“). Barrierefreiheit nur, wenn alle Steige dasselbe sagen; im jetzigen Auszug trifft das auf keine
   Haltestelle zu, die Karte nennt sie deshalb nirgends.

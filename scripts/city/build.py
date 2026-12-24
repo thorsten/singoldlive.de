@@ -195,6 +195,8 @@ def _bus_stops(result: BuildResult, osm: OsmData | None, extent: Extent, feed: g
         return {}
     found = stops.collect(osm, extent)
     avv = gtfs.collect(feed, extent) if feed is not None else None
+    if avv is not None:
+        busreport.confirm(found.stops, avv)
     linked = busreport.link(found.stops, avv) if avv is not None else None
     meta = {'format': FORMAT_VERSION, 'set': 'osm', **SETS['osm']}
     meta['modified'] = 'Steige je Haltestelle zusammengefasst, Lage als Mittel der Steige, auf Dezimeter gerundet; ' + (

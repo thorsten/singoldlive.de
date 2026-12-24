@@ -7,7 +7,8 @@ a number join the stop with the same name nearby, so "Schulzentrum (A)" to "(K)"
 the most frequent name of its elements, without "Schwabmünchen " in front ("Osram sss" is outvoted by "Osram").
 
 The sign stands at the mean of the platforms; stop positions only count when a stop has no platform. A platform far
-away from the others (``OUTLIER_DISTANCE``) is left out of the mean and listed in the check report. Shelter, bench and
+away from the others (``OUTLIER_DISTANCE``) is left out of the mean and listed in the check report, unless the
+timetable has a stop point with the same number at the same place (``busreport.confirm``). Shelter, bench and
 wheelchair access come from the platforms as mapped; wheelchair access only when all platforms say the same.
 Lines mapped in OSM (route relations, ``route_ref``) are outdated and only kept for the check report, never shown.
 """
@@ -66,6 +67,8 @@ class Stop:
     outliers: list[Element]
     #: Lines as mapped in OSM, for the check report only
     osm_lines: list[str]
+    #: Far platforms whose position the timetable confirms (busreport.confirm): back in the mean
+    confirmed: list[Element] = field(default_factory=list)
 
 
 @dataclass

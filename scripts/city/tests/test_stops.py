@@ -296,6 +296,24 @@ def test_join_by_number_and_by_name(feed: gtfs.Feed, tmp_path: Path) -> None:
     assert 'name:Teststraße' not in busreport.link(osm.stops, far)
 
 
+def test_far_platform_confirmed_by_the_timetable_counts_again(feed: gtfs.Feed, tmp_path: Path) -> None:
+    osm = SyntheticOsm()
+    osm.node(-1000, 600, platform('Schwabmünchen Krankenhaus', 'de:09772:7203:0:X'))
+    osm.node(-1010, 600, platform('Schwabmünchen Krankenhaus', 'de:09772:7203:0:Y'))
+    # Steig A liegt weit weg, aber genau dort, wo ihn der Fahrplan führt
+    gtfs_a = feed.stops['de:09772:7203:0:A']
+    far = osm.node(gtfs_a.x + 3, gtfs_a.z, platform('Schwabmünchen Krankenhaus', 'de:09772:7203:0:A'))
+    # Steig B weit weg und nicht dort, wo der Fahrplan ihn führt: bleibt draußen
+    wrong = osm.node(-1300, 900, platform('Schwabmünchen Krankenhaus', 'de:09772:7203:0:B'))
+    stop = read(osm, tmp_path).stops[0]
+    assert sorted(e.osm for e in stop.outliers) == sorted([f'node/{far}', f'node/{wrong}'])
+    busreport.confirm([stop], gtfs.collect(feed, EXTENT))
+    assert [e.osm for e in stop.confirmed] == [f'node/{far}']
+    assert [e.osm for e in stop.outliers] == [f'node/{wrong}']
+    assert round(stop.x, 1) == round((-1000 - 1010 + gtfs_a.x + 3) / 3, 1)
+    assert round(stop.z, 1) == round((600 + 600 + gtfs_a.z) / 3, 1)
+
+
 def test_stop_without_line_gets_no_sign(feed: gtfs.Feed, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     osm = stop_town(tmp_path)
     linked = busreport.link(osm.stops, gtfs.collect(feed, EXTENT))
@@ -401,9 +419,17 @@ def test_real_timetable(real_osm: stops.OsmStops) -> None:
     signs = {s.name for s in busreport.with_sign(real_osm.stops, linked)}
     assert len(signs) == 16 and 'Lerchenstraße' not in signs and 'Fellhornstraße' not in signs
     assert [line.ref for line in linked['de:09772:7203'].lines] == ['704', '706', '707']
-    # Der Steig B am Alten Rathaus liegt auch laut Fahrplan 200 m nördlich (4 m neben der Lage in OSM)
+    # Der Steig B am Alten Rathaus liegt auch laut Fahrplan 200 m nördlich (4 m neben der Lage in OSM): Er zählt ins
+    # Mittel. Der ferne Steig „Schulzentrum“ (7211:0:A) liegt 120 m neben dem Steig A des Fahrplans: Er bleibt draußen.
     point = next(p for p in linked['de:09772:7201'].points if p.id == 'de:09772:7201:0:B')
     assert abs(point.z - -453) < 5
+    fresh = stops.collect(read_osm(OSM_RAW), EXTENT).stops
+    busreport.confirm(fresh, avv)
+    named = {s.name: s for s in fresh}
+    assert [e.osm for e in named['Altes Rathaus'].confirmed] == ['node/8894708745']
+    assert (round(named['Altes Rathaus'].x), round(named['Altes Rathaus'].z)) == (-342, -269)
+    assert [e.osm for e in named['Schulzentrum'].outliers] == ['node/1212492577']
+    assert named['Schulzentrum'].confirmed == []
     # Annahme Schultage: Fahrten mit +ss fahren in den Herbstferien (3. bis 7. November 2025) nicht
     autumn = {date(2025, 11, d) for d in range(3, 8)}
     school = [days for service, days in feed.services.items() if gtfs.is_school_only(service)]

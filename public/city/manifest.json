@@ -1,6 +1,6 @@
 {
  "format": 1,
- "dataVersion": "e3835478d3ed7a5f",
+ "dataVersion": "e2a9486c38c83cd1",
  "dataDate": "2026-12-22",
  "origin": {
   "lat": 48.1785,
@@ -1316,7 +1316,7 @@
    "path": "stops-osm.json",
    "set": "osm",
    "bytes": 1524,
-   "sha256": "e38f02fbdeff174e63bdfd1cc6f8878dd88f185220e0e0f71556b882432c65e7"
+   "sha256": "57718ab7fc3514d48568b35dc63049357ec82caebbecbde585f95fdf3eba9304"
   }
  ],
  "tiles": [

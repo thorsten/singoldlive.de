@@ -173,7 +173,8 @@ Ein Eintrag je Haltestelle, nicht je Steig (`scripts/city/stops.py`): Steige (`p
 `highway=bus_stop` oder `platform`, ohne Bahnsteige) mit gleicher Nummer gehören zusammen, Steige ohne Nummer zur
 Haltestelle gleichen Namens im Umkreis von 400 m; sonst ist `id` `name:<Name>`. `name` ohne „Schwabmünchen “ oder
 „Schwabmünchen, “ davor und ohne Buchstaben des Steigs, der häufigste Name gewinnt. `x, z` (Dezimeter) ist das Mittel
-der Steige; ein Steig über 150 m vom Median der übrigen zählt nicht mit, Haltestellenpositionen nur ohne Steig.
+der Steige; ein Steig über 150 m vom Median der übrigen zählt nicht mit, außer der Fahrplan führt seinen Steig (gleiche
+`ref:IFOPT`) höchstens 25 m daneben. Haltestellenpositionen zählen nur ohne Steig.
 `shelter` und `bench`: `yes` (jeder Steig), `some` (mindestens einer), `no` (jeder Steig sagt nein) oder `null`.
 `wheelchair` nur, wenn alle Steige dasselbe sagen, sonst `null`. Mit Fahrplan stehen nur Haltestellen darin, an denen
 laut Fahrplan eine Linie fährt (oder die in `CONFIRMED_WITHOUT_LINES` bestätigt sind); ohne Fahrplan alle benannten.

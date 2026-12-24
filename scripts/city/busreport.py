@@ -17,10 +17,38 @@ from __future__ import annotations
 from datetime import date
 
 from .gtfs import AvvStop, Feed, is_school_only, place_name, stop_name
-from .stops import CONFIRMED_WITHOUT_LINES, OsmStops, Stop
+from .stops import CONFIRMED_WITHOUT_LINES, Element, OsmStops, Stop
 
 #: An OSM stop without a stop number joins an AVV stop of the same name at most this far away (metres)
 NAME_DISTANCE = 60.0
+#: A far platform counts again when the timetable has its stop point (same ``ref:IFOPT``) at most this far away
+CONFIRM_DISTANCE = 25.0
+
+
+def _ifopt(element: Element) -> str:
+    """Full stop point number of an OSM element as the timetable writes it (``Sued`` in OSM is ``Süd`` there)."""
+    value = element.tags.get('ref:IFOPT', '').split(';')[0].strip()
+    return value[:-4] + 'Süd' if value.endswith(':Sued') else value
+
+
+def confirm(osm: list[Stop], avv: list[AvvStop]) -> None:
+    """Far platforms whose place the timetable confirms go back into the mean (data/raw/avv/AUFTRAG.md: "Lage mit
+    dem Fahrplan vergleichen, sonst nicht ins Mittel nehmen"); the sign moves accordingly."""
+    points = {p.id: p for a in avv for p in a.points}
+    for stop in osm:
+        confirmed = [
+            e
+            for e in stop.outliers
+            if (p := points.get(_ifopt(e))) is not None and ((p.x - e.x) ** 2 + (p.z - e.z) ** 2) ** 0.5 <= CONFIRM_DISTANCE
+        ]
+        if not confirmed:
+            continue
+        platforms = [e for e in stop.elements if e.platform]
+        kept = [e for e in platforms if e not in stop.outliers] + confirmed
+        stop.x = sum(e.x for e in kept) / len(kept)
+        stop.z = sum(e.z for e in kept) / len(kept)
+        stop.outliers = [e for e in stop.outliers if e not in confirmed]
+        stop.confirmed = confirmed
 
 
 def _distance(a: Stop | AvvStop, b: Stop | AvvStop) -> float:
@@ -79,6 +107,7 @@ def report(
         out += ['**Fahrplan fehlt** (`data/raw/avv/GTFS_AVV.zip`): Alle OSM-Haltestellen bekommen ein Schild, Linien werden nicht angezeigt.', '']
         linked: dict[str, AvvStop] = {}
     else:
+        confirm(osm.stops, avv)
         linked = link(osm.stops, avv)
         if valid is None:
             out += ['**Fahrplan ohne Verkehrstage.**', '']
@@ -115,8 +144,8 @@ def report(
     points = {p.id: p for a in (avv or []) for p in a.points}
     for stop in osm.stops:
         for element in stop.outliers:
-            ifopt = element.tags.get('ref:IFOPT', '').split(';')[0]
-            point = points.get(ifopt) or points.get(ifopt.replace('Sued', 'Süd'))
+            ifopt = _ifopt(element)
+            point = points.get(ifopt)
             versus = (
                 f'Fahrplan: {point.name} bei {_pos(point.x, point.z)}, {((point.x - element.x) ** 2 + (point.z - element.z) ** 2) ** 0.5:.0f} m entfernt'
                 if point is not None
@@ -125,6 +154,13 @@ def report(
             distance = ((stop.x - element.x) ** 2 + (stop.z - element.z) ** 2) ** 0.5
             rows.append(f'- {stop.name}: {element.osm} „{element.tags.get("name", "")}“ ({ifopt or "ohne Nummer"}) bei {_pos(element.x, element.z)}, {distance:.0f} m vom Schild. {versus}.')
     out += rows or ['- keine']
+    out.append('')
+    out += ['## Ferne Steige, deren Lage der Fahrplan bestätigt (im Mittel)', '']
+    out += [
+        f'- {stop.name}: {e.osm} „{e.tags.get("name", "")}“ ({_ifopt(e)}) bei {_pos(e.x, e.z)}; Schild jetzt bei {_pos(stop.x, stop.z)}.'
+        for stop in osm.stops
+        for e in stop.confirmed
+    ] or ['- keine']
     out.append('')
 
     out += ['## Steige ohne Namen (weggelassen)', '']
