@@ -1,4 +1,4 @@
-import { expect, freeCentre, searchField, test, type Page } from './support';
+import { expect, freeCentre, searchField, settle, test, type Page } from './support';
 
 /** Ohne WebGL zeigt die Seite keine Stadt; dann soll der Test das klar sagen statt nur das Canvas zu vermissen */
 async function expectWebGl(page: Page) {
@@ -236,8 +236,8 @@ test('zieht die Stadt mit der linken Maustaste, ohne sie zu drehen; die rechte d
     await page.mouse.down({ button });
     await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.6, { steps: 8 });
     await page.mouse.up({ button });
-    // Nachlauf der Dämpfung abwarten
-    await page.waitForTimeout(1500);
+    // Nachlauf der Dämpfung abwarten: Sie läuft je Bild, unter Last also länger als die Zeit allein sagt
+    await settle(page, 1500);
   };
   await expect.poll(azimuth, { timeout: 10_000 }).not.toBeNaN();
   const startAzimuth = await azimuth();

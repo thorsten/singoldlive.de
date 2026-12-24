@@ -62,3 +62,28 @@ export async function freeCentre(page: import('@playwright/test').Page): Promise
   const [top = 0, right = 0, bottom = 0, left = 0] = ((await canvas.getAttribute('data-insets')) ?? '0,0,0,0').split(',').map(Number);
   return { x: box.x + (left + box.width - right) / 2, y: box.y + (top + box.height - bottom) / 2 };
 }
+
+/**
+ * Wartet, bis die Engine wirklich gezeichnet hat: mindestens `ms` Millisekunden und mindestens drei Bilder. Feste
+ * Wartezeiten reichen unter Last nicht (CI mit SwiftShader): Dann zeichnet die Seite nur wenige Bilder je Sekunde, die
+ * Schilder stehen noch an der alten Stelle, und ein Test, der danach die nächste Taste wählt, schießt übers Ziel hinaus.
+ */
+export async function settle(page: import('@playwright/test').Page, ms: number): Promise<void> {
+  await page.evaluate(
+    (wait) =>
+      new Promise<void>((resolve) => {
+        const start = performance.now();
+        let frames = 0;
+        const tick = (time: number) => {
+          frames += 1;
+          if (frames >= 3 && time - start >= wait) {
+            resolve();
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      }),
+    ms,
+  );
+}

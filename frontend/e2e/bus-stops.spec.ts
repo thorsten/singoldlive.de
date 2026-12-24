@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support';
+import { expect, settle, test, type Page } from './support';
 
 /**
  * Bushaltestellen in der Stadt (data/raw/avv/AUFTRAG.md): Masten mit Bus-Zeichen, Namen aus der Nähe, Karte mit Linien
@@ -18,11 +18,11 @@ async function cityReady(page: Page) {
  */
 async function overview(page: Page) {
   await page.getByRole('button', { name: 'SingoldLive: ganze Stadt zeigen' }).click();
-  await page.waitForTimeout(2500);
+  await settle(page, 2500);
   const canvas = page.locator('canvas');
   const icon = page.locator('[data-bus-stop-icon="de:09772:7203"]');
   const size = page.viewportSize() ?? { width: 0, height: 0 };
-  for (let step = 0; step < 24; step += 1) {
+  for (let step = 0; step < 40; step += 1) {
     const box = (await icon.count()) > 0 ? await icon.boundingBox() : null;
     const inside = box !== null && box.x > 0 && box.y > 80 && box.x + box.width < size.width && box.y + box.height < size.height - 140;
     // Im Bild und weit genug weg, dass das Zeichen (nicht der Name) steht: auch nach einem Takt der Engine noch so
@@ -30,18 +30,28 @@ async function overview(page: Page) {
       // Eine Stufe weiter weg als nötig, damit das Zeichen auch nach kleinen Bewegungen der Kamera stehen bleibt
       await canvas.focus();
       await page.keyboard.press('-');
-      await page.waitForTimeout(900);
+      await settle(page, 900);
       const again = await icon.boundingBox();
       if ((await icon.isVisible()) && again !== null && again.x > 0 && again.y > 80 && again.x + again.width < size.width && again.y + again.height < size.height - 140) {
         return;
       }
     }
     await canvas.focus();
-    // Nicht gefunden: hinauszoomen; seitlich oder oben/unten aus dem Bild: dorthin schieben
-    const key =
-      box === null || inside ? (step % 2 === 0 || inside ? '-' : 'ArrowLeft') : box.x <= 0 ? 'ArrowLeft' : box.x + box.width >= size.width ? 'ArrowRight' : box.y <= 80 ? 'ArrowUp' : 'ArrowDown';
+    // Nicht gefunden oder weit draußen (am Telefon steht das Krankenhaus nach „ganze Stadt“ gut 2500 px links): erst
+    // hinauszoomen, sonst in Schritten von einem Achtel des Abstands dorthin schieben
+    const far = box !== null && (box.x < -size.width || box.x > 2 * size.width || box.y < -size.height || box.y > 2 * size.height);
+    const toward = box === null ? 'ArrowLeft' : box.x <= 0 ? 'ArrowLeft' : box.x + box.width >= size.width ? 'ArrowRight' : box.y <= 80 ? 'ArrowUp' : 'ArrowDown';
+    const key = box === null || inside || far ? (step % 2 === 0 || inside ? '-' : toward) : toward;
+    const before = await canvas.getAttribute('data-target');
     await page.keyboard.press(key);
-    await page.waitForTimeout(400);
+    // Unter Last (CI) kommt eine Verschiebung nicht immer an: Wirkung abwarten, sonst zählt die Stufe nicht
+    if (key !== '-') {
+      await expect
+        .poll(() => canvas.getAttribute('data-target'), { timeout: 3000 })
+        .not.toBe(before)
+        .catch(() => undefined);
+    }
+    await settle(page, 400);
   }
   throw new Error('Krankenhaus nicht im Bild');
 }
@@ -49,7 +59,7 @@ async function overview(page: Page) {
 /** Fokus weg vom Canvas, sonst steht der Tastaturhinweis im Bildschirmfoto */
 async function blur(page: Page) {
   await page.locator('canvas').evaluate((element) => element.blur());
-  await page.waitForTimeout(500);
+  await settle(page, 500);
 }
 
 /**
@@ -74,7 +84,7 @@ test('zeigt jede Haltestelle mit Schild in zwei Zeichenaufrufen, aus der Ferne a
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-bus-stop-calls', '2');
   await overview(page);
-  await page.waitForTimeout(1500);
+  await settle(page, 1500);
   // Lerchenstraße und Fellhornstraße fahren laut Fahrplan keine Linie: kein Schild
   await expect(page.locator('[data-bus-stop-icon="de:09772:7219"]')).toHaveCount(0);
   await expect(page.locator('[data-bus-stop-icon="de:09772:7269"]')).toHaveCount(0);
@@ -123,7 +133,7 @@ test('öffnet das Krankenhaus mit Linien, Rufbus und „Hierher laufen“', asyn
     // Ganze Pixel: Die Verschiebung des CSS2DRenderers ergibt Bruchteile (43,99998 px bei min-h-11)
     expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44);
   }
-  await page.waitForTimeout(2500);
+  await settle(page, 2500);
   await blur(page);
   await page.screenshot({ path: testInfo.outputPath('krankenhaus-gewaehlt.png') });
 
@@ -153,19 +163,20 @@ test('zeigt am Bahnhof Zug und Bus, ohne dass das Schild der Haltestelle das Zug
   await expect(labels).toContainText('RE Augsburg Hbf · +1 min');
   const bus = page.locator('[data-bus-stop="de:09772:7200"]');
   await expect(bus).toBeVisible({ timeout: 15_000 });
-  await page.waitForTimeout(3000);
+  await settle(page, 3000);
   const train = labels.getByText('RE Augsburg Hbf · +1 min');
   // Beide Schilder im Bild: am schmalen Telefon den Blick zurückziehen, bis Bus und Zug darin stehen
   const size = page.viewportSize() ?? { width: 0, height: 0 };
   const inView = (box: { x: number; y: number; width: number; height: number } | null) =>
     box !== null && box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height;
-  for (let step = 0; step < 8 && !(inView(await bus.boundingBox()) && inView(await train.boundingBox())); step += 1) {
+  for (let step = 0; step < 14 && !(inView(await bus.boundingBox()) && inView(await train.boundingBox())); step += 1) {
     await page.locator('canvas').focus();
-    await page.keyboard.press('-');
-    await page.waitForTimeout(500);
+    // Zu weit weg steht am Mast nur noch das Zeichen statt des Schilds: dann wieder heran (unter Last schießt „-“ leicht über)
+    await page.keyboard.press((await bus.isVisible()) ? '-' : '+');
+    await settle(page, 500);
   }
   await page.locator('canvas').evaluate((element) => element.blur());
-  await page.waitForTimeout(800);
+  await settle(page, 800);
   expect(inView(await bus.boundingBox())).toBe(true);
   expect(inView(await train.boundingBox())).toBe(true);
   // Neben dem festen Schild „Bahnhof“ trägt der Mast nur das Bus-Zeichen, nicht noch einmal den Namen
