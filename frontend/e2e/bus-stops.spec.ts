@@ -113,7 +113,8 @@ test('öffnet das Krankenhaus mit Linien, Rufbus und „Hierher laufen“', asyn
   await expect(label).toBeVisible({ timeout: 15_000 });
   const box = await label.boundingBox();
   if (isMobile) {
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    // Ganze Pixel: Die Verschiebung des CSS2DRenderers ergibt Bruchteile (43,99998 px bei min-h-11)
+    expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44);
   }
   await page.waitForTimeout(2500);
   await blur(page);
