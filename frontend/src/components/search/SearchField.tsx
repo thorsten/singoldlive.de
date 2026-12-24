@@ -1,14 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Address } from '../../search/addressIndex';
 import type { Place } from '../../search/places';
+import type { PoiHit } from '../../places/search';
 import { HitList, useHitKeys, useSearch, type Hit } from '../house/EndpointField';
 
 /**
  * Suchfeld im Kopf: Adressen und Orte (docs/PLAN.md Phase 6). Die Dateien laden erst beim ersten Tippen. Eine Adresse
- * öffnet die Hauskarte, ein Ort den Weg dorthin. Pfeiltasten wählen in der Liste, Eingabe übernimmt (useHitKeys). Am Telefon steht das Feld nur mit open (Lupe), ab sm immer.
+ * öffnet die Hauskarte, ein Ort mit Öffnungszeiten seine Karte, ein anderer Ort den Weg dorthin. Pfeiltasten wählen in der Liste, Eingabe übernimmt (useHitKeys). Am Telefon steht das Feld nur mit open (Lupe), ab sm immer.
  * Feld und Treffer setzen sich selbst in das Raster des Kopfs (HeadCard).
  */
-export function SearchField({ open = true, onAddress, onPlace }: { open?: boolean; onAddress: (address: Address) => void; onPlace: (place: Place) => void }) {
+export function SearchField({
+  open = true,
+  onAddress,
+  onPlace,
+  onPoi,
+}: {
+  open?: boolean;
+  onAddress: (address: Address) => void;
+  onPlace: (place: Place) => void;
+  /** Ort mit Öffnungszeiten (pois-osm.json): Die Seite öffnet seine Karte */
+  onPoi: (poi: PoiHit) => void;
+}) {
   const [query, setQuery] = useState('');
   const finder = useSearch();
   const field = useRef<HTMLInputElement>(null);
@@ -28,6 +40,8 @@ export function SearchField({ open = true, onAddress, onPlace }: { open?: boolea
     setQuery('');
     if (hit.kind === 'address') {
       onAddress(hit.address);
+    } else if (hit.kind === 'poi') {
+      onPoi(hit.poi);
     } else {
       onPlace(hit.place);
     }
@@ -42,7 +56,7 @@ export function SearchField({ open = true, onAddress, onPlace }: { open?: boolea
         autoComplete="off"
         {...keys.input}
         aria-label="Adresse oder Ort suchen"
-        placeholder="Adresse oder Ort suchen"
+        placeholder="Adresse oder Ort"
         value={query}
         onFocus={finder.load}
         onChange={(event) => {

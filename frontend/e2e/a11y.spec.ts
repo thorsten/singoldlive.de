@@ -99,3 +99,26 @@ test('die 3D-Stadt ist nur mit der Tastatur bedienbar', async ({ page, browserNa
   await page.keyboard.press('Tab');
   await expect(canvas).not.toBeFocused();
 });
+
+test('axe findet nichts im Filter „Orte“ und auf der Karte eines Orts', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  const canvas = page.locator('canvas');
+  await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
+  await page.getByRole('button', { name: 'Orte', exact: true }).click();
+  const card = page.getByRole('region', { name: 'Orte' });
+  await card.getByRole('button', { name: 'Essen und Trinken' }).click();
+  // Schilder in der Stadt prüft axe in e2e/places.spec.ts (am Telefon steht im Startblick keines)
+  await expect(card.locator('[data-poi-row]').first()).toBeVisible();
+  await card.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+  const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+  const list = await new AxeBuilder({ page }).withTags(tags).analyze();
+  expect(list.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
+  await card.locator('[data-poi-row]').first().click();
+  const placeCard = page.getByRole('region', { name: 'Gewählter Ort' });
+  await expect(placeCard).toBeVisible();
+  // Einblenden abwarten: mitten im Einblenden misst axe die halb durchsichtigen Farben
+  await placeCard.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+  const place = await new AxeBuilder({ page }).withTags(tags).analyze();
+  expect(place.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
+});

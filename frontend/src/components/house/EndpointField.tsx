@@ -2,14 +2,21 @@ import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import type { Endpoint } from '../../engine/route/trip';
 import { search, type Address, type AddressIndex } from '../../search/addressIndex';
 import { loadPlaces, PLACE_KINDS, searchPlaces, type Place } from '../../search/places';
+import type { PoiHit } from '../../places/search';
 import { addresses } from './chosen';
 
-export type Hit = { kind: 'address'; address: Address } | { kind: 'place'; place: Place };
+export type Hit = { kind: 'address'; address: Address } | { kind: 'place'; place: Place } | { kind: 'poi'; poi: PoiHit };
 
-/** Adressen und Orte zu einer Eingabe; lädt die Dateien beim ersten Aufruf von load() */
+type PoiFinder = Awaited<ReturnType<typeof import('../../places/search').poiFinder>>;
+
+/**
+ * Adressen und Orte zu einer Eingabe; lädt die Dateien beim ersten Aufruf von load(). Die Orte mit Öffnungszeiten
+ * (pois-osm.json) und ihre Rechnung kommen als eigenes Paket, damit die Startseite ohne Suche nichts davon lädt.
+ */
 export function useSearch(): { load: () => void; hits: (query: string) => Hit[]; status: 'idle' | 'loading' | 'error' | 'ok' } {
   const [index, setIndex] = useState<AddressIndex | null>(null);
   const [places, setPlaces] = useState<Place[]>([]);
+  const [pois, setPois] = useState<PoiFinder | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'ok'>('idle');
   const load = () => {
     if (status !== 'idle') {
@@ -17,6 +24,10 @@ export function useSearch(): { load: () => void; hits: (query: string) => Hit[];
     }
     setStatus('loading');
     void loadPlaces().then(setPlaces);
+    import('../../places/search')
+      .then(({ poiFinder }) => poiFinder())
+      .then(setPois)
+      .catch(() => undefined);
     addresses()
       .then((loaded) => {
         setIndex(loaded);
@@ -24,19 +35,31 @@ export function useSearch(): { load: () => void; hits: (query: string) => Hit[];
       })
       .catch(() => setStatus('error'));
   };
-  const hits = (query: string): Hit[] =>
-    index === null || query.trim().length < 2
-      ? []
-      : [...search(index, query, MAX_ADDRESSES).map((address): Hit => ({ kind: 'address', address })), ...searchPlaces(places, query, MAX_PLACES).map((place): Hit => ({ kind: 'place', place }))];
+  const hits = (query: string): Hit[] => {
+    if (index === null || query.trim().length < 2) {
+      return [];
+    }
+    const found = pois?.find(query, new Date(), MAX_PLACES) ?? [];
+    const named = new Set(found.map((poi) => poi.name));
+    return [
+      ...search(index, query, MAX_ADDRESSES).map((address): Hit => ({ kind: 'address', address })),
+      ...found.map((poi): Hit => ({ kind: 'poi', poi })),
+      // Ein Supermarkt mit Zeiten ersetzt seinen Eintrag aus places-osm.json: ein Ort, ein Treffer
+      ...searchPlaces(places, query, MAX_PLACES)
+        .filter((place) => !(place.kind === 'supermarket' && named.has(place.name)))
+        .map((place): Hit => ({ kind: 'place', place })),
+    ];
+  };
   return { load, hits, status };
 }
 
 export function hitLabel(hit: Hit): string {
-  return hit.kind === 'address' ? `${hit.address.street} ${hit.address.number}` : hit.place.name;
+  return hit.kind === 'address' ? `${hit.address.street} ${hit.address.number}` : hit.kind === 'poi' ? hit.poi.name : hit.place.name;
 }
 
 export function hitEndpoint(hit: Hit): Endpoint {
-  return hit.kind === 'address' ? { label: hitLabel(hit), x: hit.address.x, z: hit.address.z } : { label: hit.place.name, x: hit.place.x, z: hit.place.z };
+  const at = hit.kind === 'address' ? hit.address : hit.kind === 'poi' ? hit.poi : hit.place;
+  return { label: hitLabel(hit), x: at.x, z: at.z };
 }
 
 /** So viele Adressen und Orte zeigt eine Suche höchstens; die Liste rollt (eine lange Straße hat über 100 Nummern) */
@@ -102,7 +125,7 @@ export function HitList({ id, hits, active, onChoose, label }: { id: string; hit
     <ul id={`${id}-list`} role="listbox" aria-label={label} tabIndex={-1} className="mt-1 max-h-[40svh] overflow-y-auto overscroll-contain">
       {hits.map((hit, k) => (
         <li
-          key={hit.kind === 'address' ? `a-${hitLabel(hit)}` : `p-${hit.place.kind}-${hit.place.name}-${hit.place.x}`}
+          key={hit.kind === 'address' ? `a-${hitLabel(hit)}` : hit.kind === 'poi' ? `o-${hit.poi.id}` : `p-${hit.place.kind}-${hit.place.name}-${hit.place.x}`}
           id={`${id}-${k}`}
           role="option"
           aria-selected={k === active}
@@ -114,6 +137,7 @@ export function HitList({ id, hits, active, onChoose, label }: { id: string; hit
           <span>
             {hitLabel(hit)}
             {hit.kind === 'place' ? <span className="text-sm text-panel-soft"> ({PLACE_KINDS[hit.place.kind] ?? 'Ort'})</span> : null}
+            {hit.kind === 'poi' ? <span className="text-sm text-panel-soft"> ({hit.poi.detail})</span> : null}
           </span>
         </li>
       ))}

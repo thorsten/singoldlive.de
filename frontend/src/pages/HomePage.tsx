@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Block, LiveResponse, LiveValue } from '../api/types';
 import { useApi } from '../api/useApi';
 import { useRadar } from '../api/useRadar';
 import { useNow } from '../api/useNow';
-import { CityView, hasWebGl } from '../components/city/CityView';
+import { CityView, hasWebGl, viewCentre } from '../components/city/CityView';
 import { ChargingList } from '../components/live/ChargingList';
 import { Departures } from '../components/live/Departures';
 import { EventList } from '../components/live/EventList';
@@ -30,6 +30,12 @@ import { addressesOf } from '../search/addressIndex';
 import { buildingHeight, HOME_EVENT, loadHome, loadHomeSettings, saveHome, saveHomeSettings } from '../search/house';
 import { embedded } from '../lib/format';
 import { asOutdated, isOutdated } from '../lib/freshness';
+import type { PoiSignInput } from '../engine/poiSigns';
+import type { Group } from '../places/pois';
+import type { PlacesView } from '../components/places/PlacesFeature';
+
+// Filter „Orte“: Liste, Karte, Öffnungszeiten und pois-osm.json laden erst mit dem ersten Öffnen (eigenes Paket)
+const PlacesFeature = lazy(() => import('../components/places/PlacesFeature'));
 
 /** Der Block in /api/live, aus dem ein Wert stammt: Quelle und Stand der Ansicht */
 function blockOf(data: LiveResponse, key: LiveValue['key']): Block {
@@ -38,9 +44,10 @@ function blockOf(data: LiveResponse, key: LiveValue['key']): Block {
 
 const PILL = 'min-h-11 rounded-full bg-panel px-4 text-[15px] font-bold text-panel-ink';
 
-/** Höchstens eine Karte ist offen: Haus, Weg, Ort, Ladesäule oder Bushaltestelle */
+/** Höchstens eine Karte ist offen: Haus, Weg, Ort, Ladesäule, Bushaltestelle oder die Orte mit Öffnungszeiten */
 type Card =
   | { kind: 'stop'; id: string }
+  | { kind: 'places'; view: PlacesView }
   | { kind: 'house'; house: ChosenHouse; view: HouseView }
   | { kind: 'route' }
   | { kind: 'place'; key: LiveValue['key'] }
@@ -96,6 +103,11 @@ export function HomePage() {
   const [mode, setMode] = useState<Mode>('foot');
   const [route, setRoute] = useState<EngineRoute | null>(null);
   const clockNow = useMemo(() => new Date(now), [now]);
+  // Filter „Orte“: Gruppe (null: kein Filter, kein Schild) und „nur offene“ (Voreinstellung)
+  const [group, setGroup] = useState<Group | null>(null);
+  const [onlyOpen, setOnlyOpen] = useState(true);
+  const [poiSigns, setPoiSigns] = useState<readonly PoiSignInput[] | null>(null);
+  const [centre, setCentre] = useState<{ x: number; z: number } | null>(null);
   // Bushaltestellen (stops-osm.json, stops-avv.json) und Rufbus (/api/meta) erst mit der ersten gewählten Haltestelle
   const [busStops, setBusStops] = useState<BusStops | null>(null);
   const [meta, setMeta] = useState<unknown>(null);
@@ -202,6 +214,12 @@ export function HomePage() {
   const isHome = house !== null && home !== null && sameHouse(house, home);
 
   const open = (next: Card | null) => {
+    // Wer die Orte verlässt, beendet den Filter: Die Schilder verschwinden
+    if (next?.kind !== 'places') {
+      setGroup(null);
+    } else if (card?.kind !== 'places') {
+      setCentre(viewCentre());
+    }
     setCard(next);
     setTrip(NO_TRIP);
     setRoute(null);
@@ -255,6 +273,12 @@ export function HomePage() {
     setTrip({ ...NO_TRIP, from: home === null ? null : { label: `Mein Haus, ${home.street} ${home.number}`, x: home.x, z: home.z }, to: { label: to.name, x: to.x, z: to.z } });
     setField('from');
   };
+
+  const openPoi = (poi: { id: string; x: number; z: number }, back: boolean) => {
+    open({ kind: 'places', view: { kind: 'poi', id: poi.id, back } });
+    setTarget({ ...houseView(poi.x, poi.z), framed: 'house' });
+  };
+  const placesOpen = card?.kind === 'places';
 
   const fillField = (end: Endpoint) => {
     setTrip((previous) => {
@@ -338,6 +362,30 @@ export function HomePage() {
         </div>
       </StageCard>
     );
+  } else if (card?.kind === 'places') {
+    shownCard = (
+      <Suspense fallback={null}>
+        <PlacesFeature
+          cardRef={cardRef}
+          view={card.view}
+          group={group}
+          onlyOpen={onlyOpen}
+          now={clockNow}
+          home={home === null ? null : { x: home.x, z: home.z }}
+          centre={centre}
+          onGroup={setGroup}
+          onOnlyOpen={setOnlyOpen}
+          onOpen={(poi) => openPoi(poi, true)}
+          onList={(at) => setCard({ kind: 'places', view: { kind: 'list', at } })}
+          onClose={close}
+          onWalk={(to) => {
+            setMode('foot');
+            walkTo(to);
+          }}
+          onSigns={setPoiSigns}
+        />
+      </Suspense>
+    );
   } else if (busStop !== undefined && busStops !== null) {
     shownCard = (
       <BusStopCard
@@ -409,6 +457,14 @@ export function HomePage() {
           }}
           onChargingPick={(id) => open({ kind: 'charger', id })}
           onStopPick={(id) => open({ kind: 'stop', id })}
+          pois={placesOpen ? poiSigns : null}
+          onPoiPick={(id) => {
+            const sign = poiSigns?.find((entry) => entry.id === id);
+            if (sign !== undefined) {
+              openPoi(sign, true);
+            }
+          }}
+          onPoiCluster={(ids) => open({ kind: 'places', view: { kind: 'list', at: ids } })}
           onHomePick={() => {
             const stored = loadHome();
             if (stored !== null) {
@@ -429,19 +485,34 @@ export function HomePage() {
               onHome={wholeTown}
               menu={<Menu className="sm:hidden" buttonClassName="-mr-0.5" />}
               action={
-                <button
-                  type="button"
-                  aria-expanded={searching}
-                  aria-controls="adresse"
-                  aria-label={searching ? 'Suche schließen' : 'Suche öffnen'}
-                  className="grid size-11 place-items-center rounded-full sm:hidden"
-                  onClick={() => setSearching((value) => !value)}
-                >
-                  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                    <circle cx="10.5" cy="10.5" r="6.5" />
-                    <path d="m15.5 15.5 5 5" />
-                  </svg>
-                </button>
+                <>
+                  {/* Telefon: Zeichen mit dem Wort darunter in 44 × 44 px, damit die Überschrift Platz behält; sonst eine Pille */}
+                  <button
+                    type="button"
+                    aria-pressed={placesOpen}
+                    className="inline-flex items-center justify-center rounded-full font-bold aria-pressed:bg-lime aria-pressed:text-panel max-sm:size-11 max-sm:flex-col max-sm:gap-px max-sm:text-[10px] max-sm:leading-none sm:mr-2.5 sm:min-h-11 sm:border sm:border-panel-line sm:px-3.5 sm:text-[15px] sm:aria-pressed:border-lime"
+                    onClick={() => (placesOpen ? close() : open({ kind: 'places', view: { kind: 'list', at: null } }))}
+                  >
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="sm:hidden">
+                      <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" />
+                      <circle cx="12" cy="10" r="2.3" />
+                    </svg>
+                    Orte
+                  </button>
+                  <button
+                    type="button"
+                    aria-expanded={searching}
+                    aria-controls="adresse"
+                    aria-label={searching ? 'Suche schließen' : 'Suche öffnen'}
+                    className="grid size-11 place-items-center rounded-full sm:hidden"
+                    onClick={() => setSearching((value) => !value)}
+                  >
+                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                      <circle cx="10.5" cy="10.5" r="6.5" />
+                      <path d="m15.5 15.5 5 5" />
+                    </svg>
+                  </button>
+                </>
               }
               search={
                 <SearchField
@@ -453,6 +524,10 @@ export function HomePage() {
                   onPlace={(found) => {
                     setSearching(false);
                     walkTo(found);
+                  }}
+                  onPoi={(found) => {
+                    setSearching(false);
+                    openPoi(found, false);
                   }}
                 />
               }

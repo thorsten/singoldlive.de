@@ -24,12 +24,16 @@ export function StageCard({
   onClose,
   onEscape = onClose,
   onBack = null,
+  backLabel = 'Zurück zum Haus',
   actions = null,
   closeLabel,
   footer = null,
+  tall = false,
   children,
   cardRef,
 }: {
+  /** Lange Karte (Liste der Orte): am Desktop nur bis über die Werte, darunter rollt der Inhalt */
+  tall?: boolean;
   /** Name der Region für Screenreader */
   label: string;
   /** Inhalt der Überschrift (h2); ein Knopf darin bleibt bedienbar */
@@ -39,6 +43,8 @@ export function StageCard({
   onEscape?: () => void;
   /** Nur am Telefon: Pfeil zurück vor der Überschrift (am Desktop steht der Rückweg im Inhalt) */
   onBack?: (() => void) | null;
+  /** Name des Pfeils zurück */
+  backLabel?: string;
   actions?: ReactNode;
   closeLabel: string;
   /** Nur am Telefon unter dem Inhalt: die Quellenzeile, die das Blatt sonst verdeckt */
@@ -81,7 +87,7 @@ export function StageCard({
       aria-label={label}
       data-card=""
       style={{ ...(drag > 0 ? { transform: `translateY(${drag}px)` } : {}), ...(keyboard > 0 ? { bottom: keyboard } : {}) }}
-      className="sheet z-20 overflow-y-auto overscroll-contain bg-panel text-panel-ink group-data-[pure=true]:hidden max-sm:absolute max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[45svh] max-sm:rounded-t-[18px] max-sm:px-4 max-sm:pb-[calc(12px+env(safe-area-inset-bottom))] max-sm:pt-2 sm:max-h-[calc(100svh-140px)] sm:rounded-[14px] sm:px-4 sm:pb-4 sm:pt-3"
+      className={`sheet z-20 overflow-y-auto overscroll-contain bg-panel text-panel-ink group-data-[pure=true]:hidden max-sm:absolute max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[45svh] max-sm:rounded-t-[18px] max-sm:px-4 max-sm:pb-[calc(12px+env(safe-area-inset-bottom))] max-sm:pt-2 ${tall ? 'sm:max-h-[calc(100svh-300px)]' : 'sm:max-h-[calc(100svh-140px)]'} sm:rounded-[14px] sm:px-4 sm:pb-4 sm:pt-3`}
       onTouchStart={(event) => {
         touch.current = event.currentTarget.scrollTop <= 0 ? (event.touches[0]?.clientY ?? null) : null;
       }}
@@ -105,7 +111,7 @@ export function StageCard({
           die ganze Breite hat: „Mein Haus · etwa 5,7 m hoch (geschätzt)“ bleibt so einzeilig */}
       <div className="flex items-center gap-0.5 sm:gap-1">
         {onBack === null ? null : (
-          <button type="button" aria-label="Zurück zum Haus" className={`${ICON} -my-2.5 -ml-3 text-lime sm:hidden`} onClick={onBack}>
+          <button type="button" aria-label={backLabel} className={`${ICON} -my-2.5 -ml-3 text-lime sm:hidden`} onClick={onBack}>
             <BackIcon />
           </button>
         )}
