@@ -189,8 +189,9 @@ export function CityView({
           reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
           // Interner Schalter: ein Build mit VITE_TERRAIN=0 zeichnet die Stadt flach (docs/DECISIONS.md)
           terrain: import.meta.env['VITE_TERRAIN'] !== '0',
-          // Nur zum Messen (scripts/start-measure.mjs): Kacheln, die gleichzeitig unterwegs sind
+          // Nur zum Messen (scripts/start-measure.mjs): Kacheln, die gleichzeitig unterwegs sind, und Zahl der Worker
           ...(import.meta.env['VITE_TILES_PARALLEL'] === undefined ? {} : { parallel: Number(import.meta.env['VITE_TILES_PARALLEL']) }),
+          ...(import.meta.env['VITE_TILE_WORKERS'] === undefined ? {} : { workers: Number(import.meta.env['VITE_TILE_WORKERS']) }),
         });
         engine.current = created;
         observer = new ResizeObserver(() => created.resize());

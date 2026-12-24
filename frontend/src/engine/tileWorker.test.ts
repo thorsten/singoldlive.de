@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { decodeTile } from './decode';
 import { buildTileGeometry } from './geometry/tileGeometry';
-import { TileLoader, type WorkerLike } from './tileLoader';
+import { TileLoader, workerCount, type WorkerLike } from './tileLoader';
 import { handle, serve, shadeTile, transferables, type TileRequest, type TileResponse } from './tileWorker';
 
 const CITY = join(__dirname, '..', '..', '..', 'public', 'city');
@@ -139,6 +139,48 @@ describe('TileLoader', () => {
 
     await expect(open).rejects.toThrow('loader disposed');
     expect(worker.terminated).toBe(true);
+  });
+});
+
+describe('TileLoader with two workers', () => {
+  it('gives each request to the worker with fewer open ones and the ground to both', async () => {
+    const first = new FakeWorker();
+    const second = new FakeWorker();
+    const loader = new TileLoader([first, second]);
+    loader.setGround(null);
+    expect(first.sent).toHaveLength(1);
+    expect(second.sent).toHaveLength(1);
+
+    const a = loader.load('/city/a.bin');
+    const b = loader.load('/city/b.bin');
+    const c = loader.load('/city/c.bin');
+    expect(first.sent.slice(1).map((message) => message.url)).toEqual(['/city/a.bin', '/city/c.bin']);
+    expect(second.sent.slice(1).map((message) => message.url)).toEqual(['/city/b.bin']);
+
+    // Der zweite wird fertig: Die nächste Anfrage geht an ihn
+    const geometry = buildTileGeometry(decodeTile(file('osm/x0z0.bin')));
+    second.onmessage?.({ data: { id: second.sent[1]?.id ?? -1, ok: true, geometry } } as MessageEvent<TileResponse>);
+    await expect(b).resolves.toBe(geometry);
+    const d = loader.load('/city/d.bin');
+    expect(second.sent.at(-1)?.url).toBe('/city/d.bin');
+
+    loader.dispose();
+    expect(first.terminated && second.terminated).toBe(true);
+    await expect(a).rejects.toThrow('loader disposed');
+    await expect(c).rejects.toThrow('loader disposed');
+    await expect(d).rejects.toThrow('loader disposed');
+  });
+});
+
+describe('workerCount', () => {
+  it('uses two workers where there is room, one on phones and small devices', () => {
+    expect(workerCount({ deviceMemory: 8, hardwareConcurrency: 8, phone: false })).toBe(2);
+    // Safari und Firefox nennen den Speicher nicht
+    expect(workerCount({ hardwareConcurrency: 8, phone: false })).toBe(2);
+    expect(workerCount({ deviceMemory: 8, hardwareConcurrency: 8, phone: true })).toBe(1);
+    expect(workerCount({ deviceMemory: 4, hardwareConcurrency: 8, phone: false })).toBe(1);
+    expect(workerCount({ deviceMemory: 8, hardwareConcurrency: 2, phone: false })).toBe(1);
+    expect(workerCount({ phone: false })).toBe(1);
   });
 });
 

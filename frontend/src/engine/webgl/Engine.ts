@@ -59,7 +59,7 @@ import { CLEAR, daylight, skyLabel, type SkyState } from '../sky';
 import { Sky } from './Sky';
 import type { RadarField } from '../radar';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
-import { TileLoader } from '../tileLoader';
+import { TileLoader, workerCount } from '../tileLoader';
 import { insertBudget, PARALLEL, refill, StepQueue } from '../tilePacing';
 import { orderTiles, planTiles, visibleTiles, withinReach, type ManifestTile, type Screen } from '../tilePlan';
 
@@ -73,6 +73,8 @@ export interface EngineOptions {
   terrain?: boolean;
   /** So viele Kacheln sind gleichzeitig unterwegs (tilePacing.ts); nur zum Messen anders als der Standard */
   parallel?: number;
+  /** Zahl der Worker; nur zum Messen anders als workerCount() */
+  workers?: number;
 }
 
 /** „Mein Haus“ aus dem localStorage: Lage fürs Schild, Gebäude und eigene Einstellungen (docs/PLAN.md 5.3) */
@@ -285,7 +287,16 @@ export class Engine {
     canvas.dataset['sky'] = skyLabel(this.skyState);
     this.addGroundPlate();
 
-    this.loader = new TileLoader(createTileWorker());
+    // Zwei Worker, wo das Rechnen bremst; Telefone und Geräte mit wenig Speicher behalten einen (tileLoader.ts)
+    const workers =
+      options.workers ??
+      workerCount({
+        deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+        hardwareConcurrency: navigator.hardwareConcurrency,
+        phone: window.matchMedia('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 600,
+      });
+    canvas.dataset['workers'] = String(workers);
+    this.loader = new TileLoader(Array.from({ length: workers }, createTileWorker));
     this.applyQuality();
     this.resize();
     this.setView(fitDistance(startView(this.aspect()), this.aspect()));
