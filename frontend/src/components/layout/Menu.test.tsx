@@ -40,6 +40,9 @@ describe('Menu', () => {
     expect(panel).toHaveTextContent('Ladesäulenregister');
     expect(panel).toHaveTextContent('Radardaten: Deutscher Wetterdienst, bearbeitet (CC BY 4.0), über Bright Sky');
     expect(panel).toHaveTextContent('Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0, bearbeitet)');
+    // Datenschutzhinweis zum Merken (docs/DESIGN.md, Hauskarte)
+    expect(panel).toHaveTextContent('Der Stern merkt ein Haus nur in diesem Browser (localStorage)');
+    expect(screen.getByRole('link', { name: 'Mehr im Datenschutzhinweis' })).toHaveAttribute('href', '/datenschutz');
     expect(panel).toHaveTextContent(/kein Angebot der Bahn, der BRB oder der Stadt/i);
   });
 

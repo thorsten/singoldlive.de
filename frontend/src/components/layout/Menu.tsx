@@ -92,13 +92,20 @@ export function Menu({ className = '', buttonClassName = '' }: { className?: str
           <a className={LINK} href="https://www.openstreetmap.org/copyright">
             © OpenStreetMap-Mitwirkende
           </a>
-          . Gebäude: Bayerische Vermessungsverwaltung –{' '}
+          . Gebäude und Adressen: Bayerische Vermessungsverwaltung –{' '}
           <a className={LINK} href="https://www.geodaten.bayern.de">
             www.geodaten.bayern.de
           </a>{' '}
-          (CC BY 4.0, bearbeitet).{' '}
+          (CC BY 4.0, bearbeitet); Adressen, die nur OpenStreetMap kennt, nennt die Hauskarte mit dieser Quelle.{' '}
           <a className={LINK} href="/methodik">
             Was ist echt?
+          </a>
+        </p>
+        <p className="mt-3">
+          <strong className="text-panel-ink">Mein Haus.</strong> Der Stern merkt ein Haus nur in diesem Browser (localStorage), samt eigenen
+          Modulen und Dachrichtung. Nichts davon geht an uns.{' '}
+          <a className={LINK} href="/datenschutz">
+            Mehr im Datenschutzhinweis
           </a>
         </p>
         <p className="mt-3">
