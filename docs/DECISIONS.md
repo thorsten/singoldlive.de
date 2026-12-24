@@ -1296,9 +1296,10 @@ Telefon 0,6 s). Der Testserver spricht HTTP/1.1; mit HTTP/2 im Netz teilen sich 
 Worker sie geliefert hat, sind höchstens 24 weitere in der Szene), das Standbild ist zu sehen, blendet aus und ist weg;
 ohne Überblenden mit `prefers-reduced-motion`; sofort weg, wenn der Blick sich bewegt. Die Zeit prüft
 `e2e/start-timing.spec.ts` in einem eigenen Lauf (`npm run e2e:start`, in `make check` und in der CI nach dem ersten
-Teil der E2E-Tests), allein und nacheinander, weil sie neben anderen Tests um das Mehrfache schwankt. Grenzen: Desktop
-gezeichnet nach höchstens 5 s (heute 1,5 bis 3,3 s, vorher 6,4 bis 6,7 s), Telefon nach höchstens 1,7 s (heute 1,0 s,
-vorher 2,0 s). Sie sind in der Arbeitsumgebung gemessen; ist der Rechner der CI langsamer, dort neu messen. Dieser
+Teil der E2E-Tests), allein und nacheinander, weil sie neben anderen Tests um das Mehrfache schwankt. Es zählt der
+schnellste von drei Aufrufen: Ein einzelner hängt ohne Grafikkarte an einem späten Bild (Telefon 1,7 statt 1,0 s direkt
+nach den übrigen Tests). Grenzen: Desktop gezeichnet nach höchstens 4 s (heute 1,7 bis 2,0 s, vorher 5,8 s), Telefon
+nach höchstens 1,7 s (heute 0,7 bis 1,1 s, vorher 2,5 s). Sie sind in der Arbeitsumgebung gemessen; ist der Rechner der CI langsamer, dort neu messen. Dieser
 Test läuft ohne die feste Uhr der übrigen Tests: Mit ihr zählt `performance.now()` über den zweiten Aufruf weiter.
 
 **Smoke-Test und Watchdog.** `.github/scripts/smoke.sh` fragt nach dem Deploy alle öffentlichen Adressen ab (`/`,
