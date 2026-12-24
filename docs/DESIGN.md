@@ -91,6 +91,23 @@ Entwurf: https://claude.ai/artifact/6TBgYEHKKHEH84s6AHi6Fy (Quelltext `desktop.d
   OpenStreetMap-Mitwirkende“), keine eigene Zeile in der Karte.
 - **Bewegung.** Karte und Blatt blenden in 0,22 s ein; mit `prefers-reduced-motion` ohne Gleiten.
 
+## Orte mit Öffnungszeiten (24.12.2026)
+
+Auftrag `data/raw/offen/AUFTRAG.md`, umgesetzt in `frontend/src/places/`, `frontend/src/components/places/` und
+`engine/webgl/PoiSigns.ts`.
+
+- **Knopf „Orte“.** Am Desktop eine Pille zwischen Suchfeld und Uhr (das Suchfeld zeigt dafür „Adresse oder Ort“), am
+  Telefon in der Leiste vor der Lupe: Zeichen mit dem Wort darunter in 44 × 44 px. `aria-pressed`, solange die Karte offen ist.
+- **Karte „Orte“** (am Telefon das Blatt): „Nur offene“ im Kopf neben ×, darunter die fünf Gruppen (`aria-pressed`,
+  ein zweiter Tipp nimmt die Gruppe weg), dann die Liste: Zeichen, Name, Art und Zustand, Entfernung. Höchstens 40 Zeilen,
+  „Alle … zeigen“ holt den Rest. Am Desktop endet die Karte über den Werten (`StageCard tall`).
+- **Schilder** nur mit gewählter Gruppe, als HTML über der Stadt (kein Zeichenaufruf): offen hell (Tafelschrift als
+  Fläche), zu gedämpft mit „zu“, unbekannt mit „?“, schließt bald mit „bald zu“. Nahe Schilder (56 px) fallen zusammen
+  („5 offen“), höchstens 40; ein Tipp zoomt hin, stehen sie auch aus der Nähe zusammen, zeigt die Liste nur sie.
+- **Karte eines Orts**: Name, Art und Adresse, Zustand groß, Woche mit hervorgehobenem Tag, „Hierher laufen“, Telefon,
+  Website, „Rollstuhlgerecht“ nur bei `wheelchair=yes`, Fuß mit Quelle, Prüfdatum und „Stimmt nicht?“. Escape und der
+  Pfeil führen zurück zur Liste, × beendet den Filter.
+
 ## Bedienung und Barrierefreiheit
 
 - Fokus sichtbar über `:focus-visible`, „Zum Inhalt springen“ als erster Link.
