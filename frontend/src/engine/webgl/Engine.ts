@@ -41,6 +41,8 @@ import { pickBuilding } from '../pick';
 import { trackRoutes, type TrainDeparture } from '../trains';
 import { Trains } from './Trains';
 import { Charging } from './Charging';
+import { BusStops } from './BusStops';
+import { loadBusStops } from '../busStops';
 import { Landmarks } from './Landmarks';
 import { RouteLayer, type EngineRoute } from './RouteLayer';
 import { routeView, type HeightAt } from '../route/draw';
@@ -169,6 +171,12 @@ export class Engine {
     }
     this.canvas.dispatchEvent(new CustomEvent('chargingpick', { detail: marker.id }));
   });
+  private readonly busStops = new BusStops(this.scene, (stop, far) => {
+    if (far) {
+      this.flyTo(houseView(stop.x, stop.z));
+    }
+    this.canvas.dispatchEvent(new CustomEvent('stoppick', { detail: stop.id }));
+  });
   private readonly landmarks = new Landmarks(
     this.scene,
     (view) => this.flyTo(view),
@@ -288,11 +296,12 @@ export class Engine {
     if (!response.ok) {
       throw new Error(`manifest: HTTP ${response.status}`);
     }
-    const manifest = (await response.json()) as { tiles: ManifestTile[]; places?: string };
+    const manifest = (await response.json()) as { tiles: ManifestTile[]; places?: string; stops?: { osm?: string } };
     // Versuch „Gelände“, Ausschnitt: nur die acht Kacheln, damit die Bildpaare vergleichbar bleiben
     this.manifest = this.spike?.cutout === true ? manifest.tiles.filter(inSpike) : manifest.tiles;
     await this.loadTrains();
     void this.loadPlaces(manifest.places);
+    void this.loadBusStops(manifest.stops);
     this.updateSun();
     this.loop(performance.now());
   }
@@ -312,6 +321,22 @@ export class Engine {
     } catch {
       // Ohne Netz oder mit kaputter Datei: keine zusätzlichen Schilder
     }
+  }
+
+  /** Bushaltestellen (engine/busStops.ts) auf dem Boden; fehlen sie im Manifest, gibt es keine */
+  private async loadBusStops(stops: { osm?: string } | undefined): Promise<void> {
+    if (typeof stops?.osm !== 'string') {
+      return;
+    }
+    const [{ stops: list }, height] = await Promise.all([loadBusStops(this.base), this.groundHeight()]);
+    if (this.disposed) {
+      return;
+    }
+    this.busStops.set(list, height);
+    this.busStops.show(this.camera.position);
+    this.canvas.dataset['busStops'] = String(list.length);
+    this.canvas.dataset['busStopCalls'] = String(this.busStops.drawCalls());
+    this.invalidate();
   }
 
   /** Zugwege aus osm/trains.bin; fehlen sie, bleibt die Stadt ohne Züge */
@@ -625,6 +650,7 @@ export class Engine {
     this.trains?.dispose();
     this.trains = null;
     this.charging.dispose();
+    this.busStops.dispose();
     this.landmarks.dispose();
     this.routeLayer.dispose();
     this.weather.dispose();
@@ -697,7 +723,13 @@ export class Engine {
     const raycaster = new Raycaster();
     raycaster.setFromCamera(pointer, this.camera);
     const candidates = [...this.tiles.values()].flatMap((tile) => tile.pickable);
-    const [hit] = raycaster.intersectObjects([...candidates.map((c) => c.mesh), ...this.charging.solids()], false);
+    const [hit] = raycaster.intersectObjects([...candidates.map((c) => c.mesh), ...this.charging.solids(), ...this.busStops.solids()], false);
+    // Ein Mast der Bushaltestelle: Sie ist gemeint (Ereignis stoppick mit der Haltestellennummer)
+    const stop = hit === undefined ? null : this.busStops.stopOf(hit.object, hit.instanceId);
+    if (stop !== null) {
+      this.canvas.dispatchEvent(new CustomEvent('stoppick', { detail: stop.id }));
+      return;
+    }
     // Eine Ladesäule vor dem Haus: Sie ist gemeint (Ereignis chargingpick mit der id des Standorts)
     const site = hit === undefined ? null : this.charging.markerOf(hit.object);
     if (site !== null) {
@@ -899,7 +931,8 @@ export class Engine {
       this.lastPlan = time;
       this.planTiles();
       this.showWindows();
-      if (this.charging.showLabels(this.camera.position) || this.landmarks.show(this.camera.position)) {
+      const busSigns = this.busStops.show(this.camera.position);
+      if (this.charging.showLabels(this.camera.position) || this.landmarks.show(this.camera.position) || busSigns) {
         this.invalidate();
       }
       this.updateSolar(time);

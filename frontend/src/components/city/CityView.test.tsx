@@ -203,8 +203,9 @@ describe('CityView', () => {
     const onPick = vi.fn();
     const onHomeRoof = vi.fn();
     const onChargingPick = vi.fn();
+    const onStopPick = vi.fn();
     const { container } = render(
-      <CityView target={null} onPick={onPick} onChargingPick={onChargingPick} onHomeRoof={onHomeRoof} controls={<button type="button">Nur Stadt</button>} />,
+      <CityView target={null} onPick={onPick} onChargingPick={onChargingPick} onStopPick={onStopPick} onHomeRoof={onHomeRoof} controls={<button type="button">Nur Stadt</button>} />,
     );
     await cityReady();
     expect(screen.getByRole('button', { name: 'Nur Stadt' })).toBeInTheDocument();
@@ -217,6 +218,10 @@ describe('CityView', () => {
       container.querySelector('canvas')?.dispatchEvent(new CustomEvent('chargingpick', { detail: '900001' }));
     });
     expect(onChargingPick).toHaveBeenLastCalledWith('900001');
+    act(() => {
+      container.querySelector('canvas')?.dispatchEvent(new CustomEvent('stoppick', { detail: 'de:09772:7203' }));
+    });
+    expect(onStopPick).toHaveBeenLastCalledWith('de:09772:7203');
 
     const created = engine.instances[0];
     expect(created?.setHome).toHaveBeenLastCalledWith(null);

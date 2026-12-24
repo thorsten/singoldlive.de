@@ -92,6 +92,7 @@ export function CityView({
   solarGlow = null,
   onPick,
   onChargingPick,
+  onStopPick,
   onHomeRoof,
   onHomePick,
   insets = null,
@@ -120,6 +121,8 @@ export function CityView({
   onPick?: (pick: BuildingPick | null) => void;
   /** Klick auf eine Ladesäule, ihr Schild oder ihr Zeichen: id des Standorts aus /api/live */
   onChargingPick?: (id: string) => void;
+  /** Klick auf eine Bushaltestelle, ihren Mast, ihr Schild oder ihr Zeichen: Haltestellennummer aus stops-osm.json */
+  onStopPick?: (id: string) => void;
   /** Was sich am Dach von „Mein Haus“ einstellen lässt; null, solange das Haus nicht geladen ist */
   onHomeRoof?: (roof: HomeRoof | null) => void;
   /** Die Stadt wird nicht (mehr) in 3D gezeichnet: kein WebGL, Start gescheitert oder Kontext verloren */
@@ -139,6 +142,8 @@ export function CityView({
   onPickRef.current = onPick;
   const onChargingPickRef = useRef(onChargingPick);
   onChargingPickRef.current = onChargingPick;
+  const onStopPickRef = useRef(onStopPick);
+  onStopPickRef.current = onStopPick;
   const onHomeRoofRef = useRef(onHomeRoof);
   onHomeRoofRef.current = onHomeRoof;
   const onHomePickRef = useRef(onHomePick);
@@ -168,6 +173,8 @@ export function CityView({
     element.addEventListener('buildingpick', picked);
     const chargingPicked = (event: Event) => onChargingPickRef.current?.((event as CustomEvent<string>).detail);
     element.addEventListener('chargingpick', chargingPicked);
+    const stopPicked = (event: Event) => onStopPickRef.current?.((event as CustomEvent<string>).detail);
+    element.addEventListener('stoppick', stopPicked);
     element.addEventListener('homeroof', homeRoof);
     const homePicked = () => onHomePickRef.current?.();
     element.addEventListener('homepick', homePicked);
@@ -196,6 +203,7 @@ export function CityView({
       element.removeEventListener('qualitychange', changed);
       element.removeEventListener('buildingpick', picked);
       element.removeEventListener('chargingpick', chargingPicked);
+      element.removeEventListener('stoppick', stopPicked);
       element.removeEventListener('homeroof', homeRoof);
       element.removeEventListener('homepick', homePicked);
       engine.current?.dispose();
