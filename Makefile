@@ -171,9 +171,10 @@ precommit: deps lint fmt-check analyze typecheck ## Schnelle Checks vor jedem Co
 # Lighthouse-Läufe je Seite in make check; die CI nimmt die drei aus frontend/lighthouserc.json
 LH_RUNS ?= 1
 
-check-browser: ## Vite-Build einmal, darauf Playwright und das Lighthouse-Budget (in make check; einzeln: make e2e, make lighthouse)
+check-browser: ## Vite-Build einmal, darauf Playwright, die Zeitprüfung des Starts und das Lighthouse-Budget (in make check; einzeln: make e2e, make lighthouse)
 	$(NODE) npm run build:e2e
 	$(NODE) npx playwright test
+	$(NODE) npm run e2e:start
 	$(NODE) npx lhci autorun --collect.numberOfRuns=$(LH_RUNS)
 
 # Merkt sich nach Erfolg den geprüften Stand (Tree von HEAD) in var/check-passed; der Hook pre-push überspringt

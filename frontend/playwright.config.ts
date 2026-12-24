@@ -12,13 +12,15 @@ const launchOptions = {
   ...(executablePath ? { executablePath } : {}),
 };
 
+const timing = process.env.E2E_TIMING === '1';
+
 /**
  * E2E-Tests gegen den Vite-Build mit festen API-Daten (e2e/server.mjs). Aufruf: npm run e2e
  */
 export default defineConfig({
   testDir: './e2e',
   outputDir: process.env.E2E_RESULTS ?? './e2e/.results',
-  fullyParallel: true,
+  fullyParallel: !timing,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
@@ -30,10 +32,18 @@ export default defineConfig({
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
   },
-  projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], launchOptions } },
-    { name: 'mobile', use: { ...devices['Pixel 7'], launchOptions } },
-  ],
+  // E2E_TIMING=1 (npm run e2e:start): nur die Zeitprüfung des Starts, allein und nacheinander. Neben anderen Tests
+  // schwankt sie ohne Grafikkarte um das Mehrfache; im normalen Lauf ist sie deshalb nicht dabei.
+  ...(timing ? { workers: 1 } : {}),
+  projects: timing
+    ? [
+        { name: 'start-desktop', testMatch: /start-timing\.spec\.ts/, use: { ...devices['Desktop Chrome'], launchOptions } },
+        { name: 'start-phone', testMatch: /start-timing\.spec\.ts/, use: { ...devices['Pixel 7'], launchOptions } },
+      ]
+    : [
+        { name: 'desktop', testIgnore: /start-timing\.spec\.ts/, use: { ...devices['Desktop Chrome'], launchOptions } },
+        { name: 'mobile', testIgnore: /start-timing\.spec\.ts/, use: { ...devices['Pixel 7'], launchOptions } },
+      ],
   webServer: {
     command: 'node e2e/server.mjs',
     url: `http://127.0.0.1:${port}/robots.txt`,

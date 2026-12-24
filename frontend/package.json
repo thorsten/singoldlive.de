@@ -8,6 +8,7 @@
     "test": "vitest",
     "build:e2e": "vite build --outDir e2e/.build --emptyOutDir",
     "e2e": "npm run build:e2e && playwright test",
+    "e2e:start": "E2E_TIMING=1 playwright test",
     "lighthouse": "npm run build:e2e && lhci autorun",
     "typecheck": "tsc --noEmit",
     "still": "node scripts/still.mjs"

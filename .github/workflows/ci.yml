@@ -161,6 +161,10 @@ jobs:
         run: npx playwright install-deps chromium
       - name: E2E (Playwright against the build with fixed API data)
         run: npx playwright test --shard=${{ matrix.shard }}/3
+      # Alone and after the other tests: next to them the time varies several-fold without a graphics card
+      - name: Start timing (all tiles in the picture within the limit)
+        if: matrix.shard == 1
+        run: npm run e2e:start
 
   lighthouse:
     name: Lighthouse budget
