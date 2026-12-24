@@ -98,7 +98,7 @@ export function BusStopCard({
       <p className="mt-2 text-xs text-panel-soft">
         Laut Fahrplan, ohne Verspätungen und Ausfälle.
         {timetable === null ? null : ` Gültig vom ${germanDate(timetable.validFrom)} bis ${germanDate(timetable.validTo)}.`} Quelle: AVV, CC BY 4.0, bearbeitet;
-        Lage: OpenStreetMap.{rufbus === null ? null : ` Rufbus geprüft am ${germanDate(rufbus.checked)}.`}{' '}
+        Lage: {stop.place === 'avv' ? 'Fahrplan des AVV (in OpenStreetMap nicht eingetragen)' : 'OpenStreetMap'}.{rufbus === null ? null : ` Rufbus geprüft am ${germanDate(rufbus.checked)}.`}{' '}
         <a className={LINK} href="/methodik#haltestellen">
           Was ist echt?
         </a>

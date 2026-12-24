@@ -135,8 +135,17 @@ def report(
     if avv is not None:
         known = {a.id for a in linked.values()}
         only_avv = [a for a in avv if a.id not in known]
-        out += ['## Nur im Fahrplan (im Ausschnitt, kein Gegenstück in OSM, kein Schild)', '']
-        out += [f'- {a.name} ({a.id}) bei {_pos(a.x, a.z)}: {_lines(a)}' for a in only_avv] or ['- keine']
+        out += ['## Nur im Fahrplan (im Ausschnitt, kein Gegenstück in OSM)', '']
+        out.append('Mit Linie: Schild an der Lage laut Fahrplan (der Browser nimmt sie aus `stops-avv.json`). Ohne Linie: kein Schild.')
+        out.append('')
+        far = [(stop, e) for stop in osm.stops for e in stop.outliers]
+        for a in only_avv:
+            sign = 'Schild an der Lage laut Fahrplan' if a.lines else 'kein Schild'
+            near = [f'{e.osm} („{e.tags.get("name", "")}“, {((e.x - a.x) ** 2 + (e.z - a.z) ** 2) ** 0.5:.0f} m)' for _, e in far if ((e.x - a.x) ** 2 + (e.z - a.z) ** 2) ** 0.5 <= 40]
+            hint = f'; in der Nähe der OSM-Steig {", ".join(near)}' if near else ''
+            out.append(f'- {a.name} ({a.id}) bei {_pos(a.x, a.z)}, {sign}: {_lines(a)}{hint}')
+        if not only_avv:
+            out.append('- keine')
         out.append('')
 
     out += ['## Steige außerhalb des Mittels', '']

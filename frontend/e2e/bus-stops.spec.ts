@@ -9,7 +9,7 @@ async function cityReady(page: Page) {
   await page.goto('/');
   const canvas = page.locator('canvas');
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
-  await expect(canvas).toHaveAttribute('data-bus-stops', '16', { timeout: 15_000 });
+  await expect(canvas).toHaveAttribute('data-bus-stops', '21', { timeout: 15_000 });
 }
 
 /**

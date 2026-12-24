@@ -196,6 +196,8 @@ ausgeschrieben), `schoolOnly` 1, wenn jede gezählte Fahrt nur an Schultagen fä
 bei denen man an der Haltestelle nur aussteigen darf (`pickup_type` 1 oder Endhalt), zählen dort nicht. `validFrom`
 und `validTo`: erster und letzter Verkehrstag nach `calendar.txt` und `calendar_dates.txt`. `osm` nennt die `id` einer
 OSM-Haltestelle ohne Nummer, die über gleichen Namen und höchstens 60 m Abstand dazugehört, sonst `null`.
+Eine Haltestelle mit Linie ohne Gegenstück in `stops-osm.json` zeigt der Browser an ihrer Lage laut Fahrplan
+(`engine/busStops.ts`); die Daten bleiben dabei in ihrer Datei.
 
 ## `manifest.json`
 

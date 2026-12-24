@@ -1015,6 +1015,12 @@ Auftrag `data/raw/avv/AUFTRAG.md`, Branch `feat/bus-stops`.
   eine Linie fährt (oder die in `CONFIRMED_WITHOUT_LINES` bestätigt sind). Ohne Fahrplan stehen alle benannten
   Haltestellen darin, ohne Linien. Lerchenstraße und Fellhornstraße haben im Fahrplan keine Linie und bekommen kein
   Schild (offen für den Betreiber).
+- **Haltestellen nur im Fahrplan** (Wunsch des Betreibers, 24.12.2026). Schulbusschleife Wertachau, Gewerbegebiet
+  Nord, Breitlehenstraße Mitte, Römerstraße und Breitweg fehlen in OpenStreetMap, haben laut Fahrplan aber Linien. Der
+  Browser zeigt jede solche Haltestelle an ihrer Lage laut Fahrplan (Mittel der Steige in `stops-avv.json`); die Karte
+  nennt als Quelle der Lage den Fahrplan, Wartehäuschen und Bank sind unbekannt. `stops-osm.json` bleibt reines OSM.
+  Der OSM-Steig „Schulzentrum“ (Knoten 1212492577) liegt 21 m neben Breitweg laut Fahrplan; er bleibt außerhalb des
+  Mittels am Schulzentrum, der Prüfbericht nennt ihn bei Breitweg. In OSM gehört er vermutlich umbenannt.
 - **Steig weit weg.** Ein Steig über 150 m vom Median der übrigen zählt nicht ins Mittel, außer der Fahrplan führt
   seinen Steig (gleiche `ref:IFOPT`) höchstens 25 m daneben; so verlangt es der Auftrag („Lage mit dem Fahrplan
   vergleichen, sonst nicht ins Mittel nehmen“). „Altes Rathaus“ B (Knoten 8894708745) bestätigt der Fahrplan (4 m

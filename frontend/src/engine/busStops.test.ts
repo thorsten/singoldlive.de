@@ -59,6 +59,23 @@ describe('parseBusStops', () => {
     expect(stops[2]).toMatchObject({ shelter: null, wheelchair: null, lines: [{ ref: '799', to: ['Augsburg Hauptbahnhof'], schoolOnly: false }] });
   });
 
+  it('adds stops with lines that only the timetable knows, at the place of the timetable', () => {
+    const avv = {
+      ...AVV,
+      entries: [...AVV.entries, ['de:09772:7236', 'Breitweg', 1810, -6010, [['711', ['Bobingen Bahnhof'], 0]], null], ['de:09772:7298', 'Ohne Linie', 0, 0, [], null]],
+    };
+    const { stops } = parseBusStops(OSM, avv);
+    expect(stops.map((stop) => [stop.name, stop.place])).toEqual([
+      ['Bahnhof', 'osm'],
+      ['Breitweg', 'avv'],
+      ['Krankenhaus', 'osm'],
+      ['Teststraße', 'osm'],
+    ]);
+    expect(stops[1]).toEqual({ id: 'de:09772:7236', name: 'Breitweg', x: 181, z: -601, shelter: null, bench: null, wheelchair: null, lines: [{ ref: '711', to: ['Bobingen Bahnhof'], schoolOnly: false }], place: 'avv' });
+    // Ohne Gültigkeit (kaputter Kopf) keine Linien, also auch keine Haltestellen nur aus dem Fahrplan
+    expect(parseBusStops(OSM, { ...avv, validTo: undefined }).stops.some((stop) => stop.place === 'avv')).toBe(false);
+  });
+
   it('shows the stops without lines when the timetable is missing', () => {
     const { stops, timetable } = parseBusStops(OSM, null);
     expect(timetable).toBeNull();

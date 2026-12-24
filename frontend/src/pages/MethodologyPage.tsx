@@ -260,7 +260,8 @@ export function MethodologyPage() {
       <h2 id="haltestellen">Bushaltestellen</h2>
       <p>
         Lage und Name jeder Haltestelle stammen aus OpenStreetMap, die Linien aus dem Fahrplan des Augsburger Verkehrs- und
-        Tarifverbunds (AVV). Die beiden Quellen bleiben in getrennten Dateien und werden erst im Browser über die
+        Tarifverbunds (AVV). Kennt OpenStreetMap eine Haltestelle nicht, an der laut Fahrplan eine Linie fährt, steht ihr
+        Schild an der Lage laut Fahrplan, und die Karte nennt das. Die beiden Quellen bleiben in getrennten Dateien und werden erst im Browser über die
         Haltestellennummer verbunden. Die Linien aus OpenStreetMap sind veraltet und werden nicht gezeigt. Ein Schild steht je
         Haltestelle, nicht je Straßenseite, am Mittel der Steige. Wartehäuschen, Bank und Barrierefreiheit stehen auf der Karte
         nur, wenn sie in OpenStreetMap eingetragen sind; die Barrierefreiheit nur, wenn alle Steige dasselbe sagen.

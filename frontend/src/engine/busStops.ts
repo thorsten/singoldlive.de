@@ -27,6 +27,8 @@ export interface BusStop {
   wheelchair: 'yes' | 'limited' | 'no' | null;
   /** Linien laut Fahrplan; null ohne Fahrplan */
   lines: BusLine[] | null;
+  /** Woher die Lage stammt: OpenStreetMap, oder der Fahrplan, wenn OSM die Haltestelle nicht kennt */
+  place: 'osm' | 'avv';
 }
 
 export interface Timetable {
@@ -69,14 +71,22 @@ function parseLines(value: unknown): BusLine[] {
 /**
  * Verbindet die beiden Dateien: jede Haltestelle aus stops-osm.json, Linien aus dem Eintrag mit derselben Nummer in
  * stops-avv.json (oder dem, dessen Feld osm auf sie zeigt). Ohne Datei des AVV (avv null) sind die Linien null.
+ * Haltestellen des Fahrplans mit Linie, die OpenStreetMap nicht kennt, kommen mit der Lage laut Fahrplan dazu
+ * (place 'avv'); Wartehäuschen, Bank und Barrierefreiheit sind dann unbekannt.
  */
 export function parseBusStops(osm: unknown, avv: unknown): BusStops {
   const lines = new Map<string, BusLine[]>();
-  for (const [id, , , , list, link] of entries(avv)) {
+  const linked = new Set<string>();
+  const avvOnly: { id: string; name: string; x: number; z: number; lines: BusLine[] }[] = [];
+  for (const [id, name, x, z, list, link] of entries(avv)) {
     if (typeof id === 'string') {
       lines.set(id, parseLines(list));
       if (typeof link === 'string') {
         lines.set(link, parseLines(list));
+        linked.add(id);
+      }
+      if (typeof name === 'string' && name !== '' && typeof x === 'number' && typeof z === 'number') {
+        avvOnly.push({ id, name, x: x / 10, z: z / 10, lines: parseLines(list) });
       }
     }
   }
@@ -99,7 +109,16 @@ export function parseBusStops(osm: unknown, avv: unknown): BusStops {
       bench: amenity(bench),
       wheelchair: wheelchair === 'yes' || wheelchair === 'limited' || wheelchair === 'no' ? wheelchair : null,
       lines: timetable === null ? null : (lines.get(id) ?? []),
+      place: 'osm',
     });
+  }
+  const known = new Set(stops.map((stop) => stop.id));
+  if (timetable !== null) {
+    for (const stop of avvOnly) {
+      if (!known.has(stop.id) && !linked.has(stop.id) && stop.lines.length > 0) {
+        stops.push({ ...stop, shelter: null, bench: null, wheelchair: null, place: 'avv' });
+      }
+    }
   }
   stops.sort((a, b) => a.name.localeCompare(b.name, 'de'));
   return { stops, timetable };

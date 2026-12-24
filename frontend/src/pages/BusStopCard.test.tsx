@@ -84,6 +84,17 @@ describe('Karte der Bushaltestelle', () => {
     expect(card).toHaveTextContent('Gültig vom 15.12.2024 bis 31.12.2025.');
   });
 
+  it('opens a stop that only the timetable knows and names the timetable as source of its place', async () => {
+    mockApi({ '/city/stops-avv.json': { ...avv('2027-12-12', ELEVEN.slice(0, 2)), entries: [['de:09772:7236', 'Breitweg', 1810, -6010, [['711', ['Bobingen Bahnhof'], 0]], null]] } });
+    render(<HomePage />);
+    act(() => city?.onStopPick?.('de:09772:7236'));
+    const card = await screen.findByRole('region', { name: 'Gewählte Bushaltestelle' });
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent('Breitweg');
+    expect(card).toHaveTextContent('Bushaltestelle');
+    expect(card).toHaveTextContent('711nach Bobingen Bahnhof');
+    expect(card).toHaveTextContent('Lage: Fahrplan des AVV (in OpenStreetMap nicht eingetragen).');
+  });
+
   it('shows no lines without the timetable of the AVV and no on-demand bus without meta', async () => {
     mockApi({ '/city/stops-avv.json': 404, '/api/meta': 503 });
     render(<HomePage />);

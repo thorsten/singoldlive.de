@@ -24,7 +24,7 @@ describe('places', () => {
   });
 
   it('offers the bus stops as destinations', () => {
-    const stops = stopPlaces([{ id: 'de:09772:7203', name: 'Krankenhaus', x: -1158.8, z: 343.5, shelter: 'yes', bench: 'yes', wheelchair: null, lines: null }]);
+    const stops = stopPlaces([{ id: 'de:09772:7203', name: 'Krankenhaus', x: -1158.8, z: 343.5, shelter: 'yes', bench: 'yes', wheelchair: null, lines: null, place: 'osm' }]);
     expect(stops).toEqual([{ kind: 'bus_stop', name: 'Bushaltestelle Krankenhaus', x: -1158.8, z: 343.5 }]);
     expect(searchPlaces([...places, ...stops], 'bus').map((p) => p.name)).toEqual(['Bushaltestelle Krankenhaus']);
   });
