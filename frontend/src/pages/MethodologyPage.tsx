@@ -281,6 +281,32 @@ export function MethodologyPage() {
         OpenStreetMap noch im Fahrplan und fehlen deshalb in der Stadt.
       </p>
 
+      <h2 id="orte">Orte und Öffnungszeiten</h2>
+      <p>
+        Läden, Lokale, Praxen und Orte des Alltags im Filter „Orte“ stammen aus OpenStreetMap, Stand des Kartenauszugs vom
+        22.12.2026. Name, Lage, Adresse, Öffnungszeiten, Telefon und Website stehen so da, wie Freiwillige sie dort
+        eingetragen haben; das Prüfdatum steht auf der Karte des Orts, wenn es eingetragen ist. Ohne Filter steht keines
+        dieser Schilder in der Stadt, und die Seite lädt die Daten erst, wenn jemand den Filter oder die Suche öffnet.
+        Büros, Kanzleien, Handwerk, Autohäuser und Bestattung kommen nicht auf die Karte. Ein Supermarkt, der schon ein
+        Ortsschild hat, trägt mit Filter nur das Schild des Filters.
+      </p>
+      <p>
+        Ob ein Ort offen hat, rechnet der Browser aus den Öffnungszeiten, immer in der Zeit von Schwabmünchen und jede
+        Minute neu: offen (mit „bis 18:00“), schließt bald (in den letzten 30 Minuten), zu (mit der nächsten Öffnung) oder
+        unbekannt. An gesetzlichen Feiertagen in Bayern (berechnet, mit Mariä Himmelfahrt) gilt eine Öffnungszeit nur, wenn
+        sie eine eigene Regel für Feiertage hat; sonst steht da „Heute ist Feiertag, bitte nachfragen“. Am 24. und 31.
+        Dezember steht ab 12 Uhr „kann heute früher schließen“. Ein offenes Ende („ab 18 Uhr“) bekommt kein erfundenes Ende.
+        Was der Browser nicht versteht, etwa „nach Vereinbarung“, gilt als unbekannt, und der eingetragene Text steht auf
+        der Karte. Lieber unbekannt als falsch offen. „Nur offene“ zeigt nur Orte, die laut diesen Regeln gerade offen
+        sind, dazu Briefkästen, Glascontainer und ähnliche Orte, für die keine Öffnungszeiten eingetragen sind.
+      </p>
+      <p>
+        Alles ohne Gewähr. Stimmt eine Zeit nicht, führt der Link auf der Karte des Orts zu OpenStreetMap, wo jeder einen
+        Hinweis an der Stelle hinterlassen kann; die Seite schickt selbst nichts dorthin. Welche Apotheke Notdienst hat,
+        weiß die Seite nicht. Defibrillatoren erscheinen erst, wenn sie vor Ort bestätigt sind; bis dahin steht keiner auf
+        der Karte, in der Liste oder in der Suche. Im Notfall zuerst 112 anrufen.
+      </p>
+
       <h2>Die Überschrift</h2>
       <p>Die Regeln gelten in dieser Reihenfolge, die erste zutreffende gewinnt:</p>
       <ol className="list-decimal space-y-1 pl-6">
