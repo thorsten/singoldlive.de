@@ -38,6 +38,7 @@ describe('Menu', () => {
     expect(panel).toHaveTextContent('Quelle: DB InfraGO AG, OpenBoards');
     expect(panel).toHaveTextContent('Marktstammdatenregister');
     expect(panel).toHaveTextContent('Ladesäulenregister');
+    expect(panel).toHaveTextContent('Buslinien: Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY 4.0, bearbeitet');
     expect(panel).toHaveTextContent('Radardaten: Deutscher Wetterdienst, bearbeitet (CC BY 4.0), über Bright Sky');
     expect(panel).toHaveTextContent('Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0, bearbeitet)');
     // Datenschutzhinweis zum Merken (docs/DESIGN.md, Hauskarte)

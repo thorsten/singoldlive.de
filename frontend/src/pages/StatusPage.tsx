@@ -21,6 +21,11 @@ export function StatusPage() {
             {status.data.ok ? 'Alle Pflichtquellen sind aktuell.' : 'Mindestens eine Pflichtquelle ist veraltet.'} Stand{' '}
             {dateTime(status.data.generatedAt)} Uhr.
           </p>
+          {(status.data.notices ?? []).map((notice) => (
+            <p key={notice.key} data-notice={notice.key}>
+              Hinweis: {notice.text}
+            </p>
+          ))}
           <table className="w-full text-left [&_td]:border-t [&_td]:border-line [&_td]:py-2 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3 [&_th]:font-normal [&_th]:text-muted">
             <thead>
               <tr>

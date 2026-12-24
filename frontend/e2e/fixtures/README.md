@@ -21,3 +21,7 @@ fünf Minuten eine Zelle weiter nach Osten rückt (Lauf 21.12.2026, 19:15 Uhr Or
 Stand vor dem ersten Abruf. Der Testserver liefert `radar-none.json`; `live.json` hat noch keinen Block `rain` (siehe
 oben: nicht von Hand ergänzt), die Seite behandelt das wie „kein Radar“. Den Block `rain` und die Verschiebung der Front
 auf den Mittag baut `e2e/radar.spec.ts` selbst und nennt das dort.
+
+`meta.json` (`/api/meta`) ist eine Antwort der eigenen API, erzeugt am 24.12.2026 aus dem Backend im Testmodus (Kernel
+`test`, echte Uhr) mit dem Fahrplan in `public/city/stops-avv.json` und dem Rufbus aus `config/packages/singoldlive.yaml`.
+Der Fahrplan gilt bis 31.12.2025, `timetable.expired` ist deshalb `true`.

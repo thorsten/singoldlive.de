@@ -76,7 +76,8 @@ export function Menu({ className = '', buttonClassName = '' }: { className?: str
         </nav>
         <p className="mt-2 border-t border-panel-line pt-3">
           <strong className="text-panel-ink">Woher die Daten kommen.</strong> Züge: Quelle: DB InfraGO AG, OpenBoards. Solarstrom und
-          Anlagen: Marktstammdatenregister. Ladesäulen: Ladesäulenregister. Wetter:{' '}
+          Anlagen: Marktstammdatenregister. Ladesäulen: Ladesäulenregister. Buslinien: Augsburger Verkehrs- und Tarifverbund GmbH
+          (AVV), CC BY 4.0, bearbeitet; Lage der Haltestellen: OpenStreetMap. Wetter:{' '}
           <a className={LINK} href="https://open-meteo.com">
             Open-Meteo
           </a>{' '}

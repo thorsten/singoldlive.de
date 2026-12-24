@@ -37,6 +37,17 @@ describe('StatusPage', () => {
     expect(screen.getByText('veraltet (nach 90 min)').nextElementSibling).toHaveTextContent('21.12., 19:15 Uhr');
   });
 
+  it('names an expired bus timetable as a notice while everything is ok', async () => {
+    const status = fixture<StatusResponse>('/api/status');
+    // Text wie in src/Controller/Api/StatusController.php
+    const text = 'Fahrplan der Busse abgelaufen am 31.12.2025: Die Karte zeigt keine Linien, bis der neue Fahrplan eingelesen ist.';
+    mockApi({ '/api/status': { ...status, notices: [{ key: 'timetable', text }] } });
+    render(<StatusPage />);
+
+    expect(await screen.findByText(/Alle Pflichtquellen sind aktuell/)).toBeInTheDocument();
+    expect(screen.getByText(`Hinweis: ${text}`)).toBeInTheDocument();
+  });
+
   it('treats 503 as stale', async () => {
     mockApi({ '/api/status': 503 });
     render(<StatusPage />);

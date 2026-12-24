@@ -1,0 +1,80 @@
+{
+  "name": "SingoldLive",
+  "build": null,
+  "city": {
+    "format": 1,
+    "version": "e3835478d3ed7a5f",
+    "date": "2026-12-22"
+  },
+  "sources": [
+    {
+      "name": "Züge",
+      "attribution": "Quelle: DB InfraGO AG, OpenBoards",
+      "via": "singoldtakt.de"
+    },
+    {
+      "name": "Solarstrom und Anlagen",
+      "attribution": "Marktstammdatenregister",
+      "via": "singoldstrom.de"
+    },
+    {
+      "name": "Ladesäulen",
+      "attribution": "Ladesäulenregister",
+      "via": "singoldstrom.de"
+    },
+    {
+      "name": "Wetter",
+      "attribution": "Open-Meteo",
+      "license": "CC BY 4.0",
+      "url": "https://open-meteo.com"
+    },
+    {
+      "name": "Regenradar",
+      "attribution": "Radardaten: Deutscher Wetterdienst, bearbeitet",
+      "license": "CC BY 4.0",
+      "url": "https://www.dwd.de",
+      "via": "brightsky.dev"
+    },
+    {
+      "name": "Buslinien",
+      "attribution": "Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY 4.0, bearbeitet",
+      "license": "CC BY 4.0",
+      "url": "https://www.avv-augsburg.de"
+    },
+    {
+      "name": "Karte, Adressen und Lage der Haltestellen",
+      "attribution": "© OpenStreetMap-Mitwirkende",
+      "license": "ODbL 1.0",
+      "url": "https://www.openstreetmap.org/copyright"
+    },
+    {
+      "name": "Gebäude",
+      "attribution": "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (bearbeitet)",
+      "license": "CC BY 4.0",
+      "url": "https://www.geodaten.bayern.de"
+    }
+  ],
+  "timetable": {
+    "validFrom": "2024-12-15",
+    "validTo": "2025-12-31",
+    "expired": true
+  },
+  "rufbus": {
+    "name": "Rufbus AktiVVo",
+    "area": "Schwabmünchen-Stauden",
+    "checked": "2026-12-24",
+    "checkedAt": "https://www.avv-augsburg.de/verbindungen/aktivvo/schwabmuenchen",
+    "hours": {
+      "weekdays": [
+        6,
+        24
+      ],
+      "weekend": [
+        7,
+        24
+      ]
+    },
+    "phone": "0800 288 2222",
+    "bookingUrl": "https://www.avv-augsburg.de/aktivvo-buchung"
+  }
+}

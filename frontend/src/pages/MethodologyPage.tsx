@@ -41,7 +41,8 @@ export function MethodologyPage() {
             <td>
               Farben, Fenster, Lage und Zahl der Solarmodule (etwa ein Modul je 400 W einer Anlage, so viele auf die Dächer passen), die
               meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos, selbst gesetzte Module und ein selbst gedrehtes
-              Dach auf „Mein Haus“, Zahl und Lage der Wolken, Regentropfen und Schneeflocken, Regenschleier am Stadtrand
+              Dach auf „Mein Haus“, Zahl und Lage der Wolken, Regentropfen und Schneeflocken, Regenschleier am Stadtrand, Mast und
+              Schild der Bushaltestellen
             </td>
           </tr>
         </tbody>
@@ -239,6 +240,29 @@ export function MethodologyPage() {
         Ladesäulenregister sie führt.
       </p>
 
+      <h2 id="haltestellen">Bushaltestellen</h2>
+      <p>
+        Lage und Name jeder Haltestelle stammen aus OpenStreetMap, die Linien aus dem Fahrplan des Augsburger Verkehrs- und
+        Tarifverbunds (AVV). Die beiden Quellen bleiben in getrennten Dateien und werden erst im Browser über die
+        Haltestellennummer verbunden. Die Linien aus OpenStreetMap sind veraltet und werden nicht gezeigt. Ein Schild steht je
+        Haltestelle, nicht je Straßenseite, am Mittel der Steige. Wartehäuschen, Bank und Barrierefreiheit stehen auf der Karte
+        nur, wenn sie in OpenStreetMap eingetragen sind; die Barrierefreiheit nur, wenn alle Steige dasselbe sagen.
+      </p>
+      <p>
+        Je Linie nennt die Karte bis zu zwei Ziele, das häufigste zuerst, und ob sie nur an Schultagen fährt. Fahrten, bei
+        denen man an der Haltestelle nur aussteigen darf, zählen nicht. Alles gilt laut Fahrplan, ohne Verspätungen und
+        Ausfälle; Abfahrtszeiten und fahrende Busse zeigt die Seite nicht. Die Gültigkeit des Fahrplans steht auf der Karte.
+        Ist er abgelaufen, steht dort „Fahrplan abgelaufen“ statt der Linien. Fehlt der Fahrplan, stehen die Haltestellen ohne
+        Linien da. Haltestellen, an denen laut Fahrplan keine Linie fährt, bekommen kein Schild.
+      </p>
+      <p>
+        Der Rufbus AktiVVo hält an jeder Haltestelle mit Schild, aber nur nach Buchung und nur, wenn zur gewünschten Zeit kein
+        passender Linienbus fährt. Bedienzeit, Telefonnummer und Buchung stehen auf der Karte, wie sie der AVV nennt; das
+        Prüfdatum steht dabei. Feiertage kennt die Seite nicht: An Werktagen steht die Zeit für Feiertage deshalb mit da.
+        Lücke: Die eigenen Haltepunkte des AktiVVo (seit Dezember 2026 zum Beispiel „Lechfelder Straße West“) stehen weder in
+        OpenStreetMap noch im Fahrplan und fehlen deshalb in der Stadt.
+      </p>
+
       <h2>Die Überschrift</h2>
       <p>Die Regeln gelten in dieser Reihenfolge, die erste zutreffende gewinnt:</p>
       <ol className="list-decimal space-y-1 pl-6">
@@ -276,6 +300,11 @@ export function MethodologyPage() {
         <li>Züge: Quelle: DB InfraGO AG, OpenBoards, gesammelt von Singoldtakt.</li>
         <li>Solarstrom und Anlagen: Marktstammdatenregister, geschätzt von Singoldstrom mit Wetterdaten von Open-Meteo.</li>
         <li>Ladesäulen: Ladesäulenregister, Status über Singoldstrom.</li>
+        <li>
+          Buslinien: Augsburger Verkehrs- und Tarifverbund GmbH (AVV),{' '}
+          <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet. Bearbeitet heißt: Linien je
+          Haltestelle zusammengefasst und Abkürzungen in Zielen ausgeschrieben. Lage der Haltestellen: OpenStreetMap.
+        </li>
         <li>
           Wetter: <a href="https://open-meteo.com">Open-Meteo</a>, CC BY 4.0. Modellwerte für die Stadtmitte, keine Messstation.
         </li>

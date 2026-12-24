@@ -10,6 +10,8 @@ import { EventList } from '../components/live/EventList';
 import { Menu } from '../components/layout/Menu';
 import { SearchField } from '../components/search/SearchField';
 import { ChargingCard } from '../components/stage/ChargingCard';
+import { BusStopCard } from '../components/stage/BusStopCard';
+import { loadBusStops, parseRufbus, type BusStops } from '../engine/busStops';
 import { HeadCard } from '../components/stage/HeadCard';
 import { PlaceCard } from '../components/stage/PlaceCard';
 import { RadarMap } from '../components/stage/RadarMap';
@@ -36,8 +38,9 @@ function blockOf(data: LiveResponse, key: LiveValue['key']): Block {
 
 const PILL = 'min-h-11 rounded-full bg-panel px-4 text-[15px] font-bold text-panel-ink';
 
-/** Höchstens eine Karte ist offen: Haus, Weg, Ort oder Ladesäule */
+/** Höchstens eine Karte ist offen: Haus, Weg, Ort, Ladesäule oder Bushaltestelle */
 type Card =
+  | { kind: 'stop'; id: string }
   | { kind: 'house'; house: ChosenHouse; view: HouseView }
   | { kind: 'route' }
   | { kind: 'place'; key: LiveValue['key'] }
@@ -93,6 +96,26 @@ export function HomePage() {
   const [mode, setMode] = useState<Mode>('foot');
   const [route, setRoute] = useState<EngineRoute | null>(null);
   const clockNow = useMemo(() => new Date(now), [now]);
+  // Bushaltestellen (stops-osm.json, stops-avv.json) und Rufbus (/api/meta) erst mit der ersten gewählten Haltestelle
+  const [busStops, setBusStops] = useState<BusStops | null>(null);
+  const [meta, setMeta] = useState<unknown>(null);
+  const stopId = card?.kind === 'stop' ? card.id : null;
+  useEffect(() => {
+    if (stopId === null) {
+      return undefined;
+    }
+    let current = true;
+    void loadBusStops().then((loaded) => current && setBusStops(loaded));
+    if (meta === null) {
+      fetch('/api/meta', { headers: { Accept: 'application/json' } })
+        .then((response) => (response.ok ? (response.json() as Promise<unknown>) : {}))
+        .then((data) => current && setMeta(data))
+        .catch(() => current && setMeta({}));
+    }
+    return () => {
+      current = false;
+    };
+  }, [stopId, meta]);
   const trainsForTrip = useMemo(() => (data === null ? null : { departures: data.trains.departures, stale: data.trains.stale }), [data]);
 
   useEffect(() => {
@@ -226,6 +249,13 @@ export function HomePage() {
     setUndo(previous === null ? null : { previous, text: `${previous.street} ${previous.number} nicht mehr gemerkt` });
   };
 
+  // Weg zu einem Ort oder einer Haltestelle: vom gemerkten Haus, sonst ist der Start noch offen
+  const walkTo = (to: { name: string; x: number; z: number }) => {
+    open({ kind: 'route' });
+    setTrip({ ...NO_TRIP, from: home === null ? null : { label: `Mein Haus, ${home.street} ${home.number}`, x: home.x, z: home.z }, to: { label: to.name, x: to.x, z: to.z } });
+    setField('from');
+  };
+
   const fillField = (end: Endpoint) => {
     setTrip((previous) => {
       const empty: 'from' | 'to' | null = previous.from === null ? 'from' : previous.to === null ? 'to' : null;
@@ -235,6 +265,7 @@ export function HomePage() {
   };
 
   const shown = data?.values.find((value) => value.key === place);
+  const busStop = stopId === null ? undefined : busStops?.stops.find((stop) => stop.id === stopId);
   const charger = card?.kind === 'charger' ? data?.charging.sites.find((site) => site.id === card.id) : undefined;
   const routing = (card?.kind === 'house' && (card.view === 'station' || card.view === 'route')) || card?.kind === 'route';
   const free = {
@@ -307,6 +338,21 @@ export function HomePage() {
         </div>
       </StageCard>
     );
+  } else if (busStop !== undefined && busStops !== null) {
+    shownCard = (
+      <BusStopCard
+        cardRef={cardRef}
+        stop={busStop}
+        timetable={busStops.timetable}
+        rufbus={parseRufbus(typeof meta === 'object' && meta !== null ? (meta as { rufbus?: unknown }).rufbus : null)}
+        now={clockNow}
+        onClose={close}
+        onWalk={() => {
+          setMode('foot');
+          walkTo({ name: `Bushaltestelle ${busStop.name}`, x: busStop.x, z: busStop.z });
+        }}
+      />
+    );
   } else if (charger !== undefined && data !== null) {
     shownCard = (
       <div ref={(element) => void (cardRef.current = element?.firstElementChild instanceof HTMLElement ? element.firstElementChild : null)} className="contents">
@@ -362,6 +408,7 @@ export function HomePage() {
             openHouse(chosen, 'keep');
           }}
           onChargingPick={(id) => open({ kind: 'charger', id })}
+          onStopPick={(id) => open({ kind: 'stop', id })}
           onHomePick={() => {
             const stored = loadHome();
             if (stored !== null) {
@@ -405,9 +452,7 @@ export function HomePage() {
                   }}
                   onPlace={(found) => {
                     setSearching(false);
-                    open({ kind: 'route' });
-                    setTrip({ ...NO_TRIP, from: home === null ? null : { label: `Mein Haus, ${home.street} ${home.number}`, x: home.x, z: home.z }, to: { label: found.name, x: found.x, z: found.z } });
-                    setField('from');
+                    walkTo(found);
                   }}
                 />
               }

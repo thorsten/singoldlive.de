@@ -1,7 +1,9 @@
 /**
- * Orte aus places-osm.json (Supermärkte, Schulen, Bäder, Sporthallen, Spielplätze) als Ziel in der Suche. Rein, ohne
- * Netz; die Datei lädt loadPlaces() erst mit der ersten Suche. Namen wie in OpenStreetMap, ohne Logo.
+ * Orte aus places-osm.json (Supermärkte, Schulen, Bäder, Sporthallen, Spielplätze) und Bushaltestellen mit Schild
+ * (stops-osm.json, engine/busStops.ts) als Ziel in der Suche. Rein, ohne Netz; die Dateien lädt loadPlaces() erst mit
+ * der ersten Suche. Namen wie in OpenStreetMap, ohne Logo.
  */
+import { loadBusStops, type BusStop } from '../engine/busStops';
 import { normalizeStreet } from './addressIndex';
 
 export interface Place {
@@ -19,7 +21,13 @@ export const PLACE_KINDS: Record<string, string> = {
   pool: 'Bad',
   sports_hall: 'Sporthalle',
   playground: 'Spielplatz',
+  bus_stop: 'Bus',
 };
+
+/** Haltestellen als Ziele: „Bushaltestelle Krankenhaus“ */
+export function stopPlaces(stops: readonly BusStop[]): Place[] {
+  return stops.map((stop) => ({ kind: 'bus_stop', name: `Bushaltestelle ${stop.name}`, x: stop.x, z: stop.z }));
+}
 
 /** Einträge [Art, Name, x, z] in Dezimetern; Spielplätze ohne Namen fallen weg (zu viele gleiche Treffer) */
 export function parsePlaces(file: { entries?: unknown }): Place[] {
@@ -47,11 +55,14 @@ export function searchPlaces(places: readonly Place[], query: string, limit = 4)
 
 let cached: Promise<Place[]> | null = null;
 
-/** Lädt places-osm.json einmal; schlägt es fehl, gibt es eben keine Orte in der Suche */
+/** Lädt places-osm.json und die Haltestellen einmal; schlägt es fehl, gibt es eben keine Orte in der Suche */
 export function loadPlaces(base = '/city', fetcher: typeof fetch = fetch): Promise<Place[]> {
-  cached ??= fetcher(`${base}/places-osm.json`)
-    .then((response) => (response.ok ? (response.json() as Promise<{ entries?: unknown }>) : { entries: [] }))
-    .then(parsePlaces)
+  const places = (): Promise<Place[]> =>
+    fetcher(`${base}/places-osm.json`)
+      .then((response) => (response.ok ? (response.json() as Promise<{ entries?: unknown }>) : { entries: [] }))
+      .then(parsePlaces);
+  cached ??= Promise.all([places(), loadBusStops(base, fetcher)])
+    .then(([found, { stops }]) => [...found, ...stopPlaces(stops)])
     .catch(() => {
       cached = null;
       return [];

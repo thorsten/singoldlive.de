@@ -105,4 +105,6 @@ export interface StatusResponse {
   generatedAt: string;
   ok: boolean;
   sources: Record<string, SourceStatus>;
+  /** Hinweise, die /api/status nicht auf 503 setzen, etwa ein abgelaufener Fahrplan der Busse; fehlt in alten Antworten */
+  notices?: { key: string; text: string }[];
 }
