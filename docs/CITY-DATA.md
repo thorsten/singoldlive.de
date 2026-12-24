@@ -1,7 +1,8 @@
 # Stadtdaten aktualisieren
 
-Einmal im Jahr, oder wenn in der Stadt sichtbar gebaut wurde: Gebäude (LoD2) und Karte (OpenStreetMap) neu holen und
-`public/city` neu bauen. Gebaut wird in GitHub Actions (`.github/workflows/build-city.yml`), das Ergebnis kommt als
+Gebäude (LoD2) einmal im Jahr, oder wenn in der Stadt sichtbar gebaut wurde; die Karte (OpenStreetMap) mindestens
+vierteljährlich, denn Öffnungszeiten ändern sich öfter als Gebäude. Dann `public/city` neu bauen.
+Gebaut wird in GitHub Actions (`.github/workflows/build-city.yml`), das Ergebnis kommt als
 Pull Request nach `main`. Format der Dateien: `scripts/city/FORMAT.md`.
 
 ## Was wo liegt
@@ -81,4 +82,8 @@ abgelaufen, zeigt die Karte einer Haltestelle „Fahrplan abgelaufen“ statt de
 - Ortsschilder (`public/city/places-osm.json`): Die Liste ansehen. Neue oder umbenannte Supermärkte, Schulen, Bäder,
   Sporthallen und Spielplätze kommen aus OpenStreetMap; die Zahl je Art steht als Prüfgröße in `test_check_values.py`.
 - Bushaltestellen: Prüfbericht `var/stops-report.md` (siehe oben).
+- Orte mit Öffnungszeiten (`public/city/pois-osm.json`): Prüfbericht `var/pois-report.md` aus `make city` lesen: Zahl je
+  Gruppe, weggelassene Orte mit Grund und Arten, die nicht in der Tabelle stehen. Neue Arten nicht raten, sondern
+  entscheiden und in `scripts/city/pois.py` eintragen. Die nicht verstandenen Zeiten nennt `frontend/src/hours/crossCheck.test.ts`
+  (Fixture `frontend/src/hours/fixtures/osm-opening-hours.json` aus dem neuen Auszug erneuern).
 - Quellenangaben im Menü und auf `/methodik`: Hat eine Quelle Wortlaut oder Lizenz geändert, dort nachziehen.

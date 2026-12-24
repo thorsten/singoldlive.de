@@ -494,6 +494,11 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Bushaltestellen in der Stadt (Auftrag `data/raw/avv/AUFTRAG.md`, 24.12.2026): Schild je Haltestelle aus
       OpenStreetMap, Linien aus dem Fahrplan des AVV (Abschnitt 3.8), Karte mit Rufbus AktiVVo, Haltestellen in der Suche
 - [x] Linien und Rufbus aus Ortskenntnis prüfen (Betreiber, Prüfbericht `var/stops-report.md` aus `make city`; bestätigt am 24.12.2026)
+- [x] Was hat gerade offen? (Auftrag `data/raw/offen/AUFTRAG.md`, 24.12.2026): Läden, Lokale, Praxen und Orte des
+      Alltags aus OpenStreetMap (`pois-osm.json`), eigener Parser für Öffnungszeiten mit Feiertagen in Bayern, Filter
+      „Orte“ mit fünf Gruppen, Liste, Karte des Orts und Suche; ohne Filter kein neues Schild
+- [ ] Defibrillatoren vor Ort bestätigen und den Schalter einschalten (Betreiber, `frontend/src/places/config.ts`)
+- [ ] Notdienstsuche der Apotheken: Adresse und Nummer auf der offiziellen Seite prüfen und eintragen (Betreiber)
 - [ ] Busse in Bewegung und Abfahrtszeiten, wenn der AVV Echtzeitdaten mit passender Lizenz anbietet; reine
       Fahrplanfahrten wären als solche zu kennzeichnen
 - [ ] Verkehr auf der B17, falls eine frei nutzbare Quelle gefunden wird

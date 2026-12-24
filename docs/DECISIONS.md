@@ -1113,3 +1113,91 @@ alte Datei eine Klasse, die es nicht mehr gab. Abhilfe an zwei Stellen: `config.
 gibt der Klasse einen festen Namen (`ComposerAutoloaderInitSingoldlive`), und der Deploy lädt `vendor/autoload.php` und
 `vendor/autoload_runtime.php` immer hoch (`put`), wie schon `vendor/composer` und das Vite-Manifest.
 
+
+## Was hat gerade offen? (Auftrag `data/raw/offen/AUFTRAG.md`, 24.12.2026)
+
+**Nur OpenStreetMap, eigene Datei.** `public/city/pois-osm.json` (ODbL, 184 Orte, 8,9 kB nach gzip) baut
+`scripts/city/pois.py`; Format in `scripts/city/FORMAT.md`. Die Datei und der Code für Zeiten, Liste und Schilder laden
+erst beim ersten Öffnen von „Orte“ oder beim ersten Tippen in der Suche (eigene Pakete über `import()`).
+Prüfgrößen des Auszugs vom 22.12.2026 in `test_check_values.py`: 141 Einträge mit `opening_hours`, davon 9 `24/7` und 6
+mit `PH`; 3 Defibrillatoren, 2 Toiletten, 4 Packstationen, 14 Briefkästen, 4 Apotheken.
+
+- Reihenfolge der Regeln: Eine Art aus der Tabelle gewinnt vor den Ausschlüssen (`amenity=fuel` mit `shop=car_repair`
+  ist eine Tankstelle); die Ausschlüsse (Büros, Handwerk, Autohäuser und Werkstätten, Bestattung, Makler) greifen vor
+  dem allgemeinen „Laden“. Arten außerhalb der Tabelle kommen nicht auf die Karte und stehen im Prüfbericht
+  `var/pois-report.md` (`make city`), statt geraten zu werden.
+- `operator`, E-Mail und `disused:*` werden nie übernommen. Orte ohne Name nur in Alltag und Notfall.
+- Ein Knoten in einem Gebäude gleichen Namens ist ein Ort (Knoten gewinnt); im Auszug kam das nicht vor. Supermärkte
+  zeigen über `place` auf ihr Ortsschild aus `places-osm.json`: Steht mit Filter ihr Schild, weicht das Ortsschild.
+- Lage, Adresse und „im Gebäude“: Adresse nur mit Straße und Hausnummer, sonst die des umgebenden Gebäudes; `indoor=no`
+  gewinnt vor dem Umriss (Defibrillator an der Außenwand). Das Krankenhaus ist eine Relation und steht am Mittel ihrer
+  äußeren Wege.
+- Defibrillatoren: Standortbeschreibung aus `defibrillator:location`, sonst `defibrillator:location:de`, sonst
+  `description`, wörtlich.
+- Offen für den Betreiber: Die Packstation `n307439497` trägt ihre Adresse unter `object:*` statt `addr:*`.
+
+**Eigener Parser statt `opening_hours` (npm).** Die Bibliothek steht unter LGPL-3.0 und ist groß. `frontend/src/hours/`
+kann den Teil der Syntax, der in Schwabmünchen vorkommt (133 von 141 Werten). `opening_hours` ist nur
+Entwicklungsabhängigkeit und wird nur in `crossCheck.test.ts` geladen: drei Zeiträume zu 14 Tagen im Viertelstundenraster
+(Zeitumstellung und Ostern 2027, Zeitumstellung und Allerheiligen 2026, Mariä Himmelfahrt 2026), über 400 000
+Vergleiche, keine unerklärte Abweichung. Erklärt sind 4 Orte am 08.08.2026: Die Bibliothek zählt das Augsburger
+Friedensfest bei diesen Koordinaten als Feiertag, es gilt aber nur in der Stadt Augsburg.
+
+- Lieber unbekannt als falsch offen: Versteht der Parser einen Wert nicht ganz, gibt er nichts zurück; die Seite zeigt
+  „Zeiten unbekannt“ und den Originaltext. Nicht verstanden (8): Kommentare und `||` („nach Vereinbarung“, „Schönes
+  Wetter“, Hotel und Restaurant in einem Wert), ein Wochentag ohne Uhrzeit (`Fr`) und `Dec-Mar off` (sagt nichts über den
+  Rest des Jahres).
+- `;` ersetzt, was der Tag bis dahin hatte (auch den Teil nach Mitternacht vom Vortag), `,` fügt hinzu, `off` schließt.
+- Über Mitternacht gehört der Rest zum nächsten Morgen. Offenes Ende (`18:00+`): „offen ab 18 Uhr“, ohne Ende; von
+  Mitternacht bis 6 Uhr ist der Zustand unbekannt („Ende der Öffnungszeit unbekannt“). Die Bibliothek rät ein Ende, wir
+  nicht.
+- Zeit immer `Europe/Berlin` über `Intl`, unabhängig von der Zeitzone des Geräts; „schließt bald“ zählt echte Minuten
+  (richtig über die Zeitumstellung). Nächste Öffnung höchstens 7 Tage voraus.
+- Uhrzeit im Satz ohne führende Null („öffnet morgen um 8:00“), in der Wochentabelle `08:00–12:00`.
+
+**Feiertage berechnet.** Die 13 gesetzlichen Feiertage in Bayern mit Mariä Himmelfahrt (Schwabmünchen ist überwiegend
+katholisch), Ostern nach Gauß, ohne Tabelle; ohne Augsburger Friedensfest und ohne Buß- und Bettag. 135 von 141 Werten
+sagen nichts zu Feiertagen: Dann ist der ganze Tag „Heute ist Feiertag, bitte nachfragen“ und zählt nicht als nächste
+Öffnung. `24/7` bleibt offen, eine eigene `PH`-Regel gilt. Am 24. und 31.12. ab 12 Uhr wird aus „offen“ „kann heute
+früher schließen“ (unbekannt); zu bleibt zu.
+
+**Schalter für Defibrillatoren.** `DEFIBRILLATORS_ENABLED = false` in `frontend/src/places/config.ts`: Kein Gerät erscheint
+in Stadt, Liste oder Suche, bis der Betreiber alle drei vor Ort bestätigt hat. Danach erscheinen nur die Geräte aus
+`CONFIRMED_DEFIBRILLATORS` (Kennung und Datum), mit „Vor Ort bestätigt am …“ und bei Geräten im Gebäude „vermutlich nur
+zu Öffnungszeiten erreichbar“.
+
+**Apotheken-Notdienst.** Wer Notdienst hat, ist nicht bekannt. Die Gruppe nennt die Notdienstsuche der Bayerischen
+Landesapothekerkammer als Text. Adresse und Telefonnummer sind offen: Die offizielle Seite war aus der Arbeitsumgebung
+nicht abrufbar, eine Websuche ist kein Beleg. Erst nach Prüfung auf der Seite in `PHARMACY_FINDER` eintragen.
+
+**In der Stadt.**
+- Ohne gewählte Gruppe kein Schild, kein Zeichenaufruf, keine Anfrage. Die Schilder sind reine HTML-Schilder
+  (CSS2DObject) ohne Mast: auch mit Filter kein zusätzlicher Zeichenaufruf (Playwright vergleicht `data-calls`).
+- „Nur offene“ (Voreinstellung) zeigt offen und „bald zu“, dazu Orte ohne Zeiten, deren Art keine hat (Briefkasten,
+  Packstation, Glascontainer, Geldautomat, Toilette, Defibrillator, Krankenhaus) als „keine Zeiten eingetragen“; sie
+  gelten nie als offen. Zustand steht als Wort am Schild („zu“, „bald zu“, „?“), nicht nur als Farbe.
+- Zusammenfassen nach 56 px Bildschirmabstand, offene zuerst, höchstens 40 Schilder. Ein Tipp auf eine Gruppe zoomt
+  hin (nicht näher als 150 m); ist die Kamera schon nah, zeigt die Liste nur diese Orte.
+- Wärmere Fenster weggelassen: Die Fenster einer Kachel sind ein Mesh mit Vertexfarben aus dem Worker, und die Datei kennt
+  kein Gebäude zu einem Ort. Es ginge nur mit Punkt-in-Grundriss-Suche, Vertexbereichen je Gebäude und neu
+  geschriebenen Farbpuffern.
+
+**Bedienung.** „Orte“ steht am Desktop als Pille neben der Suche (Platzhalter dafür kürzer: „Adresse oder Ort“), am
+Telefon als Zeichen mit Wort in der Kopfleiste (44 × 44 px); als Pille hätte es die Überschrift bei 360 px abgeschnitten.
+Die Überschrift bricht am Telefon jetzt in zwei Zeilen. Entfernung vom gemerkten Haus, sonst vom Blickpunkt beim Öffnen;
+die Karte sagt, wovon. Suche: Jedes Wort muss in Name, Art, Synonym oder Gruppe stehen, „offen“ beschränkt auf offene;
+alles im Browser, nichts gespeichert.
+
+**Prüfbericht (Lauf vom 24.12.2026).** Orte je Gruppe: Essen und Trinken 40, Einkaufen 73 (davon 50 übrige Läden,
+13 Friseure), Gesundheit 22, Alltag 45, Notfall 8 (die 4 Apotheken zählen auch in Gesundheit). Weggelassen 189:
+12 aufgegeben (`disused`), 76 ausgeschlossen, 99 nicht in der Tabelle, 2 ohne Namen; einzeln mit Grund in
+`var/pois-report.md`. Nicht in der Tabelle und deshalb nicht auf der Karte, Entscheidung des Betreibers offen: unter anderem
+Kneipe (`amenity=pub`), Kino, Tierarzt, Fitnessstudio, Hotel, `healthcare=alternative`, `healthcare=optometrist`,
+Kindergarten, Wertstoffhof.
+
+**Start- und Bildzeit ohne Filter.** Gemessen am 24.12.2026 in der Sandbox (Chromium mit SwiftShader, 1280 × 720,
+Fixtures, je 3 Läufe, Median, zweiter Durchgang): Basis `9b02a34` 1473 ms bis 4 Kacheln, LCP 304 ms, Bildzeit beim
+Verschieben 117,5 ms Mittel und 333 ms p95; mit Filter-Code 1054 ms, 232 ms, 125,6 ms, 350 ms. Der Unterschied liegt in der
+Streuung der Läufe. Gegenprobe unter höherer Last, Basis und Branch abwechselnd, je 8 warme Läufe: bis 4 Kacheln
+3436 gegen 2274 ms, LCP 598 gegen 512 ms, Bildzeit 335 gegen 327 ms Mittel und 1442 gegen 1200 ms p95; der Branch ist
+nirgends langsamer. Das Startpaket wächst um 1,8 kB (gzip), davon der größere Teil der neue Text auf `/methodik`.
