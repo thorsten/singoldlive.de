@@ -70,7 +70,7 @@ test.describe('Weitere Seiten', () => {
     await (await openMenu(page)).getByRole('link', { name: 'Impressum' }).click();
     await expect(page).toHaveTitle('Impressum – SingoldLive');
 
-    await (await openMenu(page)).getByRole('link', { name: 'Datenschutz' }).click();
+    await (await openMenu(page)).getByRole('link', { name: 'Datenschutz', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Datenschutz');
   });
 
