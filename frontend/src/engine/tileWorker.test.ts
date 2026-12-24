@@ -172,6 +172,59 @@ describe('TileLoader with two workers', () => {
   });
 });
 
+describe('TileLoader prefetch', () => {
+  it('keeps a tile that was fetched ahead until it is asked for, once', async () => {
+    const worker = new FakeWorker();
+    const loader = new TileLoader(worker);
+    const geometry = buildTileGeometry(decodeTile(file('osm/x0z0.bin')));
+    const ahead = loader.prefetch('/city/a.bin');
+    void loader.prefetch('/city/a.bin');
+    expect(worker.sent).toHaveLength(1);
+    worker.reply({ id: worker.sent[0]?.id ?? -1, ok: true, geometry });
+    await ahead;
+    expect(loader.waiting).toBe(1);
+    await expect(loader.load('/city/a.bin')).resolves.toBe(geometry);
+    expect(loader.waiting).toBe(0);
+    expect(worker.sent).toHaveLength(1);
+    // Abgeholt ist abgeholt: Die nächste Anfrage geht wieder an den Worker
+    const again = loader.load('/city/a.bin');
+    expect(worker.sent).toHaveLength(2);
+    loader.dispose();
+    await expect(again).rejects.toThrow('loader disposed');
+  });
+
+  it('forgets a failed fetch, a tile with turned roofs and whatever nobody wanted', async () => {
+    const worker = new FakeWorker();
+    const loader = new TileLoader(worker);
+    const failed = loader.prefetch('/city/a.bin');
+    worker.reply({ id: worker.sent[0]?.id ?? -1, ok: false, error: 'HTTP 500' });
+    await failed;
+    expect(loader.waiting).toBe(0);
+
+    void loader.prefetch('/city/b.bin');
+    const turned = loader.load('/city/b.bin', [3]);
+    expect(loader.waiting).toBe(0);
+    expect(worker.sent.at(-1)).toMatchObject({ url: '/city/b.bin', turned: [3] });
+
+    void loader.prefetch('/city/c.bin');
+    expect(loader.waiting).toBe(1);
+    loader.dropPrefetched();
+    expect(loader.waiting).toBe(0);
+    loader.dispose();
+    await expect(turned).rejects.toThrow('loader disposed');
+  });
+
+  it('sends the ground files to every worker', () => {
+    const first = new FakeWorker();
+    const second = new FakeWorker();
+    const loader = new TileLoader([first, second]);
+    const raster = new ArrayBuffer(4);
+    loader.setGroundFiles(raster, null, null);
+    expect(first.sent[0]).toEqual({ type: 'groundFiles', raster, trains: null, water: null });
+    expect(second.sent[0]).toEqual({ type: 'groundFiles', raster, trains: null, water: null });
+  });
+});
+
 describe('workerCount', () => {
   it('uses two workers where there is room, one on phones and small devices', () => {
     expect(workerCount({ deviceMemory: 8, hardwareConcurrency: 8, phone: false })).toBe(2);
@@ -199,5 +252,25 @@ describe('serve', () => {
     expect(replaced).toHaveBeenCalledWith('/city/osm/x0z0.bin', undefined);
     expect(sent[0]?.ok).toBe(false);
   });
-});
 
+  it('shapes the ground from the files itself, like the main thread, and stays flat with a broken raster', async () => {
+    const sent: TileResponse[] = [];
+    const tile = file('osm/x0z0.bin');
+    const fetcher = vi.fn(() => Promise.resolve(new Response(tile.slice(0)))) as unknown as typeof fetch;
+    const receive = serve({ postMessage: (message) => sent.push(message) }, fetcher);
+    const terrain = JSON.parse(readFileSync(join(CITY, 'manifest.json'), 'utf8')) as { terrain: { path: string }; water: string };
+    await receive({ type: 'groundFiles', raster: file(terrain.terrain.path), trains: file('osm/trains.bin'), water: file(terrain.water) });
+    await receive({ id: 1, url: '/city/osm/x0z0.bin' });
+    const shaped = sent[0];
+    expect(shaped?.ok && shaped.geometry.terrain).toBeTruthy();
+
+    await receive({ type: 'groundFiles', raster: new ArrayBuffer(3), trains: null, water: null });
+    await receive({ id: 2, url: '/city/osm/x0z0.bin' });
+    const flat = sent[1];
+    expect(flat?.ok && (flat.geometry.terrain ?? null)).toBeNull();
+
+    await receive({ type: 'ground', ground: null });
+    await receive({ id: 3, url: '/city/osm/x0z0.bin' });
+    expect(sent[2]?.ok).toBe(true);
+  });
+});

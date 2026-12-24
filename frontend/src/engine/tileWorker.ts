@@ -6,6 +6,7 @@
 import { decodeTile } from './decode';
 import { shade, type MeshData } from './geometry/meshBuilder';
 import { buildTileGeometry, type TileGeometry } from './geometry/tileGeometry';
+import { groundFromFiles } from './groundModel';
 import type { Terrain } from './terrain';
 
 export interface TileRequest {
@@ -24,7 +25,19 @@ export interface GroundMessage {
   ground: Terrain | null;
 }
 
-export type WorkerMessage = TileRequest | GroundMessage;
+/**
+ * Gelände aus den drei Dateien des Manifests, so wie sie geladen sind (cityStart.ts): Der Worker formt den Boden selbst
+ * mit groundFromFiles(), derselben Funktion wie der Hauptthread. So können Kacheln bauen, bevor three.js geladen ist.
+ * Ein kaputtes Raster heißt wie dort: flach.
+ */
+export interface GroundFilesMessage {
+  type: 'groundFiles';
+  raster: ArrayBuffer;
+  trains: ArrayBuffer | null;
+  water: ArrayBuffer | null;
+}
+
+export type WorkerMessage = TileRequest | GroundMessage | GroundFilesMessage;
 
 export type TileResponse = { id: number; ok: true; geometry: TileGeometry } | { id: number; ok: false; error: string };
 
@@ -94,7 +107,15 @@ export function serve(
   let ground: Terrain | null = null;
   return async (message) => {
     if ('type' in message) {
-      ground = message.ground;
+      if (message.type === 'ground') {
+        ground = message.ground;
+        return;
+      }
+      try {
+        ground = groundFromFiles(message.raster, message.trains, message.water);
+      } catch {
+        ground = null;
+      }
       return;
     }
     const response = await handle(message, fetcher, ground);

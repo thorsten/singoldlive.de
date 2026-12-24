@@ -1,5 +1,5 @@
 // Start der Stadt messen (Auftrag „Die Stadt ist sofort da“, docs/DECISIONS.md): wie viele Kacheln wann gezeichnet sind
-// und wann alle Kacheln im Bild da sind (data-tiles, data-visible, data-visible-ready am Canvas). Gemessen wird der
+// und wann alle Kacheln im Bild da sind (data-tiles, data-visible, data-visible-ready, data-visible-loaded am Canvas). Gemessen wird der
 // Produktions-Build über den Testserver (e2e/server.mjs), davor ein Durchleiter, der die Leitung nachbildet.
 //
 // Aufruf in frontend/, nach einem Build:  MEASURE_BUILD=/tmp/e2e-build node scripts/start-measure.mjs
@@ -185,6 +185,7 @@ async function once(browser, test) {
         }),
     );
     const insertLongest = await page.evaluate(() => document.querySelector('canvas')?.dataset.insertLongest ?? null);
+    const visibleLoaded = await page.evaluate(() => document.querySelector('canvas')?.dataset.visibleLoaded ?? null);
     const at = (seconds) => log.filter((entry) => entry.t <= seconds * 1000).at(-1) ?? { tiles: 0, visible: '' };
     const final = log.at(-1) ?? { tiles: 0, visible: '', ready: null };
     return {
@@ -196,6 +197,7 @@ async function once(browser, test) {
       visibleReady: final.ready === null ? null : Number(final.ready),
       lcp,
       insertLongest,
+      visibleLoaded: visibleLoaded === null ? null : Number(visibleLoaded),
       kB: Math.round(transferred / 1024),
     };
   } finally {
@@ -254,6 +256,10 @@ try {
     console.log(`  Kacheln da (von ${median.total}):  ${median.tiles.join(' | ')}`);
     console.log(`  davon im Bild:           ${median.visible.join(' | ')}`);
     console.log(`  alle im Bild nach ${median.visibleReady ?? '–'} ms (Läufe: ${results.map((r) => r.visibleReady ?? '–').join(', ')}), erste Kachel ${median.firstTile} ms, alle Kacheln ${median.allTiles} ms`);
+    if (median.visibleLoaded !== null) {
+      const loaded = results.map((r) => r.visibleLoaded).sort((a, b) => a - b);
+      console.log(`  alle im Bild vom Worker geliefert nach ${loaded[Math.floor(loaded.length / 2)]} ms (Läufe: ${loaded.join(', ')}); von der Bildrate unabhängig`);
+    }
     console.log(`  LCP ${median.lcp ?? '–'} ms, übertragen ${median.kB} kB${median.insertLongest === null ? '' : `, längstes Einfügen in einem Bild ${results.map((r) => r.insertLongest).join(', ')} ms`}`);
     if (shotsDir !== null) {
       await shots(browser, name, test);

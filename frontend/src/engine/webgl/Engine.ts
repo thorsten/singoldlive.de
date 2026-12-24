@@ -59,7 +59,8 @@ import { CLEAR, daylight, skyLabel, type SkyState } from '../sky';
 import { Sky } from './Sky';
 import type { RadarField } from '../radar';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
-import { TileLoader, workerCount } from '../tileLoader';
+import { startCity, type CityManifest, type CityStart, type GroundFiles } from '../cityStart';
+import type { TileLoader } from '../tileLoader';
 import { insertBudget, PARALLEL, refill, StepQueue } from '../tilePacing';
 import { orderTiles, planTiles, visibleTiles, withinReach, type ManifestTile, type Screen } from '../tilePlan';
 
@@ -75,6 +76,11 @@ export interface EngineOptions {
   parallel?: number;
   /** Zahl der Worker; nur zum Messen anders als workerCount() */
   workers?: number;
+  /**
+   * Schon laufender Start der Stadt (cityStart.ts): Worker, Manifest, Gelände und die ersten Kacheln, geladen, während
+   * dieses Paket noch unterwegs war. Ohne ihn startet die Engine das alles selbst.
+   */
+  city?: CityStart;
 }
 
 /** „Mein Haus“ aus dem localStorage: Lage fürs Schild, Gebäude und eigene Einstellungen (docs/PLAN.md 5.3) */
@@ -114,27 +120,6 @@ interface LoadedTile {
   turned: string;
 }
 
-/**
- * Worker der Kacheln. In der Entwicklung liegt die Seite auf einem anderen Port als der Vite-Dev-Server
- * (localhost:8080 und :5173); ein Worker von fremder Herkunft ist verboten (SecurityError), die Seite fiele auf das
- * Standbild zurück. Dann lädt ein Worker eigener Herkunft das Modul vom Dev-Server. Im Build stellt sich die Frage nicht.
- */
-function createTileWorker(): Worker {
-  try {
-    return new Worker(new URL('../tileWorker.entry.ts', import.meta.url), { type: 'module' });
-  } catch (error) {
-    if (!import.meta.env.DEV) {
-      throw error;
-    }
-    // Zusammengesetzt, damit Vite die Datei nicht als Asset behandelt
-    const module = new URL(['..', 'tileWorker.entry.ts'].join('/'), import.meta.url);
-    // Adressen wie /city/… gelten für die Seite; der Worker aus einem Blob hat keine Herkunft, an der sie hängen könnten
-    const fetchFromPage = `const f = self.fetch.bind(self); self.fetch = (input, init) => f(typeof input === 'string' ? new URL(input, ${JSON.stringify(window.location.origin)}) : input, init);`;
-    const source = new Blob([`import ${JSON.stringify(module.href)};\n${fetchFromPage}`], { type: 'text/javascript' });
-    return new Worker(URL.createObjectURL(source), { type: 'module' });
-  }
-}
-
 export class Engine {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
@@ -157,11 +142,15 @@ export class Engine {
   };
   private readonly crown = new IcosahedronGeometry(1, 1);
   private readonly trunk = new CylinderGeometry(0.35, 0.45, 1, 5, 1, true);
+  private readonly city: CityStart;
   private readonly loader: TileLoader;
   private readonly tiles = new Map<string, LoadedTile>();
   private readonly loading = new Set<string>();
   /** Kacheln beim Worker (Abruf und Bau); fertige warten in inserts, bis sie in der Szene sind */
   private flying = 0;
+  /** Kacheln, die der Worker geliefert hat, auch wenn sie noch nicht in der Szene sind (für data-visible-loaded) */
+  private readonly arrived = new Set<string>();
+  private visibleLoaded = false;
   /** Fertige Kacheln, Netz für Netz; die Schleife fügt je Bild nur ein, was das Zeitbudget erlaubt */
   private readonly inserts = new StepQueue();
   private readonly parallel: number;
@@ -288,16 +277,18 @@ export class Engine {
     canvas.dataset['sky'] = skyLabel(this.skyState);
     this.addGroundPlate();
 
-    // Zwei Worker, wo das Rechnen bremst; Telefone und Geräte mit wenig Speicher behalten einen (tileLoader.ts)
-    const workers =
-      options.workers ??
-      workerCount({
-        deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
-        hardwareConcurrency: navigator.hardwareConcurrency,
-        phone: window.matchMedia('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 600,
+    // Worker, Manifest, Gelände und die Kacheln des Startblicks: schon unterwegs (CityView) oder ab jetzt
+    this.city =
+      options.city ??
+      startCity({
+        base: this.base,
+        screen: { width: canvas.clientWidth || 1, height: canvas.clientHeight || 1 },
+        terrain: this.useTerrain,
+        parallel: this.parallel,
+        ...(options.workers === undefined ? {} : { workers: options.workers }),
       });
-    canvas.dataset['workers'] = String(workers);
-    this.loader = new TileLoader(Array.from({ length: workers }, createTileWorker));
+    this.loader = this.city.loader;
+    canvas.dataset['workers'] = String(this.city.workers);
     this.applyQuality();
     this.resize();
     this.setView(fitDistance(startView(this.aspect()), this.aspect()));
@@ -307,20 +298,21 @@ export class Engine {
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
-  /** Lädt das Manifest und startet die Schleife */
+  /** Wartet auf Manifest und Gelände (cityStart.ts) und startet die Schleife */
   async start(): Promise<void> {
-    const response = await fetch(`${this.base}/manifest.json`);
-    if (!response.ok) {
-      throw new Error(`manifest: HTTP ${response.status}`);
+    const manifest = await this.city.manifest;
+    const files = await this.city.files;
+    if (this.disposed) {
+      return;
     }
-    const manifest = (await response.json()) as { tiles: ManifestTile[]; places?: string; trains?: string; water?: string; terrain?: { path?: unknown }; stops?: { osm?: string } };
     this.manifest = manifest.tiles;
-    const trains = await this.fetchBuffer(manifest.trains ?? 'osm/trains.bin');
-    await this.loadGround(manifest, trains);
-    this.loadTrains(trains);
+    this.loadGround(manifest, files);
+    this.loadTrains(files.trains);
     void this.loadPlaces(manifest.places);
     void this.loadBusStops(manifest.stops);
     this.updateSun();
+    // Ab hier plant die Engine selbst; was schon geholt ist, liegt im Loader bereit
+    this.city.handOver();
     this.loop(performance.now());
   }
 
@@ -357,27 +349,16 @@ export class Engine {
     this.invalidate();
   }
 
-  /** Datei unter /city; null, wenn sie fehlt oder nicht lädt */
-  private async fetchBuffer(path: string): Promise<ArrayBuffer | null> {
-    try {
-      const response = await fetch(`${this.base}/${path}`);
-      return response.ok ? await response.arrayBuffer() : null;
-    } catch {
-      return null;
-    }
-  }
-
   /**
-   * Gelände aus dem Manifest: Höhenraster, geformt nach Zugwegen und Wasserläufen (groundModel.ts). Lädt es nicht oder
-   * ist es abgeschaltet, bleibt die Stadt flach und voll bedienbar. Für Tests: data-terrain am Canvas (on, flat, failed).
+   * Gelände aus den geladenen Dateien: Höhenraster, geformt nach Zugwegen und Wasserläufen (groundModel.ts). Die Worker
+   * haben dieselben Dateien und formen denselben Boden. Lädt das Raster nicht oder ist das Gelände abgeschaltet, bleibt
+   * die Stadt flach und voll bedienbar. Für Tests: data-terrain am Canvas (on, flat, failed).
    */
-  private async loadGround(manifest: { water?: string; terrain?: { path?: unknown } }, trains: ArrayBuffer | null): Promise<void> {
-    const path = manifest.terrain?.path;
+  private loadGround(manifest: CityManifest, files: GroundFiles): void {
     let ground: Ground | null = null;
-    if (this.useTerrain && typeof path === 'string') {
-      const [raster, water] = await Promise.all([this.fetchBuffer(path), manifest.water === undefined ? null : this.fetchBuffer(manifest.water)]);
+    if (this.useTerrain && typeof manifest.terrain?.path === 'string') {
       try {
-        ground = raster === null ? null : groundFromFiles(raster, trains, water);
+        ground = files.raster === null ? null : groundFromFiles(files.raster, files.trains, files.water);
       } catch {
         ground = null;
       }
@@ -385,12 +366,8 @@ export class Engine {
     } else {
       this.canvas.dataset['terrain'] = 'flat';
     }
-    if (this.disposed) {
-      return;
-    }
     this.ground = ground;
     this.height = groundAt(ground);
-    this.loader.setGround(ground);
     this.landmarks.setGround(this.height);
     this.charging.setGround(this.height);
     this.addGroundPlate();
@@ -1083,8 +1060,8 @@ export class Engine {
       this.dirty = true;
     }
     if (this.inserts.length > 0) {
-      // Bewegt sich das Bild, höchstens 4 ms je Bild fürs Einfügen (tilePacing.ts)
-      this.inserts.run(insertBudget(this.flightState !== null || turning || this.trainsMoving || this.routeMoving));
+      // Bewegt sich das Bild, höchstens 4 ms je Bild fürs Einfügen; unter dem Standbild beim Start mehr (tilePacing.ts)
+      this.inserts.run(insertBudget(this.flightState !== null || turning || this.trainsMoving || this.routeMoving, !this.visibleReady && !this.moved));
       // Für Tests und Messungen: längster Lauf und längster einzelner Schritt in Millisekunden
       this.canvas.dataset['insertLongest'] = `${this.inserts.longest.toFixed(1)} ${this.inserts.longestStep.toFixed(1)}`;
     }
@@ -1248,6 +1225,10 @@ export class Engine {
     const radius = tileRadius(view);
     const { load, unload } = planTiles(this.manifest, centre.x, centre.z, radius, loaded);
     unload.forEach((key) => this.unload(key));
+    if (load.length === 0 && this.loader.waiting > 0) {
+      // Alles Geplante ist angefragt: Was der frühe Start darüber hinaus geholt hat, braucht niemand mehr
+      this.loader.dropPrefetched();
+    }
     // Erst was im Bild liegt, der Vordergrund zuerst (orderTiles); geladen wird dasselbe wie bisher
     // Immer gleich viele unterwegs; load() ruft wieder hierher, sobald eine vom Worker zurück ist
     for (const tile of refill(orderTiles(load, view, this.screen(), this.height), this.flying, this.parallel)) {
@@ -1289,6 +1270,7 @@ export class Engine {
       this.planTiles();
       return;
     }
+    this.reportLoaded(key);
     const group = new Group();
     const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], trunks: [], pickable: [], grounds: [], roofs: new Map(), meshes: [], turned: turned.join(',') };
     for (const result of results) {
@@ -1298,6 +1280,26 @@ export class Engine {
     }
     this.inserts.push(() => this.attach(key, loaded));
     this.planTiles();
+  }
+
+  /**
+   * Für Messungen, einmal nach dem Start: data-visible-loaded nennt die Millisekunden seit dem Aufruf, nach denen der
+   * Worker alle Kacheln im Bild geliefert hat. Anders als data-visible-ready hängt das nicht an der Bildrate; ohne
+   * Grafikkarte (SwiftShader) entstehen beim Laden nur wenige Bilder je Sekunde.
+   */
+  private reportLoaded(key: string): void {
+    if (this.visibleLoaded) {
+      return;
+    }
+    this.arrived.add(key);
+    const view = this.currentView();
+    const centre = tileCentre(view);
+    const waiting = planTiles(this.manifest, centre.x, centre.z, tileRadius(view), new Set([...this.tiles.keys(), ...this.arrived])).load;
+    if (visibleTiles(waiting, view, this.screen(), this.height).length === 0) {
+      this.visibleLoaded = true;
+      this.arrived.clear();
+      this.canvas.dataset['visibleLoaded'] = String(Math.round(performance.now()));
+    }
   }
 
   /** Letzter Schritt einer Kachel: Alle Netze hängen an der Gruppe, jetzt kommt sie in die Szene */

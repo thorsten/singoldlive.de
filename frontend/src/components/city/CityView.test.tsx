@@ -394,10 +394,11 @@ describe('CityView start still', () => {
     const { container } = render(<CityView target={null} weather={snowy} />);
     expect(still(container)).toHaveAttribute('data-start-still', 'loading');
     expect(still(container)).toHaveAttribute('aria-hidden', 'true');
-    // jsdom ist 1024 × 768: das breite Bild, mit niedriger Priorität geladen
-    expect(images.created[0]).toMatchObject({ src: '/city/still.webp', fetchPriority: 'low' });
+    // jsdom ist 1024 × 768: das breite Bild, mit niedriger Priorität und erst nach dem ersten Bild der Seite geladen
+    expect(images.created[0]).toMatchObject({ src: '', fetchPriority: 'low' });
+    await waitFor(() => expect(images.created[0]?.src).toBe('/city/still.webp'));
     const picture = still(container)?.firstElementChild as HTMLElement;
-    expect(picture.style.filter).toMatch(/^brightness\(.+\) saturate\(0\.[01]\d\)$/);
+    expect(picture.style.filter).toMatch(/^brightness\(0\.\d+\) saturate\(0\.[01]\d*\)$/);
     expect(picture.style.height).toBe('768px');
     act(() => images.created[0]?.onload?.());
     expect(still(container)).toHaveAttribute('data-start-still', 'shown');

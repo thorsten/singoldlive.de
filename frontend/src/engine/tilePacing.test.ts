@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUDGET_MOVING, BUDGET_RESTING, insertBudget, PARALLEL, refill, StepQueue } from './tilePacing';
+import { BUDGET_COVERED, BUDGET_MOVING, BUDGET_RESTING, insertBudget, PARALLEL, refill, StepQueue } from './tilePacing';
 
 describe('refill', () => {
   it('keeps a fixed number of tiles under way', () => {
@@ -19,6 +19,10 @@ describe('insertBudget', () => {
     expect(insertBudget(true)).toBe(BUDGET_MOVING);
     expect(BUDGET_MOVING).toBeLessThanOrEqual(4);
     expect(insertBudget(false)).toBe(BUDGET_RESTING);
+    // Unter dem Standbild beim Start zählt nur, wann die Stadt da ist
+    expect(insertBudget(false, true)).toBe(BUDGET_COVERED);
+    expect(insertBudget(true, true)).toBe(BUDGET_COVERED);
+    expect(BUDGET_COVERED).toBeGreaterThan(BUDGET_RESTING);
   });
 });
 

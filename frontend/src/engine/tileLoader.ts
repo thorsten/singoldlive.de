@@ -29,6 +29,8 @@ export class TileLoader {
   private next = 1;
   private readonly pending = new Map<number, { resolve: (geometry: TileGeometry) => void; reject: (error: Error) => void; worker: WorkerLike }>();
   private readonly running = new Map<string, Promise<TileGeometry>>();
+  /** Vorab geholte Kacheln (prefetch), bis load() sie abholt */
+  private readonly kept = new Map<string, Promise<TileGeometry>>();
   private readonly workers: readonly WorkerLike[];
 
   constructor(workers: WorkerLike | readonly WorkerLike[]) {
@@ -58,8 +60,42 @@ export class TileLoader {
     return this.workers.reduce((best, worker) => ((open.get(worker) ?? 0) < (open.get(best) ?? 0) ? worker : best));
   }
 
+  /**
+   * Holt eine Kachel, bevor die Engine sie braucht (cityStart.ts): Das Ergebnis bleibt liegen, bis load() es mit
+   * derselben URL abholt. Fehler bleiben still; load() fragt dann neu an.
+   */
+  prefetch(url: string): Promise<void> {
+    const key = `${url}#`;
+    const promise = this.kept.get(key) ?? this.load(url);
+    this.kept.set(key, promise);
+    return promise.then(
+      () => undefined,
+      () => {
+        if (this.kept.get(key) === promise) {
+          this.kept.delete(key);
+        }
+      },
+    );
+  }
+
+  /** Vorab geholte Kacheln, die noch niemand abgeholt hat */
+  get waiting(): number {
+    return this.kept.size;
+  }
+
+  /** Was vorab geholt und nicht gebraucht wurde, wieder freigeben */
+  dropPrefetched(): void {
+    this.kept.clear();
+  }
+
   load(url: string, turned: readonly number[] = []): Promise<TileGeometry> {
     const key = `${url}#${turned.join(',')}`;
+    // Vorab geholt: genau einmal abgeben. Mit gedrehten Dächern wird neu gebaut, das vorab Geholte ist dann überholt
+    const kept = this.kept.get(`${url}#`);
+    this.kept.delete(`${url}#`);
+    if (kept !== undefined && turned.length === 0) {
+      return kept;
+    }
     const running = this.running.get(key);
     if (running !== undefined) {
       return running;
@@ -85,6 +121,16 @@ export class TileLoader {
     }
   }
 
+  /**
+   * Gelände aus den geladenen Dateien: Jeder Worker formt den Boden selbst (groundFromFiles, wie der Hauptthread).
+   * Vor der ersten Kachel schicken.
+   */
+  setGroundFiles(raster: ArrayBuffer, trains: ArrayBuffer | null, water: ArrayBuffer | null): void {
+    for (const worker of this.workers) {
+      worker.postMessage({ type: 'groundFiles', raster, trains, water });
+    }
+  }
+
   dispose(): void {
     for (const worker of this.workers) {
       worker.terminate();
@@ -94,5 +140,6 @@ export class TileLoader {
     }
     this.pending.clear();
     this.running.clear();
+    this.kept.clear();
   }
 }

@@ -12,13 +12,22 @@ export const BUDGET_MOVING = 4;
 /** Steht das Bild, fällt ein spätes Bild nicht auf: mehr Zeit, damit die Stadt schneller da ist */
 export const BUDGET_RESTING = 12;
 
+/**
+ * Beim Start, solange das Standbild über der Stadt liegt: Ein spätes Bild sieht niemand, und wo nur wenige Bilder je
+ * Sekunde entstehen (langsames Gerät, Software-Rendering), bestimmt sonst das Budget, wann die Stadt da ist.
+ */
+export const BUDGET_COVERED = 32;
+
 /** Die nächsten Kacheln der Reihenfolge, bis wieder parallel viele unterwegs sind */
 export function refill<T>(order: readonly T[], running: number, parallel: number = PARALLEL): T[] {
   return order.slice(0, Math.max(0, Math.floor(parallel) - running));
 }
 
-/** Zeitbudget des Einfügens für das nächste Bild */
-export function insertBudget(moving: boolean): number {
+/** Zeitbudget des Einfügens für das nächste Bild; covered: Das Standbild liegt noch über der Stadt */
+export function insertBudget(moving: boolean, covered = false): number {
+  if (covered) {
+    return BUDGET_COVERED;
+  }
   return moving ? BUDGET_MOVING : BUDGET_RESTING;
 }
 

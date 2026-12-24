@@ -125,8 +125,8 @@ function fileIn(root, relative) {
   return file.startsWith(root) && existsSync(file) && statSync(file).isFile() ? file : null;
 }
 
-/** Wie mod_deflate in public/.htaccess: Text wird komprimiert, Schriften und Bilder nicht */
-const COMPRESSIBLE = new Set(['.css', '.js', '.json', '.svg', '.txt', '.webmanifest']);
+/** Wie mod_deflate in public/.htaccess: Text, Kacheln (.bin) und Höhenraster (.dat) komprimiert, Schriften und Bilder nicht */
+const COMPRESSIBLE = new Set(['.css', '.js', '.json', '.svg', '.txt', '.webmanifest', '.bin', '.dat']);
 
 function send(request, response, status, headers, body) {
   if (typeof request.headers['accept-encoding'] === 'string' && request.headers['accept-encoding'].includes('gzip')) {

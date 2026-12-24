@@ -13,6 +13,8 @@ import { sunPosition } from '../../engine/sun';
 import { ORIGIN } from '../../engine/geo';
 import { HOME_EVENT, loadHome, loadHomeSettings } from '../../search/house';
 import type { Engine } from '../../engine/webgl/Engine';
+import type { CityStart } from '../../engine/cityStart';
+import { afterPaint } from '../../lib/afterPaint';
 import type { EngineRoute } from '../../engine/webgl/RouteLayer';
 import type { PoiSignInput } from '../../engine/poiSigns';
 
@@ -105,9 +107,13 @@ function StartStill({ fading, sky, onGone }: { fading: boolean; sky: SkyState; o
         onGone();
       }
     };
-    image.src = fit.src;
+    // Erst nach dem ersten Bild der Seite anfragen (afterPaint)
+    const cancelStart = afterPaint(() => {
+      image.src = fit.src;
+    });
     return () => {
       cancelled = true;
+      cancelStart();
     };
   }, [fit.src, onGone]);
   return (
@@ -293,18 +299,42 @@ export function CityView({
     element.addEventListener('visiblechange', visibleChange);
     element.addEventListener('viewmoved', viewMoved);
     const coverTimer = window.setTimeout(uncover, Math.max(0, COVER_MAX_MS - performance.now()));
+    // Interner Schalter: ein Build mit VITE_TERRAIN=0 zeichnet die Stadt flach (docs/DECISIONS.md)
+    const terrain = import.meta.env['VITE_TERRAIN'] !== '0';
+    // Nur zum Messen (scripts/start-measure.mjs): Kacheln, die gleichzeitig unterwegs sind, und Zahl der Worker
+    const measured = {
+      ...(import.meta.env['VITE_TILES_PARALLEL'] === undefined ? {} : { parallel: Number(import.meta.env['VITE_TILES_PARALLEL']) }),
+      ...(import.meta.env['VITE_TILE_WORKERS'] === undefined ? {} : { workers: Number(import.meta.env['VITE_TILE_WORKERS']) }),
+    };
+    // Manifest, Gelände und die Kacheln des Startblicks laufen schon los, während three.js noch lädt (cityStart.ts,
+    // ein eigenes kleines Paket: Das erste Skript der Seite wächst nicht, die Überschrift wartet nicht darauf).
+    // Geht das nicht (kein Worker), versucht es die Engine selbst und meldet den Fehler wie bisher.
+    // Erst nach dem ersten Bild der Seite (afterPaint), damit die Überschrift nicht darauf wartet.
+    let city: CityStart | undefined;
+    let cancelEarly = (): void => undefined;
+    const early = new Promise<void>((resolve) => {
+      cancelEarly = afterPaint(() => {
+        import('../../engine/cityStart')
+          .then(({ startCity }) => {
+            if (!cancelled) {
+              city = startCity({ screen: { width: element.clientWidth || window.innerWidth, height: element.clientHeight || window.innerHeight }, terrain, ...measured });
+            }
+          })
+          .catch(() => undefined)
+          .finally(resolve);
+      });
+    });
     void import('../../engine/webgl/Engine')
       .then(async ({ Engine: EngineClass }) => {
+        await early;
         if (cancelled) {
           return;
         }
         const created = new EngineClass(element, {
           reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-          // Interner Schalter: ein Build mit VITE_TERRAIN=0 zeichnet die Stadt flach (docs/DECISIONS.md)
-          terrain: import.meta.env['VITE_TERRAIN'] !== '0',
-          // Nur zum Messen (scripts/start-measure.mjs): Kacheln, die gleichzeitig unterwegs sind, und Zahl der Worker
-          ...(import.meta.env['VITE_TILES_PARALLEL'] === undefined ? {} : { parallel: Number(import.meta.env['VITE_TILES_PARALLEL']) }),
-          ...(import.meta.env['VITE_TILE_WORKERS'] === undefined ? {} : { workers: Number(import.meta.env['VITE_TILE_WORKERS']) }),
+          terrain,
+          ...measured,
+          ...(city === undefined ? {} : { city }),
         });
         engine.current = created;
         observer = new ResizeObserver(() => created.resize());
@@ -331,6 +361,11 @@ export function CityView({
       element.removeEventListener('visiblechange', visibleChange);
       element.removeEventListener('viewmoved', viewMoved);
       window.clearTimeout(coverTimer);
+      cancelEarly();
+      if (engine.current === null) {
+        // Die Engine hat nie übernommen: Worker des frühen Starts selbst beenden
+        city?.loader.dispose();
+      }
       engine.current?.dispose();
       engine.current = null;
     };
