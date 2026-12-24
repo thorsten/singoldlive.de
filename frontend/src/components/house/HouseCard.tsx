@@ -172,7 +172,7 @@ export function HouseCard({
             ) : null}
           </div>
         </div>
-        {source === null ? null : <p className="mt-2 text-xs text-panel-soft max-sm:hidden">{source}</p>}
+        {source === null ? null : <p className="mt-2 text-xs text-panel-soft">{source}</p>}
       </>
     );
   }
