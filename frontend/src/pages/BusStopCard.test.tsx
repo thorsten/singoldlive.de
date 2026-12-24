@@ -66,7 +66,7 @@ describe('Karte der Bushaltestelle', () => {
     expect(booking).toHaveAttribute('target', '_blank');
     expect(booking).toHaveAttribute('rel', 'noopener');
     expect(card).toHaveTextContent('Laut Fahrplan, ohne Verspätungen und Ausfälle. Gültig vom 13.12.2026 bis 12.12.2027.');
-    expect(card).toHaveTextContent('Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY 4.0, bearbeitet');
+    expect(card).toHaveTextContent('Quelle: AVV, CC BY 4.0, bearbeitet; Lage: OpenStreetMap. Rufbus geprüft am 24.12.2026.');
 
     await user.click(within(card).getByRole('button', { name: 'Hierher laufen' }));
     const route = screen.getByRole('region', { name: 'Weg' });

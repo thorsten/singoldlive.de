@@ -76,7 +76,7 @@ export function BusStopCard({
         <div className="mt-3 border-t border-panel-line pt-2.5" data-testid="rufbus">
           <h3 className="text-sm font-bold text-panel-soft">{rufbus.name}</h3>
           <p className="mt-1 text-sm">
-            Hält hier auf Bestellung. {rufbusToday(rufbus, now)} Fährt nur nach Buchung und nur, wenn kein passender Linienbus fährt.
+            Hält hier auf Bestellung. {rufbusToday(rufbus, now)}
           </p>
           <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
             <a className={`${LINK} inline-flex min-h-11 items-center font-bold`} href={telHref(rufbus.phone)}>
@@ -90,16 +90,15 @@ export function BusStopCard({
       )}
       <button
         type="button"
-        className="mt-3 flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-lime px-4 font-bold text-panel max-sm:mt-2.5"
+        className="mt-2.5 flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-lime px-4 font-bold text-panel max-sm:mt-2.5"
         onClick={onWalk}
       >
         Hierher laufen
       </button>
       <p className="mt-2 text-xs text-panel-soft">
         Laut Fahrplan, ohne Verspätungen und Ausfälle.
-        {timetable === null ? null : ` Gültig vom ${germanDate(timetable.validFrom)} bis ${germanDate(timetable.validTo)}.`} Quelle: Augsburger Verkehrs- und
-        Tarifverbund GmbH (AVV), CC BY 4.0, bearbeitet; Lage: © OpenStreetMap-Mitwirkende.
-        {rufbus === null ? null : ` Rufbus geprüft am ${germanDate(rufbus.checked)}.`}{' '}
+        {timetable === null ? null : ` Gültig vom ${germanDate(timetable.validFrom)} bis ${germanDate(timetable.validTo)}.`} Quelle: AVV, CC BY 4.0, bearbeitet;
+        Lage: OpenStreetMap.{rufbus === null ? null : ` Rufbus geprüft am ${germanDate(rufbus.checked)}.`}{' '}
         <a className={LINK} href="/methodik#haltestellen">
           Was ist echt?
         </a>
