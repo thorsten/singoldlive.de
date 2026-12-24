@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Block, LiveResponse, LiveValue } from '../api/types';
 import { useApi } from '../api/useApi';
 import { useRadar } from '../api/useRadar';
@@ -8,21 +8,24 @@ import { ChargingList } from '../components/live/ChargingList';
 import { Departures } from '../components/live/Departures';
 import { EventList } from '../components/live/EventList';
 import { Menu } from '../components/layout/Menu';
-import { HouseFinder } from '../components/search/HouseFinder';
+import { SearchField } from '../components/search/SearchField';
 import { ChargingCard } from '../components/stage/ChargingCard';
 import { HeadCard } from '../components/stage/HeadCard';
-import { PickedHouse } from '../components/stage/PickedHouse';
 import { PlaceCard } from '../components/stage/PlaceCard';
 import { RadarMap } from '../components/stage/RadarMap';
-import { RoutePlanner } from '../components/route/RoutePlanner';
+import { addresses, fromAddress, fromPick, houseEndpoint, sameHouse, type ChosenHouse, type HouseView } from '../components/house/chosen';
+import { HouseCard } from '../components/house/HouseCard';
+import { RouteView } from '../components/house/RouteView';
+import { StageCard } from '../components/house/StageCard';
 import type { Mode } from '../engine/route/config';
 import type { Endpoint, TripRequest } from '../engine/route/trip';
 import type { EngineRoute } from '../engine/webgl/RouteLayer';
-import { SourceLine } from '../components/stage/SourceLine';
+import { SourceLine, SourceText } from '../components/stage/SourceLine';
 import { ValueBar } from '../components/stage/ValueBar';
-import { houseView, PLACES, startView, type View } from '../engine/camera';
-import type { BuildingPick } from '../engine/pick';
+import { freeInsets, houseView, PLACES, startView, type Insets, type Target } from '../engine/camera';
 import type { HomeRoof } from '../engine/solar';
+import { addressesOf } from '../search/addressIndex';
+import { buildingHeight, HOME_EVENT, loadHome, loadHomeSettings, saveHome, saveHomeSettings } from '../search/house';
 import { embedded } from '../lib/format';
 import { asOutdated, isOutdated } from '../lib/freshness';
 
@@ -32,6 +35,21 @@ function blockOf(data: LiveResponse, key: LiveValue['key']): Block {
 }
 
 const PILL = 'min-h-11 rounded-full bg-panel px-4 text-[15px] font-bold text-panel-ink';
+
+/** Höchstens eine Karte ist offen: Haus, Weg, Ort oder Ladesäule */
+type Card =
+  | { kind: 'house'; house: ChosenHouse; view: HouseView }
+  | { kind: 'route' }
+  | { kind: 'place'; key: LiveValue['key'] }
+  | { kind: 'charger'; id: string };
+
+const NO_TRIP: TripRequest = { from: null, to: null, station: false, direction: 'east' };
+
+/** „Nicht mehr gemerkt · Rückgängig“: was vorher gemerkt war, samt Modulen und Dachrichtung */
+interface Undo {
+  previous: ReturnType<typeof loadHome>;
+  text: string;
+}
 
 /**
  * Startseite wie die Vorlage aus Claude Design (docs/PLAN.md Abschnitt 7): die Stadt füllt den ersten Bildschirm, oben
@@ -49,43 +67,33 @@ export function HomePage() {
   const now = useNow(30_000);
   const outdated = answer !== null && isOutdated(answer, now);
   const data = useMemo(() => (answer !== null && outdated ? asOutdated(answer) : answer), [answer, outdated]);
-  const [target, setTarget] = useState<View | null>(null);
-  const [place, setPlace] = useState<LiveValue['key'] | null>(null);
+  const [target, setTarget] = useState<Target | null>(null);
+  const [card, setCard] = useState<Card | null>(null);
+  const place = card?.kind === 'place' ? card.key : null;
   // Das Raster lädt nur, wenn das Radar etwas meldet oder jemand „Himmel“ öffnet (docs/PLAN.md 3.7)
   const radar = useRadar(data?.rain ?? null, place === 'sky');
   const weather = useMemo(() => (data === null ? null : { ...data.weather, rain: data.rain ?? null }), [data]);
-  const [picked, setPicked] = useState<BuildingPick | null>(null);
-  // Angeklickte Ladesäule: nur die id, der Stand kommt mit jeder Antwort neu aus /api/live
-  const [chargerId, setChargerId] = useState<string | null>(null);
   const [homeRoof, setHomeRoof] = useState<HomeRoof | null>(null);
+  const [home, setHome] = useState(loadHome);
+  const [settings, setSettings] = useState(loadHomeSettings);
+  const [undo, setUndo] = useState<Undo | null>(null);
   const [pure, setPure] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
-  // Telefon: Das Suchfeld klappt erst mit der Lupe auf, damit die Tafel die Stadt nicht verdeckt
+  // Telefon: Das Suchfeld klappt erst mit der Lupe auf, damit der Kopf die Stadt nicht verdeckt
   const [searching, setSearching] = useState(false);
   // Ohne 3D-Stadt trägt der Text unter dem Bild Züge und Ladesäulen auch für Sehende
   const [flat, setFlat] = useState(() => !hasWebGl());
   const stage = useRef<HTMLDivElement>(null);
-  // Routenplanung: Start, Ziel und Art nur im Zustand der Seite, nie in der URL oder im Netz
-  const [trip, setTrip] = useState<TripRequest | null>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
+  const [insets, setInsets] = useState<Insets>({ top: 0, right: 0, bottom: 0, left: 0 });
+  // Wege: Start, Ziel und Art nur im Zustand der Seite, nie in der URL oder im Netz
+  const [trip, setTrip] = useState<TripRequest>(NO_TRIP);
+  const [field, setField] = useState<'from' | 'to'>('to');
   const [mode, setMode] = useState<Mode>('foot');
   const [route, setRoute] = useState<EngineRoute | null>(null);
   const clockNow = useMemo(() => new Date(now), [now]);
   const trainsForTrip = useMemo(() => (data === null ? null : { departures: data.trains.departures, stale: data.trains.stale }), [data]);
-  const routeTo = (kind: 'from' | 'to' | 'station', end: Endpoint) => {
-    setPicked(null);
-    setChargerId(null);
-    setPlace(null);
-    setTrip((previous) => {
-      const base: TripRequest = previous ?? { from: null, to: null, station: false, direction: 'east' };
-      if (kind === 'from') {
-        return { ...base, from: end };
-      }
-      if (kind === 'to') {
-        return { ...base, to: end, station: false };
-      }
-      return { ...base, from: end, to: null, station: true };
-    });
-  };
 
   useEffect(() => {
     const changed = () => setFullscreen(document.fullscreenElement !== null);
@@ -93,13 +101,158 @@ export function HomePage() {
     return () => document.removeEventListener('fullscreenchange', changed);
   }, []);
 
+  // Gemerktes Haus und seine Einstellungen: auch nach Rückgängig oder aus einem anderen Tab
+  useEffect(() => {
+    const update = () => {
+      setHome(loadHome());
+      setSettings(loadHomeSettings());
+    };
+    window.addEventListener(HOME_EVENT, update);
+    window.addEventListener('storage', update);
+    return () => {
+      window.removeEventListener(HOME_EVENT, update);
+      window.removeEventListener('storage', update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (undo === null) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setUndo(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
+
+  // Freie Fläche für die Kamera: was Kopf, Karte und Werte verdecken (camera.ts, freeInsets)
+  const measure = useCallback(() => {
+    const box = stage.current?.getBoundingClientRect();
+    if (box === undefined || box.width === 0) {
+      return;
+    }
+    const rects = [headRef.current, cardRef.current, stage.current?.querySelector('dl') ?? null]
+      .filter((element): element is HTMLElement => element !== null && element.offsetParent !== null)
+      .map((element) => element.getBoundingClientRect());
+    setInsets(freeInsets({ left: box.left, top: box.top, width: box.width, height: box.height }, rects));
+  }, []);
+  useLayoutEffect(() => {
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    for (const element of [stage.current, headRef.current, cardRef.current]) {
+      if (element !== null) {
+        observer?.observe(element);
+      }
+    }
+    return () => observer?.disconnect();
+  }, [card?.kind, card?.kind === 'house' ? card.view : null, measure]);
+
+  const house = card?.kind === 'house' ? card.house : null;
+  // Adressen und Höhe des gewählten Hauses nachladen
+  useEffect(() => {
+    if (house === null) {
+      return undefined;
+    }
+    let current = true;
+    const update = (patch: Partial<ChosenHouse>) =>
+      setCard((previous) => (current && previous?.kind === 'house' && previous.house === house ? { ...previous, house: { ...house, ...patch } } : previous));
+    if (house.addresses === null) {
+      addresses()
+        .then((index) => {
+          const ref = house.buildings[0];
+          const list = ref === undefined ? [] : addressesOf(index, ref);
+          const first = list[0];
+          update({ addresses: list, ...(Number.isFinite(house.x) || first === undefined ? {} : { x: first.x, z: first.z }) });
+        })
+        .catch(() => update({ addresses: [] }));
+    } else if (house.height === null) {
+      const first = house.addresses[0];
+      if (first === undefined) {
+        update({ height: 'none' });
+      } else {
+        void buildingHeight(first).then((height) => update({ height: height ?? 'none' }));
+      }
+    }
+    return () => {
+      current = false;
+    };
+  }, [house]);
+
+  const isHome = house !== null && home !== null && sameHouse(house, home);
+
+  const open = (next: Card | null) => {
+    setCard(next);
+    setTrip(NO_TRIP);
+    setRoute(null);
+    setField('to');
+  };
+  const openHouse = (chosen: ChosenHouse, fly: 'house' | 'keep' | null) => {
+    open({ kind: 'house', house: chosen, view: 'start' });
+    if (fly !== null && Number.isFinite(chosen.x)) {
+      setTarget({ ...houseView(chosen.x, chosen.z), framed: fly });
+    }
+  };
+  const showView = (view: HouseView) => {
+    if (card?.kind !== 'house') {
+      return;
+    }
+    const from = houseEndpoint(card.house);
+    setCard({ ...card, view });
+    setRoute(null);
+    setTrip(view === 'station' ? { ...NO_TRIP, from, station: true } : view === 'route' ? { ...NO_TRIP, from } : NO_TRIP);
+    setField('to');
+  };
+  const close = () => open(null);
   const wholeTown = () => {
-    setPlace(null);
+    close();
     setTarget(startView(window.innerWidth / Math.max(1, window.innerHeight)));
   };
 
+  const toggleHome = () => {
+    if (house === null) {
+      return;
+    }
+    const previous = loadHome();
+    if (isHome) {
+      saveHome(null);
+      setUndo({ previous, text: 'Nicht mehr gemerkt' });
+      return;
+    }
+    const first = house.addresses?.[0];
+    if (first === undefined) {
+      return;
+    }
+    // Nur die Adresse: Einstellungen eines früher gemerkten Hauses wandern nicht mit
+    const { street, number, x, z, buildings, sources } = first;
+    saveHome({ street, number, x, z, buildings, sources });
+    setUndo(previous === null ? null : { previous, text: `${previous.street} ${previous.number} nicht mehr gemerkt` });
+  };
+
+  const fillField = (end: Endpoint) => {
+    setTrip((previous) => {
+      const empty: 'from' | 'to' | null = previous.from === null ? 'from' : previous.to === null ? 'to' : null;
+      const key = empty ?? field;
+      return { ...previous, [key]: end };
+    });
+  };
+
   const shown = data?.values.find((value) => value.key === place);
-  const charger = data?.charging.sites.find((site) => site.id === chargerId);
+  const charger = card?.kind === 'charger' ? data?.charging.sites.find((site) => site.id === card.id) : undefined;
+  const routing = (card?.kind === 'house' && (card.view === 'station' || card.view === 'route')) || card?.kind === 'route';
+  const free = {
+    active: field,
+    onActive: setField,
+    onFrom: (from: Endpoint) => setTrip((previous) => ({ ...previous, from })),
+    onTo: (to: Endpoint) => setTrip((previous) => ({ ...previous, to })),
+    onSwap: () => setTrip((previous) => ({ ...previous, from: previous.to, to: previous.from })),
+  };
+  const routeProps = {
+    request: trip,
+    mode,
+    trains: trainsForTrip,
+    now: clockNow,
+    onMode: setMode,
+    onDirection: (direction: TripRequest['direction']) => setTrip((previous) => ({ ...previous, direction })),
+    onRoute: setRoute,
+  };
 
   const controls = (
     <>
@@ -125,96 +278,167 @@ export function HomePage() {
     </>
   );
 
+  let shownCard = null;
+  if (card?.kind === 'house') {
+    shownCard = (
+      <HouseCard
+        cardRef={cardRef}
+        house={card.house}
+        view={card.view}
+        home={isHome}
+        roof={isHome ? homeRoof : null}
+        settings={settings}
+        onView={showView}
+        onClose={close}
+        onStar={toggleHome}
+        onFly={() => setTarget({ ...houseView(card.house.x, card.house.z), framed: 'house' })}
+        onSettings={(next) => {
+          saveHomeSettings(next);
+          setSettings(next);
+        }}
+        route={{ ...routeProps, free }}
+      />
+    );
+  } else if (card?.kind === 'route') {
+    shownCard = (
+      <StageCard cardRef={cardRef} label="Weg" title="Weg" closeLabel="Weg schließen" onClose={close} footer={<SourceText />}>
+        <div className="mt-2">
+          <RouteView {...routeProps} free={free} />
+        </div>
+      </StageCard>
+    );
+  } else if (charger !== undefined && data !== null) {
+    shownCard = (
+      <div ref={(element) => void (cardRef.current = element?.firstElementChild instanceof HTMLElement ? element.firstElementChild : null)} className="contents">
+        <ChargingCard site={charger} block={data.charging} onClose={close} />
+      </div>
+    );
+  } else if (shown !== undefined && data !== null) {
+    shownCard = (
+      <div ref={(element) => void (cardRef.current = element?.firstElementChild instanceof HTMLElement ? element.firstElementChild : null)} className="contents">
+        <PlaceCard value={shown} block={blockOf(data, shown.key)} onClose={wholeTown}>
+          {shown.key === 'sky' ? <RadarMap response={radar.data} loading={radar.loading} outlook={data.rain?.stale === false ? data.rain.text : null} now={now} /> : null}
+        </PlaceCard>
+      </div>
+    );
+  }
+  const carded = shownCard !== null;
+
   return (
     <>
-      <div ref={stage} data-pure={pure} className="group relative h-[100svh] min-h-[560px] overflow-hidden bg-panel text-panel-ink">
+      <div ref={stage} data-pure={pure} data-carded={carded} className="group relative h-[100svh] min-h-[560px] overflow-hidden bg-panel text-panel-ink">
         <CityView
           weather={weather}
           radar={data?.rain?.stale === false ? radar.data : null}
           target={target}
+          insets={insets}
           trains={data?.trains ?? null}
           charging={data?.charging ?? null}
           solarGlow={data?.solar.glow ?? null}
           onPick={(pick) => {
-            setChargerId(null);
-            setPicked(pick);
+            if (pick === null) {
+              return;
+            }
+            const chosen = fromPick(pick);
+            // Bei „Anderer Weg“ füllt ein Klick das leere oder das aktive Feld, statt ein neues Haus zu öffnen
+            if ((card?.kind === 'house' && card.view === 'route') || card?.kind === 'route') {
+              void addresses()
+                .then((index) => {
+                  const ref = chosen.buildings[0];
+                  const first = ref === undefined ? undefined : addressesOf(index, ref)[0];
+                  if (first !== undefined) {
+                    fillField({ label: `${first.street} ${first.number}`, x: first.x, z: first.z });
+                  } else if (Number.isFinite(chosen.x)) {
+                    fillField({ label: 'Haus ohne Adresse', x: chosen.x, z: chosen.z });
+                  }
+                })
+                .catch(() => undefined);
+              return;
+            }
+            openHouse(chosen, 'keep');
           }}
-          onChargingPick={(id) => {
-            setPicked(null);
-            setChargerId(id);
+          onChargingPick={(id) => open({ kind: 'charger', id })}
+          onHomePick={() => {
+            const stored = loadHome();
+            if (stored !== null) {
+              openHouse(fromAddress(stored), 'house');
+            }
           }}
           onHomeRoof={setHomeRoof}
           onOff={() => setFlat(true)}
           controls={controls}
-          route={trip === null ? null : route}
+          route={routing ? route : null}
         />
-        <HeadCard
-          headline={data === null ? 'Schwabmünchen, live' : data.headline.text}
-          onHome={wholeTown}
-          menu={<Menu className="sm:hidden" buttonClassName="-mr-2.5" />}
-          action={
+        <div className="max-sm:contents sm:absolute sm:left-4 sm:top-4 sm:z-10 sm:flex sm:w-[376px] sm:flex-col sm:gap-2">
+          <div ref={headRef} className="contents">
+            <HeadCard
+              headline={data === null ? 'Schwabmünchen, live' : data.headline.text}
+              short={data === null ? 'Schwabmünchen, live' : (data.headline.short ?? data.headline.text)}
+              compact={carded}
+              onHome={wholeTown}
+              menu={<Menu className="sm:hidden" buttonClassName="-mr-0.5" />}
+              action={
+                <button
+                  type="button"
+                  aria-expanded={searching}
+                  aria-controls="adresse"
+                  aria-label={searching ? 'Suche schließen' : 'Suche öffnen'}
+                  className="grid size-11 place-items-center rounded-full sm:hidden"
+                  onClick={() => setSearching((value) => !value)}
+                >
+                  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                    <circle cx="10.5" cy="10.5" r="6.5" />
+                    <path d="m15.5 15.5 5 5" />
+                  </svg>
+                </button>
+              }
+              search={
+                <SearchField
+                  open={searching}
+                  onAddress={(address) => {
+                    setSearching(false);
+                    openHouse(fromAddress(address), 'house');
+                  }}
+                  onPlace={(found) => {
+                    setSearching(false);
+                    open({ kind: 'route' });
+                    setTrip({ ...NO_TRIP, from: home === null ? null : { label: `Mein Haus, ${home.street} ${home.number}`, x: home.x, z: home.z }, to: { label: found.name, x: found.x, z: found.z } });
+                    setField('from');
+                  }}
+                />
+              }
+            />
+          </div>
+          {shownCard}
+        </div>
+        {undo === null ? null : (
+          <div
+            role="status"
+            className="absolute left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-xl bg-panel py-0.5 pl-4 pr-1.5 text-panel-ink max-sm:top-[78px] sm:bottom-[150px] sm:gap-3 sm:py-1 sm:pl-[18px] sm:pr-2"
+          >
+            {undo.text}
             <button
               type="button"
-              aria-expanded={searching}
-              aria-controls="adresse"
-              aria-label={searching ? 'Suche schließen' : 'Suche öffnen'}
-              className="grid size-11 place-items-center rounded-full sm:hidden"
-              onClick={() => setSearching((value) => !value)}
-            >
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <circle cx="10.5" cy="10.5" r="6.5" />
-                <path d="m15.5 15.5 5 5" />
-              </svg>
-            </button>
-          }
-        >
-          {trip === null ? null : (
-            <RoutePlanner
-              request={trip}
-              mode={mode}
-              trains={trainsForTrip}
-              now={clockNow}
-              onMode={setMode}
-              onDirection={(direction) => setTrip({ ...trip, direction })}
-              onFrom={(from) => setTrip({ ...trip, from })}
-              onRoute={setRoute}
-              onClose={() => {
-                setTrip(null);
-                setRoute(null);
+              className="min-h-11 px-2.5 font-bold text-lime"
+              onClick={() => {
+                saveHome(undo.previous);
+                setUndo(null);
               }}
-            />
-          )}
-          {picked === null ? null : <PickedHouse pick={picked} onClose={() => setPicked(null)} onRoute={routeTo} />}
-          {charger === undefined || data === null ? null : <ChargingCard site={charger} block={data.charging} onClose={() => setChargerId(null)} />}
-          {picked !== null || charger !== undefined || shown === undefined || data === null ? null : (
-            <PlaceCard value={shown} block={blockOf(data, shown.key)} onClose={wholeTown}>
-              {shown.key === 'sky' ? <RadarMap response={radar.data} loading={radar.loading} outlook={data.rain?.stale === false ? data.rain.text : null} now={now} /> : null}
-            </PlaceCard>
-          )}
-          <HouseFinder
-            open={searching}
-            roof={homeRoof}
-            onChosen={() => setSearching(false)}
-            onRoute={routeTo}
-            folded={trip !== null}
-            onPlace={(found) => routeTo('to', { label: found.name, x: found.x, z: found.z })}
-            onShow={(address) => {
-              setPlace(null);
-              setTarget(houseView(address.x, address.z));
-            }}
-          />
-        </HeadCard>
+            >
+              Rückgängig
+            </button>
+          </div>
+        )}
         <ValueBar
           values={data?.values ?? []}
           active={place}
+          carded={carded}
           onSelect={(key) => {
-            setPicked(null);
-            setChargerId(null);
-            setPlace(key);
+            open({ kind: 'place', key });
             setTarget({ ...PLACES[key] });
           }}
         />
-        <SourceLine />
+        <SourceLine carded={carded} />
       </div>
       <div data-testid="textfassung" className={flat || live.status === 'error' ? 'container-page mt-6 grid gap-6 pb-10 lg:grid-cols-2' : 'sr-only'}>
         {live.status === 'error' ? <p className="card font-bold text-problem">Die Live-Daten konnten nicht geladen werden.</p> : null}

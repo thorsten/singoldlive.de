@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Block, LiveValue } from '../../api/types';
 import { clock } from '../../lib/format';
+import { SourceText } from './SourceLine';
+import { StageCard } from '../house/StageCard';
 
 /**
  * Was die Ansicht eines Werts zeigt und was daran gezeichnet ist (docs/PLAN.md Abschnitte 5.2 bis 5.4 und 5.7). Die
@@ -17,16 +19,13 @@ export const PLACE_TEXTS: Record<LiveValue['key'], string> = {
 };
 
 /**
- * Ansicht eines der vier Werte in der Tafel oben links: Wert, Erklärung, Quelle und Stand (docs/PLAN.md Phase 6).
+ * Ansicht eines der vier Werte als Karte (am Telefon im Blatt von unten): Wert, Erklärung, Quelle und Stand (docs/PLAN.md Phase 6).
  * block ist der Block des Werts aus /api/live; seine Quelle nennt das Backend. children: was die Ansicht zusätzlich
  * zeigt (Himmel: die Radarkarte).
  */
 export function PlaceCard({ value, block, onClose, children = null }: { value: LiveValue; block: Block; onClose: () => void; children?: ReactNode }) {
   return (
-    <section aria-label={`Ansicht ${value.label}`} className="relative mt-3 max-h-[calc(100svh-17rem)] sm:max-h-[calc(100svh-14rem)] overflow-y-auto border-t border-panel-line pr-12 pt-3">
-      <p className="font-bold">
-        {value.label}: {value.value}
-      </p>
+    <StageCard label={`Ansicht ${value.label}`} closeLabel="Ansicht schließen, ganze Stadt zeigen" onClose={onClose} title={`${value.label}: ${value.value}`} footer={<SourceText />}>
       <p className="mt-1 text-sm">{PLACE_TEXTS[value.key]}</p>
       {children}
       <p className="mt-1.5 text-xs text-panel-soft">
@@ -36,14 +35,6 @@ export function PlaceCard({ value, block, onClose, children = null }: { value: L
           Was ist echt?
         </a>
       </p>
-      <button
-        type="button"
-        aria-label="Ansicht schließen, ganze Stadt zeigen"
-        className="absolute right-0 top-2 h-11 w-11 rounded-full text-xl hover:bg-panel-raise"
-        onClick={onClose}
-      >
-        ×
-      </button>
-    </section>
+    </StageCard>
   );
 }

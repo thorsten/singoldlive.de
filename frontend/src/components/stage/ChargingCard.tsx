@@ -1,6 +1,8 @@
 import type { Block, ChargingSite } from '../../api/types';
 import { CHARGING_LOOK } from '../../engine/charging';
 import { clock } from '../../lib/format';
+import { SourceText } from './SourceLine';
+import { StageCard } from '../house/StageCard';
 
 const POWER = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
@@ -33,7 +35,7 @@ export function pointsText(site: ChargingSite): string | null {
 }
 
 /**
- * Angeklickte Ladesäule in der Tafel oben links: Name des Standorts, Status als Wort, Ladepunkte, Leistung und Stecker
+ * Angeklickte Ladesäule als Karte (am Telefon im Blatt von unten): Name des Standorts, Status als Wort, Ladepunkte, Leistung und Stecker
  * aus dem Register, Quelle und Stand.
  * Der Status gilt je Standort, wie ihn Singoldstrom liefert; fehlt eine Zahl, fehlt sie auch hier.
  */
@@ -41,12 +43,14 @@ export function ChargingCard({ site, block, onClose }: { site: ChargingSite; blo
   const points = pointsText(site);
   const register = registerText(site);
   return (
-    <section aria-label="Gewählte Ladesäule" aria-live="polite" className="relative mt-3 border-t border-panel-line pr-12 pt-3">
-      <p className="font-bold">{site.name ?? 'Ladesäule'}</p>
-      <p className="text-sm">
-        Ladesäule: {CHARGING_LOOK[site.state].word}
-        {points === null ? '' : `. ${points}`}
-      </p>
+    <StageCard
+      label="Gewählte Ladesäule"
+      closeLabel="Auswahl schließen"
+      onClose={onClose}
+      title={site.name ?? 'Ladesäule'}
+      subtitle={`Ladesäule: ${CHARGING_LOOK[site.state].word}${points === null ? '' : `. ${points}`}`}
+      footer={<SourceText />}
+    >
       {register === null ? null : <p className="text-sm">{register}</p>}
       <p className="mt-1.5 text-xs text-panel-soft">
         Quelle: {block.source}.{' '}
@@ -55,14 +59,6 @@ export function ChargingCard({ site, block, onClose }: { site: ChargingSite; blo
           Was ist echt?
         </a>
       </p>
-      <button
-        type="button"
-        aria-label="Auswahl schließen"
-        className="absolute right-0 top-2 h-11 w-11 rounded-full text-xl hover:bg-panel-raise"
-        onClick={onClose}
-      >
-        ×
-      </button>
-    </section>
+    </StageCard>
   );
 }

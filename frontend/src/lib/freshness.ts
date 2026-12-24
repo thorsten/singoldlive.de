@@ -22,7 +22,7 @@ export function isOutdated(data: Pick<LiveResponse, 'generatedAt'>, now: number)
 export function asOutdated(data: LiveResponse): LiveResponse {
   return {
     ...data,
-    headline: { ...data.headline, text: `Keine neuen Daten. Stand vom ${dateTime(data.generatedAt)} Uhr.` },
+    headline: { ...data.headline, text: `Keine neuen Daten. Stand vom ${dateTime(data.generatedAt)} Uhr.`, short: `Keine neuen Daten. Stand vom ${dateTime(data.generatedAt)} Uhr.` },
     values: data.values.map((value) => ({ ...value, stale: true })),
     trains: { ...data.trains, stale: true, departures: [] },
     solar: { ...data.solar, stale: true, glow: null },

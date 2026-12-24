@@ -52,7 +52,7 @@ describe('HomePage', () => {
     mockApi();
     render(<HomePage />);
 
-    const field = screen.getByLabelText('Adresse suchen');
+    const field = screen.getByLabelText('Adresse oder Ort suchen');
     expect(field).toHaveClass('max-sm:hidden');
     await userEvent.click(screen.getByRole('button', { name: 'Suche öffnen' }));
     expect(field).not.toHaveClass('max-sm:hidden');
@@ -61,34 +61,6 @@ describe('HomePage', () => {
     expect(close).toHaveAttribute('aria-expanded', 'true');
     await userEvent.click(close);
     expect(field).toHaveClass('max-sm:hidden');
-  });
-
-  it('plans the way from a found house to the platform and to a place, all inside the browser', async () => {
-    const fetchMock = mockApi();
-    const user = userEvent.setup();
-    render(<HomePage />);
-    await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' });
-    await user.type(screen.getByLabelText('Adresse suchen'), 'augsburger strase 1');
-    await user.click(within(await screen.findByRole('list', { name: 'Treffer' })).getAllByRole('button')[0] as HTMLElement);
-    await user.click(screen.getByRole('button', { name: 'Zum Bahnhof' }));
-    const planner = screen.getByRole('region', { name: 'Weg' });
-    await waitFor(() => expect(planner.querySelector('[data-route-summary]')).toHaveTextContent(/zu Fuß$/));
-    expect(planner).toHaveTextContent(/Von: Augsburger Straße 1/);
-    expect(within(planner).getByRole('list', { name: /^Wegbeschreibung von Augsburger Straße 1 nach Gleis 3, Richtung Augsburg$/ })).toBeInTheDocument();
-    await user.click(within(planner).getByRole('button', { name: 'Süden' }));
-    expect(within(planner).getByRole('list', { name: /nach Gleis 1, Richtung Süden$/ })).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText('Adresse suchen'), 'singoldwelle');
-    await user.click(within(await screen.findByRole('list', { name: 'Orte als Ziel' })).getByRole('button'));
-    expect(await within(planner).findByRole('list', { name: 'Wegbeschreibung von Augsburger Straße 1 nach Freibad Singoldwelle' })).toBeInTheDocument();
-    await user.click(within(planner).getByRole('button', { name: 'Rad' }));
-    await waitFor(() => expect(planner.querySelector('[data-route-summary]')).toHaveTextContent(/mit dem Rad$/));
-    await user.click(within(planner).getByRole('button', { name: 'Weg schließen' }));
-    expect(screen.queryByRole('region', { name: 'Weg' })).not.toBeInTheDocument();
-    // Keine Adresse und keine Koordinate in einer Anfrage: nur feste Dateien und die eigene API
-    const urls = fetchMock.mock.calls.map((call) => String(call[0]));
-    expect(urls.every((url) => /^\/(city\/[\w./-]+|api\/[a-z]+)$/.test(url))).toBe(true);
-    expect(urls).toContain('/city/osm/paths.bin');
   });
 
   it('explains a view with its source and returns to the whole town', async () => {

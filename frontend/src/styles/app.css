@@ -162,3 +162,16 @@
     }
   }
 }
+
+/* Blatt von unten am Telefon und Karte am Desktop: kurz einblenden, ohne Gleiten bei prefers-reduced-motion */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    animation: sheet-in 0.22s ease-out;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
