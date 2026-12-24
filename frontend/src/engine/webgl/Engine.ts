@@ -59,7 +59,7 @@ import { Sky } from './Sky';
 import type { RadarField } from '../radar';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
-import { planTiles, withinReach, type ManifestTile } from '../tilePlan';
+import { planTiles, visibleTiles, withinReach, type ManifestTile, type Screen } from '../tilePlan';
 
 export interface EngineOptions {
   /** Basis der Stadtdaten, Standard /city */
@@ -1107,6 +1107,7 @@ export class Engine {
     this.canvas.dataset['triangles'] = String(this.renderer.info.render.triangles);
     this.fenceFrame();
     this.labels.render(this.scene, this.camera);
+    this.reportVisible();
     if (weatherOnly) {
       this.frames = 0;
       this.secondStart = time;
@@ -1152,6 +1153,37 @@ export class Engine {
     this.secondStart = time;
     if (this.governor.second(fps) !== null) {
       this.applyQuality();
+    }
+  }
+
+  /** Das Bild in CSS-Pixeln und was Kopf, Karte und Werte davon verdecken (tilePlan.ts) */
+  private screen(): Screen {
+    return { width: this.canvas.clientWidth || 1, height: this.canvas.clientHeight || 1, insets: this.insets, fov: this.camera.fov };
+  }
+
+  /** Einmal nach dem Start: Zeitpunkt, zu dem alle Kacheln im Bild gezeichnet sind */
+  private visibleReady = false;
+
+  /**
+   * Für Tests und Messungen, nach jedem Bild bis zum ersten Mal „alles da“: data-visible nennt, wie viele der Kacheln
+   * im Bild gezeichnet sind („12/17“), data-visible-ready die Millisekunden seit dem Aufruf der Seite, nach denen keine
+   * mehr fehlte. Gezählt werden nur Kacheln, die planTiles() lädt. Dazu das Ereignis visibleready am Canvas.
+   */
+  private reportVisible(): void {
+    if (this.visibleReady || this.manifest.length === 0) {
+      return;
+    }
+    const view = this.currentView();
+    const centre = tileCentre(view);
+    const radius = tileRadius(view);
+    const screen = this.screen();
+    const missing = visibleTiles(planTiles(this.manifest, centre.x, centre.z, radius, new Set(this.tiles.keys())).load, view, screen, this.height).length;
+    const wanted = visibleTiles(planTiles(this.manifest, centre.x, centre.z, radius, new Set()).load, view, screen, this.height).length;
+    this.canvas.dataset['visible'] = `${wanted - missing}/${wanted}`;
+    if (missing === 0 && wanted > 0) {
+      this.visibleReady = true;
+      this.canvas.dataset['visibleReady'] = String(Math.round(performance.now()));
+      this.canvas.dispatchEvent(new CustomEvent('visibleready'));
     }
   }
 
