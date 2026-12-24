@@ -6,9 +6,12 @@ import type { View } from '../camera';
 import { Route as Line } from '../trains';
 import type { RoutePoint } from './router';
 
-/** Breite des Bands in Metern und Höhe über dem Boden */
+/**
+ * Breite des Bands in Metern und Höhe über dem Boden. Die Höhe liegt über der höchsten Straße (Hauptstraße 1,4 m, WAYS in
+ * geometry/ground.ts): Darunter verdeckte die Fahrbahn das Band aus der Nähe, und es blieb nur der Rand daneben sichtbar.
+ */
 export const BAND_WIDTH = 6;
-export const BAND_LIFT = 0.6;
+export const BAND_LIFT = 1.6;
 /** Strich und Lücke in Unterführungen (Meter) */
 export const DASH = 4;
 export const GAP = 3;

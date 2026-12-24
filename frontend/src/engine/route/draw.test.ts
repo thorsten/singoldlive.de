@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { WAYS } from '../geometry/ground';
 import { BAND_LIFT, BAND_WIDTH, routeBand, routeView, walkerAt, walkerSeconds } from './draw';
 
 // Selbst gebautes Beispiel: 100 m nach Osten, davon 20 m in einer Unterführung
@@ -7,6 +8,13 @@ const points = [
   { x: 80, z: 0, tunnel: true },
   { x: 100, z: 0, tunnel: false },
 ];
+
+describe('band height', () => {
+  it('lies above every street, path and track, so no street covers the route from close up', () => {
+    const highest = Math.max(...Object.values(WAYS).map((way) => way.y));
+    expect(BAND_LIFT).toBeGreaterThan(highest);
+  });
+});
 
 describe('routeBand', () => {
   it('lies just above the ground and follows the terrain', () => {

@@ -23,7 +23,7 @@ const AREA_COLORS: readonly (readonly Rgb[])[] = [
 const WATER = new Set([11, 12]);
 
 /** Wegarten (FORMAT.md): Breite, Höhe über Grund, Farbe, Schnee */
-const WAYS: Record<number, { width: number; y: number; color: Rgb; snow: number }> = {
+export const WAYS: Record<number, { width: number; y: number; color: Rgb; snow: number }> = {
   1: { width: 10, y: 1.4, color: rgb('#9FA3AF'), snow: 0.3 },
   2: { width: 9, y: 1.35, color: rgb('#A6A9B4'), snow: 0.35 },
   3: { width: 6, y: 1.25, color: rgb('#CFCDC8'), snow: 0.5 },
