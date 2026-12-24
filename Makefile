@@ -66,7 +66,7 @@ GTFS := $(wildcard data/raw/avv/GTFS_AVV.zip)
 
 city: var/venv/bin/python ## Stadtdaten aus data/raw (OSM, LoD2, Fahrplan des AVV) nach public/city bauen
 	var/venv/bin/python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city \
-		$(if $(GTFS),--gtfs $(GTFS) --report var/stops-report.md)
+		$(if $(GTFS),--gtfs $(GTFS) --report var/stops-report.md) --pois-report var/pois-report.md
 	var/venv/bin/python -m scripts.city.digest public/city frontend/src/engine/city-digest.json
 
 city-test: var/venv/bin/python ## pytest der Stadtdaten (Prüfgrößen aus Abschnitt 6 nur mit data/raw)

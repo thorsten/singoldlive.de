@@ -28,6 +28,7 @@ gegeneinander.
 | `addresses-lod2.json`        | amtliche Adressen aus LoD2 (xAL)                      | CC BY 4.0  |
 | `addresses-osm.json`         | Adressen aus OpenStreetMap, auch an LoD2-Gebäuden     | ODbL 1.0   |
 | `places-osm.json`            | Orte für Schilder: Supermärkte, Schulen, Bäder, Sporthallen, Spielplätze | ODbL 1.0 |
+| `pois-osm.json`              | Orte für den Filter „Orte“: Geschäfte, Cafés, Praxen, Briefkästen, Toiletten, Defibrillatoren, mit Öffnungszeiten | ODbL 1.0 |
 | `stops-osm.json`             | Bushaltestellen: Lage, Name, Wartehäuschen, Bank, Barrierefreiheit | ODbL 1.0 |
 | `stops-avv.json`             | Linien je Haltestelle aus dem Fahrplan des AVV, Gültigkeit; fehlt ohne Fahrplan | CC BY 4.0 |
 
@@ -158,6 +159,56 @@ sind ein Ort (Mittel der Lagen). Ein Gelände (Weg ohne `building`) näher als 1
 bekommt keinen eigenen Eintrag. Spielplätze werden weder zusammengefasst noch als Gelände weggelassen: Jeder
 eingetragene hat einen Eintrag. Nur Orte im Ausschnitt. Sortiert nach Art, Name, Lage.
 
+## Orte mit Öffnungszeiten (`pois-osm.json`)
+
+```json
+{
+ "format": 1, "set": "osm", "license": "ODbL 1.0", "attribution": "…",
+ "fields": ["id", "kind", "detail", "name", "x", "z", "address", "hours", "check", "wheelchair", "phone", "website",
+            "indoor", "place", "note"],
+ "entries": [["n392821277", "pharmacy", null, "Sonnen-Apotheke", -4372, 614, "Mindelheimer Straße 6",
+              "Mo-Fr 08:00-18:00; Sa 08:00-12:30", null, "yes", "+49 8232 6490", "https://…", 1, null, null], …]
+}
+```
+
+Für den Filter „Orte“ im Browser. Auswahl in `scripts/city/pois.py`; die Art ist der erste Treffer der Tabelle:
+
+| Gruppe      | Art (`kind`)                                                                 | Merkmale in OpenStreetMap |
+|-------------|------------------------------------------------------------------------------|---------------------------|
+| `food`      | `restaurant`, `cafe`, `bakery`, `fast_food`, `ice_cream`, `bar`, `biergarten`, `butcher` | `amenity=restaurant`, `cafe`, `shop=bakery`, `amenity=fast_food`, `amenity=ice_cream` oder `shop=ice_cream`, `amenity=bar`, `biergarten`, `shop=butcher` |
+| `shopping`  | `supermarket`, `chemist`, `books`, `florist`, `clothes`, `doityourself`, `shop` | gleichnamiger Wert von `shop`; `shop` für jedes andere `shop=*` (Wert in `detail`) |
+| `health`    | `pharmacy`, `doctors`, `dentist`, `physiotherapist`                          | `amenity=pharmacy` oder `healthcare=pharmacy`, `amenity=doctors` oder `healthcare=doctor`, `amenity=dentist` oder `healthcare=dentist`, `healthcare=physiotherapist` |
+| `everyday`  | `bank`, `atm`, `post_office`, `post_box`, `parcel_locker`, `glass_container`, `toilets`, `library`, `fuel` | gleichnamiger Wert von `amenity`; `glass_container` ist `amenity=recycling` mit `recycling:glass_bottles=yes` oder `recycling:glass=yes` |
+| `emergency` | `defibrillator`, `hospital`                                                  | `emergency=defibrillator`, `amenity=hospital` oder `healthcare=hospital` |
+
+Apotheken gehören zu `health` und zu `emergency`. Nie in der Datei, wenn keine Art der Tabelle zuerst passt: `office=*`,
+`craft=*`, `shop=car`, `car_repair`, `motorcycle`, `tyres`, `funeral_directors`, `estate_agent`, `glaziery`, `no`,
+`amenity=lawyer`, `notary`, `tax_advisor`. Alles andere mit Namen oder Öffnungszeiten (etwa `amenity=pub`,
+`tourism=hotel`) fehlt ebenfalls und steht im Prüfbericht unter „nicht in der Tabelle“. Ohne Namen fehlen Einträge,
+außer in `everyday` und `emergency` (dann `name` = `""`). Ein Element nur mit `disused:*` (ohne aktiven Schlüssel)
+ist geschlossen und fehlt; kein Wert aus `disused:*` wird übernommen, ebenso nie `operator`, `email`, `contact:email`.
+
+| Feld         | Inhalt |
+|--------------|--------|
+| `id`         | `n…`, `w…` oder `r…` mit der OSM-Nummer |
+| `detail`     | Wert von `shop` bei Art `shop`, sonst `null` |
+| `name`       | `name` wie eingetragen |
+| `x, z`       | Lage in Dezimetern: Punkt; Weg am Mittel seiner Punkte; Relation am Mittel der Punkte ihrer äußeren Wege |
+| `address`    | `addr:street addr:housenumber` (beide nötig), sonst die Adresse des Gebäudes, in dem der Punkt liegt; sonst `null` |
+| `hours`      | `opening_hours` wie eingetragen (ohne Leerzeichen am Rand), sonst `null` |
+| `check`      | `check_date:opening_hours`, sonst `check_date`, sonst `null` |
+| `wheelchair` | `yes`, `no` oder `limited`, sonst `null` |
+| `phone`      | `phone`, sonst `contact:phone`; bei mehreren (`;`) der erste |
+| `website`    | `website`, sonst `contact:website`; nur mit `http://` oder `https://` |
+| `indoor`     | 1 für ein Gebäude, einen Punkt in einem Gebäude (geschlossener Weg oder Multipolygon mit `building`) oder `indoor=yes` / `location=indoor`; `indoor=no` gibt immer 0 |
+| `place`      | bei `supermarket` die Nummer (ab 0) des Eintrags gleicher Art und gleichen Namens in `places-osm.json` höchstens 150 m entfernt, sonst `null`: ein Schild je Ort |
+| `note`       | nur bei `defibrillator`: `defibrillator:location`, sonst `defibrillator:location:de`, sonst `description`; sonst `null` |
+
+Ein Punkt in einem Gebäude, das selbst ein Eintrag mit demselben (nicht leeren) Namen und einer gemeinsamen Gruppe ist,
+bildet mit ihm einen Eintrag: Nummer und Lage des Punkts, seine Merkmale gelten, fehlende kommen vom Gebäude. Nur Orte im
+Ausschnitt. Sortiert nach Art, Name, Lage. Der Prüfbericht (`--pois-report var/pois-report.md`, `make city`) zählt je
+Gruppe und Art und nennt jedes ausgelassene Element mit Grund und jede Zusammenführung.
+
 ## Bushaltestellen (`stops-osm.json`, `stops-avv.json`)
 
 Zwei Dateien, zwei Lizenzen; der Browser verbindet sie über `id`, die Haltestellennummer (die ersten drei Teile von
@@ -209,7 +260,7 @@ Eine Haltestelle mit Linie ohne Gegenstück in `stops-osm.json` zeigt der Browse
 - `tiles`: jede Kachel mit Inhalt, `i`, `j`, `bounds` (`[x0, z0, x1, z1]` in Metern) und die Pfade `lod2`, `osm`
   (fehlt, wenn leer).
 - `startView`: die zwei Startkameras des Entwurfs und die Kacheln, die sie zeigen (siehe `docs/DECISIONS.md`).
-- `trains`, `addresses`, `places`, `paths`, `stops` (`osm` und, mit Fahrplan, `avv`): Pfade der übrigen Dateien.
+- `trains`, `addresses`, `places`, `pois`, `paths`, `stops` (`osm` und, mit Fahrplan, `avv`): Pfade der übrigen Dateien.
 - `stats`: Zählwerte des Laufs (Prüfgrößen aus Abschnitt 6 von `docs/PLAN.md`).
 
 Zwei Läufe auf denselben Eingangsdaten liefern bytegleiche Dateien.

@@ -21,6 +21,7 @@ from scripts.city import build
 from scripts.city.binary import read_header
 from scripts.city.geo import EXTENT, project
 from scripts.city.lod2 import read_lod2
+from scripts.city.osm import read_osm
 from scripts.city.paths import decode_paths
 from scripts.city.tiles import decode_tile
 
@@ -38,6 +39,8 @@ pytestmark = pytest.mark.skipif(
 
 #: Start view budget from the Phase 2 milestone.
 START_VIEW_GZIP_LIMIT = 700_000
+#: Budget of pois-osm.json (filter "Orte") after gzip.
+POIS_GZIP_LIMIT = 25_000
 
 
 @pytest.fixture(scope='module')
@@ -68,6 +71,26 @@ def test_places_for_signs(result: build.BuildResult) -> None:
     }
     assert ['pool', 'Freibad Singoldwelle', -8272, 7135] in data['entries']
     assert sum(1 for entry in data['entries'] if entry[0] == 'playground' and entry[1] != '') == 5
+
+
+def test_places_with_opening_hours(result: build.BuildResult) -> None:
+    # Gezählt am 24.12.2026 im Rohauszug: 141 Elemente mit opening_hours, davon 9 genau 24/7 und 6 mit PH;
+    # 3 Defibrillatoren, 2 Toiletten, 4 Paketstationen, 14 Briefkästen, 4 Apotheken
+    osm = read_osm(OSM)
+    elements = [*osm.node_tags.values(), *(w.tags for w in osm.ways), *(r.tags for r in osm.relations)]
+    hours = [t['opening_hours'] for t in elements if 'opening_hours' in t]
+    assert (len(hours), hours.count('24/7'), sum(1 for h in hours if 'PH' in h)) == (141, 9, 6)
+    expected = {'defibrillator': 3, 'toilets': 2, 'parcel_locker': 4, 'post_box': 14, 'pharmacy': 4}
+    raw = {
+        'defibrillator': sum(1 for t in elements if t.get('emergency') == 'defibrillator'),
+        **{kind: sum(1 for t in elements if t.get('amenity') == kind) for kind in ('toilets', 'parcel_locker', 'post_box', 'pharmacy')},
+    }
+    assert raw == expected
+    poi_file = next(f for f in result.files if f.path == build.POIS_FILE)
+    kinds = [entry[1] for entry in json.loads(poi_file.data)['entries']]
+    assert {kind: kinds.count(kind) for kind in expected} == expected
+    assert poi_file.set == 'osm' and result.manifest['pois'] == build.POIS_FILE
+    assert poi_file.gzip_size <= POIS_GZIP_LIMIT
 
 
 def test_lod2_buildings_in_all_six_tiles() -> None:
@@ -169,7 +192,7 @@ def test_two_builds_are_byte_identical(tmp_path: Path) -> None:
     second = _run_build(tmp_path / 'b', '2')
     assert first == second
     assert 'manifest.json' in first and len(first) > 100
-    assert 'stops-osm.json' in first
+    assert 'stops-osm.json' in first and 'pois-osm.json' in first
     assert ('stops-avv.json' in first) == GTFS.is_file()
 
 

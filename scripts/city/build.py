@@ -3,7 +3,7 @@
 Usage (from the repository root)::
 
     python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city \
-        [--gtfs data/raw/avv/GTFS_AVV.zip --report var/stops-report.md]
+        [--gtfs data/raw/avv/GTFS_AVV.zip --report var/stops-report.md] [--pois-report var/pois-report.md]
 
 Without ``--gtfs`` the bus stops come from OSM alone and ``stops-avv.json`` is not written (no lines shown).
 
@@ -23,7 +23,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import addresses, busreport, gtfs, places, stops, terrain
+from . import addresses, busreport, gtfs, places, pois, stops, terrain
 from .paths import build_paths, encode_paths
 from .binary import FORMAT_VERSION
 from .geo import EXTENT, ORIGIN_LAT, ORIGIN_LON, STEPS_PER_METRE, TILE_SIZE, Extent
@@ -74,6 +74,7 @@ TERRAIN_INFO = {
 PATHS_FILE = 'osm/paths.bin'
 ADDRESS_FILES = {'lod2': 'addresses-lod2.json', 'osm': 'addresses-osm.json'}
 PLACES_FILE = 'places-osm.json'
+POIS_FILE = 'pois-osm.json'
 STOP_FILES = {'osm': 'stops-osm.json', 'avv': 'stops-avv.json'}
 MANIFEST = 'manifest.json'
 
@@ -102,6 +103,8 @@ class BuildResult:
     files: list[OutputFile] = field(default_factory=list)
     manifest: dict[str, Any] = field(default_factory=dict)
     scene: Scene | None = None
+    #: Places with opening hours (pois-osm.json) and what their check report needs; None without OSM data
+    pois: pois.Pois | None = None
 
 
 def _sha256_file(path: Path) -> str:
@@ -122,8 +125,8 @@ def assemble(
     feed: gtfs.Feed | None = None,
     gtfs_input: dict[str, str] | None = None,
 ) -> BuildResult:
-    """Encode tiles, train paths, waterways, addresses, places, bus stops and the height raster and describe them in
-    the manifest."""
+    """Encode tiles, train paths, waterways, addresses, places, places with opening hours, bus stops and the height
+    raster and describe them in the manifest."""
     result = BuildResult(scene=scene)
     tiles = split_scene(scene, extent)
     tile_entries: list[dict[str, Any]] = []
@@ -151,6 +154,13 @@ def assemble(
     meta = {'format': FORMAT_VERSION, 'set': 'osm', **SETS['osm']}
     meta['modified'] = 'Auswahl benannter Orte, Lage als Mittel der Punkte, auf Dezimeter gerundet'
     result.files.append(OutputFile(PLACES_FILE, 'osm', places.encode(named, meta)))
+    result.pois = pois.collect(osm, extent, named) if osm is not None else pois.Pois()
+    meta = {'format': FORMAT_VERSION, 'set': 'osm', **SETS['osm']}
+    meta['modified'] = (
+        'Auswahl von Geschäften, Praxen und Einrichtungen mit Öffnungszeiten wie eingetragen; Lage als Punkt oder Mittel '
+        'der Punkte, auf Dezimeter gerundet; Punkt und Gebäude mit demselben Namen zusammengefasst'
+    )
+    result.files.append(OutputFile(POIS_FILE, 'osm', pois.encode(result.pois, meta)))
     stop_files = _bus_stops(result, osm, extent, feed)
     path_stats: dict[str, int] = {}
     if osm is not None:
@@ -199,6 +209,7 @@ def assemble(
         **({'terrain': _terrain_entry(result.files)} if terrain_data is not None else {}),
         'addresses': ADDRESS_FILES,
         'places': PLACES_FILE,
+        'pois': POIS_FILE,
         **({'stops': stop_files} if stop_files else {}),
         **({'paths': PATHS_FILE} if path_stats else {}),
         'stats': dict(sorted({**scene.stats, **path_stats}.items())),
@@ -301,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--out', required=True, type=Path, help='output directory, e.g. public/city')
     parser.add_argument('--gtfs', type=Path, help='AVV timetable (GTFS zip); without it no lines are shown')
     parser.add_argument('--report', type=Path, help='write the check report of the bus stops (Markdown) here')
+    parser.add_argument('--pois-report', type=Path, help='write the check report of the places with opening hours here')
     parser.add_argument('--today', type=date.fromisoformat, default=None, help='date for the report (default: today)')
     args = parser.parse_args(argv)
     for path in (args.osm, args.lod2):
@@ -314,6 +326,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.report is not None:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(stops_report(args.osm, args.gtfs, args.today or date.today()) + '\n', encoding='utf-8')
+    if args.pois_report is not None and result.pois is not None:
+        args.pois_report.parent.mkdir(parents=True, exist_ok=True)
+        text = pois.report(result.pois, result.manifest['dataDate'])
+        args.pois_report.write_text(text + '\n', encoding='utf-8')
     assert result.scene is not None
     for warning in result.scene.warnings:
         print(f'warning: {warning}', file=sys.stderr)
