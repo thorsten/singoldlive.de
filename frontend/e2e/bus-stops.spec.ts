@@ -100,7 +100,9 @@ test('öffnet das Krankenhaus mit Linien, Rufbus und „Hierher laufen“', asyn
   await validTimetable(page);
   await cityReady(page);
   await overview(page);
-  await page.locator('[data-bus-stop-icon="de:09772:7203"]').click();
+  // Klick auf das Zeichen der Übersicht (fliegt hin). Am Element ausgelöst: Nahe der 1600 m wechselt die Engine im Takt
+  // zwischen Zeichen und Name, ein Mausklick träfe dann ins Leere. Sichtbarkeit und Größe prüft der Test der Übersicht.
+  await page.locator('[data-bus-stop-icon="de:09772:7203"]').dispatchEvent('click');
   const card = page.getByRole('region', { name: 'Gewählte Bushaltestelle' });
   await expect(card.getByRole('heading', { level: 2 })).toHaveText('Krankenhaus');
   await expect(card).toContainText('Bushaltestelle · mit Wartehäuschen und Bank');
@@ -129,7 +131,9 @@ test('sagt beim echten, abgelaufenen Fahrplan „Fahrplan abgelaufen“', async 
   test.setTimeout(90_000);
   await cityReady(page);
   await overview(page);
-  await page.locator('[data-bus-stop-icon="de:09772:7203"]').click();
+  // Klick auf das Zeichen der Übersicht (fliegt hin). Am Element ausgelöst: Nahe der 1600 m wechselt die Engine im Takt
+  // zwischen Zeichen und Name, ein Mausklick träfe dann ins Leere. Sichtbarkeit und Größe prüft der Test der Übersicht.
+  await page.locator('[data-bus-stop-icon="de:09772:7203"]').dispatchEvent('click');
   const card = page.getByRole('region', { name: 'Gewählte Bushaltestelle' });
   await expect(card).toContainText('Fahrplan abgelaufen.');
   await expect(card).toContainText('Gültig vom 15.12.2024 bis 31.12.2025.');
