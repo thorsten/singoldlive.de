@@ -9,7 +9,8 @@
  */
 import { BoxGeometry, CylinderGeometry, InstancedMesh, MeshStandardMaterial, Object3D, type Scene, type Vector3 } from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { MAST, stopSign, type BusStop } from '../busStops';
+import { MAST, nameShownElsewhere, stopSign, type BusStop } from '../busStops';
+import { LANDMARKS } from '../landmarks';
 import type { HeightAt } from '../route/draw';
 
 const TRAIN = '#FFC94D';
@@ -86,9 +87,16 @@ export class BusStops {
     const chip = document.createElement('span');
     chip.className = CHIP;
     chip.innerHTML = BUS_ICON;
-    const text = document.createElement('span');
-    text.textContent = stop.name;
-    visible.append(chip, text);
+    // Am Bahnhof steht der Name schon auf dem festen Schild: nur das Zeichen
+    if (nameShownElsewhere(stop, LANDMARKS)) {
+      // Seitlich versetzt, damit das feste Schild darüber den Chip nicht verdeckt
+      visible.className = `${LABEL} !px-1 mr-28`;
+      visible.append(chip);
+    } else {
+      const text = document.createElement('span');
+      text.textContent = stop.name;
+      visible.append(chip, text);
+    }
     button.append(visible);
     button.addEventListener('click', () => this.onPick(stop, false));
     const label = new CSS2DObject(button);

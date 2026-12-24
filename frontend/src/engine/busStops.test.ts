@@ -4,6 +4,7 @@ import {
   lineDestination,
   loadBusStops,
   localDay,
+  nameShownElsewhere,
   parseBusStops,
   parseRufbus,
   resetBusStops,
@@ -144,6 +145,13 @@ describe('rufbus', () => {
 });
 
 describe('signs and loading', () => {
+  it('leaves the name off when a fixed sign of the same name stands next to the stop', () => {
+    const landmarks = [{ name: 'Bahnhof', x: 401, z: 4 }];
+    expect(nameShownElsewhere({ name: 'Bahnhof', x: 385.5, z: -5 }, landmarks)).toBe(true);
+    expect(nameShownElsewhere({ name: 'Bahnhof', x: 900, z: -5 }, landmarks)).toBe(false);
+    expect(nameShownElsewhere({ name: 'Krankenhaus', x: 401, z: 4 }, landmarks)).toBe(false);
+  });
+
   it('shows the name up to the distance of the places, then only the symbol', () => {
     expect(stopSign(1599)).toBe('label');
     expect(stopSign(1600)).toBe('icon');

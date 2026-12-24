@@ -225,6 +225,17 @@ export function stopSign(distance: number): 'label' | 'icon' {
   return distance < STOP_LABEL_DISTANCE ? 'label' : 'icon';
 }
 
+/** Ein festes Ortsschild gleichen Namens näher als so viele Meter: Der Mast trägt dann nur das Bus-Zeichen */
+export const SAME_SIGN_DISTANCE = 120;
+
+/**
+ * Steht schon ein festes Schild gleichen Namens daneben (der Bahnhof): Dann zeigt der Mast nur das Bus-Zeichen, damit
+ * nicht zweimal „Bahnhof“ übereinander steht. landmarks: Name und Lage der festen Schilder (engine/landmarks.ts).
+ */
+export function nameShownElsewhere(stop: Pick<BusStop, 'name' | 'x' | 'z'>, landmarks: readonly { name: string; x: number; z: number }[]): boolean {
+  return landmarks.some((landmark) => landmark.name === stop.name && Math.hypot(landmark.x - stop.x, landmark.z - stop.z) < SAME_SIGN_DISTANCE);
+}
+
 /** Höhe des Masts und des Schilds darauf (Meter) */
 export const MAST = { height: 3.2, radius: 0.08, plate: 0.7 } as const;
 
