@@ -1,0 +1,7 @@
+﻿route_id,service_id,trip_id,trip_headsign,direction_id,block_id,wheelchair_accessible,bikes_allowed
+"r704","T0","t1","Schwabm., Bahnhof","0","","2","2"
+"r704","T0","t2","Schwabm., Bahnhof","0","","2","2"
+"r704","T0","t3","Schwabm., Bahnhof","0","","2","2"
+"r704","T2","t4","Gessertshausen, Bahnhof","1","","2","2"
+"r702","T0+ss","t5","Gennach","0","","2","2"
+"r799","T0","t6","Augsburg, Hbf","0","","2","2"

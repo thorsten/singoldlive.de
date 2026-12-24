@@ -1,0 +1,6 @@
+﻿stop_id,stop_name,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station,wheelchair_boarding
+"de:09772:7203:0:A","Schwabm., Krankenhaus A","48.17549640","10.74686016","","","","","0"
+"de:09772:7203:0:B","Schwabm., Krankenhaus B","48.17531069","10.74697694","","","","","0"
+"de:09772:7200:31:a","Schwabm., Bahnhof 31 B","48.17863528","10.76765615","","","","","0"
+"de:09772:7299:0:A","Schwabmünchen, Teststr. A","48.17700000","10.75500000","","","","","0"
+"de:09761:100:31:A","Augsburg, Hbf","48.36530000","10.88560000","","","","","0"

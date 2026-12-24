@@ -26,8 +26,10 @@ gegeneinander.
 | `addresses-lod2.json`        | amtliche Adressen aus LoD2 (xAL)                      | CC BY 4.0  |
 | `addresses-osm.json`         | Adressen aus OpenStreetMap, auch an LoD2-Gebäuden     | ODbL 1.0   |
 | `places-osm.json`            | Orte für Schilder: Supermärkte, Schulen, Bäder, Sporthallen, Spielplätze | ODbL 1.0 |
+| `stops-osm.json`             | Bushaltestellen: Lage, Name, Wartehäuschen, Bank, Barrierefreiheit | ODbL 1.0 |
+| `stops-avv.json`             | Linien je Haltestelle aus dem Fahrplan des AVV, Gültigkeit; fehlt ohne Fahrplan | CC BY 4.0 |
 
-Kacheln ohne Inhalt fehlen. LoD2 und OSM stehen nie in derselben Datei. Die Kacheldateien enthalten keine Adressen;
+Kacheln ohne Inhalt fehlen. LoD2, OSM und der Fahrplan des AVV stehen nie in derselben Datei. Die Kacheldateien enthalten keine Adressen;
 die Adressdateien zeigen auf die Gebäude und werden erst bei Suche oder Klick geladen.
 
 ## Binärdateien (`*.bin`)
@@ -154,6 +156,44 @@ sind ein Ort (Mittel der Lagen). Ein Gelände (Weg ohne `building`) näher als 1
 bekommt keinen eigenen Eintrag. Spielplätze werden weder zusammengefasst noch als Gelände weggelassen: Jeder
 eingetragene hat einen Eintrag. Nur Orte im Ausschnitt. Sortiert nach Art, Name, Lage.
 
+## Bushaltestellen (`stops-osm.json`, `stops-avv.json`)
+
+Zwei Dateien, zwei Lizenzen; der Browser verbindet sie über `id`, die Haltestellennummer (die ersten drei Teile von
+`ref:IFOPT` bzw. `stop_id`, etwa `de:09772:7203`).
+
+```json
+{
+ "format": 1, "set": "osm", "license": "ODbL 1.0", "attribution": "…",
+ "fields": ["id", "name", "x", "z", "shelter", "bench", "wheelchair"],
+ "entries": [["de:09772:7203", "Krankenhaus", -11588, 3435, "yes", "yes", null], …]
+}
+```
+
+Ein Eintrag je Haltestelle, nicht je Steig (`scripts/city/stops.py`): Steige (`public_transport=platform`,
+`highway=bus_stop` oder `platform`, ohne Bahnsteige) mit gleicher Nummer gehören zusammen, Steige ohne Nummer zur
+Haltestelle gleichen Namens im Umkreis von 400 m; sonst ist `id` `name:<Name>`. `name` ohne „Schwabmünchen “ oder
+„Schwabmünchen, “ davor und ohne Buchstaben des Steigs, der häufigste Name gewinnt. `x, z` (Dezimeter) ist das Mittel
+der Steige; ein Steig über 150 m vom Median der übrigen zählt nicht mit, Haltestellenpositionen nur ohne Steig.
+`shelter` und `bench`: `yes` (jeder Steig), `some` (mindestens einer), `no` (jeder Steig sagt nein) oder `null`.
+`wheelchair` nur, wenn alle Steige dasselbe sagen, sonst `null`. Mit Fahrplan stehen nur Haltestellen darin, an denen
+laut Fahrplan eine Linie fährt (oder die in `CONFIRMED_WITHOUT_LINES` bestätigt sind); ohne Fahrplan alle benannten.
+
+```json
+{
+ "format": 1, "set": "avv", "license": "CC BY 4.0", "attribution": "Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY 4.0, bearbeitet",
+ "validFrom": "2024-12-15", "validTo": "2025-12-31",
+ "fields": ["id", "name", "x", "z", "lines", "osm"], "lineFields": ["ref", "to", "schoolOnly"],
+ "entries": [["de:09772:7203", "Krankenhaus", -12160, 3720, [["704", ["Gessertshausen Bahnhof", "Schwabmünchen Bahnhof"], 0], …], null], …]
+}
+```
+
+Alle Haltestellen des Fahrplans im Ausschnitt (`scripts/city/gtfs.py`), `x, z` als Mittel ihrer Steige laut Fahrplan.
+`lines` je Linie: Nummer, bis zu zwei Ziele (häufigstes zuerst, gewichtet mit den Verkehrstagen, Abkürzungen
+ausgeschrieben), `schoolOnly` 1, wenn jede gezählte Fahrt nur an Schultagen fährt (`+ss` in der `service_id`). Fahrten,
+bei denen man an der Haltestelle nur aussteigen darf (`pickup_type` 1 oder Endhalt), zählen dort nicht. `validFrom`
+und `validTo`: erster und letzter Verkehrstag nach `calendar.txt` und `calendar_dates.txt`. `osm` nennt die `id` einer
+OSM-Haltestelle ohne Nummer, die über gleichen Namen und höchstens 60 m Abstand dazugehört, sonst `null`.
+
 ## `manifest.json`
 
 - `format`, `dataVersion` (die ersten 16 Hexzeichen des SHA-256 über alle Pfade und Prüfsummen), `dataDate`
@@ -164,7 +204,7 @@ eingetragene hat einen Eintrag. Nur Orte im Ausschnitt. Sortiert nach Art, Name,
 - `tiles`: jede Kachel mit Inhalt, `i`, `j`, `bounds` (`[x0, z0, x1, z1]` in Metern) und die Pfade `lod2`, `osm`
   (fehlt, wenn leer).
 - `startView`: die zwei Startkameras des Entwurfs und die Kacheln, die sie zeigen (siehe `docs/DECISIONS.md`).
-- `trains`, `addresses`, `places`, `paths`: Pfade der übrigen Dateien.
+- `trains`, `addresses`, `places`, `paths`, `stops` (`osm` und, mit Fahrplan, `avv`): Pfade der übrigen Dateien.
 - `stats`: Zählwerte des Laufs (Prüfgrößen aus Abschnitt 6 von `docs/PLAN.md`).
 
 Zwei Läufe auf denselben Eingangsdaten liefern bytegleiche Dateien.

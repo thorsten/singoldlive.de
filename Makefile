@@ -61,8 +61,12 @@ var/venv/bin/python: scripts/city/requirements.txt
 	var/venv/bin/python -m pip install --quiet -r scripts/city/requirements.txt
 	touch var/venv/bin/python
 
-city: var/venv/bin/python ## Stadtdaten aus data/raw (OSM und LoD2) nach public/city bauen
-	var/venv/bin/python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city
+# Mit data/raw/avv/GTFS_AVV.zip kommen die Buslinien dazu und der Prüfbericht der Haltestellen nach var/stops-report.md
+GTFS := $(wildcard data/raw/avv/GTFS_AVV.zip)
+
+city: var/venv/bin/python ## Stadtdaten aus data/raw (OSM, LoD2, Fahrplan des AVV) nach public/city bauen
+	var/venv/bin/python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city \
+		$(if $(GTFS),--gtfs $(GTFS) --report var/stops-report.md)
 	var/venv/bin/python -m scripts.city.digest public/city frontend/src/engine/city-digest.json
 
 city-test: var/venv/bin/python ## pytest der Stadtdaten (Prüfgrößen aus Abschnitt 6 nur mit data/raw)

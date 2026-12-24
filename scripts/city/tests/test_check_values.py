@@ -28,6 +28,8 @@ from .conftest import REPO, raw_dir
 
 OSM = raw_dir() / 'map.osm'
 LOD2 = raw_dir() / 'schwabmuenchen-lod2.zip'
+#: Optional: the AVV timetable (bus lines); without it the build leaves stops-avv.json out
+GTFS = raw_dir() / 'avv' / 'GTFS_AVV.zip'
 
 pytestmark = pytest.mark.skipif(
     not (OSM.is_file() and LOD2.is_file()),
@@ -151,6 +153,8 @@ def test_start_view_under_budget(result: build.BuildResult) -> None:
 def _run_build(out: Path, hash_seed: str) -> dict[str, str]:
     env = dict(os.environ, PYTHONHASHSEED=hash_seed)
     command = [sys.executable, '-m', 'scripts.city.build', '--osm', str(OSM), '--lod2', str(LOD2), '--out', str(out)]
+    if GTFS.is_file():
+        command += ['--gtfs', str(GTFS)]
     subprocess.run(command, cwd=REPO, env=env, check=True, capture_output=True)
     return {
         str(p.relative_to(out)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.rglob('*')) if p.is_file()
@@ -162,6 +166,8 @@ def test_two_builds_are_byte_identical(tmp_path: Path) -> None:
     second = _run_build(tmp_path / 'b', '2')
     assert first == second
     assert 'manifest.json' in first and len(first) > 100
+    assert 'stops-osm.json' in first
+    assert ('stops-avv.json' in first) == GTFS.is_file()
 
 
 def _near(value: float, expected: float, tolerance: float = 0.03) -> bool:

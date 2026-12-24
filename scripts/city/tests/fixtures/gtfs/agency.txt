@@ -1,0 +1,2 @@
+﻿agency_id,agency_name,agency_url,agency_timezone,agency_lang,agency_phone
+"AVV","AVV","https://www.avv-augsburg.de/","Europe/Berlin","DE",""

@@ -56,6 +56,18 @@ jobs:
           grep -q '<osm' data/raw/map.osm
           sha256sum data/raw/map.osm
 
+      # Fahrplan des AVV (GTFS) für die Buslinien; fehlt er auf daten-lod2, stehen die Haltestellen ohne Linien da
+      - name: AVV timetable from daten-lod2
+        run: |
+          if git cat-file -e FETCH_HEAD:avv/GTFS_AVV.zip 2>/dev/null; then
+            mkdir -p data/raw/avv
+            git cat-file blob FETCH_HEAD:avv/GTFS_AVV.zip > data/raw/avv/GTFS_AVV.zip
+            sha256sum data/raw/avv/GTFS_AVV.zip
+            echo "GTFS_SOURCE=avv/GTFS_AVV.zip vom Branch daten-lod2" >> "$GITHUB_ENV"
+          else
+            echo "GTFS_SOURCE=fehlt, Haltestellen ohne Linien" >> "$GITHUB_ENV"
+          fi
+
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -67,8 +79,10 @@ jobs:
       - name: Build public/city
         run: |
           mkdir -p var
+          gtfs=()
+          if [ -f data/raw/avv/GTFS_AVV.zip ]; then gtfs=(--gtfs data/raw/avv/GTFS_AVV.zip --report var/stops-report.md); fi
           python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip \
-            --out public/city > var/city-build.json
+            --out public/city "${gtfs[@]}" > var/city-build.json
           cat var/city-build.json
           # Prüfsummen für den Decoder im Frontend (frontend/src/engine/decode.test.ts)
           python -m scripts.city.digest public/city frontend/src/engine/city-digest.json
@@ -107,6 +121,7 @@ jobs:
             echo
             echo "- LoD2: \`schwabmuenchen-lod2.zip\` vom Branch \`daten-lod2\`"
             echo "- OSM: ${OSM_SOURCE}"
+            echo "- Fahrplan des AVV: ${GTFS_SOURCE}"
             echo "- Tests: ${TEST_OUTCOME}"
             echo
             echo '<details><summary>Zählwerte und Größen</summary>'
@@ -116,6 +131,13 @@ jobs:
             echo '```'
             echo '</details>'
             echo
+            if [ -f var/stops-report.md ]; then
+              echo '<details><summary>Prüfbericht Bushaltestellen</summary>'
+              echo
+              cat var/stops-report.md
+              echo '</details>'
+              echo
+            fi
             echo '<details><summary>pytest</summary>'
             echo
             echo '```'

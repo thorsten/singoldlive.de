@@ -1,0 +1,4 @@
+﻿route_id,agency_id,route_short_name,route_long_name,route_type,route_color,route_text_color
+"r704","","704","Schwabmünchen - Gessertshausen","3","",""
+"r702","","702","Schwabmünchen - Gennach","3","",""
+"r799","","799","Testlinie","3","",""

@@ -2,7 +2,10 @@
 
 Usage (from the repository root)::
 
-    python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city
+    python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city \
+        [--gtfs data/raw/avv/GTFS_AVV.zip --report var/stops-report.md]
+
+Without ``--gtfs`` the bus stops come from OSM alone and ``stops-avv.json`` is not written (no lines shown).
 
 Two runs on the same inputs produce byte-identical files: random numbers use a fixed seed, all lists are written in
 a defined order, and nothing depends on the clock or the machine.
@@ -16,10 +19,11 @@ import hashlib
 import json
 import sys
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import addresses, places
+from . import addresses, busreport, gtfs, places, stops
 from .paths import build_paths, encode_paths
 from .binary import FORMAT_VERSION
 from .geo import EXTENT, ORIGIN_LAT, ORIGIN_LON, STEPS_PER_METRE, TILE_SIZE, Extent
@@ -46,12 +50,21 @@ SETS: dict[str, dict[str, str]] = {
         'attributionUrl': 'https://www.openstreetmap.org/copyright',
         'modified': 'vereinfacht, auf Dezimeter gerundet, in Kacheln geteilt; Bäume teils ergänzt (gezeichnet)',
     },
+    'avv': {
+        'source': 'Fahrplan des Augsburger Verkehrs- und Tarifverbunds (GTFS)',
+        'license': 'CC BY 4.0',
+        'licenseUrl': 'https://creativecommons.org/licenses/by/4.0/',
+        'attribution': 'Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY 4.0, bearbeitet',
+        'attributionUrl': 'https://www.avv-augsburg.de',
+        'modified': 'Linien je Haltestelle zusammengefasst, Ziele ausgeschrieben, Lage auf Dezimeter gerundet',
+    },
 }
 
 TRAINS_FILE = 'osm/trains.bin'
 PATHS_FILE = 'osm/paths.bin'
 ADDRESS_FILES = {'lod2': 'addresses-lod2.json', 'osm': 'addresses-osm.json'}
 PLACES_FILE = 'places-osm.json'
+STOP_FILES = {'osm': 'stops-osm.json', 'avv': 'stops-avv.json'}
 MANIFEST = 'manifest.json'
 
 
@@ -95,8 +108,10 @@ def assemble(
     osm_input: dict[str, str],
     lod2_inputs: list[GmlSource],
     osm: OsmData | None = None,
+    feed: gtfs.Feed | None = None,
+    gtfs_input: dict[str, str] | None = None,
 ) -> BuildResult:
-    """Encode tiles, train paths, addresses and places and describe them in the manifest."""
+    """Encode tiles, train paths, addresses, places and bus stops and describe them in the manifest."""
     result = BuildResult(scene=scene)
     tiles = split_scene(scene, extent)
     tile_entries: list[dict[str, Any]] = []
@@ -121,6 +136,7 @@ def assemble(
     meta = {'format': FORMAT_VERSION, 'set': 'osm', **SETS['osm']}
     meta['modified'] = 'Auswahl benannter Orte, Lage als Mittel der Punkte, auf Dezimeter gerundet'
     result.files.append(OutputFile(PLACES_FILE, 'osm', places.encode(named, meta)))
+    stop_files = _bus_stops(result, osm, extent, feed)
     path_stats: dict[str, int] = {}
     if osm is not None:
         network = build_paths(osm)
@@ -130,8 +146,10 @@ def assemble(
 
     available: list[Tile] = [(e['i'], e['j']) for e in tile_entries]
     start = start_tiles(available)
-    sets: dict[str, Any] = {name: dict(info) for name, info in SETS.items()}
+    sets: dict[str, Any] = {name: dict(info) for name, info in SETS.items() if name != 'avv' or 'avv' in stop_files}
     sets['osm']['inputs'] = [osm_input]
+    if 'avv' in sets:
+        sets['avv']['inputs'] = [gtfs_input or {}]
     sets['lod2']['inputs'] = [{'name': s.name, 'sha256': s.sha256} for s in lod2_inputs]
     digest = hashlib.sha256()
     for f in result.files:
@@ -164,19 +182,49 @@ def assemble(
         'trains': TRAINS_FILE,
         'addresses': ADDRESS_FILES,
         'places': PLACES_FILE,
+        **({'stops': stop_files} if stop_files else {}),
         **({'paths': PATHS_FILE} if path_stats else {}),
         'stats': dict(sorted({**scene.stats, **path_stats}.items())),
     }
     return result
 
 
-def build(osm_path: Path, lod2_path: Path, extent: Extent = EXTENT) -> BuildResult:
-    """Read both inputs and assemble all output files in memory."""
+def _bus_stops(result: BuildResult, osm: OsmData | None, extent: Extent, feed: gtfs.Feed | None) -> dict[str, str]:
+    """Write stops-osm.json (stops with a sign) and, with a timetable, stops-avv.json; returns the written files."""
+    if osm is None:
+        return {}
+    found = stops.collect(osm, extent)
+    avv = gtfs.collect(feed, extent) if feed is not None else None
+    linked = busreport.link(found.stops, avv) if avv is not None else None
+    meta = {'format': FORMAT_VERSION, 'set': 'osm', **SETS['osm']}
+    meta['modified'] = 'Steige je Haltestelle zusammengefasst, Lage als Mittel der Steige, auf Dezimeter gerundet; ' + (
+        'nur Haltestellen mit Linie im Fahrplan' if avv is not None else 'alle benannten Haltestellen (kein Fahrplan)'
+    )
+    result.files.append(OutputFile(STOP_FILES['osm'], 'osm', stops.encode(busreport.with_sign(found.stops, linked), meta)))
+    if feed is None or avv is None:
+        return {'osm': STOP_FILES['osm']}
+    meta = {'format': FORMAT_VERSION, 'set': 'avv', **SETS['avv']}
+    result.files.append(OutputFile(STOP_FILES['avv'], 'avv', gtfs.encode(avv, gtfs.validity(feed), meta)))
+    return dict(STOP_FILES)
+
+
+def build(osm_path: Path, lod2_path: Path, extent: Extent = EXTENT, gtfs_path: Path | None = None) -> BuildResult:
+    """Read the inputs and assemble all output files in memory."""
     osm = read_osm(osm_path)
     lod2, sources = read_lod2(lod2_path)
     scene = build_scene(osm, lod2, extent)
     osm_input = {'name': osm_path.name, 'sha256': _sha256_file(osm_path), 'latestTimestamp': osm.latest_timestamp}
-    return assemble(scene, extent, osm_input, sources, osm)
+    feed = gtfs.read_feed(gtfs_path) if gtfs_path is not None else None
+    gtfs_input = {'name': gtfs_path.name, 'sha256': _sha256_file(gtfs_path)} if gtfs_path is not None else None
+    return assemble(scene, extent, osm_input, sources, osm, feed, gtfs_input)
+
+
+def stops_report(osm_path: Path, gtfs_path: Path | None, today: date, extent: Extent = EXTENT) -> str:
+    """Check report of the bus stops (busreport.report) for the given inputs."""
+    feed = gtfs.read_feed(gtfs_path) if gtfs_path is not None else None
+    avv = gtfs.collect(feed, extent) if feed is not None else None
+    valid = gtfs.validity(feed) if feed is not None else None
+    return busreport.report(stops.collect(read_osm(osm_path), extent), avv, feed, valid, today)
 
 
 def write(result: BuildResult, out: Path) -> None:
@@ -186,6 +234,9 @@ def write(result: BuildResult, out: Path) -> None:
         if directory.is_dir():
             for stale in directory.glob('*.bin'):
                 stale.unlink()
+    if STOP_FILES['avv'] not in {f.path for f in result.files} and (out / STOP_FILES['avv']).is_file():
+        # Without a timetable no lines: an old file would otherwise stay next to the new manifest
+        (out / STOP_FILES['avv']).unlink()
     for f in result.files:
         target = out / f.path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -222,12 +273,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--osm', required=True, type=Path, help='OpenStreetMap XML extract (map.osm)')
     parser.add_argument('--lod2', required=True, type=Path, help='LoD2 CityGML tiles: zip file or directory')
     parser.add_argument('--out', required=True, type=Path, help='output directory, e.g. public/city')
+    parser.add_argument('--gtfs', type=Path, help='AVV timetable (GTFS zip); without it no lines are shown')
+    parser.add_argument('--report', type=Path, help='write the check report of the bus stops (Markdown) here')
+    parser.add_argument('--today', type=date.fromisoformat, default=None, help='date for the report (default: today)')
     args = parser.parse_args(argv)
     for path in (args.osm, args.lod2):
         if not path.exists():
             parser.error(f'input not found: {path}')
-    result = build(args.osm, args.lod2)
+    if args.gtfs is not None and not args.gtfs.exists():
+        print(f'warning: timetable not found: {args.gtfs}; bus stops without lines', file=sys.stderr)
+        args.gtfs = None
+    result = build(args.osm, args.lod2, gtfs_path=args.gtfs)
     write(result, args.out)
+    if args.report is not None:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(stops_report(args.osm, args.gtfs, args.today or date.today()) + '\n', encoding='utf-8')
     assert result.scene is not None
     for warning in result.scene.warnings:
         print(f'warning: {warning}', file=sys.stderr)
