@@ -13,7 +13,7 @@ endif
 export UID := $(shell id -u)
 export GID := $(shell id -g)
 
-.PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
+.PHONY: deps help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
         npm-install npm-test npm-coverage typecheck check check-browser precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily samples \
         city city-test prototype prototype-serve og-image icons terrain-shots terrain-measure
 
@@ -111,6 +111,18 @@ fmt-check: ## Mago Format prüfen, ohne zu schreiben
 analyze: ## Mago Analyse
 	$(PHP) vendor/bin/mago analyze
 
+# Abhängigkeiten nachziehen, sobald sich eine Lock-Datei geändert hat (Stempel in var/, nicht versioniert): Nach einem
+# Wechsel des Branches scheiterten Checks sonst an fehlenden Paketen (24.12.2026: „Cannot find module 'opening_hours'“)
+deps: var/.deps-composer var/.deps-npm ## Composer und npm installieren, wenn sich composer.lock oder package-lock.json geändert hat
+
+var/.deps-composer: composer.lock
+	$(PHP) composer install
+	@mkdir -p var && touch $@
+
+var/.deps-npm: frontend/package-lock.json
+	$(MAKE) npm-install
+	@mkdir -p var && touch $@
+
 npm-install: ## npm-Abhängigkeiten im laufenden node-Service neu installieren (nach make up)
 ifdef LOCAL
 	$(NODE) npm install
@@ -154,7 +166,7 @@ lighthouse: ## Lighthouse-Budget (Performance, Barrierefreiheit, Best Practices)
 commitlint: ## Commit-Nachrichten wie die CI prüfen: MSG=<Datei relativ zum Repo> oder FROM=<sha> TO=<sha>
 	$(NODE) npx --no-install commitlint --config ../commitlint.config.mjs $(if $(MSG),--edit $(MSG),--from $(FROM) --to $(TO))
 
-precommit: lint fmt-check analyze typecheck ## Schnelle Checks vor jedem Commit (Git-Hook pre-commit)
+precommit: deps lint fmt-check analyze typecheck ## Schnelle Checks vor jedem Commit (Git-Hook pre-commit)
 
 # Lighthouse-Läufe je Seite in make check; die CI nimmt die drei aus frontend/lighthouserc.json
 LH_RUNS ?= 1
@@ -166,7 +178,7 @@ check-browser: ## Vite-Build einmal, darauf Playwright und das Lighthouse-Budget
 
 # Merkt sich nach Erfolg den geprüften Stand (Tree von HEAD) in var/check-passed; der Hook pre-push überspringt
 # make check, wenn genau dieser Stand gepusht wird. Nur bei sauberem Arbeitsbaum und nicht mit LOCAL=1 (Ersatzchecks).
-check: lint fmt-check analyze migrations-check coverage typecheck npm-coverage city-test check-browser ## Alles prüfen, was auch die CI prüft (Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
+check: deps lint fmt-check analyze migrations-check coverage typecheck npm-coverage city-test check-browser ## Alles prüfen, was auch die CI prüft (Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
 ifndef LOCAL
 	@mkdir -p var; if [ -z "$$(git status --porcelain)" ]; then git rev-parse 'HEAD^{tree}' > var/check-passed; echo "✓ make check: Stand gemerkt, der nächste Push dieses Stands prüft nicht noch einmal"; else rm -f var/check-passed; echo "✓ make check (Arbeitsbaum nicht sauber: Stand nicht gemerkt)"; fi
 endif
