@@ -124,7 +124,8 @@ export class BusStops {
   show(camera: Vector3): boolean {
     let changed = false;
     for (const sign of this.signs) {
-      const near = stopSign(Math.hypot(camera.x - sign.stop.x, camera.y, camera.z - sign.stop.z)) === 'label';
+      const shown = sign.label.visible && !sign.icon.visible ? 'label' : sign.icon.visible && !sign.label.visible ? 'icon' : null;
+      const near = stopSign(Math.hypot(camera.x - sign.stop.x, camera.y, camera.z - sign.stop.z), shown) === 'label';
       if (sign.label.visible !== near || sign.icon.visible === near) {
         sign.label.visible = near;
         sign.icon.visible = !near;

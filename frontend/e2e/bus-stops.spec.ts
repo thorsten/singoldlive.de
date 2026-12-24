@@ -27,8 +27,12 @@ async function overview(page: Page) {
     const inside = box !== null && box.x > 0 && box.y > 80 && box.x + box.width < size.width && box.y + box.height < size.height - 140;
     // Im Bild und weit genug weg, dass das Zeichen (nicht der Name) steht: auch nach einem Takt der Engine noch so
     if (inside && (await icon.isVisible())) {
+      // Eine Stufe weiter weg als nötig, damit das Zeichen auch nach kleinen Bewegungen der Kamera stehen bleibt
+      await canvas.focus();
+      await page.keyboard.press('-');
       await page.waitForTimeout(900);
-      if (await icon.isVisible()) {
+      const again = await icon.boundingBox();
+      if ((await icon.isVisible()) && again !== null && again.x > 0 && again.y > 80 && again.x + again.width < size.width && again.y + again.height < size.height - 140) {
         return;
       }
     }

@@ -174,6 +174,13 @@ describe('signs and loading', () => {
     expect(stopSign(1600)).toBe('icon');
   });
 
+  it('keeps the current sign within 100 m of the border, so it does not flicker', () => {
+    expect(stopSign(1650, 'label')).toBe('label');
+    expect(stopSign(1700, 'label')).toBe('icon');
+    expect(stopSign(1550, 'icon')).toBe('icon');
+    expect(stopSign(1499, 'icon')).toBe('label');
+  });
+
   it('loads both files once and lets the timetable be missing', async () => {
     const fetcher = vi.fn((url: string) =>
       Promise.resolve(url.endsWith('stops-osm.json') ? new Response(JSON.stringify(OSM)) : new Response('fehlt', { status: 404 })),

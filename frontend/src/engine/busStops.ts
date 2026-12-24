@@ -240,7 +240,20 @@ export function telHref(phone: string): string {
 /** Bis zu diesem Abstand der Kamera steht der Name am Mast (wie bei den Orten), darüber nur das Zeichen */
 export const STOP_LABEL_DISTANCE = 1600;
 
-export function stopSign(distance: number): 'label' | 'icon' {
+/** Spielraum um die Grenze (Meter): Erst darunter kommt der Name, erst darüber wieder das Zeichen, damit nichts flackert */
+export const STOP_LABEL_HYSTERESIS = 100;
+
+/**
+ * Name oder Zeichen bei diesem Abstand. Mit dem bisherigen Zustand (shown) gilt ein Spielraum um die Grenze: Kleine
+ * Bewegungen der Kamera nahe 1600 m schalten nicht hin und her.
+ */
+export function stopSign(distance: number, shown: 'label' | 'icon' | null = null): 'label' | 'icon' {
+  if (shown === 'label') {
+    return distance < STOP_LABEL_DISTANCE + STOP_LABEL_HYSTERESIS ? 'label' : 'icon';
+  }
+  if (shown === 'icon') {
+    return distance < STOP_LABEL_DISTANCE - STOP_LABEL_HYSTERESIS ? 'label' : 'icon';
+  }
   return distance < STOP_LABEL_DISTANCE ? 'label' : 'icon';
 }
 
