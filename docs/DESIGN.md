@@ -86,7 +86,9 @@ Entwurf: https://claude.ai/artifact/6TBgYEHKKHEH84s6AHi6Fy (Quelltext `desktop.d
 - **Kamera.** Haus und Route liegen in der Mitte des freien Teils: zwischen Leiste und Blatt, am Desktop rechts neben
   der Karte (`camera.ts`, `freeInsets`, `framedView`). Dort steht auch die Marke der Tastaturbedienung.
 - **Gemessen** (Playwright, `e2e/house-card.spec.ts`, Haus ohne Anlage): Startansicht am Desktop 196 px (Grenze 210),
-  Blatt bei 390 × 844 238 px (Grenze 260), bei 360 × 640 254 px, im Querformat 844 × 390 196 px.
+  Blatt bei 390 × 844 239 px (Grenze 260), bei 360 × 640 255 px, im Querformat 844 × 390 196 px; mit geschätzter Höhe
+  und Adresse aus OSM 196 px und 255 px. Eine Adresse aus OSM nennt die Quellenzeile („Karte und Adresse ©
+  OpenStreetMap-Mitwirkende“), keine eigene Zeile in der Karte.
 - **Bewegung.** Karte und Blatt blenden in 0,22 s ein; mit `prefers-reduced-motion` ohne Gleiten.
 
 ## Bedienung und Barrierefreiheit

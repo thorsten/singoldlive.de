@@ -976,19 +976,27 @@ docs/DESIGN.md, Abschnitt „Hauskarte“. Abgelöst sind `HouseFinder`, `Picked
 - **Abdeckung.** Keine neue Ausnahme: `Engine.ts` und `Landmarks.ts` gehören zum WebGL-Teil, die Rechnung
   (`freeInsets`, `framedView`, `coveredShare`) ist getestet.
 - **Bildschirmfotos** (`e2e/house-card.spec.ts`, vier Ansichten in 390 × 844, 360 × 640, 844 × 390 und 1440 × 900)
-  verglichen mit Maßen, Farben und Texten aus dem Quelltext des Entwurfs; den Entwurf selbst kann der Test nicht
-  zeichnen (`support.js` und Hintergrundbild fehlen). Abweichungen:
-  - Desktop: „Los um … Uhr“ und „etwa 23 min, 1,8 km“ passen in einer Zeile nur knapp; ist es zu eng, rutscht die
-    Dauer in die nächste Zeile statt die Uhrzeit zu brechen.
-  - 360 × 640: Das Blatt erreicht 45 % (288 px) schon in „Anderer Weg“ und „Zum Bahnhof“; Quellenzeile und Links
-    liegen dann unter dem Rollrand.
-  - Querformat 844 × 390: Die Karte rollt ab 250 px Höhe; eine lange Route reicht bis an den rechten Rand.
-  - Das Zeichen im Kopf ist 28 px groß wie im Entwurf, der Schriftzug „SingoldLive“ daneben entfällt (der Knopf heißt
-    für Screenreader weiter „SingoldLive: ganze Stadt zeigen“).
-  - „Dach drehen“ steht als eigener breiter Knopf unter den Seiten (im Entwurf nicht gezeichnet).
-  - Bei geschätzter Höhe bricht „Mein Haus · etwa 5,7 m hoch (geschätzt)“ in zwei Zeilen; die Karte wird dann 22 px
-    höher (die Grenze von 210 px gilt für das amtlich vermessene Haus ohne Anlage).
+  neben den Entwurf gelegt. Den Entwurf zeichnet ein kleiner Renderer ohne `support.js` (wertet `{{ }}`, `sc-if` und
+  `sc-for` der `.dc.html` aus, Schriften aus dem eigenen Build, Stadt als graue Fläche); Telefon-Entwurf für 390 × 844
+  und 360 × 640, Desktop-Entwurf für 1440 × 900 und das Querformat. Gleich sind Aufbau, Maße, Farben, Texte und
+  Reihenfolge. Abweichungen:
+  - Kurze Überschrift: Die e2e-Fixture hat noch kein `short`, darum steht in den Fotos der lange Text.
+  - Startansicht: Das Foto zeigt ein fremdes Haus, darum ohne Stern-Füllung und ohne „Solarmodule“ („Anderer Weg“
+    nimmt die ganze Breite, wie verlangt); der Entwurf zeigt das gemerkte Haus.
+  - Solarmodule: Das Testhaus (Altmühlstraße 6) hat nur eine sonnige Dachseite, darum nur „Keine“ und „Sonnenseite“,
+    dazu „Dach drehen“ (geschätztes Dach) als breiter Knopf; der Entwurf zeigt vier Seiten.
+  - Zum Bahnhof: Ist die Zeile zu eng, rutscht die Dauer unter „Los um … Uhr“; im Entwurf bricht bei 360 px die
+    Uhrzeit. Das Ziel heißt wie in den Abfahrten („Augsburg Hbf“).
+  - Anderer Weg: Unter den Feldern steht ein Hinweis, solange das Ziel fehlt; die Suchfelder zeigen das ×
+    des Browsers zum Leeren. Am Telefon gibt es keinen eigenen Entwurf für diese Ansicht.
+  - Querformat 844 × 390: Im Entwurf überdeckt die Werteleiste die Karte; die Umsetzung blendet die Werte bei offener
+    Karte aus, die Karte rollt ab 250 px Höhe. Eine lange Route reicht bis an den rechten Rand.
+  - Quellenzeile: „Gebäude und Adressen“; bei einer Adresse aus OSM „Karte und Adresse © OpenStreetMap-Mitwirkende“.
+    Am Telefon wird sie dadurch dreizeilig.
   - Am Bahnhof überdeckt das Schild „Bahnsteig“ der Route das Ortsschild „Bahnhof“ teilweise (schon vor der Hauskarte so).
+- **Höhenzeile.** Stern und × ragen über die Zeile der Überschrift hinaus (44 px Tippfläche), die Höhe darunter hat
+  die ganze Breite: Auch „Mein Haus · etwa 5,7 m hoch (geschätzt)“ bleibt einzeilig. Gemessen mit dem geschätzten Haus:
+  Desktop 196 px, Telefon 255 px; mit dem vermessenen Haus 196 px und 239 px.
 - **Offen für den Betreiber:** am echten Telefon Wischen, Bildschirmtastatur bei „Anderer Weg“ und die Kurzformen der
   Überschrift ansehen.
 
