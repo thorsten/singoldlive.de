@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  # Für das Issue nach einem fehlgeschlagenen Rauchtest (.github/scripts/smoke-alert.sh)
+  issues: write
 
 concurrency:
   group: deploy
@@ -146,10 +148,20 @@ jobs:
       # Token-Firewall. Alle öffentlichen Adressen, nicht nur die Startseite: Am 24.12.2026 fehlte nach einem Deploy
       # allein /api/meta. Ein Fehler macht den Lauf rot; GitHub schickt dann die Mail über den fehlgeschlagenen Workflow.
       - name: Smoke-Test (alle öffentlichen Adressen)
+        id: smoke
         run: |
-          bash .github/scripts/smoke.sh "${APP_URL}"
+          set -o pipefail
+          bash .github/scripts/smoke.sh "${APP_URL}" | tee "${RUNNER_TEMP}/smoke.txt"
           status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${APP_URL}/api/internal/migrate")
           if [ "${status}" != "401" ]; then
-            echo "::error::/api/internal/migrate ohne Token liefert ${status} statt 401 (.htaccess oder .env fehlen?)"
+            echo "::error::/api/internal/migrate ohne Token liefert ${status} statt 401 (.htaccess oder .env fehlen?)" | tee -a "${RUNNER_TEMP}/smoke.txt"
             exit 1
           fi
+
+      # Mail an den Betreiber mit den fehlerhaften Adressen: ein Issue, über das GitHub benachrichtigt
+      - name: Mail on a failed smoke test (issue)
+        if: failure() && steps.smoke.conclusion == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/scripts/smoke-alert.sh "${RUNNER_TEMP}/smoke.txt" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

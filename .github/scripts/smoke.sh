@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rauchtest nach dem Deploy: fragt alle öffentlichen Adressen ab und endet mit Fehler, sobald eine nicht antwortet,
-# wie sie soll. Der Workflow wird dann rot, und GitHub benachrichtigt per Mail (docs/DECISIONS.md).
+# wie sie soll. Der Workflow wird dann rot, und smoke-alert.sh meldet den Befund als Issue (Mail, docs/DECISIONS.md).
 # Anlass: Am 24.12.2026 fehlte nach einem Deploy die Route /api/meta, und der alte Test (nur / und /api/meta nach dem
 # Fix) hätte andere fehlende Routen nicht bemerkt.
 #   Seiten: HTTP 200 und die Hülle der Anwendung (<div id="app">)

@@ -1313,9 +1313,13 @@ Test läuft ohne die feste Uhr der übrigen Tests: Mit ihr zählt `performance.n
 `/methodik`, `/status`, `/impressum`, `/datenschutz`, `/api/live`, `/api/events`, `/api/meta`, `/api/plants`,
 `/api/radar`, `/api/status`): Seiten müssen 200 und das Gerüst der Anwendung liefern, Schnittstellen 200 und JSON.
 `/api/status` darf 503 mit gültigem Inhalt liefern (eine Quelle ist alt; das meldet der Watchdog). Ein Fehler macht den
-Lauf rot. Eine eigene Mail verschickt die Anwendung nicht: Die Nachricht ist die von GitHub über den fehlgeschlagenen
-Workflow an den Betreiber; dafür muss sie in den Einstellungen von GitHub eingeschaltet sein. Der Watchdog fragt
-zusätzlich `/api/meta` ab.
+Lauf rot. Dann legt `.github/scripts/smoke-alert.sh` ein Issue mit den fehlerhaften Adressen an (ist schon eines
+offen, einen Kommentar): Darüber schickt GitHub dem Betreiber eine Mail mit dem Befund im Text, zusätzlich zur Mail über
+den fehlgeschlagenen Workflow. Das braucht nur das Token des Laufs (`issues: write`), keine Zugangsdaten für einen
+Mailserver; die Anwendung selbst verschickt keine Mail. Voraussetzung ist, dass der Betreiber das Repository
+beobachtet und Mails in GitHub eingeschaltet hat. Geprüft in der Arbeitsumgebung mit einem Platzhalter für `gh`
+(neues Issue, Kommentar bei offenem Issue); gegen GitHub selbst läuft es erst nach dem ersten Deploy. Der Watchdog
+fragt zusätzlich `/api/meta` ab.
 
 **Offen für den Betreiber.**
 - Messung auf echten Geräten und im Netz nach dem Deploy (siehe oben), auch `.dat` komprimiert.
