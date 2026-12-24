@@ -412,7 +412,6 @@ describe('CityView start still', () => {
   it('fades out once all tiles in the picture are drawn', async () => {
     const { container } = render(<CityView target={null} />);
     await cityReady();
-    dispatch(container, 'visiblechange', { have: 3, total: 17 });
     expect(still(container)).toHaveAttribute('data-start-still', 'loading');
     dispatch(container, 'visibleready');
     await frames();
@@ -437,15 +436,12 @@ describe('CityView start still', () => {
     expect(still(second.container)).toBeNull();
   });
 
-  it('stays at most four seconds, but not over an empty picture', async () => {
+  it('stays at most four seconds, even if tiles in the picture are still missing', async () => {
     const now = vi.spyOn(performance, 'now').mockReturnValue(5000);
     const { container } = render(<CityView target={null} />);
     await cityReady();
-    // Vier Sekunden sind um, aber noch keine Kachel im Bild: Das Standbild bleibt
-    dispatch(container, 'visiblechange', { have: 0, total: 17 });
-    expect(still(container)).toHaveAttribute('data-start-still', 'loading');
-    dispatch(container, 'visiblechange', { have: 9, total: 17 });
-    expect(still(container)).toHaveAttribute('data-start-still', 'fading');
+    // Vier Sekunden sind um, der Zeitgeber läuft sofort ab
+    await waitFor(() => expect(still(container)).toHaveAttribute('data-start-still', 'fading'));
     now.mockRestore();
   });
 

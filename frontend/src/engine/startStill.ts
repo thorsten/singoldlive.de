@@ -71,12 +71,9 @@ export const COVER_FADE_MS = 600;
 
 /**
  * Darf das Standbild gehen? Ja, sobald alle Kacheln im Bild gezeichnet sind oder der Blick sich bewegt (das Bild
- * passte dann nicht mehr). Nach vier Sekunden auch vorher, aber nie über leerer Fläche: Dann muss mindestens die
- * Hälfte der Kacheln im Bild da sein; geladen wird der Vordergrund zuerst, das sind die größten.
+ * passte dann nicht mehr), spätestens aber vier Sekunden nach dem Aufruf. Leer ist die Fläche auch dann nicht: Darunter
+ * liegen die Stadt, soweit sie da ist, und der Platzhalter der Bühne (.city-veil in styles/app.css).
  */
-export function coverDone(elapsedMs: number, state: { ready: boolean; moved: boolean; have: number; total: number }): boolean {
-  if (state.ready || state.moved) {
-    return true;
-  }
-  return elapsedMs >= COVER_MAX_MS && state.total > 0 && state.have * 2 >= state.total;
+export function coverDone(elapsedMs: number, state: { ready: boolean; moved: boolean }): boolean {
+  return state.ready || state.moved || elapsedMs >= COVER_MAX_MS;
 }

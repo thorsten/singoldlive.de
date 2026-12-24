@@ -63,7 +63,7 @@ describe('stillTone', () => {
 });
 
 describe('coverDone', () => {
-  const waiting = { ready: false, moved: false, have: 0, total: 17 };
+  const waiting = { ready: false, moved: false };
 
   it('goes as soon as all tiles in the picture are drawn or the view moves', () => {
     expect(coverDone(500, waiting)).toBe(false);
@@ -71,12 +71,8 @@ describe('coverDone', () => {
     expect(coverDone(500, { ...waiting, moved: true })).toBe(true);
   });
 
-  it('goes after four seconds, but never over an empty picture', () => {
-    expect(coverDone(COVER_MAX_MS - 1, { ...waiting, have: 16 })).toBe(false);
-    expect(coverDone(COVER_MAX_MS, { ...waiting, have: 9 })).toBe(true);
-    expect(coverDone(COVER_MAX_MS, { ...waiting, have: 8 })).toBe(false);
-    expect(coverDone(60_000, waiting)).toBe(false);
-    // Noch kein Plan: nichts bekannt, also bleibt das Bild
-    expect(coverDone(60_000, { ...waiting, total: 0 })).toBe(false);
+  it('goes after four seconds at the latest', () => {
+    expect(coverDone(COVER_MAX_MS - 1, waiting)).toBe(false);
+    expect(coverDone(COVER_MAX_MS, waiting)).toBe(true);
   });
 });

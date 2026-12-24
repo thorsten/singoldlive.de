@@ -106,3 +106,26 @@ test('lässt das Standbild sofort gehen, wenn der Blick sich bewegt', async ({ p
   release();
   await expect(page.locator('canvas')).toHaveAttribute('data-visible-ready', /^\d+$/, { timeout: 60_000 });
 });
+
+test('nimmt das Standbild nach vier Sekunden weg, auch wenn Kacheln fehlen, und lässt keine leere Fläche', async ({ page }) => {
+  test.setTimeout(90_000);
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/city\/(lod2|osm)\/x-?\d+z-?\d+\.bin$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/');
+  const still = page.locator('[data-start-still]');
+  await expect(still).toHaveAttribute('data-start-still', 'shown', { timeout: 60_000 });
+  // Keine Kachel ist da, trotzdem geht das Bild: spätestens vier Sekunden nach dem Aufruf, dazu das Überblenden
+  await expect(still).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('canvas')).not.toHaveAttribute('data-visible-ready', /^\d+$/);
+  // Unter Standbild und Stadt liegt der Platzhalter der Bühne
+  const veil = await page.locator('.city-veil').evaluate((element) => getComputedStyle(element).backgroundImage);
+  expect(veil).toContain('data:image/webp');
+  release();
+  await expect(page.locator('canvas')).toHaveAttribute('data-visible-ready', /^\d+$/, { timeout: 60_000 });
+});

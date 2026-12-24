@@ -275,7 +275,7 @@ export function CityView({
     const poiCluster = (event: Event) => onPoiClusterRef.current?.((event as CustomEvent<string[]>).detail);
     element.addEventListener('poicluster', poiCluster);
     // Wann das Standbild geht, entscheidet coverDone(); mit prefers-reduced-motion ohne Überblenden
-    const still = { ready: false, moved: false, have: 0, total: 0 };
+    const still = { ready: false, moved: false };
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const uncover = () => {
       if (!cancelled && coverDone(performance.now(), still)) {
@@ -287,16 +287,11 @@ export function CityView({
       // Zwei Bilder warten: Das Bild mit allen Kacheln ist dann auch auf dem Schirm
       requestAnimationFrame(() => requestAnimationFrame(uncover));
     };
-    const visibleChange = (event: Event) => {
-      Object.assign(still, (event as CustomEvent<{ have: number; total: number }>).detail);
-      uncover();
-    };
     const viewMoved = () => {
       still.moved = true;
       uncover();
     };
     element.addEventListener('visibleready', visibleReady);
-    element.addEventListener('visiblechange', visibleChange);
     element.addEventListener('viewmoved', viewMoved);
     const coverTimer = window.setTimeout(uncover, Math.max(0, COVER_MAX_MS - performance.now()));
     // Interner Schalter: ein Build mit VITE_TERRAIN=0 zeichnet die Stadt flach (docs/DECISIONS.md)
@@ -358,7 +353,6 @@ export function CityView({
       element.removeEventListener('poipick', poiPicked);
       element.removeEventListener('poicluster', poiCluster);
       element.removeEventListener('visibleready', visibleReady);
-      element.removeEventListener('visiblechange', visibleChange);
       element.removeEventListener('viewmoved', viewMoved);
       window.clearTimeout(coverTimer);
       cancelEarly();

@@ -1262,8 +1262,9 @@ am Telefon für 5 Kacheln 75 ms. Am Desktop war Rechnen also die Bremse: Mit zwe
 **Übergang** (`engine/startStill.ts`, `CityView`). Über der ladenden Stadt liegt ein Standbild des Startblicks, für
 Querformat `still.webp` (1600 × 680, 178 kB, vorher 230 kB bei höherer Qualität) und neu für das Telefon hochkant
 `still-phone.webp` (720 × 1096, 54 kB), beide aus `scripts/still.mjs` im Workflow `build-city.yml`. Es geht, sobald
-alle Kacheln im Bild gezeichnet sind, spätestens 4 s nach dem Aufruf der Seite, wenn dann mindestens die Hälfte der
-Kacheln im Bild da ist, und sofort, wenn der Blick sich bewegt (Flug, Ziehen, Taste, Rad). Überblendet wird in 0,6 s,
+alle Kacheln im Bild gezeichnet sind, spätestens 4 s nach dem Aufruf der Seite, und sofort, wenn der Blick sich bewegt
+(Flug, Ziehen, Taste, Rad). Fehlen nach 4 s noch Kacheln, liegt darunter die Stadt, soweit sie da ist, sonst der
+Platzhalter der Bühne (siehe unten); leer ist die Fläche nie. Überblendet wird in 0,6 s,
 mit `prefers-reduced-motion` gar nicht.
 - Das Bild ist am Sommervormittag gezeichnet. Ein Filter dunkelt und entfärbt es nach demselben Lichtmodell wie die
   Engine (Sonnenhöhe, Bewölkung, Schneedecke), damit es nachts und bei Schnee nicht grell ist und der Wechsel nicht
