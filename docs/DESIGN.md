@@ -95,6 +95,9 @@ Entwurf: https://claude.ai/artifact/6TBgYEHKKHEH84s6AHi6Fy (Quelltext `desktop.d
 
 - Fokus sichtbar über `:focus-visible`, „Zum Inhalt springen“ als erster Link.
 - Karten: Fokus beim Öffnen auf die Überschrift, beim Schließen zurück zum Auslöser; Tippflächen mindestens 44 px.
+- Suche und die Felder Von und Nach: Combobox mit Trefferliste (bis 80 Adressen und 6 Orte, die Liste rollt). Pfeiltasten
+  wählen, Pos1 und Ende springen, Eingabe übernimmt (ohne Auswahl den ersten Treffer), Escape leert die Liste; der Fokus
+  bleibt im Feld.
 - Die vier Werte, die nächsten Züge und die Ladesäulen stehen immer auch als Text im HTML.
 - `prefers-reduced-motion`: keine Kamerafahrten, Züge springen statt zu fahren, kein Schneetreiben.
 - Neue Überschriften höchstens als `aria-live="polite"`.
