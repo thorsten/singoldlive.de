@@ -1,6 +1,6 @@
 {
  "format": 1,
- "dataVersion": "9ab43e115f0b531f",
+ "dataVersion": "e3835478d3ed7a5f",
  "dataDate": "2026-12-22",
  "origin": {
   "lat": 48.1785,
@@ -63,6 +63,20 @@
      "name": "map.osm",
      "sha256": "6d7bdaa23cf7a41497f865b358239cba44b88beca0ff2ef82b2dc1b51792cca4",
      "latestTimestamp": "2026-12-22T05:39:19Z"
+    }
+   ]
+  },
+  "avv": {
+   "source": "Fahrplan des Augsburger Verkehrs- und Tarifverbunds (GTFS)",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY 4.0, bearbeitet",
+   "attributionUrl": "https://www.avv-augsburg.de",
+   "modified": "Linien je Haltestelle zusammengefasst, Ziele ausgeschrieben, Lage auf Dezimeter gerundet",
+   "inputs": [
+    {
+     "name": "GTFS_AVV.zip",
+     "sha256": "208bbbbe82f45fdc1fe6e0620eaa1941d3898a940303f4a17f5a26efd6167cbe"
     }
    ]
   }
@@ -1291,6 +1305,18 @@
    "set": "osm",
    "bytes": 1916,
    "sha256": "9de0699b5dbcfad113d914d055a07e59fbcee27cffc89ecce034c351cf5757bd"
+  },
+  {
+   "path": "stops-avv.json",
+   "set": "avv",
+   "bytes": 6069,
+   "sha256": "cedd14dfc1af08f9d0e68330753486658ba096b63b95f88b17ae022e1f0286c2"
+  },
+  {
+   "path": "stops-osm.json",
+   "set": "osm",
+   "bytes": 1524,
+   "sha256": "e38f02fbdeff174e63bdfd1cc6f8878dd88f185220e0e0f71556b882432c65e7"
   }
  ],
  "tiles": [
@@ -2802,6 +2828,10 @@
   "osm": "addresses-osm.json"
  },
  "places": "places-osm.json",
+ "stops": {
+  "osm": "stops-osm.json",
+  "avv": "stops-avv.json"
+ },
  "paths": "osm/paths.bin",
  "stats": {
   "charging_stations": 17,

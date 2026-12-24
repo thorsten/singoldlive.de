@@ -1,0 +1,48 @@
+{
+ "format": 1,
+ "set": "avv",
+ "source": "Fahrplan des Augsburger Verkehrs- und Tarifverbunds (GTFS)",
+ "license": "CC BY 4.0",
+ "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+ "attribution": "Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY 4.0, bearbeitet",
+ "attributionUrl": "https://www.avv-augsburg.de",
+ "modified": "Linien je Haltestelle zusammengefasst, Ziele ausgeschrieben, Lage auf Dezimeter gerundet",
+ "validFrom": "2024-12-15",
+ "validTo": "2025-12-31",
+ "fields": [
+  "id",
+  "name",
+  "x",
+  "z",
+  "lines",
+  "osm"
+ ],
+ "lineFields": [
+  "ref",
+  "to",
+  "schoolOnly"
+ ],
+ "entries": [
+["de:09772:7200","Bahnhof",3907,-123,[["700",["Augsburg Hauptbahnhof","Bobingen Bahnhof"],0],["701",["Schwabmühlhausen","Langerringen Schwabmühlhauser Straße"],0],["704",["Gessertshausen Bahnhof"],0],["707",["Gessertshausen Bahnhof","Münster Feuerwehrhaus"],0],["711",["Bobingen Bahnhof","Oberottmarshausen Kirche"],0],["712",["Graben Ost","Schwabmünchen Festplatz"],0],["720",["Gessertshausen Bahnhof"],0],["797",["Augsburg Hauptbahnhof","Untermeitingen Discothek PM"],0]],null],
+["de:09772:7201","Altes Rathaus",-3396,-2622,[["700",["Schwabmünchen Bahnhof","Augsburg Hauptbahnhof"],0],["701",["Schwabmünchen Bahnhof","Schwabmühlhausen"],0],["702",["Gennach","Schwabmünchen Schulzentrum"],1],["704",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["706",["Birkach","Schwabmünchen Festplatz"],0],["707",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["720",["Schwabmünchen Festplatz"],1],["797",["Augsburg Hauptbahnhof","Untermeitingen Discothek PM"],0]],null],
+["de:09772:7203","Krankenhaus",-12165,3722,[["704",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["706",["Birkach","Schwabmünchen Festplatz"],0],["707",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0]],null],
+["de:09772:7204","Mindelheimer Straße",-5498,1510,[["704",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["706",["Birkach","Schwabmünchen Festplatz"],0],["707",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0]],null],
+["de:09772:7205","Osram",-6041,-16712,[["700",["Schwabmünchen Bahnhof","Augsburg Hauptbahnhof"],0],["797",["Augsburg Hauptbahnhof","Untermeitingen Discothek PM"],0]],null],
+["de:09772:7206","Sägewerk",-6865,-10445,[["700",["Schwabmünchen Bahnhof","Augsburg Hauptbahnhof"],0],["797",["Augsburg Hauptbahnhof","Untermeitingen Discothek PM"],0]],null],
+["de:09772:7207","Taubentalstraße",-4528,5381,[["701",["Schwabmünchen Bahnhof","Schwabmühlhausen"],0],["702",["Gennach","Schwabmünchen Schulzentrum"],1]],null],
+["de:09772:7208","Wertachau",-20265,3020,[["704",["Schwabmünchen Bahnhof","Gessertshausen Bahnhof"],0]],null],
+["de:09772:7211","Schulzentrum",3160,-6720,[["700",["Bobingen Bahnhof","Augsburg Hauptbahnhof"],1],["701",["Schwabmühlhausen","Schwabmünchen Bahnhof"],1],["702",["Gennach"],1],["704",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["706",["Birkach","Leuthau Gasthaus Leuthau"],1],["707",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],1],["711",["Bobingen Bahnhof","Schwabmünchen Bahnhof"],0],["712",["Graben Ost","Klosterlechfeld Otto-Wanner-Straße"],1],["720",["Gessertshausen Bahnhof","Mittelstetten Nord"],0]],null],
+["de:09772:7213","Landwirtschaftsschule",-3481,2083,[["701",["Schwabmünchen Bahnhof","Schwabmühlhausen"],0],["702",["Gennach","Schwabmünchen Schulzentrum"],1],["704",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["706",["Birkach","Schwabmünchen Festplatz"],0],["707",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0]],null],
+["de:09772:7214","Schulbusschleife Wertachau",-21345,2732,[["704",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["706",["Birkach","Schwabmünchen Schulzentrum"],0]],null],
+["de:09772:7216","Dompfaffstraße",-16811,10687,[["707",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0]],null],
+["de:09772:7217","Nebelhornstraße",-12641,10404,[["704",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["706",["Birkach","Schwabmünchen Festplatz"],0],["707",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0]],null],
+["de:09772:7220","Festplatz",-1364,-2868,[["700",["Schwabmünchen Bahnhof","Augsburg Hauptbahnhof"],0],["701",["Schwabmünchen Bahnhof","Schwabmühlhausen"],0],["702",["Gennach","Schwabmünchen Schulzentrum"],1],["704",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["706",["Birkach","Schwabmünchen Schulzentrum"],0],["707",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["712",["Graben Ost"],0],["720",["Gessertshausen Bahnhof","Mittelstetten Nord"],0],["797",["Augsburg Hauptbahnhof","Untermeitingen Discothek PM"],0]],null],
+["de:09772:7221","Friedhof",2097,-2494,[["700",["Schwabmünchen Bahnhof","Augsburg Hauptbahnhof"],0],["701",["Schwabmünchen Bahnhof","Schwabmühlhausen"],0],["704",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["707",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["711",["Schwabmünchen Bahnhof","Bobingen Bahnhof"],0],["712",["Graben Ost","Schwabmünchen Festplatz"],0],["720",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["797",["Augsburg Hauptbahnhof","Untermeitingen Discothek PM"],0]],null],
+["de:09772:7223","Gewerbegebiet Nord",-100,-19666,[["720",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0]],null],
+["de:09772:7228","Breitlehenstraße Mitte",-640,-12478,[["720",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0]],null],
+["de:09772:7229","Römerstraße",-4715,-13292,[["720",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0]],null],
+["de:09772:7236","Breitweg",1810,-6011,[["701",["Schwabmühlhausen","Schwabmünchen Bahnhof"],1],["711",["Schwabmünchen Bahnhof","Bobingen Bahnhof"],0]],null],
+["de:09772:7242","Strickerweg",-8829,2546,[["704",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0],["706",["Birkach","Schwabmünchen Festplatz"],0],["707",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0]],null],
+["de:09772:7441","Hiltenfingen Kellerwirtschaft",-21538,10999,[["707",["Gessertshausen Bahnhof","Schwabmünchen Bahnhof"],0]],null]
+ ]
+}

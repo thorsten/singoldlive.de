@@ -1,0 +1,37 @@
+{
+ "format": 1,
+ "set": "osm",
+ "source": "OpenStreetMap",
+ "license": "ODbL 1.0",
+ "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "attribution": "© OpenStreetMap-Mitwirkende",
+ "attributionUrl": "https://www.openstreetmap.org/copyright",
+ "modified": "Steige je Haltestelle zusammengefasst, Lage als Mittel der Steige, auf Dezimeter gerundet; nur Haltestellen mit Linie im Fahrplan",
+ "fields": [
+  "id",
+  "name",
+  "x",
+  "z",
+  "shelter",
+  "bench",
+  "wheelchair"
+ ],
+ "entries": [
+["de:09772:7201","Altes Rathaus",-3330,-2080,"some","yes",null],
+["de:09772:7200","Bahnhof",3855,-50,"no","no",null],
+["de:09772:7216","Dompfaffstraße",-16864,10715,null,null,null],
+["de:09772:7220","Festplatz",-1460,-2833,"some","some",null],
+["de:09772:7221","Friedhof",2079,-2588,"no","no",null],
+["de:09772:7441","Hiltenfingen Kellerwirtschaft",-21586,11022,"no","no",null],
+["de:09772:7203","Krankenhaus",-11588,3435,"yes","yes",null],
+["de:09772:7213","Landwirtschaftsschule",-3458,2126,"no","no",null],
+["de:09772:7204","Mindelheimer Straße",-5506,1500,"no","no",null],
+["de:09772:7217","Nebelhornstraße",-13117,10177,"some","some",null],
+["de:09772:7205","Osram",-6013,-16721,"some","some",null],
+["de:09772:7211","Schulzentrum",3601,-6876,null,"some",null],
+["de:09772:7242","Strickerweg",-8904,2560,"no","no",null],
+["de:09772:7206","Sägewerk",-6911,-10531,null,null,null],
+["de:09772:7207","Taubentalstraße",-4552,5378,null,null,null],
+["de:09772:7208","Wertachau",-20657,2940,"some","some",null]
+ ]
+}
