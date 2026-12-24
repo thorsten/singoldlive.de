@@ -18,6 +18,7 @@ import {
   tileRadius,
   viewAt,
 } from './camera';
+import { coveredShare, framedView, freeInsets } from './camera';
 
 describe('camera', () => {
   it('starts on the station on a phone and on the whole town elsewhere', () => {
@@ -142,5 +143,27 @@ describe('keyboard', () => {
     expect(applyKey(view, { type: 'rotate', azimuth: 15, elevation: 0 }).azimuth).toBe(15);
     expect(applyKey({ ...view, elevation: 82 }, { type: 'rotate', azimuth: 0, elevation: 5 }).elevation).toBe(LIMITS.maxElevation);
     expect(applyKey({ ...view, x: BOUNDS.x1 - 10, azimuth: 0 }, { type: 'pan', right: 1, forward: 0 }).x).toBe(BOUNDS.x1);
+  });
+});
+
+describe('freie Fläche', () => {
+  const stage = { left: 0, top: 0, width: 1440, height: 900 };
+  it('takes a narrow card on the left as a side and a wide bar as top or bottom', () => {
+    expect(freeInsets(stage, [{ left: 16, top: 16, right: 392, bottom: 400 }, { left: 250, top: 790, right: 1190, bottom: 860 }])).toEqual({ top: 0, right: 0, bottom: 110, left: 392 });
+    expect(freeInsets({ left: 0, top: 0, width: 390, height: 844 }, [{ left: 8, top: 8, right: 382, bottom: 64 }, { left: 0, top: 600, right: 390, bottom: 844 }, { left: 0, top: 0, right: 0, bottom: 0 }])).toEqual({ top: 64, right: 0, bottom: 244, left: 0 });
+    expect(freeInsets(stage, [{ left: 1100, top: 16, right: 1424, bottom: 300 }])).toEqual({ top: 0, right: 340, bottom: 0, left: 0 });
+  });
+
+  it('moves the view so the target sits in the middle of the free part', () => {
+    const view = { x: 0, y: 0, z: 0, distance: 100, azimuth: 0, elevation: 30 };
+    expect(framedView(view, 900, { top: 0, right: 0, bottom: 0, left: 0 })).toEqual(view);
+    // Karte links: Blickpunkt nach Westen, das Haus rückt nach rechts
+    expect(framedView(view, 900, { top: 0, right: 0, bottom: 0, left: 400 }).x).toBeLessThan(0);
+    // Blatt unten: Blickpunkt nach Süden (zur Kamera), das Haus rückt nach oben
+    const sheet = framedView(view, 844, { top: 60, right: 0, bottom: 260, left: 0 });
+    expect(sheet.z).toBeGreaterThan(0);
+    expect(sheet.x).toBeCloseTo(0);
+    expect(coveredShare(1440, 900, { top: 0, right: 0, bottom: 0, left: 392 })).toBeCloseTo(392 / 1440);
+    expect(coveredShare(390, 844, { top: 800, right: 0, bottom: 0, left: 0 })).toBe(0.7);
   });
 });

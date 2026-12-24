@@ -27,6 +27,8 @@ export class Landmarks {
   constructor(
     private readonly scene: Scene,
     private readonly fly: (view: View) => void,
+    /** Klick auf „Mein Haus“: Die Seite öffnet die Hauskarte und fliegt selbst hin */
+    private readonly onHome: (() => void) | null = null,
   ) {
     this.signs = LANDMARKS.map((landmark) => this.sign(landmark, landmark.name, DARK));
   }
@@ -37,7 +39,7 @@ export class Landmarks {
     element.className = className;
     element.textContent = text;
     element.dataset['landmark'] = text;
-    element.addEventListener('click', () => this.fly(landmark.view));
+    element.addEventListener('click', () => (text === 'Mein Haus' && this.onHome !== null ? this.onHome() : this.fly(landmark.view)));
     const object = new CSS2DObject(element);
     object.position.set(landmark.x, landmark.y, landmark.z);
     this.scene.add(object);

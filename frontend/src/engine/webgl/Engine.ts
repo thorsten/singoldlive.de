@@ -33,7 +33,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { BOUNDS, LIMITS, applyKey, cameraPosition, clampView, fitDistance, flight, focusAlongView, houseView, keyCommand, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type View } from '../camera';
+import { BOUNDS, LIMITS, applyKey, cameraPosition, clampView, coveredShare, fitDistance, flight, focusAlongView, framedView, houseView, keyCommand, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type Insets, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
 import { decodeTile } from '../decode';
@@ -169,7 +169,11 @@ export class Engine {
     }
     this.canvas.dispatchEvent(new CustomEvent('chargingpick', { detail: marker.id }));
   });
-  private readonly landmarks = new Landmarks(this.scene, (view) => this.flyTo(view));
+  private readonly landmarks = new Landmarks(
+    this.scene,
+    (view) => this.flyTo(view),
+    () => this.canvas.dispatchEvent(new CustomEvent('homepick')),
+  );
   private readonly routeLayer: RouteLayer;
   private routeMoving = false;
   private routeToken = 0;
@@ -502,9 +506,22 @@ export class Engine {
     this.invalidate();
   }
 
+  private insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+  /** Was Kopf, Karte und Werte verdecken (Pixel); Haus und Route rücken in die Mitte des freien Teils */
+  setInsets(insets: Insets): void {
+    this.insets = insets;
+  }
+
   /** Fliegt zu einem Blick; mit prefers-reduced-motion springt die Kamera */
-  flyTo(view: View): void {
-    const target = clampView(fitDistance(view, this.aspect()));
+  flyTo(view: View & { framed?: 'house' | 'keep' }): void {
+    let fitted = fitDistance(view, this.aspect());
+    if (view.framed !== undefined) {
+      const { distance, azimuth, elevation } = view.framed === 'keep' ? this.currentView() : fitted;
+      const { height } = this.canvas.getBoundingClientRect();
+      fitted = framedView({ ...fitted, distance, azimuth, elevation }, height, this.insets);
+    }
+    const target = clampView(fitted);
     if (this.reducedMotion) {
       this.setView(target);
       return;
@@ -529,7 +546,11 @@ export class Engine {
       this.canvas.dataset['route'] = route === null ? '' : String(route.points.length);
       if (route !== null) {
         // Die Tafel oben links: am Telefon (hochkant) oben, sonst links
-        this.flyTo(routeView(route.points, this.aspect(), this.aspect() < 0.8 ? 'top' : 'left'));
+        // Kopf und Karte verdecken einen Teil: Die Route liegt in der Mitte des freien Teils
+        const { width, height } = this.canvas.getBoundingClientRect();
+        const view = routeView(route.points, this.aspect());
+        const spread = { ...view, distance: view.distance / (1 - coveredShare(width, height, this.insets)) };
+        this.flyTo({ ...framedView(fitDistance(spread, this.aspect()), height, this.insets), distance: spread.distance });
       }
       this.invalidate();
     });

@@ -216,3 +216,65 @@ export function focusAlongView(
   const f = depth / distance;
   return { x: camera.x + dx * f, y: camera.y + dy * f, z: camera.z + dz * f };
 }
+
+/** Was Kopf, Karte und Werte vom Bild verdecken, in Pixeln vom Rand der Bühne */
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/** Ziel einer Kamerafahrt; framed: das Ziel liegt in der Mitte des freien Teils ('keep': Abstand und Richtung bleiben) */
+export type Target = View & { framed?: 'house' | 'keep' };
+
+/**
+ * Freie Fläche aus den Rechtecken über der Stadt: Breite Leisten (mehr als 60 % der Bühne) verdecken oben oder unten,
+ * schmale Tafeln links oder rechts (Karte am Desktop).
+ */
+export function freeInsets(stage: { left: number; top: number; width: number; height: number }, rects: readonly { left: number; top: number; right: number; bottom: number }[]): Insets {
+  const insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  for (const rect of rects) {
+    const left = rect.left - stage.left;
+    const right = rect.right - stage.left;
+    const top = rect.top - stage.top;
+    const bottom = rect.bottom - stage.top;
+    if (right <= left || bottom <= top) {
+      continue;
+    }
+    if (right - left > stage.width * 0.6) {
+      if ((top + bottom) / 2 < stage.height / 2) {
+        insets.top = Math.max(insets.top, bottom);
+      } else {
+        insets.bottom = Math.max(insets.bottom, stage.height - top);
+      }
+    } else if ((left + right) / 2 < stage.width / 2) {
+      insets.left = Math.max(insets.left, right);
+    } else {
+      insets.right = Math.max(insets.right, stage.width - left);
+    }
+  }
+  return { top: Math.round(insets.top), right: Math.round(insets.right), bottom: Math.round(insets.bottom), left: Math.round(insets.left) };
+}
+
+/**
+ * Rückt den Blickpunkt so, dass das Ziel in der Mitte des freien Teils liegt statt in der Bildmitte (Haus, Route).
+ * Gerechnet am Boden: waagerecht entlang der Bildbreite, senkrecht entlang der Blickrichtung, verkürzt durch die Höhe.
+ */
+export function framedView(view: View, height: number, insets: Insets, fov = 30): View {
+  const perPixel = (2 * view.distance * Math.tan(((fov / 2) * Math.PI) / 180)) / Math.max(1, height);
+  const azimuth = (view.azimuth * Math.PI) / 180;
+  const elevation = (Math.max(LIMITS.minElevation, view.elevation) * Math.PI) / 180;
+  const side = (-(insets.left - insets.right) / 2) * perPixel;
+  const ahead = (((insets.top - insets.bottom) / 2) * perPixel) / Math.sin(elevation);
+  return {
+    ...view,
+    x: view.x + Math.cos(azimuth) * side - Math.sin(azimuth) * ahead,
+    z: view.z - Math.sin(azimuth) * side - Math.cos(azimuth) * ahead,
+  };
+}
+
+/** Anteil der Bühne, den die Tafeln verdecken (größerer von Breite und Höhe); die Route rückt dafür weiter weg */
+export function coveredShare(width: number, height: number, insets: Insets): number {
+  return Math.min(0.7, Math.max((insets.left + insets.right) / Math.max(1, width), (insets.top + insets.bottom) / Math.max(1, height)));
+}

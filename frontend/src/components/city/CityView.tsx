@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KEY_HELP, type View } from '../../engine/camera';
+import { KEY_HELP, type Insets, type Target } from '../../engine/camera';
 import { loadAddresses } from '../../search/addressIndex';
 import type { ChargingInput } from '../../engine/charging';
 import type { BuildingPick } from '../../engine/pick';
@@ -93,6 +93,8 @@ export function CityView({
   onPick,
   onChargingPick,
   onHomeRoof,
+  onHomePick,
+  insets = null,
   onOff,
   controls = null,
   route = null,
@@ -103,7 +105,11 @@ export function CityView({
   weather?: SkyInput | null;
   /** Radarbilder aus /api/radar; null: keine geladen oder nicht aktuell, dann fällt Niederschlag über der ganzen Stadt */
   radar?: RadarResponse | null;
-  target: View | null;
+  target: Target | null;
+  /** Was Kopf, Karte und Werte verdecken; Haus und Route rücken in die Mitte des freien Teils */
+  insets?: Insets | null;
+  /** Klick auf das Schild „Mein Haus“ */
+  onHomePick?: () => void;
   /** Abfahrten aus /api/live; null, solange nichts geladen ist (dann fährt kein Zug) */
   trains?: { departures: TrainDeparture[]; stale: boolean } | null;
   /** Ladesäulen aus /api/live; null, solange nichts geladen ist (dann stehen keine Säulen) */
@@ -135,6 +141,8 @@ export function CityView({
   onChargingPickRef.current = onChargingPick;
   const onHomeRoofRef = useRef(onHomeRoof);
   onHomeRoofRef.current = onHomeRoof;
+  const onHomePickRef = useRef(onHomePick);
+  onHomePickRef.current = onHomePick;
   const onOffRef = useRef(onOff);
   onOffRef.current = onOff;
 
@@ -161,6 +169,8 @@ export function CityView({
     const chargingPicked = (event: Event) => onChargingPickRef.current?.((event as CustomEvent<string>).detail);
     element.addEventListener('chargingpick', chargingPicked);
     element.addEventListener('homeroof', homeRoof);
+    const homePicked = () => onHomePickRef.current?.();
+    element.addEventListener('homepick', homePicked);
     void import('../../engine/webgl/Engine')
       .then(async ({ Engine: EngineClass }) => {
         if (cancelled) {
@@ -187,6 +197,7 @@ export function CityView({
       element.removeEventListener('buildingpick', picked);
       element.removeEventListener('chargingpick', chargingPicked);
       element.removeEventListener('homeroof', homeRoof);
+      element.removeEventListener('homepick', homePicked);
       engine.current?.dispose();
       engine.current = null;
     };
@@ -242,6 +253,12 @@ export function CityView({
   }, [route, state]);
 
   useEffect(() => {
+    if (insets !== null) {
+      engine.current?.setInsets(insets);
+    }
+  }, [insets, state]);
+
+  useEffect(() => {
     if (target !== null) {
       engine.current?.flyTo(target);
     }
@@ -266,7 +283,7 @@ export function CityView({
   }, [state]);
 
   const toolbar = (
-    <div className="absolute bottom-[124px] right-2.5 z-10 flex flex-col items-end gap-2 sm:bottom-auto sm:right-4 sm:top-4">
+    <div className="absolute bottom-[124px] right-2.5 z-10 max-sm:group-data-[carded=true]:hidden flex flex-col items-end gap-2 sm:bottom-auto sm:right-4 sm:top-4">
       <div className="flex gap-2">{controls}</div>
       {state === 'off' ? null : (
         <label className="hidden items-center gap-2 rounded-full bg-panel px-4 text-sm text-panel-soft group-data-[pure=true]:hidden sm:flex">
