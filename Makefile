@@ -127,7 +127,7 @@ npm-install: ## npm-Abhängigkeiten im laufenden node-Service neu installieren (
 ifdef LOCAL
 	$(NODE) npm install
 else
-	$(DC) exec node npm install
+	$(DC) exec -T node npm install
 endif
 
 npm-test: ## Vitest ausführen
