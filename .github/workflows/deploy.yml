@@ -105,6 +105,10 @@ jobs:
           # Build-Dateien tragen einen Hash im Namen; vendor/composer (Autoloader) geht immer ganz hoch.
           mirror -R --ignore-time --no-perms --parallel=3 vendor vendor
           mirror -R --no-perms --parallel=3 vendor/composer vendor/composer
+          # vendor/autoload.php nennt die Autoloader-Klasse aus vendor/composer und bleibt gleich groß, wenn sich
+          # nur deren Name ändert (neuer content-hash im composer.lock): immer hoch, sonst Fatal Error bei jedem Aufruf
+          put -O vendor vendor/autoload.php
+          put -O vendor vendor/autoload_runtime.php
           mirror -R --ignore-time --no-perms --parallel=3 public/build public/build
           # Manifest und Entrypoints tragen keinen Hash im Namen und bleiben gleich groß, wenn sich nur Hashes
           # ändern: immer ganz hoch, sonst lädt die Seite weiter die alten Dateien

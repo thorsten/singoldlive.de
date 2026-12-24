@@ -40,6 +40,7 @@
             "symfony/flex": true,
             "symfony/runtime": true
         },
+        "autoloader-suffix": "Singoldlive",
         "bump-after-update": true,
         "sort-packages": true
     },

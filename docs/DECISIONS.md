@@ -1103,3 +1103,13 @@ die zehn Meter Stufe kaum, dafür fast doppelt so viele Dreiecke und geratene H�
   amtlichen Bodenhöhen.
 - **Von der Abdeckung ausgenommen** bleibt nur der WebGL-Teil wie bisher (`engine/webgl/**`, Einstieg des Workers);
   Bodenmodell, Blöcke, Lagen von Zügen, Säulen und Schildern sind reine, getestete Funktionen.
+
+## Autoloader nach einem Deploy (24.12.2026)
+
+Nach einem Deploy antwortete jede Seite mit 500, auch `/api/internal/migrate`. Ursache: Composer benennt die Klasse des
+Autoloaders nach dem `content-hash` im `composer.lock` (`ComposerAutoloaderInit<hash>`). Ändert sich nur der Hash, bleibt
+`vendor/autoload.php` gleich groß, und `mirror --ignore-time` von lftp lässt die Datei aus; auf dem Server rief die
+alte Datei eine Klasse, die es nicht mehr gab. Abhilfe an zwei Stellen: `config.autoloader-suffix` in `composer.json`
+gibt der Klasse einen festen Namen (`ComposerAutoloaderInitSingoldlive`), und der Deploy lädt `vendor/autoload.php` und
+`vendor/autoload_runtime.php` immer hoch (`put`), wie schon `vendor/composer` und das Vite-Manifest.
+
