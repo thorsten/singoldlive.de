@@ -162,7 +162,12 @@ export function RouteView({
                   ? 'Die Zugdaten sind veraltet: keine Zeit zum Losgehen, nur Weg und Dauer.'
                   : found === null
                     ? `In den gemeldeten Abfahrten ist kein Zug ${platform.label} mehr zu schaffen.`
-                    : `für den Zug um ${clock(found.departure.planned)} Uhr nach ${found.departure.destination}, Gleis ${platform.platform}`}
+                    : (
+                      <>
+                        {/* Am Telefon kürzer, wie im Entwurf */}
+                        <span className="max-sm:hidden">für den </span>Zug um {clock(found.departure.planned)} Uhr nach {found.departure.destination}, Gleis {platform.platform}
+                      </>
+                    )}
                 {found !== null && found.departure.delayMin > 0 ? (
                   <span className="block text-sm text-panel-soft">Zurzeit {found.departure.delayMin} min später gemeldet; Verspätungen können schrumpfen.</span>
                 ) : null}

@@ -153,7 +153,7 @@ export function HouseCard({
           </button>
           <div className={solar ? 'grid grid-cols-2 gap-2' : 'grid'}>
             <button type="button" className={OUTLINE} disabled={houseEndpoint(house) === null} onClick={() => onView('route')}>
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="max-sm:hidden">
                 <circle cx="6" cy="19" r="2.5" />
                 <circle cx="18" cy="5" r="2.5" />
                 <path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5" />
@@ -162,7 +162,7 @@ export function HouseCard({
             </button>
             {solar ? (
               <button type="button" className={OUTLINE} onClick={() => onView('solar')}>
-                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="max-sm:hidden">
                   <circle cx="12" cy="12" r="4" />
                   <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
                 </svg>
