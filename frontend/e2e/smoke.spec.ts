@@ -34,7 +34,7 @@ test.describe('Mein Haus', () => {
   test('sucht eine Adresse mit Tippfehler und merkt sie über das Neuladen hinweg', async ({ page }) => {
     await page.goto('/');
     await (await searchField(page)).fill('augsburger strase 1');
-    await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+    await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
 
     const house = page.getByRole('region', { name: 'Gewähltes Haus' });
     await expect(house).toContainText('Augsburger Straße 1');
@@ -43,7 +43,7 @@ test.describe('Mein Haus', () => {
 
     await page.reload();
     await (await searchField(page)).fill('augsburger str 1');
-    await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+    await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
     await expect(house).toContainText(/Mein Haus · \d+,\d m hoch/);
     await expect(house.getByRole('button', { name: 'Als mein Haus merken' })).toHaveAttribute('aria-pressed', 'true');
   });

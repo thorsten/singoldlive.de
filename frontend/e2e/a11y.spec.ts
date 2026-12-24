@@ -24,13 +24,18 @@ test('bedienbar nur mit der Tastatur', async ({ page, browserName }) => {
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Zum Inhalt springen' })).toBeFocused();
 
-  // Suche: tippen, mit Tab zum ersten Treffer, Enter wählt ihn
+  // Suche: tippen, mit Pfeil runter zum ersten Treffer, Enter wählt ihn
   await (await searchField(page)).focus();
   await page.keyboard.type('Amselweg 1');
-  const first = page.getByRole('list', { name: 'Treffer' }).getByRole('button').first();
+  // Pfeiltasten wählen in der Liste, der Fokus bleibt im Feld; Eingabe übernimmt den Treffer
+  const first = page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first();
   await expect(first).toBeVisible();
-  await page.keyboard.press('Tab');
-  await expect(first).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(first).toHaveAttribute('aria-selected', 'true');
+  await expect(await searchField(page)).toBeFocused();
+  // axe auch mit offener Trefferliste
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(axe.violations.map((violation) => violation.id)).toEqual([]);
   await page.keyboard.press('Enter');
   const card = page.getByRole('region', { name: 'Gewähltes Haus' });
   await expect(card).toContainText(/^.*Amselweg 1/);
@@ -59,7 +64,7 @@ test('die 3D-Stadt ist nur mit der Tastatur bedienbar', async ({ page, browserNa
 
   // Die Suche fliegt zum Haus (mit der Tastatur geprüft im Test davor); danach nur noch Tasten in der Stadt
   await (await searchField(page)).fill('augsburger strase 1');
-  await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+  await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
   await expect.poll(() => number('data-distance'), { timeout: 20_000 }).toBeLessThan(250);
   await page.waitForTimeout(3000);
 

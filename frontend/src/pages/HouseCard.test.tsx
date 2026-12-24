@@ -31,7 +31,7 @@ async function house(street: string, number: string) {
 
 async function search(user: ReturnType<typeof userEvent.setup>, text: string) {
   await user.type(screen.getByLabelText('Adresse oder Ort suchen'), text);
-  await user.click(within(await screen.findByRole('list', { name: 'Treffer' })).getAllByRole('button')[0] as HTMLElement);
+  await user.click(within(await screen.findByRole('listbox', { name: 'Treffer' })).getAllByRole('option')[0] as HTMLElement);
 }
 
 const cards = () => document.querySelectorAll('[data-card]');
@@ -47,6 +47,45 @@ describe('Hauskarte', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('lists every number of a long street and lets the keyboard choose one', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    render(<HomePage />);
+    const field = screen.getByRole('combobox', { name: 'Adresse oder Ort suchen' });
+    await user.type(field, 'augsburger str');
+    const list = await screen.findByRole('listbox', { name: 'Treffer' });
+    const options = within(list).getAllByRole('option');
+    // Mehr als die neun, die früher kamen; die Liste rollt
+    expect(options.length).toBeGreaterThan(9);
+    expect(list).toHaveClass('overflow-y-auto');
+    expect(field).toHaveAttribute('aria-expanded', 'true');
+
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(options[1]).toHaveAttribute('aria-selected', 'true');
+    expect(field).toHaveAttribute('aria-activedescendant', options[1]?.id);
+    expect(field).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(options.at(-1)).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowDown}');
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowUp}{Home}');
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    const chosen = options[1]?.textContent ?? '';
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(within(screen.getByRole('region', { name: 'Gewähltes Haus' })).getByRole('heading', { level: 2 })).toHaveTextContent(chosen);
+
+    // Escape leert nur die Liste, die Karte bleibt offen
+    await user.type(field, 'singoldstr');
+    await screen.findByRole('listbox', { name: 'Treffer' });
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox', { name: 'Treffer' })).not.toBeInTheDocument();
+    expect(field).toHaveValue('');
+    expect(screen.getByRole('region', { name: 'Gewähltes Haus' })).toBeInTheDocument();
+    // Eingabe ohne Auswahl nimmt den ersten Treffer
+    await user.type(field, 'singoldstr 1{Enter}');
+    expect(within(screen.getByRole('region', { name: 'Gewähltes Haus' })).getByRole('heading', { level: 2 })).toHaveTextContent('Singoldstraße 1');
   });
 
   it('opens the same card from the search and from a click in the town, never two cards', async () => {
@@ -203,8 +242,8 @@ describe('Hauskarte', () => {
     render(<HomePage />);
     await search(user, 'augsburger strase 1');
     await user.click(screen.getByRole('button', { name: /Anderer Weg/ }));
-    const from = screen.getByRole('searchbox', { name: 'Von' });
-    const to = screen.getByRole('searchbox', { name: 'Nach' });
+    const from = screen.getByRole('combobox', { name: 'Von' });
+    const to = screen.getByRole('combobox', { name: 'Nach' });
     expect(from).toHaveValue('Augsburger Straße 1');
     expect(to).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Start und Ziel tauschen' }));
@@ -221,11 +260,11 @@ describe('Hauskarte', () => {
     expect(cards()).toHaveLength(1);
 
     await user.type(screen.getByLabelText('Adresse oder Ort suchen'), 'singoldwelle');
-    await user.click(within(await screen.findByRole('list', { name: 'Treffer' })).getByRole('button', { name: /Singoldwelle/ }));
+    await user.click(within(await screen.findByRole('listbox', { name: 'Treffer' })).getByRole('option', { name: /Singoldwelle/ }));
     const way = screen.getByRole('region', { name: 'Weg' });
-    expect(within(way).getByRole('searchbox', { name: 'Nach' })).toHaveValue('Freibad Singoldwelle');
-    await user.type(within(way).getByRole('searchbox', { name: 'Von' }), 'augsburger strase 1');
-    await user.click(within(await within(way).findByRole('list', { name: 'Treffer für Von' })).getAllByRole('button')[0] as HTMLElement);
+    expect(within(way).getByRole('combobox', { name: 'Nach' })).toHaveValue('Freibad Singoldwelle');
+    await user.type(within(way).getByRole('combobox', { name: 'Von' }), 'augsburger strase 1');
+    await user.click(within(await within(way).findByRole('listbox', { name: 'Treffer für Von' })).getAllByRole('option')[0] as HTMLElement);
     expect(await within(way).findByRole('list', { name: 'Wegbeschreibung von Augsburger Straße 1 nach Freibad Singoldwelle' })).toBeInTheDocument();
     await user.click(within(way).getByRole('button', { name: 'Weg schließen' }));
     expect(cards()).toHaveLength(0);

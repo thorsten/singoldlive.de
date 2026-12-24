@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Address } from '../../search/addressIndex';
 import type { Place } from '../../search/places';
-import { HitList, useSearch } from '../house/EndpointField';
+import { HitList, useHitKeys, useSearch, type Hit } from '../house/EndpointField';
 
 /**
  * Suchfeld im Kopf: Adressen und Orte (docs/PLAN.md Phase 6). Die Dateien laden erst beim ersten Tippen. Eine Adresse
- * öffnet die Hauskarte, ein Ort den Weg dorthin. Am Telefon steht das Feld nur mit open (Lupe), ab sm immer.
+ * öffnet die Hauskarte, ein Ort den Weg dorthin. Pfeiltasten wählen in der Liste, Eingabe übernimmt (useHitKeys). Am Telefon steht das Feld nur mit open (Lupe), ab sm immer.
  * Feld und Treffer setzen sich selbst in das Raster des Kopfs (HeadCard).
  */
 export function SearchField({ open = true, onAddress, onPlace }: { open?: boolean; onAddress: (address: Address) => void; onPlace: (place: Place) => void }) {
@@ -24,6 +24,15 @@ export function SearchField({ open = true, onAddress, onPlace }: { open?: boolea
 
   const hits = finder.hits(query);
   const typed = query.trim().length >= 2;
+  const choose = (hit: Hit) => {
+    setQuery('');
+    if (hit.kind === 'address') {
+      onAddress(hit.address);
+    } else {
+      onPlace(hit.place);
+    }
+  };
+  const keys = useHitKeys('treffer', hits, choose, () => setQuery(''));
   return (
     <>
       <input
@@ -31,6 +40,7 @@ export function SearchField({ open = true, onAddress, onPlace }: { open?: boolea
         id="adresse"
         type="search"
         autoComplete="off"
+        {...keys.input}
         aria-label="Adresse oder Ort suchen"
         placeholder="Adresse oder Ort suchen"
         value={query}
@@ -45,18 +55,7 @@ export function SearchField({ open = true, onAddress, onPlace }: { open?: boolea
         <div className="col-span-3 row-start-3 max-sm:px-2">
           {finder.status === 'loading' ? <p className="mt-2 px-3.5 text-sm text-panel-soft">Adressen laden …</p> : null}
           {finder.status === 'error' ? <p className="mt-2 px-3.5 text-sm text-panel-soft">Die Adressen konnten nicht geladen werden.</p> : null}
-          <HitList
-            hits={hits}
-            label="Treffer"
-            onChoose={(hit) => {
-              setQuery('');
-              if (hit.kind === 'address') {
-                onAddress(hit.address);
-              } else {
-                onPlace(hit.place);
-              }
-            }}
-          />
+          <HitList id="treffer" hits={hits} active={keys.active} label="Treffer" onChoose={choose} />
           {finder.status === 'ok' && typed && hits.length === 0 ? <p className="mt-2 px-3.5 text-sm text-panel-soft">Keine Adresse gefunden.</p> : null}
         </div>
       ) : null}

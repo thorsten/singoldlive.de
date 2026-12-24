@@ -15,7 +15,7 @@ const SIZES = [
 
 async function open(page: Page, query: string) {
   await (await searchField(page)).fill(query);
-  await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+  await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
   const card = page.getByRole('region', { name: 'Gewähltes Haus' });
   await expect(card).toBeVisible();
   // Einblenden abwarten, sonst misst der Test das Blatt mitten in der Bewegung
@@ -62,7 +62,7 @@ for (const size of SIZES) {
       await page.keyboard.press('Escape');
 
       await card.getByRole('button', { name: /Anderer Weg/ }).click();
-      await expect(card.getByRole('searchbox', { name: 'Von' })).toHaveValue('Augsburger Straße 1');
+      await expect(card.getByRole('combobox', { name: 'Von' })).toHaveValue('Augsburger Straße 1');
       await shot('weg');
       await page.keyboard.press('Escape');
 

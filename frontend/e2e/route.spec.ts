@@ -14,7 +14,7 @@ test('plant den Weg von einem Haus zum Bahnsteig, ohne die Adresse zu senden', a
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   // Haus wählen: über die Suche hinfliegen, dann das Haus in der Bildmitte anklicken
   await (await searchField(page)).fill('augsburger strase 1');
-  await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+  await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
   await page.waitForTimeout(5000);
   const centre = await freeCentre(page);
   await page.mouse.click(centre.x, centre.y);

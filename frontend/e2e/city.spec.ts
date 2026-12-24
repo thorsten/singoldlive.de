@@ -62,7 +62,7 @@ test('zeigt Adresse und Höhe eines angeklickten Hauses', async ({ page }) => {
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   // Die Suche fliegt zum Haus; danach steht es in der Mitte des freien Teils neben Karte oder Blatt
   await (await searchField(page)).fill('augsburger strase 1');
-  await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+  await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
   await page.waitForTimeout(5000);
   await canvas.scrollIntoViewIfNeeded();
   const centre = await freeCentre(page);
@@ -261,7 +261,7 @@ test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', 
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   // Altmühlstraße 6 steht nur in OpenStreetMap: Satteldach geschätzt, Kachel −3/2
   await (await searchField(page)).fill('altmühlstr. 6');
-  await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+  await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
   await page.getByRole('button', { name: 'Als mein Haus merken' }).click();
 
   // Sobald die Kachel des Hauses geladen ist, bietet die Karte die Einstellungen an
@@ -287,7 +287,7 @@ test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', 
   expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual(['singoldlive-home']);
   await page.reload();
   await (await searchField(page)).fill('altmühlstr. 6');
-  await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+  await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
   await expect(page.getByRole('button', { name: 'Als mein Haus merken' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Solarmodule' }).click({ timeout: 60_000 });
   await expect(page.getByRole('group', { name: 'Seite des Dachs' }).getByRole('button', { name: 'Sonnenseite' })).toHaveAttribute('aria-pressed', 'true');
