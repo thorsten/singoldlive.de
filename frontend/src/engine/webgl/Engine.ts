@@ -32,7 +32,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { BOUNDS, LIMITS, applyKey, cameraLift, cameraPosition, clampView, coveredShare, fitDistance, flight, focusAlongView, framedView, houseView, keyCommand, onGround, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type Insets, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
@@ -48,6 +48,8 @@ import { RouteLayer, type EngineRoute } from './RouteLayer';
 import { routeView } from '../route/draw';
 import { FLAT, groundAt, groundFromFiles, plateMesh, trackHeight, type Ground, type HeightAt } from '../groundModel';
 import { placeLandmarks, type PlacesFile } from '../landmarks';
+import { canZoomCloser, clusterView, replacedPlaces, type PoiSignInput } from '../poiSigns';
+import type { PoiSigns } from './PoiSigns';
 import type { ChargingInput } from '../charging';
 import { MeshBuilder, OSM_TAG } from '../geometry/meshBuilder';
 import { assignPlants, buildingId, facesByBuilding, homeRoofState, ownModules, mayOverflow, roofPlants, solarLayout, type BuildingAddresses, type OwnSides, type PlantsCollection, type RoofPlant } from '../solar';
@@ -181,6 +183,11 @@ export class Engine {
     (view) => this.flyTo(view),
     () => this.canvas.dispatchEvent(new CustomEvent('homepick')),
   );
+  /** Schilder des Filters „Orte“: erst mit dem ersten Filter geladen (eigenes Paket); ohne Filter null */
+  private poiSigns: PoiSigns | null = null;
+  private poiInput: readonly PoiSignInput[] | null = null;
+  private poiLoading = false;
+  private readonly projected = new Vector3();
   private readonly routeLayer: RouteLayer;
   private routeMoving = false;
   /** Gelände (groundModel.ts), dasselbe wie im Worker; null: flach */
@@ -603,6 +610,83 @@ export class Engine {
   }
 
   /**
+   * Schilder des Filters „Orte“ (engine/poiSigns.ts); null: kein Filter, kein Schild. Beim ersten Filter lädt
+   * webgl/PoiSigns.ts nach; ohne Filter kostet das weder Code beim Start noch Arbeit je Bild.
+   */
+  setPois(signs: readonly PoiSignInput[] | null): void {
+    this.poiInput = signs;
+    if (this.poiSigns === null) {
+      if (signs !== null && !this.poiLoading) {
+        this.poiLoading = true;
+        import('./PoiSigns')
+          .then(({ PoiSigns: Layer }) => {
+            if (this.disposed) {
+              return;
+            }
+            this.poiSigns = new Layer(this.scene, {
+              object: (element) => new CSS2DObject(element),
+              project: (x, y, z) => this.project(x, y, z),
+              onPick: (sign) => this.canvas.dispatchEvent(new CustomEvent('poipick', { detail: sign.id })),
+              onCluster: (members) => this.zoomToCluster(members),
+            });
+            this.applyPois();
+          })
+          .catch(() => {
+            this.poiLoading = false;
+          });
+      }
+      return;
+    }
+    this.applyPois();
+  }
+
+  private applyPois(): void {
+    const signs = this.poiInput ?? [];
+    this.poiSigns?.set(signs, this.height);
+    this.landmarks.replacePlaces(replacedPlaces(signs));
+    this.landmarks.show(this.camera.position);
+    this.updatePois();
+    this.invalidate();
+  }
+
+  /** Gruppen nach dem Blick neu bilden; ohne Filter nichts */
+  private updatePois(): void {
+    if (this.poiSigns === null) {
+      return;
+    }
+    const p = this.camera.position;
+    const key = `${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)} ${this.controls.target.x.toFixed(1)} ${this.controls.target.z.toFixed(1)} ${this.canvas.clientWidth}x${this.canvas.clientHeight}`;
+    this.camera.updateMatrixWorld();
+    if (this.poiSigns.update(key)) {
+      this.invalidate();
+    }
+    this.canvas.dataset['poiSigns'] = String(this.poiSigns.count());
+  }
+
+  /** Bildpunkt eines Punkts der Szene; null hinter der Kamera oder deutlich außerhalb des Bilds */
+  private project(x: number, y: number, z: number): { sx: number; sy: number } | null {
+    const point = this.projected.set(x, y, z).project(this.camera);
+    if (point.z < -1 || point.z > 1) {
+      return null;
+    }
+    const width = this.canvas.clientWidth;
+    const height = this.canvas.clientHeight;
+    const sx = ((point.x + 1) / 2) * width;
+    const sy = ((1 - point.y) / 2) * height;
+    return sx < -60 || sx > width + 60 || sy < -60 || sy > height + 60 ? null : { sx, sy };
+  }
+
+  /** Tipp auf eine Gruppe: hineinzoomen; stehen die Orte zu dicht dafür, zeigt die Seite ihre Liste */
+  private zoomToCluster(members: readonly PoiSignInput[]): void {
+    const current = this.currentView();
+    if (canZoomCloser(current)) {
+      this.flyTo(clusterView(members, current));
+    } else {
+      this.canvas.dispatchEvent(new CustomEvent('poicluster', { detail: members.map((member) => member.id) }));
+    }
+  }
+
+  /**
    * Route zeigen (null: wegnehmen). Die Kamera rückt so, dass die ganze Route im Bild ist; die Figur läuft einmal, dann
    * ruht das Bild wieder.
    */
@@ -662,6 +746,7 @@ export class Engine {
     this.trains = null;
     this.charging.dispose();
     this.busStops.dispose();
+    this.poiSigns?.dispose();
     this.landmarks.dispose();
     this.routeLayer.dispose();
     this.weather.dispose();
@@ -965,6 +1050,7 @@ export class Engine {
       if (this.charging.showLabels(this.camera.position) || this.landmarks.show(this.camera.position) || busSigns) {
         this.invalidate();
       }
+      this.updatePois();
       this.updateSolar(time);
     }
     // Sonne und Fenster folgen der Uhr, einmal je Minute

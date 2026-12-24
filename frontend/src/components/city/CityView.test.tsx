@@ -7,7 +7,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HOME_KEY, saveHome, saveHomeSettings } from '../../search/house';
 import { CLEAR, skyState, type SkyInput } from '../../engine/sky';
-import { CityView, hasWebGl } from './CityView';
+import { CityView, hasWebGl, viewCentre } from './CityView';
+import type { PoiSignInput } from '../../engine/poiSigns';
 
 /** Wetterblock aus e2e/fixtures/live.json, auf die Felder für den Himmel gekürzt */
 const snowy: SkyInput = {
@@ -38,6 +39,7 @@ const engine = vi.hoisted(() => ({
     needsAddresses: ReturnType<typeof vi.fn>;
     setHome: ReturnType<typeof vi.fn>;
     setRoute: ReturnType<typeof vi.fn>;
+    setPois: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
   }[],
   failStart: false,
@@ -60,6 +62,7 @@ vi.mock('../../engine/webgl/Engine', () => ({
     needsAddresses = vi.fn(() => engine.needsAddresses);
     setHome = vi.fn();
     setRoute = vi.fn();
+    setPois = vi.fn();
     dispose = vi.fn();
     constructor() {
       engine.instances.push(this);
@@ -195,6 +198,40 @@ describe('CityView', () => {
     await cityReady();
     expect(engine.instances[0]?.setQuality).toHaveBeenLastCalledWith('high');
     expect(screen.getByRole('combobox', { name: 'Bildqualität' })).toHaveValue('high');
+  });
+
+  it('passes the signs of the filter only once there is one, and reports taps on them', async () => {
+    withWebGl();
+    const onPoiPick = vi.fn();
+    const onPoiCluster = vi.fn();
+    const props = { target: null, onPoiPick, onPoiCluster };
+    const { container, rerender } = render(<CityView {...props} pois={null} />);
+    await cityReady();
+    const created = engine.instances[0];
+    // Ohne Filter ruft die Seite die Engine gar nicht: kein Paket, keine Arbeit
+    expect(created?.setPois).not.toHaveBeenCalled();
+    const sign: PoiSignInput = { id: 'n1', x: 1, z: 2, name: 'Café', kind: 'Café', state: 'offen bis 18:00', tone: 'open', suffix: null, glyph: '<svg></svg>', place: null };
+    rerender(<CityView {...props} pois={[sign]} />);
+    expect(created?.setPois).toHaveBeenLastCalledWith([sign]);
+    rerender(<CityView {...props} pois={null} />);
+    expect(created?.setPois).toHaveBeenLastCalledWith(null);
+    expect(created?.setPois).toHaveBeenCalledTimes(2);
+    act(() => {
+      container.querySelector('canvas')?.dispatchEvent(new CustomEvent('poipick', { detail: 'n1' }));
+      container.querySelector('canvas')?.dispatchEvent(new CustomEvent('poicluster', { detail: ['n1', 'n2'] }));
+    });
+    expect(onPoiPick).toHaveBeenLastCalledWith('n1');
+    expect(onPoiCluster).toHaveBeenLastCalledWith(['n1', 'n2']);
+  });
+
+  it('reads the centre of the view from the canvas', () => {
+    const root = document.createElement('div');
+    expect(viewCentre(root)).toBeNull();
+    root.innerHTML = '<canvas data-target="10.5 -20.0"></canvas>';
+    expect(viewCentre(root)).toEqual({ x: 10.5, z: -20 });
+    root.innerHTML = '<canvas data-target="x"></canvas>';
+    expect(viewCentre(root)).toBeNull();
+    expect(viewCentre()).toBeNull();
   });
 
   it('reports clicked houses, shows the buttons it is given and puts up the sign of my house', async () => {

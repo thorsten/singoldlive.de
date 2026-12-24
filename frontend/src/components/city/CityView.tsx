@@ -11,6 +11,7 @@ import { skyState, type SkyInput } from '../../engine/sky';
 import { HOME_EVENT, loadHome, loadHomeSettings } from '../../search/house';
 import type { Engine } from '../../engine/webgl/Engine';
 import type { EngineRoute } from '../../engine/webgl/RouteLayer';
+import type { PoiSignInput } from '../../engine/poiSigns';
 
 const QUALITY_LABELS: Record<QualityLevel, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
 
@@ -40,6 +41,15 @@ function Still() {
       </figcaption>
     </figure>
   );
+}
+
+/**
+ * Blickpunkt der Stadt in Metern, wie die Engine ihn zuletzt gezeichnet hat (data-target am Canvas); null ohne Stadt.
+ * Für die Entfernungen in der Liste „Orte“, wenn kein Haus gemerkt ist.
+ */
+export function viewCentre(root: ParentNode = document): { x: number; z: number } | null {
+  const [x, z] = (root.querySelector('canvas[data-target]')?.getAttribute('data-target') ?? '').split(' ').map(Number);
+  return x === undefined || z === undefined || !Number.isFinite(x) || !Number.isFinite(z) ? null : { x, z };
 }
 
 /** WebGL vorhanden? jsdom und alte Browser haben es nicht; dann bleibt die Seite reiner Text */
@@ -76,7 +86,16 @@ export function CityView({
   onOff,
   controls = null,
   route = null,
+  pois = null,
+  onPoiPick,
+  onPoiCluster,
 }: {
+  /** Schilder des Filters „Orte“; null: kein Filter, dann steht kein einziges neues Schild in der Stadt */
+  pois?: readonly PoiSignInput[] | null;
+  /** Tipp auf das Schild eines Orts: OSM-Nummer aus pois-osm.json */
+  onPoiPick?: (id: string) => void;
+  /** Tipp auf eine Gruppe von Orten, die auch aus der Nähe zusammen stehen: ihre Nummern */
+  onPoiCluster?: (ids: string[]) => void;
   /** Route der Routenplanung als Band in der Stadt; null: keine */
   route?: EngineRoute | null;
   /** Wetter aus /api/live; null, solange nichts geladen ist. Dann und bei veralteten Daten bleibt der Himmel klar */
@@ -125,6 +144,10 @@ export function CityView({
   onHomePickRef.current = onHomePick;
   const onOffRef = useRef(onOff);
   onOffRef.current = onOff;
+  const onPoiPickRef = useRef(onPoiPick);
+  onPoiPickRef.current = onPoiPick;
+  const onPoiClusterRef = useRef(onPoiCluster);
+  onPoiClusterRef.current = onPoiCluster;
 
   useEffect(() => {
     if (state === 'off') {
@@ -153,6 +176,10 @@ export function CityView({
     element.addEventListener('homeroof', homeRoof);
     const homePicked = () => onHomePickRef.current?.();
     element.addEventListener('homepick', homePicked);
+    const poiPicked = (event: Event) => onPoiPickRef.current?.((event as CustomEvent<string>).detail);
+    element.addEventListener('poipick', poiPicked);
+    const poiCluster = (event: Event) => onPoiClusterRef.current?.((event as CustomEvent<string[]>).detail);
+    element.addEventListener('poicluster', poiCluster);
     void import('../../engine/webgl/Engine')
       .then(async ({ Engine: EngineClass }) => {
         if (cancelled) {
@@ -182,6 +209,8 @@ export function CityView({
       element.removeEventListener('stoppick', stopPicked);
       element.removeEventListener('homeroof', homeRoof);
       element.removeEventListener('homepick', homePicked);
+      element.removeEventListener('poipick', poiPicked);
+      element.removeEventListener('poicluster', poiCluster);
       engine.current?.dispose();
       engine.current = null;
     };
@@ -235,6 +264,16 @@ export function CityView({
   useEffect(() => {
     engine.current?.setRoute(route);
   }, [route, state]);
+
+  // Ohne Filter (null) ruft die Seite die Engine erst gar nicht: beim Start ändert sich nichts
+  const poisShown = useRef(false);
+  useEffect(() => {
+    if (pois === null && !poisShown.current) {
+      return;
+    }
+    poisShown.current = pois !== null;
+    engine.current?.setPois(pois);
+  }, [pois, state]);
 
   useEffect(() => {
     if (insets !== null) {

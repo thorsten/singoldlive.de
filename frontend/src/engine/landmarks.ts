@@ -14,6 +14,8 @@ export interface Landmark {
   view: View;
   /** Bis zu diesem Abstand der Kamera (Meter) ist das Schild zu sehen */
   reach: number;
+  /** Nur Orte aus places-osm.json: Nummer des Eintrags (ab 0), auf die pois-osm.json im Feld place zeigt */
+  place?: number;
 }
 
 export const LANDMARKS: readonly Landmark[] = [
@@ -60,7 +62,8 @@ export const PLAYGROUND = { height: 8, reach: 800, name: 'Spielplatz' } as const
 export function placeLandmarks(file: PlacesFile | null | undefined): Landmark[] {
   const taken = new Set(LANDMARKS.map((landmark) => landmark.name));
   const result: Landmark[] = [];
-  for (const entry of Array.isArray(file?.entries) ? (file.entries as unknown[]) : []) {
+  const list = Array.isArray(file?.entries) ? (file.entries as unknown[]) : [];
+  for (const [index, entry] of list.entries()) {
     if (!Array.isArray(entry)) {
       continue;
     }
@@ -79,6 +82,7 @@ export function placeLandmarks(file: PlacesFile | null | undefined): Landmark[] 
       z: z / 10,
       view: pool ? { ...view, distance: POOL.distance } : view,
       reach: playground ? PLAYGROUND.reach : PLACE_REACH,
+      place: index,
     });
   }
   return result;

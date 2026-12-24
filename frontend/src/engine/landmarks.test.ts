@@ -36,7 +36,9 @@ describe('landmarks', () => {
     const pool = places.find((place) => place.name === 'Freibad Singoldwelle');
     expect(pool).toMatchObject({ x: -827.2, y: 8, z: 713.5 });
     expect(pool?.view).toMatchObject({ x: -827.2, z: 713.5, distance: 260 });
-    expect(places.find((place) => place.name === 'Aldi Süd')).toMatchObject({ x: -115.4, y: 16, z: -2093.2, reach: PLACE_REACH });
+    expect(places.find((place) => place.name === 'Aldi Süd')).toMatchObject({ x: -115.4, y: 16, z: -2093.2, reach: PLACE_REACH, place: 29 });
+    // Nummer des Eintrags in places-osm.json: Darauf zeigt pois-osm.json (ein Ort, ein Schild)
+    expect(places.find((place) => place.name === 'REWE')?.place).toBe(35);
     // 21 Spielplätze, 16 davon ohne Namen in OpenStreetMap: Aufschrift „Spielplatz“
     expect(places.filter((place) => place.reach === PLAYGROUND.reach)).toHaveLength(21);
     expect(places.filter((place) => place.name === 'Spielplatz')).toHaveLength(16);

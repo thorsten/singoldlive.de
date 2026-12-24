@@ -25,6 +25,8 @@ export class Landmarks {
   private places: Sign[] = [];
   private home: Sign | null = null;
   private height: HeightAt = FLAT;
+  /** Ortsschilder, die gerade ein Schild des Filters „Orte“ ersetzt (ein Ort, ein Schild); ohne Filter leer */
+  private replaced: ReadonlySet<number> = new Set();
 
   constructor(
     private readonly scene: Scene,
@@ -67,6 +69,11 @@ export class Landmarks {
     this.places = places.map((landmark) => this.sign(landmark, landmark.name, DARK));
   }
 
+  /** Nummern aus places-osm.json, deren Schild weicht; eine leere Menge stellt alle wieder auf */
+  replacePlaces(places: ReadonlySet<number>): void {
+    this.replaced = places;
+  }
+
   private all(): Sign[] {
     return [...this.signs, ...this.places, ...(this.home === null ? [] : [this.home])];
   }
@@ -88,7 +95,8 @@ export class Landmarks {
   show(camera: Vector3): boolean {
     let changed = false;
     for (const sign of this.all()) {
-      const visible = landmarkVisible({ ...sign.landmark, ...sign.object.position }, camera);
+      const place = sign.landmark.place;
+      const visible = landmarkVisible({ ...sign.landmark, ...sign.object.position }, camera) && (place === undefined || !this.replaced.has(place));
       if (sign.object.visible !== visible) {
         sign.object.visible = visible;
         changed = true;
