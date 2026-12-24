@@ -1,6 +1,6 @@
 {
  "format": 1,
- "dataVersion": "b354aa186103c7c3",
+ "dataVersion": "69657df85c15b349",
  "dataDate": "2026-12-22",
  "origin": {
   "lat": 48.1785,
@@ -1311,6 +1311,12 @@
    "set": "osm",
    "bytes": 1916,
    "sha256": "9de0699b5dbcfad113d914d055a07e59fbcee27cffc89ecce034c351cf5757bd"
+  },
+  {
+   "path": "pois-osm.json",
+   "set": "osm",
+   "bytes": 29971,
+   "sha256": "a023dddb3069616717b871fcc00abdcf7b5787b5d30d63da1f1e82c553659f18"
   },
   {
    "path": "stops-avv.json",
@@ -2852,6 +2858,7 @@
   "osm": "addresses-osm.json"
  },
  "places": "places-osm.json",
+ "pois": "pois-osm.json",
  "stops": {
   "osm": "stops-osm.json",
   "avv": "stops-avv.json"
