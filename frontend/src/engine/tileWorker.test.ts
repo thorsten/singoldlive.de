@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { decodeTile } from './decode';
 import { buildTileGeometry } from './geometry/tileGeometry';
 import { TileLoader, type WorkerLike } from './tileLoader';
-import { handle, transferables, type TileRequest, type TileResponse } from './tileWorker';
+import { handle, serve, transferables, type TileRequest, type TileResponse } from './tileWorker';
 
 const CITY = join(__dirname, '..', '..', '..', 'public', 'city');
 
@@ -125,3 +125,21 @@ describe('TileLoader', () => {
     expect(worker.terminated).toBe(true);
   });
 });
+
+describe('serve', () => {
+  it('looks fetch up when a tile is asked for, so the worker of the dev server can replace it after the import', async () => {
+    const sent: TileResponse[] = [];
+    const receive = serve({ postMessage: (message) => sent.push(message) });
+    // Wie der Blob-Worker der Entwicklung: fetch erst nach dem Laden des Moduls ersetzen
+    const replaced = vi.fn(() => Promise.resolve(new Response('', { status: 404 })));
+    vi.stubGlobal('fetch', replaced);
+    try {
+      await receive({ id: 1, url: '/city/osm/x0z0.bin', turned: [] } as TileRequest);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(replaced).toHaveBeenCalledWith('/city/osm/x0z0.bin', undefined);
+    expect(sent[0]?.ok).toBe(false);
+  });
+});
+

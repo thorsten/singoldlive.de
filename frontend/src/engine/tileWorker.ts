@@ -63,8 +63,16 @@ export async function handle(request: TileRequest, fetcher: typeof fetch = fetch
   }
 }
 
-/** Bindet handle() an den Worker: Gelände merken, Kacheln bauen und mit Transferables zurückschicken */
-export function serve(scope: { postMessage: (message: TileResponse, transfer: Transferable[]) => void }, fetcher: typeof fetch = fetch): (message: WorkerMessage) => Promise<void> {
+/**
+ * Bindet handle() an den Worker: Gelände merken, Kacheln bauen und mit Transferables zurückschicken. fetch wird erst
+ * beim Abruf nachgeschlagen, nicht beim Laden des Moduls: Der Worker der Entwicklung (Engine.ts, createTileWorker)
+ * ersetzt self.fetch erst nach dem Import, damit /city/… von der Seite kommt. Mit dem früh gemerkten fetch scheiterte
+ * dort jede Kachel, und die Stadt zeigte nur das Gelände.
+ */
+export function serve(
+  scope: { postMessage: (message: TileResponse, transfer: Transferable[]) => void },
+  fetcher: typeof fetch = (input, init) => fetch(input, init),
+): (message: WorkerMessage) => Promise<void> {
   let ground: Terrain | null = null;
   return async (message) => {
     if ('type' in message) {
