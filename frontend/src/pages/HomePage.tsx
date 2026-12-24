@@ -420,7 +420,7 @@ export function HomePage() {
 
   return (
     <>
-      <div ref={stage} data-pure={pure} data-carded={carded} className="group relative h-[100svh] min-h-[560px] overflow-hidden bg-panel text-panel-ink">
+      <div ref={stage} data-pure={pure} data-carded={carded} className="city-veil group relative h-[100svh] min-h-[560px] overflow-hidden bg-panel text-panel-ink">
         <CityView
           weather={weather}
           radar={data?.rain?.stale === false ? radar.data : null}

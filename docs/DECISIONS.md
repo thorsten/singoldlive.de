@@ -1271,11 +1271,15 @@ mit `prefers-reduced-motion` gar nicht.
   Bild der Seite, mit niedriger Priorität.
 - Passt genau, wenn das Fenster höher als 5:4 hochkant oder ein übliches Querformat ist. In fast quadratischen
   Fenstern wird es bis zum Rand vergrößert; der Ausschnitt weicht dann leicht ab, eine leere Fläche gibt es nicht.
-- Nicht erfüllt auf langsamer Leitung: Bis das Programm geladen ist, kann kein Standbild erscheinen. Auf der Leitung
-  von Lighthouse (1,6 Mbit/s) ist die Fläche der Stadt deshalb bis etwa 2 s dunkelblau wie vorher, Überschrift und
-  Werte stehen da; danach kommt das Standbild und nach 3,9 s die Stadt. Ein `<link rel="preload">` für das Bild
-  brächte es bei 2 s auf den Schirm, kostet aber LCP (Lighthouse 2,15 statt 2,0 s, im Messskript 1,63 statt 1,32 s)
-  und ist deshalb verworfen.
+- Langsame Leitung: Bis das Programm geladen ist, kann das Standbild nicht erscheinen (auf der Leitung von Lighthouse,
+  1,6 Mbit/s, rund 2 s). Damit die Fläche bis dahin nicht leer ist, trägt die Bühne schon im ersten HTML einen
+  Platzhalter (`.city-veil` in `styles/app.css`): die beiden Standbilder auf 48 × 20 und 24 × 36 Punkte verkleinert,
+  zu 70 % ins Dunkelblau der Tafeln gemischt, als Daten-URL im Stylesheet (zusammen rund 1,4 kB, kein eigener Abruf).
+  Er ist ab dem ersten Bild der Seite da, unscharf und dunkel; darüber kommen Standbild und Stadt. LCP in Lighthouse
+  bleibt bei 2002 bis 2022 ms (ein Lauf von fünf 2180 ms), übertragen 342,6 statt 341,9 kB. Ein
+  `<link rel="preload">` für das scharfe Standbild brächte es bei 2 s auf den Schirm, kostet aber LCP (Lighthouse 2,15
+  statt 2,0 s) und ist deshalb verworfen. Werden die Standbilder neu gezeichnet, bleibt der Platzhalter der alte;
+  bei der Unschärfe fällt das erst auf, wenn sich die Stadt grob ändert.
 
 **Vorab laden** (`engine/cityStart.ts`, `lib/afterPaint.ts`). Ein kleines eigenes Paket startet nach dem ersten Bild
 der Seite, während die Engine (three.js) noch lädt: Es holt das Manifest, gibt Gelände, Gleise und Wasser als rohe
