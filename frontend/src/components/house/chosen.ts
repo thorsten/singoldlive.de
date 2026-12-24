@@ -91,8 +91,9 @@ export const ADDRESS_SOURCE: Record<'lod2' | 'osm', string> = {
 };
 
 export function addressSource(house: ChosenHouse): string | null {
+  // Die Quellenzeile der Seite nennt die Vermessungsverwaltung schon; eine Adresse aus OSM nennt die Karte selbst
   const sources = [...new Set((house.addresses ?? []).flatMap((address) => address.sources))].sort();
-  return sources.length === 0 ? null : `Adresse: ${sources.map((source) => ADDRESS_SOURCE[source]).join(', ')}`;
+  return sources.includes('osm') ? `Adresse: ${sources.map((source) => ADDRESS_SOURCE[source]).join(', ')}` : null;
 }
 
 /** Adressdateien nur einmal laden, erst wenn sie jemand braucht (Klick, Suche, Weg) */

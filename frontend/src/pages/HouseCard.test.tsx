@@ -70,6 +70,9 @@ describe('Hauskarte', () => {
     await waitFor(() => expect(within(clicked).getByRole('heading', { level: 2 })).toHaveTextContent('Augsburger Straße 1'));
     expect(clicked).toHaveTextContent('8,6 m hoch');
     expect(cards()).toHaveLength(1);
+    // Klick daneben schließt das Haus
+    act(() => city?.onPick?.(null));
+    expect(cards()).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: 'Bahnhof zeigen' }));
     expect(screen.queryByRole('region', { name: 'Gewähltes Haus' })).not.toBeInTheDocument();

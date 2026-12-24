@@ -101,7 +101,7 @@ export function EndpointField({
           event.currentTarget.scrollIntoView?.({ block: 'nearest' });
         }}
         onChange={(event) => setText(event.target.value)}
-        className="h-11 w-full rounded-[10px] border border-panel-line bg-panel-field px-3 text-panel-ink placeholder:text-panel-soft data-[active=true]:border-lime"
+        className="h-11 w-full rounded-[10px] border border-panel-line bg-panel-field px-3 text-panel-ink placeholder:text-panel-soft data-[active=true]:border-2 data-[active=true]:border-lime data-[active=true]:px-[11px]"
       />
       <HitList
         hits={hits}

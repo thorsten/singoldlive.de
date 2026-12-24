@@ -121,7 +121,8 @@ export function StageCard({
         </button>
       </div>
       {children}
-      {footer === null ? null : <div className="pt-3.5 text-center text-xs text-panel-soft sm:hidden">{footer}</div>}
+      {footer === null ? null : // Links im Fließtext unterstrichen, nicht nur farbig (axe: link-in-text-block)
+        <div className="pt-3.5 text-center text-xs text-panel-soft sm:hidden [&_a]:underline">{footer}</div>}
     </section>
   );
 }

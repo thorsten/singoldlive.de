@@ -150,9 +150,9 @@ export function RouteView({
         {trip?.status === 'none' ? <p className="mt-3 text-sm">{trip.text}</p> : null}
         {route === null ? null : (
           <>
-            <div className="mt-3.5 flex items-baseline justify-between gap-3 max-sm:mt-1" data-route-summary="">
-              <p className="font-display text-2xl font-semibold leading-[1.2]">{found === null ? minutes(route.duration) : `Los um ${clock(found.leaveAt.toISOString())} Uhr`}</p>
-              <p className="text-[15px] text-panel-soft">
+            <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-x-2 max-sm:mt-1" data-route-summary="">
+              <p className="whitespace-nowrap font-display text-2xl font-semibold leading-[1.2]">{found === null ? minutes(route.duration) : `Los um ${clock(found.leaveAt.toISOString())} Uhr`}</p>
+              <p className="whitespace-nowrap text-[15px] text-panel-soft">
                 {found === null ? lengthText(route.length) : `${minutes(route.duration)}, ${lengthText(route.length)}`}
               </p>
             </div>
@@ -186,7 +186,9 @@ export function RouteView({
           </div>
           <ol
             aria-label={`Wegbeschreibung von ${trip?.status === 'ok' ? trip.start : ''} nach ${trip?.status === 'ok' ? trip.target : ''}`}
-            className={`mt-1 max-h-[30svh] list-decimal overflow-y-auto pl-5 text-sm ${steps ? '' : 'sr-only'}`}
+            // Rollbar nur aufgeklappt, dann auch mit der Tastatur erreichbar (axe: scrollable-region-focusable)
+            tabIndex={steps ? 0 : undefined}
+            className={`mt-1 list-decimal pl-5 text-sm ${steps ? 'max-h-[30svh] overflow-y-auto' : 'sr-only'}`}
           >
             {route.directions.map((step, k) => (
               <li key={`${k}-${step.text}`}>

@@ -129,16 +129,16 @@ export function HomePage() {
     if (box === undefined || box.width === 0) {
       return;
     }
-    const rects = [headRef.current, cardRef.current, stage.current?.querySelector('dl') ?? null]
-      .filter((element): element is HTMLElement => element !== null && element.offsetParent !== null)
+    const rects = [headRef.current?.firstElementChild ?? null, cardRef.current, stage.current?.querySelector('dl') ?? null]
+      .filter((element): element is HTMLElement => element instanceof HTMLElement && element.offsetParent !== null)
       .map((element) => element.getBoundingClientRect());
     setInsets(freeInsets({ left: box.left, top: box.top, width: box.width, height: box.height }, rects));
   }, []);
   useLayoutEffect(() => {
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    for (const element of [stage.current, headRef.current, cardRef.current]) {
-      if (element !== null) {
+    for (const element of [stage.current, headRef.current?.firstElementChild, cardRef.current]) {
+      if (element instanceof Element) {
         observer?.observe(element);
       }
     }
@@ -336,7 +336,11 @@ export function HomePage() {
           charging={data?.charging ?? null}
           solarGlow={data?.solar.glow ?? null}
           onPick={(pick) => {
+            // Klick daneben schließt das Haus, nicht aber Ort, Ladesäule oder einen Weg in Arbeit
             if (pick === null) {
+              if (card?.kind === 'house' && card.view === 'start') {
+                close();
+              }
               return;
             }
             const chosen = fromPick(pick);
