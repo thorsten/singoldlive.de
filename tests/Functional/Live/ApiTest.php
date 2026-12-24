@@ -183,7 +183,11 @@ final class ApiTest extends LiveTestCase
         $this->boot();
         $this->cron('live');
 
-        static::assertTrue($this->json('/api/status')['ok']);
+        $status = $this->json('/api/status');
+        static::assertTrue($status['ok']);
+        // The expired bus timetable is a notice, not a 503
+        static::assertSame(['timetable'], array_column($status['notices'], 'key'));
+        static::assertStringStartsWith('Fahrplan der Busse abgelaufen am 31.12.2025', $status['notices'][0]['text']);
     }
 
     public function testEventsNewestFirst(): void
@@ -277,6 +281,19 @@ final class ApiTest extends LiveTestCase
         static::assertSame(1, $meta['city']['format']);
         static::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $meta['city']['version']);
         static::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $meta['city']['date']);
+        static::assertContains(
+            'Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY 4.0, bearbeitet',
+            $attributions,
+        );
+        // public/city/stops-avv.json holds the timetable of 2025, the test clock stands in December 2026
+        static::assertSame(
+            ['validFrom' => '2024-12-15', 'validTo' => '2025-12-31', 'expired' => true],
+            $meta['timetable'],
+        );
+        static::assertSame('0800 288 2222', $meta['rufbus']['phone']);
+        static::assertSame([6, 24], $meta['rufbus']['hours']['weekdays']);
+        static::assertSame([7, 24], $meta['rufbus']['hours']['weekend']);
+        static::assertSame('2026-12-24', $meta['rufbus']['checked']);
     }
 
     public function testNoTestReachesTheNet(): void

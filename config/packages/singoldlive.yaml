@@ -66,6 +66,21 @@ parameters:
         fetch_log: 30
         live_metric: 396
 
+    # Rufbus AktiVVo (data/raw/avv/AUFTRAG.md), geprüft auf avv-augsburg.de. Hält an jeder Haltestelle mit Schild,
+    # fährt nur nach Buchung und nur, wenn kein passender Linienbus fährt. Bei Änderungen beim AVV hier anpassen und
+    # das Prüfdatum setzen; /api/meta liefert es an die Karte der Haltestelle und an /methodik.
+    app.rufbus:
+        name: 'Rufbus AktiVVo'
+        area: 'Schwabmünchen-Stauden'
+        checked: '2026-12-24'
+        checkedAt: 'https://www.avv-augsburg.de/verbindungen/aktivvo/schwabmuenchen'
+        # Bedienzeit in vollen Stunden: Montag bis Freitag, sowie Samstag, Sonn- und Feiertag
+        hours:
+            weekdays: [6, 24]
+            weekend: [7, 24]
+        phone: '0800 288 2222'
+        bookingUrl: 'https://www.avv-augsburg.de/aktivvo-buchung'
+
     # /api/live: so viele Minuten der Abfahrtstafel ausliefern
     app.live.trains_minutes: 120
     app.live.events_limit: 20

@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\City\BusTimetable;
 use JsonException;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Version, state of the city data, sources and licences (docs/PLAN.md section 4). The deploy workflow uses it as smoke
- * test.
+ * test. Also the validity of the bus timetable and the on-demand bus AktiVVo (config/packages/singoldlive.yaml) for
+ * the card of a bus stop.
  */
 final readonly class MetaController
 {
@@ -34,7 +37,13 @@ final readonly class MetaController
             'via' => 'brightsky.dev',
         ],
         [
-            'name' => 'Karte und Adressen',
+            'name' => 'Buslinien',
+            'attribution' => 'Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY 4.0, bearbeitet',
+            'license' => 'CC BY 4.0',
+            'url' => 'https://www.avv-augsburg.de',
+        ],
+        [
+            'name' => 'Karte, Adressen und Lage der Haltestellen',
             'attribution' => '© OpenStreetMap-Mitwirkende',
             'license' => 'ODbL 1.0',
             'url' => 'https://www.openstreetmap.org/copyright',
@@ -52,6 +61,11 @@ final readonly class MetaController
         private ?string $buildId,
         #[Autowire('%kernel.project_dir%/public/city/manifest.json')]
         private string $cityManifest,
+        private BusTimetable $timetable,
+        private ClockInterface $clock,
+        /** @var array<string, mixed> */
+        #[Autowire('%app.rufbus%')]
+        private array $rufbus,
     ) {}
 
     #[Route('/api/meta', name: 'api_meta', methods: ['GET'])]
@@ -62,6 +76,8 @@ final readonly class MetaController
             'build' => null === $this->buildId || '' === $this->buildId ? null : $this->buildId,
             'city' => $this->city(),
             'sources' => self::SOURCES,
+            'timetable' => $this->timetable->state($this->clock->now()),
+            'rufbus' => $this->rufbus,
         ]);
         $response->headers->set('Cache-Control', 'no-store');
 
