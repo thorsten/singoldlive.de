@@ -32,10 +32,22 @@ final readonly class HeadlineRules
             return null;
         }
         if ($precipitation->snowing()) {
-            return $this->headline(HeadlineSelector::WEATHER, 'snow', 'Es schneit in Schwabmünchen.', $state);
+            return $this->headline(
+                HeadlineSelector::WEATHER,
+                'snow',
+                'Es schneit in Schwabmünchen.',
+                $state,
+                'Es schneit',
+            );
         }
         if ($precipitation->raining() && $precipitation->mmH >= ($this->config['heavy_rain_mm'] * 4)) {
-            return $this->headline(HeadlineSelector::WEATHER, 'rain', 'Es regnet kräftig in Schwabmünchen.', $state);
+            return $this->headline(
+                HeadlineSelector::WEATHER,
+                'rain',
+                'Es regnet kräftig in Schwabmünchen.',
+                $state,
+                'Es regnet kräftig',
+            );
         }
 
         return null;
@@ -54,6 +66,7 @@ final readonly class HeadlineRules
             'rain-soon',
             sprintf('%s in etwa %d Minuten.', Wording::precipitation($state->precipitation()?->kind), $minutes),
             $state,
+            sprintf('%s in etwa %d Minuten', Wording::precipitation($state->precipitation()?->kind), $minutes),
         );
     }
 
@@ -70,6 +83,7 @@ final readonly class HeadlineRules
             'solar-full',
             'Die Sonne versorgt gerade die ganze Stadt.',
             $state,
+            'Sonne versorgt gerade die ganze Stadt',
         );
     }
 
@@ -85,11 +99,12 @@ final readonly class HeadlineRules
             'charging-full',
             'Alle gemeldeten Ladepunkte sind belegt.',
             $state,
+            'Alle gemeldeten Ladepunkte belegt',
         );
     }
 
-    private function headline(int $rule, string $key, string $text, LiveState $state): Headline
+    private function headline(int $rule, string $key, string $text, LiveState $state, string $short): Headline
     {
-        return new Headline($rule, $key, $text, $state->now);
+        return new Headline($rule, $key, $text, $state->now, $short);
     }
 }

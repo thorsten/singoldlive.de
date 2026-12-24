@@ -47,7 +47,8 @@ export interface ChargingSite {
 export interface LiveResponse {
   /** Zeitpunkt der Antwort; daran erkennt die Seite einen alten Stand (lib/freshness.ts) */
   generatedAt: string;
-  headline: { text: string; rule: number; since: string };
+  /** short: dieselbe Meldung in einer Zeile für den Kopf bei offener Karte; fehlt in Antworten aus alten Caches */
+  headline: { text: string; short?: string; rule: number; since: string };
   values: LiveValue[];
   trains: Block & { departures: Departure[] };
   solar: Block & { pvKw: number | null; installedKwp: number | null; todayKwh: number | null; glow: number | null };

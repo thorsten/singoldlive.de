@@ -33,7 +33,9 @@ final readonly class HeadlineSelector
         $next = $this->first($state);
 
         if (null === $previous || $previous->key === $next->key) {
-            return null === $previous ? $next : new Headline($next->rule, $next->key, $next->text, $previous->since);
+            return null === $previous
+                ? $next
+                : new Headline($next->rule, $next->key, $next->text, $previous->since, $next->short);
         }
         $age = $state->now->getTimestamp() - $previous->since->getTimestamp();
         if ($age >= $this->minSeconds) {
@@ -43,7 +45,7 @@ final readonly class HeadlineSelector
         $again = $this->rule($previous->rule, $state);
 
         return null !== $again && $again->key === $previous->key
-            ? new Headline($again->rule, $again->key, $again->text, $previous->since)
+            ? new Headline($again->rule, $again->key, $again->text, $previous->since, $again->short)
             : $next;
     }
 

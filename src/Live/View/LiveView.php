@@ -52,6 +52,7 @@ final readonly class LiveView
             'generatedAt' => $now->format(DateTimeInterface::ATOM),
             'headline' => [
                 'text' => $headline->text,
+                'short' => $headline->short,
                 'rule' => $headline->rule,
                 'since' => $headline->since->format(DateTimeInterface::ATOM),
             ],

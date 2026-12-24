@@ -43,6 +43,7 @@ final class ApiTest extends LiveTestCase
         // 18:17 local time: nothing is canceled or late, it is foggy and dark, the radar is dry, the next train leaves in nine minutes: rule 7
         static::assertSame(7, $live['headline']['rule']);
         static::assertSame('Der nächste Zug nach Kempten kommt in neun Minuten.', $live['headline']['text']);
+        static::assertSame('Nächster Zug nach Kempten in neun Minuten', $live['headline']['short']);
         static::assertSame(
             [
                 ['18:26',          'RE nach Kempten, pünktlich'],
@@ -99,6 +100,7 @@ final class ApiTest extends LiveTestCase
 
         static::assertSame(3, $live['headline']['rule']);
         static::assertSame('Es schneit in Schwabmünchen.', $live['headline']['text']);
+        static::assertSame('Es schneit', $live['headline']['short']);
         static::assertSame('Schneefall, Wind 0 km/h', $live['values'][3]['detail']);
         static::assertTrue($live['weather']['snowing']);
         static::assertSame(0.04, $live['weather']['snowDepth']);

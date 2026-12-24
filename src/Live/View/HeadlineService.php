@@ -13,7 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * The current headline. The last one is kept as snapshot "headline", so the two-minute hold of docs/PLAN.md 5.5 works
- * across requests; it is only written when key or text change.
+ * across requests; it is only written when key or one of the texts change.
  */
 final readonly class HeadlineService
 {
@@ -32,7 +32,12 @@ final readonly class HeadlineService
         $previous = null === $stored ? null : Headline::fromPayload($stored->payload);
         $headline = $this->selector->select($this->store->state($now), $previous);
 
-        if (null === $previous || $previous->key !== $headline->key || $previous->text !== $headline->text) {
+        if (
+            null === $previous
+            || $previous->key !== $headline->key
+            || $previous->text !== $headline->text
+            || $previous->short !== $headline->short
+        ) {
             $this->snapshots->store(self::SNAPSHOT, $now, $headline->since, $headline->toPayload());
             $this->entityManager->flush();
         }

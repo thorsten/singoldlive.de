@@ -40,6 +40,7 @@ final readonly class TrainHeadlines
                 'canceled:' . $departure->key(),
                 sprintf('Der %s fällt aus.', Wording::train($departure, $this->timezone)),
                 $state,
+                sprintf('Zug %s fällt aus', Wording::train($departure, $this->timezone)),
             );
         }
 
@@ -67,6 +68,11 @@ final readonly class TrainHeadlines
                     Wording::capitalized(Wording::minutes($departure->delayMin)),
                 ),
                 $state,
+                sprintf(
+                    'Zug %s rollt ein, %s zu spät',
+                    Wording::train($departure, $this->timezone),
+                    Wording::minutes($departure->delayMin),
+                ),
             );
         }
 
@@ -82,6 +88,7 @@ final readonly class TrainHeadlines
                 'no-data',
                 'Gerade keine aktuellen Zugdaten.',
                 $state,
+                'Gerade keine aktuellen Zugdaten',
             );
         }
         $morning =
@@ -94,6 +101,7 @@ final readonly class TrainHeadlines
                 'none',
                 'In den nächsten Stunden fährt kein Zug ab Schwabmünchen.',
                 $state,
+                'In den nächsten Stunden kein Zug',
             );
         }
         $seconds = $next->time()->getTimestamp() - $state->now->getTimestamp();
@@ -101,8 +109,11 @@ final readonly class TrainHeadlines
         $text = $seconds <= 0
             ? sprintf('Der Zug nach %s steht am Bahnsteig.', $place)
             : sprintf('Der nächste Zug nach %s kommt %s.', $place, Wording::inMinutes((int) ceil($seconds / 60)));
+        $short = $seconds <= 0
+            ? sprintf('Zug nach %s steht am Bahnsteig', $place)
+            : sprintf('Nächster Zug nach %s %s', $place, Wording::inMinutes((int) ceil($seconds / 60)));
 
-        return $this->headline(HeadlineSelector::TIME_OF_DAY, 'next:' . $next->key(), $text, $state);
+        return $this->headline(HeadlineSelector::TIME_OF_DAY, 'next:' . $next->key(), $text, $state, $short);
     }
 
     private function nextDeparture(LiveState $state, ?string $direction): ?Departure
@@ -132,8 +143,8 @@ final readonly class TrainHeadlines
         return $left >= 0 && $left <= $this->config['arrival_seconds'];
     }
 
-    private function headline(int $rule, string $key, string $text, LiveState $state): Headline
+    private function headline(int $rule, string $key, string $text, LiveState $state, string $short): Headline
     {
-        return new Headline($rule, $key, $text, $state->now);
+        return new Headline($rule, $key, $text, $state->now, $short);
     }
 }

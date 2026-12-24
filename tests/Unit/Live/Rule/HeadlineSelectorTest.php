@@ -45,6 +45,7 @@ final class HeadlineSelectorTest extends TestCase
 
         static::assertSame(HeadlineSelector::CANCELED, $headline->rule);
         static::assertSame('Der 07:00 nach Augsburg fällt aus.', $headline->text);
+        static::assertSame('Zug 07:00 nach Augsburg fällt aus', $headline->short);
     }
 
     public function testCanceledTrainOutsideTheWindowDoesNotCount(): void
@@ -69,6 +70,7 @@ final class HeadlineSelectorTest extends TestCase
 
         static::assertSame(HeadlineSelector::ARRIVING_LATE, $headline->rule);
         static::assertSame('Der 07:00 nach Augsburg rollt ein. Sechs Minuten zu spät.', $headline->text);
+        static::assertSame('Zug 07:00 nach Augsburg rollt ein, sechs Minuten zu spät', $headline->short);
     }
 
     public function testLateTrainStillAwayIsNoArrival(): void
@@ -82,6 +84,7 @@ final class HeadlineSelectorTest extends TestCase
 
         static::assertSame(HeadlineSelector::TIME_OF_DAY, $headline->rule);
         static::assertSame('Der nächste Zug nach Augsburg kommt in sechs Minuten.', $headline->text);
+        static::assertSame('Nächster Zug nach Augsburg in sechs Minuten', $headline->short);
     }
 
     public function testSnowAndHeavyRain(): void
@@ -108,6 +111,7 @@ final class HeadlineSelectorTest extends TestCase
 
         $full = $this->selector()->select(new LiveState($now, solar: States::solar(9000.0, 1.04)));
         static::assertSame('Die Sonne versorgt gerade die ganze Stadt.', $full->text);
+        static::assertSame('Sonne versorgt gerade die ganze Stadt', $full->short);
 
         static::assertSame(
             HeadlineSelector::TIME_OF_DAY,
@@ -243,9 +247,19 @@ final class HeadlineSelectorTest extends TestCase
 
     public function testPayloadRoundTrip(): void
     {
-        $headline = new Headline(2, 'late:x', 'Text', States::at('2026-12-22 12:00'));
+        $headline = new Headline(2, 'late:x', 'Text', States::at('2026-12-22 12:00'), 'Kurz');
 
         static::assertEquals($headline, Headline::fromPayload($headline->toPayload()));
+        // Snapshots from before the short text: the long one stands in
+        static::assertSame(
+            't',
+            Headline::fromPayload([
+                'rule' => 1,
+                'key' => 'k',
+                'text' => 't',
+                'since' => '2026-12-22T12:00:00+00:00',
+            ])?->short,
+        );
         static::assertNull(Headline::fromPayload(['rule' => 'x']));
         static::assertNull(Headline::fromPayload(['rule' => 1, 'key' => 'k', 'text' => 't', 'since' => 'gestern']));
     }
