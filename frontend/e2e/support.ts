@@ -46,5 +46,19 @@ export async function searchField(page: import('@playwright/test').Page) {
   if (await open.isVisible()) {
     await open.click();
   }
-  return page.getByLabel('Adresse suchen');
+  return page.getByLabel('Adresse oder Ort suchen');
+}
+
+/**
+ * Mitte des freien Teils der Stadt (zwischen Kopf, Karte oder Blatt und Werten): Dort liegt ein gewähltes Haus, dort
+ * wählt die Eingabetaste. Die Engine schreibt die verdeckten Ränder an das Canvas (data-insets: oben, rechts, unten, links).
+ */
+export async function freeCentre(page: import('@playwright/test').Page): Promise<{ x: number; y: number }> {
+  const canvas = page.locator('canvas');
+  const box = await canvas.boundingBox();
+  if (box === null) {
+    throw new Error('canvas without box');
+  }
+  const [top = 0, right = 0, bottom = 0, left = 0] = ((await canvas.getAttribute('data-insets')) ?? '0,0,0,0').split(',').map(Number);
+  return { x: box.x + (left + box.width - right) / 2, y: box.y + (top + box.height - bottom) / 2 };
 }

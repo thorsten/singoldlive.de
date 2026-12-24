@@ -32,13 +32,21 @@ test('bedienbar nur mit der Tastatur', async ({ page, browserName }) => {
   await page.keyboard.press('Tab');
   await expect(first).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('region', { name: 'Mein Haus' })).toContainText(/^.*Amselweg 1/);
+  const card = page.getByRole('region', { name: 'Gewähltes Haus' });
+  await expect(card).toContainText(/^.*Amselweg 1/);
+  // Der Fokus liegt auf der Überschrift der Karte
+  await expect(card.getByRole('heading', { level: 2 })).toBeFocused();
 
-  // Weiter zum Merken-Knopf und auslösen
-  const remember = page.getByRole('button', { name: 'Als mein Haus merken' });
-  await remember.focus();
+  // Weiter zum Stern und auslösen
+  const remember = card.getByRole('button', { name: 'Als mein Haus merken' });
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(remember).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Nicht mehr merken' })).toBeVisible();
+  await expect(remember).toHaveAttribute('aria-pressed', 'true');
+  // Escape schließt die Karte, der Fokus geht zurück
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
 });
 
 test('die 3D-Stadt ist nur mit der Tastatur bedienbar', async ({ page, browserName }) => {

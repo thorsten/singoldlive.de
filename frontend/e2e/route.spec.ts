@@ -1,4 +1,4 @@
-import { expect, searchField, test } from './support';
+import { expect, freeCentre, searchField, test } from './support';
 
 /**
  * Wege durch die Stadt (docs/PLAN.md, Wege): Haus wählen, „Zum Bahnhof“, Band in der Stadt, Länge, Dauer und
@@ -16,17 +16,16 @@ test('plant den Weg von einem Haus zum Bahnsteig, ohne die Adresse zu senden', a
   await (await searchField(page)).fill('augsburger strase 1');
   await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
   await page.waitForTimeout(5000);
-  const box = await canvas.boundingBox();
-  if (box === null) {
-    throw new Error('canvas without box');
-  }
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const centre = await freeCentre(page);
+  await page.mouse.click(centre.x, centre.y);
   const house = page.getByRole('region', { name: 'Gewähltes Haus' });
   await expect(house).toContainText('Augsburger Straße 1');
-  await house.getByRole('button', { name: 'Zum Bahnhof' }).click();
+  // Die Gehzeit rechnet erst die offene Karte
+  await expect(house.getByRole('button', { name: /^Zum Bahnhof etwa \d+ min zu Fuß$/ })).toBeVisible();
+  await house.getByRole('button', { name: /^Zum Bahnhof/ }).click();
 
-  const planner = page.getByRole('region', { name: 'Weg' });
-  await expect(planner.locator('[data-route-summary]')).toHaveText(/^\d[\d,]* k?m, etwa \d+ Minuten? zu Fuß$/);
+  const planner = house;
+  await expect(planner.locator('[data-route-summary]')).toHaveText(/^(Los um \d\d:\d\d Uhr|etwa \d+ min)/);
   await expect(planner.getByRole('list', { name: /^Wegbeschreibung von Augsburger Straße 1 nach Gleis 3, Richtung Augsburg$/ })).toBeAttached();
   await expect(canvas).toHaveAttribute('data-route', /^\d+$/);
   await expect(page.locator('[data-route="start"]')).toHaveText('Start');

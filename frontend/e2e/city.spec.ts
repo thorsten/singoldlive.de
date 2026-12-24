@@ -1,4 +1,4 @@
-import { expect, searchField, test, type Page } from './support';
+import { expect, freeCentre, searchField, test, type Page } from './support';
 
 /** Ohne WebGL zeigt die Seite keine Stadt; dann soll der Test das klar sagen statt nur das Canvas zu vermissen */
 async function expectWebGl(page: Page) {
@@ -60,20 +60,19 @@ test('zeigt Adresse und Höhe eines angeklickten Hauses', async ({ page }) => {
   await expectWebGl(page);
   const canvas = page.locator('canvas');
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
-  // Die Suche fliegt zum Haus; danach steht es in der Bildmitte
+  // Die Suche fliegt zum Haus; danach steht es in der Mitte des freien Teils neben Karte oder Blatt
   await (await searchField(page)).fill('augsburger strase 1');
   await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
   await page.waitForTimeout(5000);
   await canvas.scrollIntoViewIfNeeded();
-  const box = await canvas.boundingBox();
-  if (box === null) {
-    throw new Error('canvas without box');
-  }
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const centre = await freeCentre(page);
+  await page.mouse.click(centre.x, centre.y);
   const selection = page.getByRole('region', { name: 'Gewähltes Haus' });
   await expect(selection).toContainText('Augsburger Straße 1');
   await expect(selection).toContainText(/\d+,\d m hoch/);
-  await selection.getByRole('button', { name: 'Auswahl schließen' }).click();
+  // Klick und Suche öffnen dieselbe Karte: nie zwei
+  await expect(page.locator('[data-card]')).toHaveCount(1);
+  await selection.getByRole('button', { name: 'Haus schließen' }).click();
   await expect(selection).toHaveCount(0);
 });
 
@@ -265,25 +264,15 @@ test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', 
   await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
   await page.getByRole('button', { name: 'Als mein Haus merken' }).click();
 
-  // Sobald die Kachel des Hauses geladen ist, bietet die Tafel die Einstellungen an
-  const modules = page.getByLabel('Eigene Solarmodule');
-  await expect(modules).toBeVisible({ timeout: 60_000 });
+  // Sobald die Kachel des Hauses geladen ist, bietet die Karte die Einstellungen an
+  const solar = page.getByRole('button', { name: 'Solarmodule' });
+  await expect(solar).toBeVisible({ timeout: 60_000 });
   if (isMobile) {
-    // Telefon: Die Tafel zeigt nur Adresse und Bedienung, die Texte klappt „Details“ auf; die Stadt bleibt zu sehen
-    // (Pixel 7, gemessen am 23.12.2026: 308 von 839 px, vorher 514)
-    const panel = page.locator('section[aria-labelledby="schlagzeile"]');
-    const closed = await panel.boundingBox();
-    expect((closed?.y ?? 0) + (closed?.height ?? 0)).toBeLessThan((page.viewportSize()?.height ?? 0) * 0.42);
-    await expect(page.getByText('Gemerkt wird nur in diesem Browser')).toBeHidden();
     await shot(page, testInfo.outputPath('mein-haus-telefon.png'));
-    await page.getByRole('button', { name: 'Details' }).click();
-    await expect(page.getByText('Gemerkt wird nur in diesem Browser')).toBeVisible();
-    await page.getByRole('button', { name: 'Details' }).click();
-  } else {
-    await expect(page.getByRole('button', { name: 'Details' })).toBeHidden();
-    await expect(page.getByText('Gemerkt wird nur in diesem Browser')).toBeVisible();
   }
-  await modules.selectOption('Sonnenseite');
+  await solar.click();
+  const sides = page.getByRole('group', { name: 'Seite des Dachs' });
+  await sides.getByRole('button', { name: 'Sonnenseite' }).click();
   await expect.poll(async () => Number((await canvas.getAttribute('data-home-modules')) ?? 0), { timeout: 20_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(3000);
   await shot(page, testInfo.outputPath('mein-haus-module.png'));
@@ -297,9 +286,11 @@ test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', 
   // Nur im localStorage, unter dem einen Schlüssel; nach dem Neuladen steht alles wieder da
   expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual(['singoldlive-home']);
   await page.reload();
-  // Auf dem Telefon beginnt die Stadt am Bahnhof; die Einstellungen kommen, sobald das Haus geladen ist
-  await page.getByRole('region', { name: 'Mein Haus' }).getByRole('button', { name: 'Zeigen' }).click();
-  await expect(page.getByLabel('Eigene Solarmodule')).toHaveValue('1', { timeout: 60_000 });
+  await (await searchField(page)).fill('altmühlstr. 6');
+  await page.getByRole('list', { name: 'Treffer' }).getByRole('button').first().click();
+  await expect(page.getByRole('button', { name: 'Als mein Haus merken' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Solarmodule' }).click({ timeout: 60_000 });
+  await expect(page.getByRole('group', { name: 'Seite des Dachs' }).getByRole('button', { name: 'Sonnenseite' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Dach gedreht' })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => canvas.getAttribute('data-turned'), { timeout: 30_000 }).toBe('-3,2');
 
