@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { decodeTile } from './decode';
 import { buildTileGeometry } from './geometry/tileGeometry';
 import { TileLoader, type WorkerLike } from './tileLoader';
-import { handle, serve, transferables, type TileRequest, type TileResponse } from './tileWorker';
+import { handle, serve, shadeTile, transferables, type TileRequest, type TileResponse } from './tileWorker';
 
 const CITY = join(__dirname, '..', '..', '..', 'public', 'city');
 
@@ -48,6 +48,22 @@ describe('tile worker', () => {
     expect(osm.walls === null || buffers.includes(osm.walls.position.buffer as ArrayBuffer)).toBe(true);
     const lod2 = buildTileGeometry(decodeTile(file('lod2/x-1z-1.bin')));
     expect(transferables(lod2)).toContain(lod2.litWindows?.color.buffer);
+  });
+
+  it('computes normals and bounding spheres in the worker and transfers them', async () => {
+    const fetcher = vi.fn(() => Promise.resolve(new Response(file('lod2/x-1z-1.bin'))));
+    const response = await handle({ id: 1, url: '/city/lod2/x-1z-1.bin' }, fetcher as unknown as typeof fetch);
+    if (!response.ok) {
+      throw new Error(response.error);
+    }
+    const walls = response.geometry.walls;
+    expect(walls?.normal).toHaveLength(walls?.position.length ?? -1);
+    expect(walls?.sphere?.[3]).toBeGreaterThan(100);
+    expect(transferables(response.geometry)).toContain(walls?.normal?.buffer);
+    // Netze, die es nicht gibt, bleiben null
+    const empty = shadeTile({ ...response.geometry, water: null });
+    expect(empty.water).toBeNull();
+    expect(empty.roofs?.normal).toBeDefined();
   });
 });
 

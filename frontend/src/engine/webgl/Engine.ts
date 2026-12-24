@@ -26,6 +26,7 @@ import {
   Quaternion,
   Raycaster,
   Scene,
+  Sphere,
   TOUCH,
   Vector2,
   Vector3,
@@ -59,6 +60,7 @@ import { Sky } from './Sky';
 import type { RadarField } from '../radar';
 import { sunDirection, sunPosition, windowGlow } from '../sun';
 import { TileLoader } from '../tileLoader';
+import { insertBudget, PARALLEL, refill, StepQueue } from '../tilePacing';
 import { orderTiles, planTiles, visibleTiles, withinReach, type ManifestTile, type Screen } from '../tilePlan';
 
 export interface EngineOptions {
@@ -69,6 +71,8 @@ export interface EngineOptions {
   now?: () => Date;
   /** Gelände (docs/PLAN.md 5.7), Standard an. Interner Schalter: false zeichnet die Stadt flach */
   terrain?: boolean;
+  /** So viele Kacheln sind gleichzeitig unterwegs (tilePacing.ts); nur zum Messen anders als der Standard */
+  parallel?: number;
 }
 
 /** „Mein Haus“ aus dem localStorage: Lage fürs Schild, Gebäude und eigene Einstellungen (docs/PLAN.md 5.3) */
@@ -154,6 +158,11 @@ export class Engine {
   private readonly loader: TileLoader;
   private readonly tiles = new Map<string, LoadedTile>();
   private readonly loading = new Set<string>();
+  /** Kacheln beim Worker (Abruf und Bau); fertige warten in inserts, bis sie in der Szene sind */
+  private flying = 0;
+  /** Fertige Kacheln, Netz für Netz; die Schleife fügt je Bild nur ein, was das Zeitbudget erlaubt */
+  private readonly inserts = new StepQueue();
+  private readonly parallel: number;
   private readonly governor: QualityGovernor;
   private manifest: ManifestTile[] = [];
   private flightState: { flight: Flight; started: number } | null = null;
@@ -228,6 +237,7 @@ export class Engine {
     this.now = options.now ?? (() => new Date());
     this.reducedMotion = options.reducedMotion ?? false;
     this.useTerrain = options.terrain ?? true;
+    this.parallel = options.parallel ?? PARALLEL;
     this.routeLayer = new RouteLayer(this.scene, this.reducedMotion);
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = NeutralToneMapping;
@@ -735,6 +745,7 @@ export class Engine {
     this.canvas.removeEventListener('pointerup', this.onPointerUp);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.loader.dispose();
+    this.inserts.clear();
     for (const key of [...this.tiles.keys()]) {
       this.unload(key);
     }
@@ -1039,8 +1050,15 @@ export class Engine {
         this.flightState = null;
       }
     }
-    if (this.controls.update()) {
+    const turning = this.controls.update();
+    if (turning) {
       this.dirty = true;
+    }
+    if (this.inserts.length > 0) {
+      // Bewegt sich das Bild, höchstens 4 ms je Bild fürs Einfügen (tilePacing.ts)
+      this.inserts.run(insertBudget(this.flightState !== null || turning || this.trainsMoving || this.routeMoving));
+      // Für Tests und Messungen: längster Lauf und längster einzelner Schritt in Millisekunden
+      this.canvas.dataset['insertLongest'] = `${this.inserts.longest.toFixed(1)} ${this.inserts.longestStep.toFixed(1)}`;
     }
     if (time - this.lastPlan > 400) {
       this.lastPlan = time;
@@ -1198,21 +1216,25 @@ export class Engine {
     const { load, unload } = planTiles(this.manifest, centre.x, centre.z, radius, loaded);
     unload.forEach((key) => this.unload(key));
     // Erst was im Bild liegt, der Vordergrund zuerst (orderTiles); geladen wird dasselbe wie bisher
-    for (const tile of orderTiles(load, view, this.screen(), this.height).slice(0, 4)) {
-      const key = `${tile.i},${tile.j}`;
-      this.loading.add(key);
-      void this.load(tile).finally(() => this.loading.delete(key));
+    // Immer gleich viele unterwegs; load() ruft wieder hierher, sobald eine vom Worker zurück ist
+    for (const tile of refill(orderTiles(load, view, this.screen(), this.height), this.flying, this.parallel)) {
+      this.loading.add(`${tile.i},${tile.j}`);
+      void this.load(tile);
     }
     // „Mein Haus“ hat sein Dach gedreht oder zurückgedreht: Kachel neu bauen; die alte bleibt stehen, bis die neue da ist
     for (const [key, tile] of this.tiles) {
       const entry = this.loading.has(key) || tile.turned === this.turnedIn(key).join(',') ? undefined : this.manifest.find((m) => `${m.i},${m.j}` === key);
       if (entry !== undefined) {
         this.loading.add(key);
-        void this.load(entry).finally(() => this.loading.delete(key));
+        void this.load(entry);
       }
     }
   }
 
+  /**
+   * Holt eine Kachel vom Worker. Ist sie zurück, rückt sofort die nächste nach; die fertige kommt Netz für Netz über
+   * inserts in die Szene. Bis dahin steht sie in loading, damit der Plan sie nicht noch einmal anfragt.
+   */
   private async load(entry: ManifestTile): Promise<void> {
     const key = `${entry.i},${entry.j}`;
     const turned = this.turnedIn(key);
@@ -1220,7 +1242,9 @@ export class Engine {
       ...(entry.lod2 === undefined ? [] : [this.loader.load(`${this.base}/${entry.lod2}`)]),
       ...(entry.osm === undefined ? [] : [this.loader.load(`${this.base}/${entry.osm}`, turned)]),
     ];
+    this.flying += 1;
     const results = await Promise.allSettled(requests);
+    this.flying -= 1;
     if (this.disposed) {
       return;
     }
@@ -1228,17 +1252,32 @@ export class Engine {
     if (existing !== undefined && results.every((result) => result.status === 'rejected')) {
       // Neubau (gedrehtes Dach) gescheitert: Die stehende Kachel bleibt, und es wird nicht endlos neu versucht
       existing.turned = turned.join(',');
+      this.loading.delete(key);
+      this.planTiles();
       return;
     }
     const group = new Group();
     const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], trunks: [], pickable: [], grounds: [], roofs: new Map(), meshes: [], turned: turned.join(',') };
     for (const result of results) {
       if (result.status === 'fulfilled') {
-        this.addTile(loaded, result.value, entry);
+        this.inserts.push(...this.tileSteps(loaded, result.value, entry));
       }
     }
+    this.inserts.push(() => this.attach(key, loaded));
+    this.planTiles();
+  }
+
+  /** Letzter Schritt einer Kachel: Alle Netze hängen an der Gruppe, jetzt kommt sie in die Szene */
+  private attach(key: string, loaded: LoadedTile): void {
+    this.loading.delete(key);
+    if (this.disposed) {
+      return;
+    }
     this.unload(key);
-    this.scene.add(group);
+    this.solarDirty = true;
+    // Hat das Wetter gewechselt, während die Netze warteten: Farben nachziehen
+    this.paint(loaded);
+    this.scene.add(loaded.group);
     this.tiles.set(key, loaded);
     // Für Tests: Kacheln, in denen ein Dach gedreht gebaut ist
     this.canvas.dataset['turned'] = [...this.tiles].filter(([, tile]) => tile.turned !== '').map(([k]) => k).join(' ');
@@ -1248,11 +1287,15 @@ export class Engine {
     this.invalidate();
   }
 
-  private addTile(target: LoadedTile, geometry: TileGeometry, entry: ManifestTile): void {
-    for (const [tag, faces] of facesByBuilding(geometry.roofFaces)) {
-      target.roofs.set(tag, faces);
-    }
-    this.solarDirty = true;
+  /** Die Netze einer Kachel als einzelne Schritte, damit das Einfügen ins Zeitbudget eines Bilds passt */
+  private tileSteps(target: LoadedTile, geometry: TileGeometry, entry: ManifestTile): (() => void)[] {
+    const steps: (() => void)[] = [
+      () => {
+        for (const [tag, faces] of facesByBuilding(geometry.roofFaces)) {
+          target.roofs.set(tag, faces);
+        }
+      },
+    ];
     const parts: [MeshData | null, MeshStandardMaterial, boolean][] = [
       [geometry.terrain ?? null, this.materials.ground, false],
       [geometry.ground, this.materials.ground, false],
@@ -1265,25 +1308,26 @@ export class Engine {
       if (data === null) {
         continue;
       }
-      const buffer = new BufferGeometry();
-      buffer.setAttribute('position', new BufferAttribute(data.position, 3));
-      const summer = new BufferAttribute(data.color, 3);
-      const winter = new BufferAttribute(data.snow, 3);
-      buffer.setAttribute('color', this.skyState.snowCover ? winter : summer);
-      buffer.computeVertexNormals();
-      buffer.computeBoundingSphere();
-      const mesh = new Mesh(buffer, material);
-      mesh.castShadow = casts;
-      mesh.receiveShadow = true;
-      target.group.add(mesh);
-      target.meshes.push({ mesh, summer, winter });
-      if (data === geometry.terrain) {
-        target.grounds.push(mesh);
-      }
-      if (casts) {
-        mesh.userData['tile'] = { i: entry.i, j: entry.j };
-        target.pickable.push({ mesh, tags: data.tags, heights: geometry.heights });
-      }
+      steps.push(() => {
+        const buffer = new BufferGeometry();
+        buffer.setAttribute('position', new BufferAttribute(data.position, 3));
+        const summer = new BufferAttribute(data.color, 3);
+        const winter = new BufferAttribute(data.snow, 3);
+        buffer.setAttribute('color', this.skyState.snowCover ? winter : summer);
+        this.finish(buffer, data);
+        const mesh = new Mesh(buffer, material);
+        mesh.castShadow = casts;
+        mesh.receiveShadow = true;
+        target.group.add(mesh);
+        target.meshes.push({ mesh, summer, winter });
+        if (data === geometry.terrain) {
+          target.grounds.push(mesh);
+        }
+        if (casts) {
+          mesh.userData['tile'] = { i: entry.i, j: entry.j };
+          target.pickable.push({ mesh, tags: data.tags, heights: geometry.heights });
+        }
+      });
     }
     for (const [data, material] of [
       [geometry.windows, this.materials.windows],
@@ -1292,47 +1336,64 @@ export class Engine {
       if (data === null) {
         continue;
       }
-      const buffer = new BufferGeometry();
-      buffer.setAttribute('position', new BufferAttribute(data.position, 3));
-      buffer.setAttribute('color', new BufferAttribute(data.color, 3));
-      buffer.computeVertexNormals();
-      buffer.computeBoundingSphere();
-      const mesh = new Mesh(buffer, material);
-      target.group.add(mesh);
-      target.windows.push(mesh);
-      target.meshes.push({ mesh });
+      steps.push(() => {
+        const buffer = new BufferGeometry();
+        buffer.setAttribute('position', new BufferAttribute(data.position, 3));
+        buffer.setAttribute('color', new BufferAttribute(data.color, 3));
+        this.finish(buffer, data);
+        const mesh = new Mesh(buffer, material);
+        target.group.add(mesh);
+        target.windows.push(mesh);
+        target.meshes.push({ mesh });
+      });
     }
     if (geometry.trees.length > 0) {
-      const count = geometry.trees.length / 3;
-      const trees = new InstancedMesh(this.crown, this.materials.crowns, count);
-      const trunks = new InstancedMesh(this.trunk, this.materials.trunks, count);
-      const matrix = new Matrix4();
-      const rotation = new Quaternion();
-      const position = new Vector3();
-      const scale = new Vector3();
-      const up = new Vector3(0, 1, 0);
-      const greens = ['#5E9A46', '#6FA84F', '#4F8B45', '#7DB05A', '#8AA84A'].map((hex) => new Color(hex));
-      for (let k = 0; k < count; k++) {
-        const x = geometry.trees[k * 3] ?? 0;
-        const z = geometry.trees[k * 3 + 1] ?? 0;
-        const r = geometry.trees[k * 3 + 2] ?? 1;
-        // Fuß des Baums auf dem Boden (mit Gelände)
-        const foot = geometry.treeHeights?.[k] ?? 0;
-        rotation.setFromAxisAngle(up, k);
-        trees.setMatrixAt(k, matrix.compose(position.set(x, foot + r * 1.75, z), rotation, scale.set(r, r * 1.2, r)));
-        trees.setColorAt(k, greens[k % greens.length] as Color);
-        trunks.setMatrixAt(k, matrix.compose(position.set(x, foot + r * 0.5, z), rotation, scale.set(r * 0.4, r, r * 0.4)));
-      }
-      // Stämme erst in der Nähe (showWindows): In der Übersicht verdecken die Kronen sie ohnehin
-      trunks.visible = false;
-      target.group.add(trunks);
-      target.trunks.push(trunks);
-      target.meshes.push({ mesh: trunks });
-      trees.castShadow = true;
-      trees.receiveShadow = true;
-      target.group.add(trees);
-      target.meshes.push({ mesh: trees });
+      steps.push(() => this.addTrees(target, geometry));
     }
+    return steps;
+  }
+
+  /** Normalen und Hüllkugel: vom Worker vorgerechnet (shade in meshBuilder.ts), sonst rechnet three.js */
+  private finish(buffer: BufferGeometry, data: MeshData): void {
+    if (data.normal === undefined || data.sphere === undefined) {
+      buffer.computeVertexNormals();
+      buffer.computeBoundingSphere();
+      return;
+    }
+    buffer.setAttribute('normal', new BufferAttribute(data.normal, 3));
+    buffer.boundingSphere = new Sphere(new Vector3(data.sphere[0], data.sphere[1], data.sphere[2]), data.sphere[3]);
+  }
+
+  private addTrees(target: LoadedTile, geometry: TileGeometry): void {
+    const count = geometry.trees.length / 3;
+    const trees = new InstancedMesh(this.crown, this.materials.crowns, count);
+    const trunks = new InstancedMesh(this.trunk, this.materials.trunks, count);
+    const matrix = new Matrix4();
+    const rotation = new Quaternion();
+    const position = new Vector3();
+    const scale = new Vector3();
+    const up = new Vector3(0, 1, 0);
+    const greens = ['#5E9A46', '#6FA84F', '#4F8B45', '#7DB05A', '#8AA84A'].map((hex) => new Color(hex));
+    for (let k = 0; k < count; k++) {
+      const x = geometry.trees[k * 3] ?? 0;
+      const z = geometry.trees[k * 3 + 1] ?? 0;
+      const r = geometry.trees[k * 3 + 2] ?? 1;
+      // Fuß des Baums auf dem Boden (mit Gelände)
+      const foot = geometry.treeHeights?.[k] ?? 0;
+      rotation.setFromAxisAngle(up, k);
+      trees.setMatrixAt(k, matrix.compose(position.set(x, foot + r * 1.75, z), rotation, scale.set(r, r * 1.2, r)));
+      trees.setColorAt(k, greens[k % greens.length] as Color);
+      trunks.setMatrixAt(k, matrix.compose(position.set(x, foot + r * 0.5, z), rotation, scale.set(r * 0.4, r, r * 0.4)));
+    }
+    // Stämme erst in der Nähe (showWindows): In der Übersicht verdecken die Kronen sie ohnehin
+    trunks.visible = false;
+    target.group.add(trunks);
+    target.trunks.push(trunks);
+    target.meshes.push({ mesh: trunks });
+    trees.castShadow = true;
+    trees.receiveShadow = true;
+    target.group.add(trees);
+    target.meshes.push({ mesh: trees });
   }
 
   private paint(tile: LoadedTile): void {

@@ -13,6 +13,12 @@ export interface MeshData {
   snow: Float32Array;
   /** Gebäude je Dreieck (siehe tag), −1 für alles andere; für die Auswahl per Klick */
   tags: Int32Array;
+  /**
+   * Normale je Ecke und Hüllkugel (Mitte x, y, z und Radius), vom Worker vorgerechnet (shade): Der Hauptthread muss
+   * beim Einfügen nichts mehr rechnen. Fehlen sie, rechnet three.js sie selbst.
+   */
+  normal?: Float32Array;
+  sphere?: [number, number, number, number];
 }
 
 /** Marke eines Gebäudes: LoD2-Gebäude mit ihrem Index, OSM-Gebäude dahinter */
@@ -117,6 +123,61 @@ export class MeshBuilder {
       tags: new Int32Array(this.tagList),
     };
   }
+}
+
+/**
+ * Rechnet Normalen und Hüllkugel eines Netzes vor, so wie three.js es täte (computeVertexNormals ohne Index: die
+ * Normale des Dreiecks an allen drei Ecken; computeBoundingSphere: Mitte des Quaders, Radius bis zur fernsten Ecke).
+ */
+export function shade(data: MeshData): MeshData {
+  const { position } = data;
+  const normals = new Float32Array(position.length);
+  let minX = Infinity;
+  let minY = Infinity;
+  let minZ = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let maxZ = -Infinity;
+  for (let k = 0; k + 8 < position.length; k += 9) {
+    const ax = position[k] as number;
+    const ay = position[k + 1] as number;
+    const az = position[k + 2] as number;
+    const ux = (position[k + 3] as number) - ax;
+    const uy = (position[k + 4] as number) - ay;
+    const uz = (position[k + 5] as number) - az;
+    const vx = (position[k + 6] as number) - ax;
+    const vy = (position[k + 7] as number) - ay;
+    const vz = (position[k + 8] as number) - az;
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const length = Math.hypot(nx, ny, nz) || 1;
+    nx /= length;
+    ny /= length;
+    nz /= length;
+    for (let corner = 0; corner < 9; corner += 3) {
+      normals[k + corner] = nx;
+      normals[k + corner + 1] = ny;
+      normals[k + corner + 2] = nz;
+      const x = position[k + corner] as number;
+      const y = position[k + corner + 1] as number;
+      const z = position[k + corner + 2] as number;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      minZ = Math.min(minZ, z);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+      maxZ = Math.max(maxZ, z);
+    }
+  }
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const cz = (minZ + maxZ) / 2;
+  let radius = 0;
+  for (let k = 0; k + 2 < position.length; k += 3) {
+    radius = Math.max(radius, ((position[k] as number) - cx) ** 2 + ((position[k + 1] as number) - cy) ** 2 + ((position[k + 2] as number) - cz) ** 2);
+  }
+  return { ...data, normal: normals, sphere: [cx, cy, cz, Math.sqrt(radius)] };
 }
 
 /** Feste Zufallszahlen je Ort: gleiches Haus, gleiche Farbe, egal in welcher Reihenfolge Kacheln laden */

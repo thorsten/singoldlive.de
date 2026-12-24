@@ -5,7 +5,8 @@ import { decodeTile, type Tile } from '../decode';
 import { KIND, lod2Building, newell, osmBuilding, ridge, turnedRect, type BuildingParts } from './buildings';
 import { RoofCollector } from './roofFaces';
 import { band, flat, ringArea } from './ground';
-import { MeshBuilder, OSM_TAG, rgb, seeded, type MeshData } from './meshBuilder';
+import { BufferAttribute, BufferGeometry } from 'three';
+import { MeshBuilder, OSM_TAG, rgb, seeded, shade, type MeshData } from './meshBuilder';
 import { triangulate } from './polygon';
 import { buildTileGeometry } from './tileGeometry';
 
@@ -220,5 +221,37 @@ describe('tile geometry', () => {
     const house = parts();
     lod2Building(house, { ...canopy, kind: KIND.house });
     expect(house.walls.build()).toBeNull();
+  });
+});
+
+describe('shade', () => {
+  it('computes the same normals and bounding sphere as three.js', () => {
+    const data = buildTileGeometry(tile('lod2/x-1z-1.bin')).roofs as MeshData;
+    const shaded = shade(data);
+    const buffer = new BufferGeometry();
+    buffer.setAttribute('position', new BufferAttribute(data.position, 3));
+    buffer.computeVertexNormals();
+    buffer.computeBoundingSphere();
+    const expected = buffer.getAttribute('normal').array;
+    expect(shaded.normal).toHaveLength(expected.length);
+    let worst = 0;
+    for (let k = 0; k < expected.length; k++) {
+      worst = Math.max(worst, Math.abs((shaded.normal?.[k] ?? 9) - (expected[k] ?? 0)));
+    }
+    expect(worst).toBeLessThan(1e-5);
+    const sphere = buffer.boundingSphere;
+    expect(shaded.sphere?.[0]).toBeCloseTo(sphere?.center.x ?? NaN, 3);
+    expect(shaded.sphere?.[1]).toBeCloseTo(sphere?.center.y ?? NaN, 3);
+    expect(shaded.sphere?.[2]).toBeCloseTo(sphere?.center.z ?? NaN, 3);
+    expect(shaded.sphere?.[3]).toBeCloseTo(sphere?.radius ?? NaN, 3);
+    // Die übrigen Felder bleiben dieselben
+    expect(shaded.position).toBe(data.position);
+    expect(shaded.tags).toBe(data.tags);
+  });
+
+  it('leaves a degenerate triangle without direction', () => {
+    const shaded = shade({ position: new Float32Array([1, 1, 1, 1, 1, 1, 1, 1, 1]), color: new Float32Array(9), snow: new Float32Array(9), tags: new Int32Array(1) });
+    expect([...(shaded.normal ?? [])]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(shaded.sphere).toEqual([1, 1, 1, 0]);
   });
 });

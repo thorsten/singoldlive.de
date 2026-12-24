@@ -184,6 +184,7 @@ async function once(browser, test) {
           setTimeout(() => resolve(null), 1000);
         }),
     );
+    const insertLongest = await page.evaluate(() => document.querySelector('canvas')?.dataset.insertLongest ?? null);
     const at = (seconds) => log.filter((entry) => entry.t <= seconds * 1000).at(-1) ?? { tiles: 0, visible: '' };
     const final = log.at(-1) ?? { tiles: 0, visible: '', ready: null };
     return {
@@ -194,6 +195,7 @@ async function once(browser, test) {
       firstTile: Math.round(log.find((entry) => entry.tiles > 0)?.t ?? 0),
       visibleReady: final.ready === null ? null : Number(final.ready),
       lcp,
+      insertLongest,
       kB: Math.round(transferred / 1024),
     };
   } finally {
@@ -252,7 +254,7 @@ try {
     console.log(`  Kacheln da (von ${median.total}):  ${median.tiles.join(' | ')}`);
     console.log(`  davon im Bild:           ${median.visible.join(' | ')}`);
     console.log(`  alle im Bild nach ${median.visibleReady ?? '–'} ms (Läufe: ${results.map((r) => r.visibleReady ?? '–').join(', ')}), erste Kachel ${median.firstTile} ms, alle Kacheln ${median.allTiles} ms`);
-    console.log(`  LCP ${median.lcp ?? '–'} ms, übertragen ${median.kB} kB`);
+    console.log(`  LCP ${median.lcp ?? '–'} ms, übertragen ${median.kB} kB${median.insertLongest === null ? '' : `, längstes Einfügen in einem Bild ${results.map((r) => r.insertLongest).join(', ')} ms`}`);
     if (shotsDir !== null) {
       await shots(browser, name, test);
     }

@@ -4,6 +4,7 @@
  * handle() und serve(), rein und testbar; der Worker selbst bindet sie nur an onmessage.
  */
 import { decodeTile } from './decode';
+import { shade, type MeshData } from './geometry/meshBuilder';
 import { buildTileGeometry, type TileGeometry } from './geometry/tileGeometry';
 import type { Terrain } from './terrain';
 
@@ -45,9 +46,26 @@ export function transferables(geometry: TileGeometry): ArrayBuffer[] {
   for (const mesh of [geometry.walls, geometry.roofs, geometry.ground, geometry.water, geometry.steel, geometry.windows, geometry.litWindows, geometry.terrain]) {
     if (mesh !== null && mesh !== undefined) {
       buffers.push(mesh.position.buffer, mesh.color.buffer, mesh.snow.buffer, mesh.tags.buffer);
+      if (mesh.normal !== undefined) {
+        buffers.push(mesh.normal.buffer);
+      }
     }
   }
   return [...new Set(buffers)].filter((buffer): buffer is ArrayBuffer => buffer instanceof ArrayBuffer && buffer.byteLength > 0);
+}
+
+const MESHES = ['walls', 'roofs', 'ground', 'water', 'steel', 'windows', 'litWindows', 'terrain'] as const;
+
+/** Normalen und Hüllkugeln aller Netze schon hier rechnen (shade): Das Einfügen im Hauptthread kostet dann fast nichts */
+export function shadeTile(geometry: TileGeometry): TileGeometry {
+  const shaded: TileGeometry = { ...geometry };
+  for (const name of MESHES) {
+    const mesh: MeshData | null | undefined = geometry[name];
+    if (mesh !== null && mesh !== undefined) {
+      shaded[name] = shade(mesh);
+    }
+  }
+  return shaded;
 }
 
 export async function handle(request: TileRequest, fetcher: typeof fetch = fetch, ground: Terrain | null = null): Promise<TileResponse> {
@@ -56,7 +74,7 @@ export async function handle(request: TileRequest, fetcher: typeof fetch = fetch
     if (!response.ok) {
       return { id: request.id, ok: false, error: `HTTP ${response.status}` };
     }
-    const geometry = buildTileGeometry(decodeTile(await response.arrayBuffer()), request.turned, ground);
+    const geometry = shadeTile(buildTileGeometry(decodeTile(await response.arrayBuffer()), request.turned, ground));
     return { id: request.id, ok: true, geometry };
   } catch (error: unknown) {
     return { id: request.id, ok: false, error: error instanceof Error ? error.message : String(error) };
