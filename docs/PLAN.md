@@ -442,7 +442,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
       Abkürzung, Rad nie über Treppen, Einbahn fürs Rad; Prüfroute Bahnhof–(−900, 900) 2 055 m
 - [x] „Zum Bahnhof“: Bahnsteig als Ziel (Gleis 3 Richtung Augsburg, Gleis 1 Richtung Süden), nächster erreichbarer Zug
       mit 3 Minuten Puffer nach Plan, Verspätung nur daneben, ausgefallene Züge übersprungen, bei alten Daten nur Weg und Dauer
-- [x] Oberfläche: „Von hier“, „Hierher“, „Zum Bahnhof“ in der Karte eines Hauses, „Mein Haus“ als Vorschlag für den
+- [x] Oberfläche (abgelöst durch die Hauskarte, docs/DESIGN.md): „Von hier“, „Hierher“, „Zum Bahnhof“ in der Karte eines Hauses, „Mein Haus“ als Vorschlag für den
       Start, Orte aus `places-osm.json` in der Suche, zu Fuß und Rad, Wegbeschreibung als Liste; keine eigene Tafel
 - [x] Engine: helles Band über den Wegen (Gelände: `heightAt`), in Unterführungen gestrichelt, Schilder an Start und Ziel,
       Kamera zeigt die ganze Route, kleine Figur läuft einmal (nicht bei `prefers-reduced-motion`)

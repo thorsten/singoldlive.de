@@ -944,3 +944,48 @@ Auftrag `data/raw/route/AUFTRAG.md`. Zwei Häuser oder Orte wählen, den Weg in 
   auch in der Übersicht zu sehen ist. Der Blick rückt die Route aus der Tafel heraus. Mit Gelände (Versuch,
   `?gelaende=1`) folgt das Band `heightAt` aus `terrain.ts`.
 - **Offen für den Betreiber:** fünf Routen aus Ortskenntnis prüfen (Ausgabe von `scripts/route-samples.mjs`).
+
+## Hauskarte für Desktop und Telefon (24.12.2026)
+
+Auftrag `data/raw/hauskarte/AUFTRAG.md`, Entwurf https://claude.ai/artifact/6TBgYEHKKHEH84s6AHi6Fy. Umgesetzt wie in
+docs/DESIGN.md, Abschnitt „Hauskarte“. Abgelöst sind `HouseFinder`, `PickedHouse`, `RoutePlanner` und `RouteButtons`
+(auch die Einträge oben zu „Details“, „Zeigen“ und zur Tafel oben links).
+
+- **Kurze Überschrift vom Server.** Jede Regel schreibt `short` selbst (`Headline`, `/api/live` → `headline.short`);
+  ältere Schnappschüsse ohne Kurzform zeigen den langen Text. Der Browser kürzt nichts. Fehlt `short` (alte Antwort aus
+  dem Cache), steht der lange Text, dann ohne doppelte Spans im `h1`. Die Fixture der e2e-Tests stammt aus der Zeit vor
+  `short`; die Bildschirmfotos zeigen deshalb auch in der kurzen Form „Es schneit in Schwabmünchen.“.
+- **Gemerktes Haus beim Laden.** Früher stand das gemerkte Haus nach jedem Laden in der Tafel. Jetzt bleibt die große
+  Überschrift stehen („ohne gewähltes Haus große Überschrift“); das Haus öffnet das Schild „Mein Haus“ in der Stadt
+  oder die Suche. Einträge im `localStorage` bleiben lesbar (gleicher Schlüssel, gleiche Felder).
+- **Rückgängig.** Der Hinweis lautet „Nicht mehr gemerkt“ beim Vergessen und „‹alte Adresse› nicht mehr gemerkt“, wenn
+  ein anderes Haus gemerkt wird; der Entwurf zeigt nur den ersten Fall. Der alte Eintrag liegt die acht Sekunden nur im
+  Zustand der Seite.
+- **Merken nur mit Adresse.** Häuser ohne Adresse haben keinen Stern: Der Eintrag braucht Straße und Nummer.
+- **Klick daneben** schließt das Haus in der Startansicht wie bisher; in „Anderer Weg“ füllt ein Klick auf ein Haus das
+  leere, sonst das aktive Feld. Das aktive Feld trägt einen dickeren Rand, nicht nur eine andere Farbe.
+- **Ort aus der Suche.** Ein Ort öffnet eine Karte „Weg“ mit Nach = Ort und Von = gemerktes Haus (falls vorhanden); im
+  Entwurf nicht gezeigt.
+- **Zum Bahnhof.** „Richtung Süden“ schaltet zum anderen Bahnsteig und heißt dann „Richtung Augsburg“. Bei veralteten
+  Zugdaten steht „Die Zugdaten sind veraltet: keine Zeit zum Losgehen, nur Weg und Dauer.“ Die Wegbeschreibung ist am
+  Desktop wie am Telefon zugeklappt (für Screenreader immer da) und rollt aufgeklappt mit der Tastatur.
+- **Kamera.** Die Ränder misst die Seite (Kopf, Karte, Werte); breite Leisten zählen oben oder unten, schmale Tafeln
+  links oder rechts. Weil die Karte erst nach dem Start der Fahrt steht, rechnet die Engine das Ziel nach, wenn sich
+  die Ränder in den ersten 2,5 s ändern. Ein Klick in die Stadt behält Abstand und Richtung, Suche und Schild fliegen
+  auf den Blick eines Hauses. Die Eingabetaste wählt in der Mitte des freien Teils, dort steht die Marke.
+- **Abdeckung.** Keine neue Ausnahme: `Engine.ts` und `Landmarks.ts` gehören zum WebGL-Teil, die Rechnung
+  (`freeInsets`, `framedView`, `coveredShare`) ist getestet.
+- **Bildschirmfotos** (`e2e/house-card.spec.ts`, vier Ansichten in 390 × 844, 360 × 640, 844 × 390 und 1440 × 900)
+  verglichen mit Maßen, Farben und Texten aus dem Quelltext des Entwurfs; den Entwurf selbst kann der Test nicht
+  zeichnen (`support.js` und Hintergrundbild fehlen). Abweichungen:
+  - Desktop: „Los um … Uhr“ und „etwa 23 min, 1,8 km“ passen in einer Zeile nur knapp; ist es zu eng, rutscht die
+    Dauer in die nächste Zeile statt die Uhrzeit zu brechen.
+  - 360 × 640: Das Blatt erreicht 45 % (288 px) schon in „Anderer Weg“ und „Zum Bahnhof“; Quellenzeile und Links
+    liegen dann unter dem Rollrand.
+  - Querformat 844 × 390: Die Karte rollt ab 250 px Höhe; eine lange Route reicht bis an den rechten Rand.
+  - Das Zeichen im Kopf ist 28 px groß wie im Entwurf, der Schriftzug „SingoldLive“ daneben entfällt (der Knopf heißt
+    für Screenreader weiter „SingoldLive: ganze Stadt zeigen“).
+  - „Dach drehen“ steht als eigener breiter Knopf unter den Seiten (im Entwurf nicht gezeichnet).
+- **Offen für den Betreiber:** am echten Telefon Wischen, Bildschirmtastatur bei „Anderer Weg“ und die Kurzformen der
+  Überschrift ansehen.
+

@@ -43,20 +43,56 @@ Ersatzschriften mit `size-adjust` verhindern Sprünge beim Nachladen (`app.css`,
 
 1. Die Stadt füllt den ersten Bildschirm (`100svh`), schräg von oben; Ortsschilder wie in der Vorlage (St. Michael,
    Bahnhof, Wasserturm, Rathaus, Freibad, TSV-Sportgelände, Singold, „Mein Haus“), ein Klick fliegt hin.
-2. Tafel oben links: Zeichen und Uhrzeit, Überschrift (Plan 5.5), Adresssuche; gesuchtes oder angeklicktes Haus mit
-   Adresse und Höhe. Ein Klick auf das Zeichen zeigt wieder die ganze Stadt.
+2. Kopf oben links: Zeichen, Suchfeld und Uhrzeit in einer Zeile, darunter die Überschrift (Plan 5.5). Ein Klick auf
+   das Zeichen zeigt wieder die ganze Stadt. Gewähltes Haus, Ort, Ladesäule oder Weg stehen als eigene Karte darunter
+   (Abschnitt „Hauskarte“).
 3. Unten vier Werte: Bahnhof, Dächer, Ladesäulen, Himmel, mit Erklärzeile; ein Klick fliegt zum Ort. Auf dem Telefon
    zwei mal zwei, ohne Wischen sichtbar.
-4. Darunter eine schmale Quellenzeile (Karte und Gebäude); alle Quellen stehen im Menü.
+4. Darunter eine schmale Quellenzeile (Karte, Gebäude und Adressen); alle Quellen stehen im Menü.
 5. Oben rechts „Nur Stadt“ (blendet Tafeln und Schilder aus), „Vollbild“ (nur wo der Browser es kann), das Menü und
    die Bildqualität. Auf dem Telefon stehen „Nur Stadt“ und „Vollbild“ über den Werten, das Menü in der Tafel neben
    der Uhr. Im Menü: Methodik, Status, Impressum, Datenschutz, alle Quellen und der Hinweis, wer das macht.
 6. Unter der Stadt Züge, Ladesäulen und Ereignisse als Text. Eine Fußzeile gibt es nicht.
 7. Die Umschalter für Tageszeit und Winter aus dem Entwurf gibt es nicht.
 
+## Hauskarte (24.12.2026)
+
+Entwurf: https://claude.ai/artifact/6TBgYEHKKHEH84s6AHi6Fy (Quelltext `desktop.dc.html`, `telefon.dc.html` im Auftrag
+`data/raw/hauskarte/`). Umgesetzt in `frontend/src/components/house/`.
+
+- **Eine Karte.** Suche, Klick in die Stadt und das Schild „Mein Haus“ öffnen dieselbe Karte (`HouseCard`), mit einem
+  gemeinsamen Zustand „gewähltes Haus“ (`chosen.ts`). Höchstens eine Karte ist offen: Haus, Weg, Ort oder Ladesäule;
+  alle stecken in derselben Hülle (`StageCard`).
+- **Ansichten.** Start, Zum Bahnhof, Anderer Weg, Solarmodule. Zurück führt zur Startansicht, × schließt, Escape geht
+  eine Stufe zurück. Ein Klick neben ein Haus schließt die Startansicht.
+- **Kopf der Karte.** Adresse als Knopf (fliegt zum Haus), darunter „Mein Haus · 8,6 m hoch“ oder „etwa … (geschätzt)“;
+  mehrere Adressen: „Hauptstraße 1 und 2 weitere“. Stern zum Merken mit `aria-pressed`. Beim Vergessen und beim
+  Merken eines anderen Hauses acht Sekunden „Rückgängig“, das auch Module und Dachrichtung zurückholt.
+- **Startansicht.** Hauptknopf „Zum Bahnhof“ (Hellgrün, 52 px) mit Gehzeit; das Wegenetz lädt erst mit der offenen
+  Karte, bis dahin steht nur „Zum Bahnhof“ (gleiche Höhe). Darunter „Anderer Weg“ und, nur am gemerkten Haus mit
+  bekanntem Dach, „Solarmodule“; sonst nimmt „Anderer Weg“ die ganze Breite. Anlagen aus dem Register stehen unter dem
+  Kopf mit Quelle. Eine Adresse aus OpenStreetMap nennt ihre Quelle in der Karte; die Vermessungsverwaltung nennt die
+  Quellenzeile der Seite.
+- **Kopf der Seite.** Ohne Karte die große Überschrift, mit Karte die kurze Form (`headline.short` aus `/api/live`) in
+  einer Zeile, gedämpft. Es bleibt ein `h1`; Twig, React und `e2e/server.mjs` schreiben dasselbe Markup.
+- **Telefon.** Eine Leiste: Zeichen, kurze Überschrift (höchstens zwei Zeilen), Lupe, Menü; keine Uhr. Die Karte ist
+  ein Blatt von unten (Ecken 18 px, Griff nur Zierde), höchstens 45 % der Bildhöhe, darüber scrollt der Inhalt; es
+  ersetzt Werteleiste, Knöpfe und Quellenzeile, die Quellenzeile steht im Blatt. Schließen mit ×, Wischen nach unten
+  (ab 70 px) und Escape. `env(safe-area-inset-bottom)` unten; die Bildschirmtastatur schiebt das Blatt hoch
+  (`visualViewport`), das aktive Feld scrollt in den Blick. Unteransichten: Pfeil zurück und der Name der Ansicht
+  stehen im Kopf des Blatts, der Stern nur in der Startansicht.
+- **Querformat und Desktop.** Karte 376 px breit unter dem Kopf, 8 px Abstand. Ist das Bild höchstens 520 px hoch,
+  weichen die Werte der offenen Karte.
+- **Kamera.** Haus und Route liegen in der Mitte des freien Teils: zwischen Leiste und Blatt, am Desktop rechts neben
+  der Karte (`camera.ts`, `freeInsets`, `framedView`). Dort steht auch die Marke der Tastaturbedienung.
+- **Gemessen** (Playwright, `e2e/house-card.spec.ts`, Haus ohne Anlage): Startansicht am Desktop 196 px (Grenze 210),
+  Blatt bei 390 × 844 238 px (Grenze 260), bei 360 × 640 254 px, im Querformat 844 × 390 196 px.
+- **Bewegung.** Karte und Blatt blenden in 0,22 s ein; mit `prefers-reduced-motion` ohne Gleiten.
+
 ## Bedienung und Barrierefreiheit
 
 - Fokus sichtbar über `:focus-visible`, „Zum Inhalt springen“ als erster Link.
+- Karten: Fokus beim Öffnen auf die Überschrift, beim Schließen zurück zum Auslöser; Tippflächen mindestens 44 px.
 - Die vier Werte, die nächsten Züge und die Ladesäulen stehen immer auch als Text im HTML.
 - `prefers-reduced-motion`: keine Kamerafahrten, Züge springen statt zu fahren, kein Schneetreiben.
 - Neue Überschriften höchstens als `aria-live="polite"`.
