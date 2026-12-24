@@ -1041,7 +1041,8 @@ Auftrag `data/raw/avv/AUFTRAG.md`, Branch `feat/bus-stops`.
 - **Gelände.** Der Auftrag setzt `feat/terrain` voraus; der Branch ist noch nicht gemergt und lässt sich nicht ohne
   Konflikt auf `main` mergen. `feat/bus-stops` baut deshalb auf `main` und stellt die Masten auf den Boden der Engine
   (`groundHeight()`): heute ohne Gelände auf 0, mit Gelände auf `heightAt`. Nach dem Merge von `feat/terrain` stehen
-  sie ohne Änderung auf dem Gelände.
+  sie ohne Änderung auf dem Gelände. Der Betreiber hat am 24.12.2026 entschieden, es so zu lassen: erst
+  `feat/terrain` mergen, dann `feat/bus-stops`.
 - **Schilder.** Masten und Schilder sind zwei `InstancedMesh`, zusammen zwei Zeichenaufrufe (`data-bus-stop-calls`).
   Name ab 1600 m Abstand wie die Orte, sonst nur das Zeichen. Wo ein festes Ortsschild gleichen Namens näher als
   120 m steht (Bahnhof), trägt der Mast nur das Zeichen, seitlich versetzt; das Zugschild bleibt frei (e2e).
