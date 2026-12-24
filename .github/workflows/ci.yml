@@ -90,14 +90,38 @@ jobs:
         run: npx tsc --noEmit
       - name: Vitest with coverage (80 %)
         run: npx vitest run --coverage
+      # Ein Build für alles: Playwright und Lighthouse liefern ihn über E2E_BUILD aus, statt je neu zu bauen
       - name: Build
         run: npx vite build
+      # Chromium aus dem Cache (Schlüssel: Version von Playwright); die Systempakete installiert apt jedes Mal
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Chromium for Playwright
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Chromium for Playwright
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+      - name: System packages for Chromium
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: E2E (Playwright against the build with fixed API data)
-        run: npm run e2e
+        env:
+          E2E_BUILD: ${{ github.workspace }}/public/build
+        run: npx playwright test
+      # Startseite mit drei Läufen (die Stadt schwankt), die Textseiten mit einem; gleiche Grenzen wie bisher
       - name: Lighthouse budget
-        run: npm run lighthouse
+        env:
+          E2E_BUILD: ${{ github.workspace }}/public/build
+        run: |
+          npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=3
+          npx lhci collect --additive --numberOfRuns=1 --url=http://127.0.0.1:4173/methodik --url=http://127.0.0.1:4173/status --url=http://127.0.0.1:4173/impressum
+          npx lhci assert
+          npx lhci upload
 
   city:
     name: City data (pytest)
