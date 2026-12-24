@@ -1214,23 +1214,23 @@ Kacheln in der Szene am Desktop (1280 × 800, Kacheln im Cache), von 88:
 |-----------------|-------|-------|-------|-------|-------|-------|-------|
 | live (Auftrag)  | 5     | 12    | 22    | 32    | 52    | 72    | 88    |
 | vorher, Sandbox | 4     | 8     | 12    | 20    | 40    | 52    | 68    |
-| nachher         | 0     | 14    | 38    | 88    | 88    | 88    | 88    |
-| davon im Bild   | 0     | 14/17 | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 |
+| nachher         | 0     | 10    | 31    | 88    | 88    | 88    | 88    |
+| davon im Bild   | 0     | 0/17  | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 |
 
 Alle Kacheln im Bild gezeichnet (`data-visible-ready`), in Klammern die fünf Läufe:
 
 | Fall                                                    | vorher  | nachher                 | Ziel  |
 |---------------------------------------------------------|---------|-------------------------|-------|
-| Desktop, Kacheln im Cache                               | 6,56 s  | 1,71 s (1,25 bis 2,00)  | ≤ 2 s |
-| Desktop, erster Besuch, 20 Mbit/s                       | 6,00 s  | 1,38 s (1,25 bis 2,41)  | ≤ 4 s |
-| Telefon wie Lighthouse mobil (1,6 Mbit/s, 150 ms, CPU ÷ 4) | 6,06 s | 3,90 s (3,89 bis 3,91) | ≤ 5 s |
+| Desktop, Kacheln im Cache                               | 6,56 s  | 1,85 s (1,61 bis 2,69)  | ≤ 2 s |
+| Desktop, erster Besuch, 20 Mbit/s                       | 6,00 s  | 1,80 s (1,32 bis 2,26)  | ≤ 4 s |
+| Telefon wie Lighthouse mobil (1,6 Mbit/s, 150 ms, CPU ÷ 4) | 6,06 s | 3,91 s (3,90 bis 3,93) | ≤ 5 s |
 | Telefon, Kacheln im Cache                               | 2,58 s  | 0,95 s                  |       |
 | Telefon, erster Besuch, 20 Mbit/s                       | 2,30 s  | 1,34 s (0,67 bis 1,37)  |       |
 | Telefon, 20 Mbit/s, CPU ÷ 4                             | 2,86 s  | 1,19 s                  |       |
 
 Alle 88 Kacheln am Desktop: 12,1 s vorher, 2,9 s nachher. Die drei Ziele sind im Testbrowser im Median erreicht. Am
-Desktop mit Cache streuen die Läufe um das Ziel von 2 s: in drei Durchgängen (5, 9 und 5 Läufe) lag der Median bei
-1,78, 1,52 und 1,71 s, der langsamste Lauf bei 2,58, 2,00 und 2,00 s. Die Streuung kommt von der Bildrate ohne
+Desktop mit Cache streuen die Läufe um das Ziel von 2 s: in vier Durchgängen (5, 9, 5 und 5 Läufe) lag der Median bei
+1,78, 1,52, 1,71 und 1,85 s, der langsamste Lauf bei 2,58, 2,00, 2,00 und 2,69 s; die Tabelle zeigt den letzten. Die Streuung kommt von der Bildrate ohne
 Grafikkarte; geliefert hat der Worker die Kacheln im Bild im Median nach 1,0 bis 1,6 s. Nicht gemessen
 ist ein echtes Gerät mit Grafikkarte und die Seite im Netz (die Arbeitsumgebung erreicht singoldlive.de nicht); das
 bleibt nach dem Deploy zu prüfen, mit demselben Skript (`MEASURE_GL=gpu`) oder an `data-visible-ready` im Browser.
