@@ -282,6 +282,8 @@ export function CityView({
     return () => window.removeEventListener(HOME_EVENT, update);
   }, [state]);
 
+  const centre = insets === null ? undefined : { left: `calc(50% + ${(insets.left - insets.right) / 2}px)`, top: `calc(50% + ${(insets.top - insets.bottom) / 2}px)` };
+
   const toolbar = (
     <div className="absolute bottom-[124px] right-2.5 z-10 max-sm:group-data-[carded=true]:hidden flex flex-col items-end gap-2 sm:bottom-auto sm:right-4 sm:top-4">
       <div className="flex gap-2">{controls}</div>
@@ -329,10 +331,11 @@ export function CityView({
         aria-describedby="stadt-tasten"
         className="peer absolute inset-0 block h-full w-full touch-none outline-offset-[-4px]"
       />
-      {/* Nur bei Bedienung mit der Tastatur: Marke in der Bildmitte (dort wählt die Eingabetaste) und die Belegung */}
-      <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-lime shadow peer-focus-visible:block" />
+      {/* Nur bei Bedienung mit der Tastatur: Marke in der Mitte des freien Teils (dort wählt die Eingabetaste) und die Belegung */}
+      <span aria-hidden="true" style={centre} className="pointer-events-none absolute left-1/2 top-1/2 hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-lime shadow peer-focus-visible:block" />
       <p
         id="stadt-tasten"
+        style={centre === undefined ? undefined : { left: centre.left, top: `calc(${centre.top} + 2.25rem)` }}
         className="pointer-events-none absolute left-1/2 top-[calc(50%+2.25rem)] z-10 hidden w-max max-w-[min(92vw,30rem)] -translate-x-1/2 rounded-xl bg-panel/95 px-3 py-1.5 text-center text-sm text-panel-ink peer-focus-visible:block"
       >
         {KEY_HELP}

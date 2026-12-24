@@ -507,19 +507,35 @@ export class Engine {
   }
 
   private insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  /** Letzte Fahrt in die Mitte des freien Teils, damit setInsets sie kurz danach nachrechnen kann */
+  private framed: { view: View & { framed: 'fixed' }; at: number } | null = null;
 
   /** Was Kopf, Karte und Werte verdecken (Pixel); Haus und Route rücken in die Mitte des freien Teils */
   setInsets(insets: Insets): void {
+    const changed = insets.top !== this.insets.top || insets.right !== this.insets.right || insets.bottom !== this.insets.bottom || insets.left !== this.insets.left;
     this.insets = insets;
+    // Die Karte erscheint erst nach dem Start der Fahrt: Ziel mit den neuen Rändern nachrechnen
+    if (changed && this.framed !== null && performance.now() - this.framed.at < 2500) {
+      this.flyTo(this.framed.view);
+    }
+    this.canvas.dataset['insets'] = `${insets.top},${insets.right},${insets.bottom},${insets.left}`;
   }
 
-  /** Fliegt zu einem Blick; mit prefers-reduced-motion springt die Kamera */
-  flyTo(view: View & { framed?: 'house' | 'keep' }): void {
+  /**
+   * Fliegt zu einem Blick; mit prefers-reduced-motion springt die Kamera. framed: Ziel in die Mitte des freien Teils;
+   * 'keep' behält Abstand und Richtung, 'fixed' (nur intern beim Nachrechnen) nimmt sie wörtlich.
+   */
+  flyTo(view: View & { framed?: 'house' | 'keep' | 'fixed' }): void {
     let fitted = fitDistance(view, this.aspect());
     if (view.framed !== undefined) {
-      const { distance, azimuth, elevation } = view.framed === 'keep' ? this.currentView() : fitted;
+      const { distance, azimuth, elevation } = view.framed === 'keep' ? this.currentView() : view.framed === 'fixed' ? view : fitted;
+      // Beim Nachrechnen gilt der Blick vom Start der ersten Fahrt, nicht der mitten im Flug
+      const again = { ...view, distance, azimuth, elevation, framed: 'fixed' as const };
+      this.framed = { view: again, at: this.framed !== null && this.framed.view === view ? this.framed.at : performance.now() };
       const { height } = this.canvas.getBoundingClientRect();
       fitted = framedView({ ...fitted, distance, azimuth, elevation }, height, this.insets);
+    } else {
+      this.framed = null;
     }
     const target = clampView(fitted);
     if (this.reducedMotion) {
@@ -549,7 +565,7 @@ export class Engine {
         // Kopf und Karte verdecken einen Teil: Die Route liegt in der Mitte des freien Teils
         const { width, height } = this.canvas.getBoundingClientRect();
         const view = routeView(route.points, this.aspect());
-        const spread = { ...view, distance: view.distance / (1 - coveredShare(width, height, this.insets)) };
+        const spread = { ...view, distance: (view.distance * 1.1) / (1 - coveredShare(width, height, this.insets)) };
         this.flyTo({ ...framedView(fitDistance(spread, this.aspect()), height, this.insets), distance: spread.distance });
       }
       this.invalidate();
@@ -722,8 +738,10 @@ export class Engine {
       if (event.repeat) {
         return;
       }
+      // Mitte des freien Teils: Dort liegt das gewählte Haus, dort steht die Marke (CityView)
       const rect = this.canvas.getBoundingClientRect();
-      this.pickAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      const { top, right, bottom, left } = this.insets;
+      this.pickAt(rect.left + (left + rect.width - right) / 2, rect.top + (top + rect.height - bottom) / 2);
     } else if (command.type === 'home') {
       this.flyTo(startView(this.aspect()));
     } else {
