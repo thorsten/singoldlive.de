@@ -1,8 +1,10 @@
 name: Watchdog
 
-# Prüft alle 30 Minuten /api/status. Die Seite antwortet mit HTTP 503, sobald eine Pflichtquelle veraltet ist
+# Prüft alle 30 Minuten /api/status und /api/meta. Die Seite antwortet mit HTTP 503, sobald eine Pflichtquelle veraltet ist
 # (docs/PLAN.md Abschnitt 4 und 5.1). Fällt der Cronjob im KAS ganz aus, kann die App selbst keine Warnmail schicken;
 # dann schlägt dieser Workflow fehl und GitHub benachrichtigt per Mail.
+# /api/meta dazu, weil es am 24.12.2026 nach einem Deploy fehlte, ohne dass eine Quelle veraltet war: Die Seite zeigte
+# dann keine Quellenangaben. Der Rauchtest des Deploys fragt alle Adressen ab, der Watchdog fängt, was später bricht.
 # Erst aktiv, wenn die Repository-Variable WATCHDOG auf "on" steht (nach dem Einrichten des Cronjobs).
 # GitHub pausiert geplante Workflows nach 60 Tagen ohne Commit im Repository.
 on:
@@ -26,5 +28,15 @@ jobs:
           jq . status.json || cat status.json
           if [ "${code}" != "200" ]; then
             echo "::error::/api/status antwortet mit ${code}: mindestens eine Pflichtquelle ist veraltet"
+            exit 1
+          fi
+
+      # Läuft auch, wenn die Quellen veraltet sind: Beide Befunde sollen in derselben Mail stehen
+      - name: Quellenangaben erreichbar?
+        if: always()
+        run: |
+          code=$(curl -sS -o meta.json -w '%{http_code}' --max-time 30 "${APP_URL}/api/meta") || code="000"
+          if [ "${code}" != "200" ] || ! jq -e '.sources | type == "array"' meta.json > /dev/null; then
+            echo "::error::/api/meta antwortet mit ${code} oder ohne Quellenangaben"
             exit 1
           fi

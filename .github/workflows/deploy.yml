@@ -142,11 +142,12 @@ jobs:
             -H "Authorization: Bearer ${IMPORT_TOKEN}" \
             "${APP_URL}/api/internal/migrate"
 
-      # Prüft die ganze Kette: Startseite, Rewrite per public/.htaccess, Symfony-Boot (.env) und Token-Firewall
-      - name: Smoke-Test
+      # Prüft die ganze Kette: Rewrite per public/.htaccess, Symfony-Boot (.env), jede öffentliche Route und die
+      # Token-Firewall. Alle öffentlichen Adressen, nicht nur die Startseite: Am 24.12.2026 fehlte nach einem Deploy
+      # allein /api/meta. Ein Fehler macht den Lauf rot; GitHub schickt dann die Mail über den fehlgeschlagenen Workflow.
+      - name: Smoke-Test (alle öffentlichen Adressen)
         run: |
-          curl -fsS -o /dev/null "${APP_URL}/"
-          curl -fsS -o /dev/null "${APP_URL}/api/meta"
+          bash .github/scripts/smoke.sh "${APP_URL}"
           status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${APP_URL}/api/internal/migrate")
           if [ "${status}" != "401" ]; then
             echo "::error::/api/internal/migrate ohne Token liefert ${status} statt 401 (.htaccess oder .env fehlen?)"
