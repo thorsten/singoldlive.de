@@ -3,7 +3,10 @@ name: CI
 on:
   push:
     branches: [main]
+    # Nur Doku: keine CI und damit auch kein Deploy (deploy.yml startet nach grüner CI)
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
 
 permissions:
   contents: read
@@ -73,7 +76,7 @@ jobs:
         run: php bin/coverage-check.php var/coverage/clover.xml 80
 
   frontend:
-    name: Frontend (tsc, Vitest, Build, Playwright, Lighthouse)
+    name: Frontend (tsc, Vitest)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -90,9 +93,56 @@ jobs:
         run: npx tsc --noEmit
       - name: Vitest with coverage (80 %)
         run: npx vitest run --coverage
-      # Ein Build für alles: Playwright und Lighthouse liefern ihn über E2E_BUILD aus, statt je neu zu bauen
+
+  # Ein Build für Playwright und Lighthouse; beide laden ihn als Artefakt und liefern ihn über E2E_BUILD aus
+  build:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
       - name: Build
         run: npx vite build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: frontend-build
+          path: public/build
+          include-hidden-files: true
+          retention-days: 1
+
+  e2e:
+    name: E2E (Playwright, Teil ${{ matrix.shard }} von 3)
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      E2E_BUILD: ${{ github.workspace }}/public/build
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v7
+        with:
+          name: frontend-build
+          path: public/build
       # Chromium aus dem Cache (Schlüssel: Version von Playwright); die Systempakete installiert apt jedes Mal
       - name: Playwright version
         id: playwright
@@ -110,13 +160,32 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - name: E2E (Playwright against the build with fixed API data)
-        env:
-          E2E_BUILD: ${{ github.workspace }}/public/build
-        run: npx playwright test
-      # Startseite mit drei Läufen (die Stadt schwankt), die Textseiten mit einem; gleiche Grenzen wie bisher
-      - name: Lighthouse budget
-        env:
-          E2E_BUILD: ${{ github.workspace }}/public/build
+        run: npx playwright test --shard=${{ matrix.shard }}/3
+
+  lighthouse:
+    name: Lighthouse budget
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      E2E_BUILD: ${{ github.workspace }}/public/build
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v7
+        with:
+          name: frontend-build
+          path: public/build
+      # Startseite mit drei Läufen (die Stadt schwankt), die Textseiten mit einem; gleiche Grenzen wie bisher.
+      # Chrome ist auf dem Runner vorinstalliert, lhci findet es selbst
+      - name: Lighthouse
         run: |
           npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=3
           npx lhci collect --additive --numberOfRuns=1 --url=http://127.0.0.1:4173/methodik --url=http://127.0.0.1:4173/status --url=http://127.0.0.1:4173/impressum
