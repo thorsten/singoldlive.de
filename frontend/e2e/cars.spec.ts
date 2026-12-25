@@ -1,3 +1,4 @@
+import { VISIBLE_DISTANCE } from '../src/engine/traffic';
 import { expect, test, type Page } from './support';
 
 async function city(page: Page) {
@@ -11,26 +12,31 @@ async function city(page: Page) {
  * Autos (engine/traffic.ts, webgl/Traffic.ts): Dekoration auf den Straßen aus osm/roads.bin, geladen nach dem ersten
  * vollständigen Bild. Wie viele fahren, steht für Tests in data-cars am Canvas.
  */
-test('lässt nach dem ersten Bild Autos fahren und nimmt sie von weit oben weg', async ({ page }, testInfo) => {
+test('lässt Autos erst nah fahren und nimmt sie von weit oben wieder weg', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const canvas = await city(page);
+  // Im Startblick am Desktop (rund 1 000 m) fahren keine: Die Seite zeichnet nach dem Laden nicht ständig neu. Am
+  // Telefon liegt der Startblick näher, dort fahren sie gleich
+  await page.waitForTimeout(2000);
+  if (Number((await canvas.getAttribute('data-distance')) ?? 0) > VISIBLE_DISTANCE) {
+    await expect(canvas).toHaveAttribute('data-cars', '0');
+  }
+  // Zum Bahnhof (Blick aus gut 200 m): Jetzt fahren Autos
+  await page.getByRole('button', { name: 'Bahnhof', exact: true }).first().click();
+  await expect.poll(async () => Number((await canvas.getAttribute('data-distance')) ?? 0), { timeout: 30_000 }).toBeLessThan(700);
   await expect.poll(async () => Number((await canvas.getAttribute('data-cars')) ?? 0), { timeout: 30_000 }).toBeGreaterThan(0);
   await page.screenshot({ path: testInfo.outputPath('autos.png') });
-  // Herauszoomen, bis die Kamera weiter als 1 600 m vom Blickpunkt ist: Dann sind Autos kleiner als ein Pixel
-  const box = await canvas.boundingBox();
-  if (box === null) {
-    throw new Error('canvas without box');
-  }
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // Mit der Minustaste wieder hinaus (am Telefon gibt es kein Mausrad): weg
+  await canvas.focus();
   await expect
     .poll(
       async () => {
-        await page.mouse.wheel(0, 400);
+        await page.keyboard.press('-');
         return Number((await canvas.getAttribute('data-distance')) ?? 0);
       },
       { timeout: 60_000 },
     )
-    .toBeGreaterThan(1700);
+    .toBeGreaterThan(VISIBLE_DISTANCE + 100);
   await expect(canvas).toHaveAttribute('data-cars', '0');
 });
 

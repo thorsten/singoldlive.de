@@ -288,8 +288,12 @@ export function viewRadius(distance: number): number {
 }
 /** Wer weiter als LEAVE × Umkreis vom Blickpunkt weg ist, taucht neu am Rand auf */
 export const LEAVE = 1.4;
-/** Weiter weg sind Autos kleiner als ein Pixel: nicht zeichnen und nicht rechnen (Abstand Kamera–Blickpunkt) */
-export const VISIBLE_DISTANCE = 1600;
+/**
+ * Weiter weg sind Autos nur wenige Pixel groß: nicht zeichnen und nicht rechnen (Abstand Kamera–Blickpunkt). Der
+ * Startblick (rund 1 000 m) liegt darüber, so zeichnet die Seite nach dem Laden nicht ständig neu; mit 1 600 m
+ * liefen in der CI (SwiftShader) Klicks und axe in Zeitüberschreitungen.
+ */
+export const VISIBLE_DISTANCE = 800;
 
 // ---- Fahren ----------------------------------------------------------------------------------------------------
 

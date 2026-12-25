@@ -1366,8 +1366,10 @@ Auftrag des Betreibers: Autos fahren lassen, morgens und abends mehr, 30er-Zonen
   Ampeln, Vorfahrt und Parken sind nicht nachgebildet (steht auf `/methodik`).
 - **Nur um den Blick.** Autos fahren im Umkreis des Blickpunkts (so groß wie der Abstand der Kamera, 250 bis 900 m);
   wer zu weit wegfährt, taucht am Rand neu auf. Springt der Blick oder ändert sich der Umkreis beim Zoomen um mehr als
-  30 %, wird neu verteilt. Weiter als 1 600 m entfernt sind Autos kleiner als ein Pixel und werden weder gezeichnet
-  noch gerechnet. Erster Versuch mit festen 700 m und fester Zahl: Im Bild war kaum ein Auto, weil sie sich auf einen
+  30 %, wird neu verteilt. Weiter als 800 m entfernt (zuerst 1 600 m) werden Autos weder gezeichnet
+  noch gerechnet; der Startblick (rund 1 000 m) liegt darüber, die Seite zeichnet nach dem Laden also nicht ständig
+  neu. Mit 1 600 m liefen im `make check` des Betreibers (Docker, SwiftShader) 12 Desktop-Tests in Zeitüberschreitungen
+  (axe, Klicks, Standbild), weil die Autos jeden Rechenschritt des Hauptthreads belegten. Erster Versuch mit festen 700 m und fester Zahl: Im Bild war kaum ein Auto, weil sie sich auf einen
   Ring außerhalb verteilten.
 - **Zeichnen und Bildrate.** Karosserie und Kabine als zwei `InstancedMesh`, bei Dunkelheit (Nachtlicht wie die
   Fenster) Scheinwerfer und Rücklichter als Lichtpunkte fester Pixelgröße in einem dritten Aufruf; als Quader waren sie

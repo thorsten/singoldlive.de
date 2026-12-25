@@ -30,8 +30,10 @@ test.describe('PWA', () => {
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es schneit in Schwabmünchen.');
     await expect.poll(tiles, { timeout: 60_000 }).toBeGreaterThan(3);
-    // Das Straßennetz der Autos lädt erst nach dem ersten vollständigen Bild; fahren sie, liegt es im Cache
-    await expect.poll(async () => Number((await page.locator('canvas').getAttribute('data-cars')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(0);
+    // Das Straßennetz der Autos lädt erst nach dem ersten vollständigen Bild; offline soll es im Cache liegen
+    await expect
+      .poll(async () => page.evaluate(async () => (await (await caches.open('city-v1')).keys()).some((request) => request.url.endsWith('/city/osm/roads.bin'))), { timeout: 60_000 })
+      .toBe(true);
     const cached = await page.evaluate(async () => (await (await caches.open('city-v1')).keys()).map((request) => new URL(request.url).pathname));
     expect(cached).toContain('/city/manifest.json');
     expect(cached).toContain('/city/osm/trains.bin');
