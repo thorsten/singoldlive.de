@@ -1,6 +1,6 @@
 {
  "format": 1,
- "dataVersion": "8b4ab2bb1c8b1ce8",
+ "dataVersion": "dba72b3659789869",
  "dataDate": "2026-12-22",
  "origin": {
   "lat": 48.1785,
@@ -86,7 +86,7 @@
    "path": "addresses-lod2.json",
    "set": "lod2",
    "bytes": 142797,
-   "sha256": "2fdba5ee577e83ee962cbe0c192d4bdb86d4171133ea19ed4131ae9e984f56b1"
+   "sha256": "67f6fdc273b4253aeed2c92c5de56c1edfa53fcff7a4008094306e91da3b20e2"
   },
   {
    "path": "addresses-osm.json",
@@ -499,8 +499,8 @@
   {
    "path": "lod2/x0z1.bin",
    "set": "lod2",
-   "bytes": 10175,
-   "sha256": "8cb53ad320f513a5de0e01fd4dde1e63f5035fc1eaf84efde19659918dbabd9e"
+   "bytes": 10072,
+   "sha256": "b2c19fb4df9786ce9d7706043831cb564fe11d92bba13bf6c461d2b0a384a6d2"
   },
   {
    "path": "lod2/x0z2.bin",
@@ -583,8 +583,8 @@
   {
    "path": "osm/trains.bin",
    "set": "osm",
-   "bytes": 364,
-   "sha256": "ae786f8f29ad5025fb694f2881d0fa45bf1eecdb20f2b351507ce6eaa4e93549"
+   "bytes": 792,
+   "sha256": "abda811a065fb5c2a8349e0e9fbcace8ea371c3fad3b1775701c003bc93b6f19"
   },
   {
    "path": "osm/water.bin",
@@ -595,38 +595,38 @@
   {
    "path": "osm/x-1z-1.bin",
    "set": "osm",
-   "bytes": 3936,
-   "sha256": "1c124d7f989aa5b52ba037a5b67408eb7f8328c1268545a28da257a74a9fa459"
+   "bytes": 3914,
+   "sha256": "060ec2352e58d17beedfa32bf6dcfbc1bdd6a81d642f5bc6237b03a8eb4c8762"
   },
   {
    "path": "osm/x-1z-2.bin",
    "set": "osm",
-   "bytes": 2672,
-   "sha256": "84673cad771461a75db2a18f7aae682989ae8ff4f141eff1823198786e0c5c81"
+   "bytes": 2617,
+   "sha256": "2c439ce64de2255f19a79453101219527bdb79554ba9066dafe1abde44d7533d"
   },
   {
    "path": "osm/x-1z-3.bin",
    "set": "osm",
-   "bytes": 2852,
-   "sha256": "fb1e0e263a5b2211550793a3aaa646c00c6ad5e8afec5834a1430c374d439645"
+   "bytes": 2812,
+   "sha256": "9f5063e7556aaeb427987b7a4596ed24cefa4291a6c9a3d9b1df11537b2d36f8"
   },
   {
    "path": "osm/x-1z-4.bin",
    "set": "osm",
-   "bytes": 2433,
-   "sha256": "01083a325c4ce3c3040d797d20c52ced7bcaf17d1eeba9995c224c1151c767be"
+   "bytes": 2390,
+   "sha256": "20c2d6cece5bafd93af7f84f84204e1c6a7d617c9179acf334f042b4a3c7d066"
   },
   {
    "path": "osm/x-1z-5.bin",
    "set": "osm",
-   "bytes": 2079,
-   "sha256": "e4e41327780d31bbb7f877c673d2059cdd9aaac6a5fea27aa79a0967daafa6cf"
+   "bytes": 1877,
+   "sha256": "f08d80348810fc7ffad46744ab6769f7d22d26fe1c4fa485607427d3004abcaf"
   },
   {
    "path": "osm/x-1z-6.bin",
    "set": "osm",
-   "bytes": 4306,
-   "sha256": "6be5b8f7e6e49ac312141d3c91ed1aa3b6b266ab5e72bb76d0aab1faa1a4d50d"
+   "bytes": 4194,
+   "sha256": "20072d9c8bfcf8678677c3e2935f5472e68e2c6f7f805f30d5f01f5604ee740a"
   },
   {
    "path": "osm/x-1z0.bin",
@@ -643,26 +643,26 @@
   {
    "path": "osm/x-1z2.bin",
    "set": "osm",
-   "bytes": 1668,
-   "sha256": "6b20d952e31b01ea0930eb7172265458ca37692a373e20cddd445a40796cb51f"
+   "bytes": 1577,
+   "sha256": "7e677399c447fc8b72532b7137b4eb47064afefcfcebb5ef6ee768311a9675cf"
   },
   {
    "path": "osm/x-1z3.bin",
    "set": "osm",
-   "bytes": 2329,
-   "sha256": "ff2740028ac92f81aaf55b47660d8eea4021911ed326cdc86bcf7cd6fcc743dd"
+   "bytes": 2196,
+   "sha256": "c8d0dffdeaaa9a55fb47a8707c7681f973183423e3196027576e6c42b7d040d6"
   },
   {
    "path": "osm/x-1z4.bin",
    "set": "osm",
-   "bytes": 1122,
-   "sha256": "82d4c5f3b045ea6ba8128fca268074cce0b0b345abf7449136b7bae80c01ea0f"
+   "bytes": 1080,
+   "sha256": "16425e013d71502308ef22922f32a260550e5aa62c642529e46cbad3fb09ba06"
   },
   {
    "path": "osm/x-1z5.bin",
    "set": "osm",
    "bytes": 478,
-   "sha256": "204f6694affe8d6f7754e3cd77e84e0deb9643007bf648ec22c712548edd52b1"
+   "sha256": "656bea854376ed557ad6ec99e753f76497ea2a24d4d6da1c51bf79f8b24c99c6"
   },
   {
    "path": "osm/x-2z-1.bin",
@@ -679,20 +679,20 @@
   {
    "path": "osm/x-2z-3.bin",
    "set": "osm",
-   "bytes": 3058,
-   "sha256": "134426d6d4312eaa048b5cab4c7f4b56132e9a531809e5b5bde2a036498c9b6d"
+   "bytes": 2995,
+   "sha256": "5d19df0ea37d36e8506a71cddc0cbfd60b1ace20cb89a0e9ef7777bfe0bac998"
   },
   {
    "path": "osm/x-2z-4.bin",
    "set": "osm",
-   "bytes": 2721,
-   "sha256": "f9619ab5bc385c8b7479996752fac5eee3719aa6352314142985bc538db79311"
+   "bytes": 2591,
+   "sha256": "6b998317f15ee01890710445e24286393732d462135591bd154272f84e881539"
   },
   {
    "path": "osm/x-2z-5.bin",
    "set": "osm",
-   "bytes": 2009,
-   "sha256": "5e971d80a3cb37c4adf68f83d4e82a96f0c2b88479854ae455ac7660ac496761"
+   "bytes": 1921,
+   "sha256": "7be1335fb77c3ce29411738c7efe6326a9c936e4b860bc7a3373d25b96c52f9b"
   },
   {
    "path": "osm/x-2z-6.bin",
@@ -709,26 +709,26 @@
   {
    "path": "osm/x-2z1.bin",
    "set": "osm",
-   "bytes": 3056,
-   "sha256": "d4b112cb1960c42242f8f7134d7891f458e7372d48839c7d4eab15b49feed452"
+   "bytes": 3031,
+   "sha256": "f2e857c4a777fae4ebecc135f6d54e749239751d2b7dcddbfbcf79678c09c2f1"
   },
   {
    "path": "osm/x-2z2.bin",
    "set": "osm",
-   "bytes": 2345,
-   "sha256": "80a2bd6a62ef915e296cf7f8f9b3d51346b2d8adcbe73f02ab94db7512bf174f"
+   "bytes": 2230,
+   "sha256": "26c449c9396f2f123b4ffbfa825375259c7a64683bfbb6749b5478164b47d201"
   },
   {
    "path": "osm/x-2z3.bin",
    "set": "osm",
-   "bytes": 2440,
-   "sha256": "440fb62c3a626787b19e312a0fe23735928a4e563f8dea7cc16e0f84c5ee82b8"
+   "bytes": 2285,
+   "sha256": "fa079d6a16ac7e4ae7bedc6e5c3e68fccd17871f135b3b333059aa903b6afc64"
   },
   {
    "path": "osm/x-2z4.bin",
    "set": "osm",
-   "bytes": 1413,
-   "sha256": "9d18d1071476ca6f4e2d77d4e43e30380c4a20e5cb8e771acbc8a0f3770f626c"
+   "bytes": 1401,
+   "sha256": "8fe7feaffdc5765829ca5e2ce585cbcff71f82219157dfc215cf7d81dc50af99"
   },
   {
    "path": "osm/x-2z5.bin",
@@ -745,20 +745,20 @@
   {
    "path": "osm/x-3z-2.bin",
    "set": "osm",
-   "bytes": 3901,
-   "sha256": "ec181010ea1d550b27dfc0de8b4feb01aee7a37cd80ff22e83eb658c23ba1ac4"
+   "bytes": 3889,
+   "sha256": "911ee21571fd0a0375e123f1dc9dfd16dba4358722c99372465118709afcc1dc"
   },
   {
    "path": "osm/x-3z-3.bin",
    "set": "osm",
-   "bytes": 2244,
-   "sha256": "158187dc915a09db935cf5a79eed48f2bbc64008c10ee84630c361e3ca860cd0"
+   "bytes": 2174,
+   "sha256": "8f44d643e9b285ab0d4321ae75f9c6dd2f980886a4968cb987ec0f5e66286a78"
   },
   {
    "path": "osm/x-3z-4.bin",
    "set": "osm",
    "bytes": 868,
-   "sha256": "e40e1428d65bbc2f3f9f4d0601f64c8a9dc047c416f602793a80748bc580c552"
+   "sha256": "fb227011836fefaea4a3366c72a540597cd4deb655668cf6059f90811c19c009"
   },
   {
    "path": "osm/x-3z-5.bin",
@@ -769,14 +769,14 @@
   {
    "path": "osm/x-3z-6.bin",
    "set": "osm",
-   "bytes": 170,
-   "sha256": "1957b1875380fd609227ce4f3e1eb959d30bfa3056bfb05a827bd0e55e4d9345"
+   "bytes": 174,
+   "sha256": "ed9e83e1604f7fbef78879d7cb0f8c54f41947f216e22aa93e94930c2062a531"
   },
   {
    "path": "osm/x-3z0.bin",
    "set": "osm",
-   "bytes": 3578,
-   "sha256": "feb0d46a701db5b4abff0da2a1b311cb2c87484bd1b3b3a459bd4c77c85ab856"
+   "bytes": 3582,
+   "sha256": "b4cb5453ee33d6c25d68a093e15fafac186116355281248bbd63a91387a04d3d"
   },
   {
    "path": "osm/x-3z1.bin",
@@ -793,14 +793,14 @@
   {
    "path": "osm/x-3z3.bin",
    "set": "osm",
-   "bytes": 858,
-   "sha256": "0baed88a9cdcea61004454adf98676b16040104900440d2d10718c9e7b6c99d7"
+   "bytes": 862,
+   "sha256": "13a917c1f175d61aeef4a50b517ea8e1a1b070bdf53b816c337389857bfd7fd2"
   },
   {
    "path": "osm/x-3z4.bin",
    "set": "osm",
-   "bytes": 132,
-   "sha256": "1c466c662cc9db35cf8f497434d8e5f4bf266529fbb801463b0b3689725630ae"
+   "bytes": 127,
+   "sha256": "5fb41a9040d3cee05791a6316b2b9af2acf9c5efb3ef88133337dcd7c6f422ec"
   },
   {
    "path": "osm/x-3z5.bin",
@@ -811,50 +811,50 @@
   {
    "path": "osm/x-4z-1.bin",
    "set": "osm",
-   "bytes": 2904,
-   "sha256": "a7457fef50f9a0912a2370026fc08c22b713733ad5a2e2d7d19fc31ecd394f58"
+   "bytes": 2908,
+   "sha256": "758b9c757c86d92f387ed9f87e97317d2daa461078f6313a9bb70e4bc2e7ed6d"
   },
   {
    "path": "osm/x-4z-2.bin",
    "set": "osm",
-   "bytes": 1771,
-   "sha256": "0f6d3b11a528e552f40e258bbeb13f9e6410fc67606099916d6762571a394c88"
+   "bytes": 1764,
+   "sha256": "689a584a132c90176152cf5508c81190cfd8e373a446a3739b467cf7e1082c05"
   },
   {
    "path": "osm/x-4z-3.bin",
    "set": "osm",
-   "bytes": 1145,
-   "sha256": "c67ae49cfab790187266d7457748998979d9358039cbe445686b2084276900a4"
+   "bytes": 1123,
+   "sha256": "bad74ed36e002a9be7604688e841e3a229b9ca6b3648ac07a18a5447caab6f3d"
   },
   {
    "path": "osm/x-4z-4.bin",
    "set": "osm",
-   "bytes": 249,
-   "sha256": "acfad1482216cffc6f46bee4963f44b78a3a5aaa92a2bc212ca8af9480a04667"
+   "bytes": 258,
+   "sha256": "f06cb308b7cd01e7e431614e17c55e1a1d733a8f95f3eec939275ecc3459f2f8"
   },
   {
    "path": "osm/x-4z-5.bin",
    "set": "osm",
-   "bytes": 209,
-   "sha256": "348f14942a5abbd6c3bd5b2f59af1ad4852c4a438b327ab4edf9ff6e6a5d2079"
+   "bytes": 206,
+   "sha256": "3a54c7a0b21c2268ad163084c85d9a939861e38527fd1986bda7b5351e0a0878"
   },
   {
    "path": "osm/x-4z-6.bin",
    "set": "osm",
-   "bytes": 1140,
-   "sha256": "d702c1dbdadb3f48736ac5ead78497385f67cb097fb7946f46033d0f59c7eb2c"
+   "bytes": 1144,
+   "sha256": "f03c80aa6fbaa2114e48be4cb3dbe766a4b6aa84a45408ef9a60604635c02c0b"
   },
   {
    "path": "osm/x-4z0.bin",
    "set": "osm",
-   "bytes": 3549,
-   "sha256": "72fd75792020244813770bcbb678792d0cf3ba3d581468f2c72288b1818416ad"
+   "bytes": 3533,
+   "sha256": "eff3b31684e56642f1d784a5d75762f6807a046b67558c93cc230195dd673431"
   },
   {
    "path": "osm/x-4z1.bin",
    "set": "osm",
-   "bytes": 3449,
-   "sha256": "b43e48831cace3cfc825010e3fcbf195b6295ded872b83343359acaaedbf21d9"
+   "bytes": 3400,
+   "sha256": "0d22c191c5633c347e50ad1a827d4d280943cf24a76059cfacde1d879d5d0f4c"
   },
   {
    "path": "osm/x-4z2.bin",
@@ -883,26 +883,26 @@
   {
    "path": "osm/x-5z-1.bin",
    "set": "osm",
-   "bytes": 2473,
-   "sha256": "03ac5913a5361f7a88c143e017df8b962f62f487e5a6acf99e24c31ee414a024"
+   "bytes": 2477,
+   "sha256": "8c71788677c3c72e9852a3ee5ced5a30575803bd0c4558b1e17dcf822f8301a9"
   },
   {
    "path": "osm/x-5z-2.bin",
    "set": "osm",
-   "bytes": 287,
-   "sha256": "81eab7ee46bb2501e07ccb89f61ab805504cbb9d90518bde8e98a121c9636279"
+   "bytes": 284,
+   "sha256": "1ada51156bcfa8e2c829410adcd2794aa4cf6804d16437e1375f1942154f818f"
   },
   {
    "path": "osm/x-5z-3.bin",
    "set": "osm",
    "bytes": 291,
-   "sha256": "cf7ca7be1d749319ed0d7684a065638a3dd2c7adc3089b138ee6862fce41ab8e"
+   "sha256": "993a0742422ae84a5476488b0c0477a9f004297f818afb47a4ffc37eea1d8cd8"
   },
   {
    "path": "osm/x-5z-4.bin",
    "set": "osm",
-   "bytes": 325,
-   "sha256": "02964a411c269b23827a4cab7993a0d75e5d502d1e613e48ce743a8f054835e0"
+   "bytes": 321,
+   "sha256": "0d38f8e2f3988a510f4eb7f7fa60c64249a233bbca3a1c02336fcb6d7e13ade0"
   },
   {
    "path": "osm/x-5z-5.bin",
@@ -919,14 +919,14 @@
   {
    "path": "osm/x-5z0.bin",
    "set": "osm",
-   "bytes": 1811,
-   "sha256": "0c8f47ee6fe43bbf29215e7eec8c6230d193278efbd7322a36254b8dae60c5c6"
+   "bytes": 1800,
+   "sha256": "94b16427d697a78449414eb57e31718bb284258643736da16499cbf070964523"
   },
   {
    "path": "osm/x-5z1.bin",
    "set": "osm",
-   "bytes": 4168,
-   "sha256": "9e1b64c4849093650d91c564a172e568dfa4cfbff8e2585ad4121be0f214ddd2"
+   "bytes": 4148,
+   "sha256": "c04642dabe17597ace23732132490e6d9305d0cb0d8e117a207933a451eb5a70"
   },
   {
    "path": "osm/x-5z2.bin",
@@ -973,8 +973,8 @@
   {
    "path": "osm/x-6z-4.bin",
    "set": "osm",
-   "bytes": 744,
-   "sha256": "bc40081d4c4fe0f34d889899ccd6392b1c7b3ac9651c4bd3f85e192bbdfb1671"
+   "bytes": 725,
+   "sha256": "b9da95bc9e593010de192c611e095d92345e43e6dc08ea74abdde6539edf5013"
   },
   {
    "path": "osm/x-6z-5.bin",
@@ -991,8 +991,8 @@
   {
    "path": "osm/x-6z0.bin",
    "set": "osm",
-   "bytes": 1872,
-   "sha256": "68d17dba973635abae116b01e859ec19e1e2eb2403d0856d7ef5556bcf099d25"
+   "bytes": 1854,
+   "sha256": "e19841855a1e09e7fa777307991e544dc426ceaab9c7a8ad429d14c3e90dd21b"
   },
   {
    "path": "osm/x-6z1.bin",
@@ -1003,8 +1003,8 @@
   {
    "path": "osm/x-6z2.bin",
    "set": "osm",
-   "bytes": 4930,
-   "sha256": "54f03927da7e9d0c21c75cdd5bdc40b67328cbdacb9e921106c4b03f168bd402"
+   "bytes": 4861,
+   "sha256": "c708ec71f8e5212ad78e8636fd29cc4a4531de9beb55ad84237c61badfde963c"
   },
   {
    "path": "osm/x-6z3.bin",
@@ -1057,8 +1057,8 @@
   {
    "path": "osm/x-7z-6.bin",
    "set": "osm",
-   "bytes": 1516,
-   "sha256": "d8735b7bf5b4689a61ac0e459bf47449d27c51c11d1e487128e1f4deb61bd00d"
+   "bytes": 1501,
+   "sha256": "ca97a0d12b2c8873073d87aad0a72f854b43916ddde3e13673cd14b322779cb2"
   },
   {
    "path": "osm/x-7z0.bin",
@@ -1099,56 +1099,56 @@
   {
    "path": "osm/x0z-1.bin",
    "set": "osm",
-   "bytes": 3560,
-   "sha256": "bb267a6a5cecb84fbdd0d067c613aae5204cec605e098eb5009e4180d0de957d"
+   "bytes": 3498,
+   "sha256": "0e98d7925f6650b4205d7bd1052dcc36b904468d7657685c25c7f6885e6713ce"
   },
   {
    "path": "osm/x0z-2.bin",
    "set": "osm",
-   "bytes": 2248,
-   "sha256": "c5bee8a3f7893c529c580d03882be193e4c7d61825f9dc63a3cd6adac2f8cb58"
+   "bytes": 2221,
+   "sha256": "a7f2c3d55622e47ecd6380f120582f3276c8eea54e9f795683da5439b5ebcf74"
   },
   {
    "path": "osm/x0z-3.bin",
    "set": "osm",
-   "bytes": 4036,
-   "sha256": "e63a5d99225c563d5940fd515913dd8128210ed4536f6ed92f3463177bdb7520"
+   "bytes": 4016,
+   "sha256": "a30d4345a05f6abf5fec7bfda4c27e046a667212cfd6e796a90e02cad1d6a45b"
   },
   {
    "path": "osm/x0z-4.bin",
    "set": "osm",
-   "bytes": 2122,
-   "sha256": "412534d06bf49a42b8572e01c35dcaf1a1421e0cfd2cde55f3e83de2061b951e"
+   "bytes": 2125,
+   "sha256": "f159778b4db562caf0fe9cc64ff1730c37153849859f3597d30052c590e52daa"
   },
   {
    "path": "osm/x0z-5.bin",
    "set": "osm",
-   "bytes": 1184,
-   "sha256": "fd549e78f9445e140e97f8b7e407195f819dbbe6cd4c17fd0d96c264980595f2"
+   "bytes": 1080,
+   "sha256": "00d4ac2e57c32758ab44a0791bb48334c0de89930db734b234ff087713a3d482"
   },
   {
    "path": "osm/x0z-6.bin",
    "set": "osm",
-   "bytes": 2782,
-   "sha256": "ef5cedfdd04df399e0116f4a7740be7c9c62fb7fc9b4dcd8caaa9dabbd8d96e5"
+   "bytes": 2649,
+   "sha256": "752fab3dfc4ded1143911b3b7aa1136eb41a2917df4f4743fc4a43a778904ffa"
   },
   {
    "path": "osm/x0z0.bin",
    "set": "osm",
-   "bytes": 3635,
-   "sha256": "93fe86a8e979507c24fc4cec5f639d5849b9bc3206101920dfcfd4d34970e868"
+   "bytes": 3546,
+   "sha256": "4b5f3361e99ff57005e4407202b84933e25716ee30503c8cdc0924fc625ed1c4"
   },
   {
    "path": "osm/x0z1.bin",
    "set": "osm",
-   "bytes": 2529,
-   "sha256": "7fb5a219644d7576210bcee2394824957d6bf99b78e95987f18eba0ec57875ef"
+   "bytes": 2285,
+   "sha256": "58a44d09bf2b0d3217fd3f62e296f3892a43a5799f1f4e2770059cf4051b8dc4"
   },
   {
    "path": "osm/x0z2.bin",
    "set": "osm",
-   "bytes": 447,
-   "sha256": "faf77217c0a1dba2311ee6ba8a951874f091180a9edf9175afda4cbb5ba4358a"
+   "bytes": 443,
+   "sha256": "f01c28ae1a18c47fbbc2143b01902e28b9ba6cbe8b4c5a617d9c49d5ff785de6"
   },
   {
    "path": "osm/x0z3.bin",
@@ -1171,14 +1171,14 @@
   {
    "path": "osm/x1z-1.bin",
    "set": "osm",
-   "bytes": 1536,
-   "sha256": "4af24868c0aee60d93da6ca1b3a65d17fbd48c157b7cb6bca067ddaeecb3a60c"
+   "bytes": 1487,
+   "sha256": "2bfd0abd201abd8d7b2c064245b64cce8481788771dabedb5932ee918e8c629d"
   },
   {
    "path": "osm/x1z-2.bin",
    "set": "osm",
-   "bytes": 2284,
-   "sha256": "059d0096e154a10a4771284e2143ecfcd852e9ddf70c05957505b7c623497a2a"
+   "bytes": 2253,
+   "sha256": "bfa30cb1403416765fb2a98c4ddd23aca36c0364824e671aca9d7cc5b0f7ce35"
   },
   {
    "path": "osm/x1z-3.bin",
@@ -1201,20 +1201,20 @@
   {
    "path": "osm/x1z-6.bin",
    "set": "osm",
-   "bytes": 1964,
-   "sha256": "cf486523b140f031ef50a09299533d56c2426ab6b8d8618fcf6ea31c5223311c"
+   "bytes": 1929,
+   "sha256": "f89559db8d8088a103a42aed8d52012e9c4173dceb39ac0eab836468e7baa0bb"
   },
   {
    "path": "osm/x1z0.bin",
    "set": "osm",
-   "bytes": 473,
-   "sha256": "5abf459f938a04a686b44d6f1b9776bbc61be787985b58e96a6d389f2fb74b76"
+   "bytes": 472,
+   "sha256": "f6775922ea929161cac13fdae90f97f574bada342adeb486923db36445f0bd73"
   },
   {
    "path": "osm/x1z1.bin",
    "set": "osm",
-   "bytes": 552,
-   "sha256": "b0d275637b2d2d652bf143c1f8760869dd286c1ab58f3e02a64631dc00667a48"
+   "bytes": 532,
+   "sha256": "43288c24ecb82990a56856efdf3e7c1f64fd4068f15e144ea3452fbdc4a3c869"
   },
   {
    "path": "osm/x1z2.bin",
@@ -1255,8 +1255,8 @@
   {
    "path": "osm/x2z-3.bin",
    "set": "osm",
-   "bytes": 693,
-   "sha256": "f46af6afe9c18f6f5323edde0cfcbeaab1d49e10b435c757210fef0f286122d9"
+   "bytes": 703,
+   "sha256": "ee0ee9538b19e8a328e151eb1fdac48871db6ade9e4d935d21b5a8bffcf65b3a"
   },
   {
    "path": "osm/x2z-4.bin",
@@ -1273,8 +1273,8 @@
   {
    "path": "osm/x2z-6.bin",
    "set": "osm",
-   "bytes": 385,
-   "sha256": "5a8dcb2f19090618e22498015053d790cf104fb841a8ef7b9ba5e5c55353ffc3"
+   "bytes": 373,
+   "sha256": "7695125b22e411e2d954cbe95cb511411b42c8ff9414c48e998fd6af2d58df57"
   },
   {
    "path": "osm/x2z0.bin",
@@ -1339,8 +1339,8 @@
   {
    "path": "terrain/lod2-terrain.dat",
    "set": "lod2",
-   "bytes": 405360,
-   "sha256": "cfda6bcda8a06fa9eeb9043914abd7fc6d2d9f0a12de06c2da9b5284ba7091f6"
+   "bytes": 405358,
+   "sha256": "497a38e02e22d65c8b0f914b9801258a4e866bace4ed4c344b9b803e87f4b329"
   }
  ],
  "tiles": [
@@ -2851,13 +2851,95 @@
  "terrain": {
   "path": "terrain/lod2-terrain.dat",
   "set": "lod2",
-  "bytes": 405360,
-  "sha256": "cfda6bcda8a06fa9eeb9043914abd7fc6d2d9f0a12de06c2da9b5284ba7091f6",
-  "source": "Bodenhöhen der 3D-Gebäudemodelle (LoD2) der Bayerischen Vermessungsverwaltung",
+  "bytes": 405358,
+  "sha256": "497a38e02e22d65c8b0f914b9801258a4e866bace4ed4c344b9b803e87f4b329",
+  "source": "Digitales Geländemodell (DGM1) der Bayerischen Vermessungsverwaltung; außerhalb seiner Kacheln Bodenhöhen der 3D-Gebäudemodelle (LoD2)",
   "license": "CC BY 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "attribution": "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de",
-  "modified": "bearbeitet: Bodenhöhe je Gebäude, dazwischen berechnet (Raster 10 m, Dezimeter); an Wiesen, Fluss und Gleisen ungenau"
+  "modified": "bearbeitet: Mittel der 5 x 5 m um jeden Knoten, leicht geglättet (Raster 10 m, Dezimeter)",
+  "inputs": [
+   {
+    "name": "628_5336.tif",
+    "sha256": "61ca63da8f1843a654154274b8a8e8ec70b8bcdd02437de374d3bfe910d49ae2"
+   },
+   {
+    "name": "628_5337.tif",
+    "sha256": "a81ea6bb714ed233a304db3abcd42315730438fc039e5c09e878b53093e7661a"
+   },
+   {
+    "name": "628_5338.tif",
+    "sha256": "bd941f2b38c13eefb8b4b6087a2fbf526aa86b44ea41d2f2506fca1a7d8123b6"
+   },
+   {
+    "name": "628_5339.tif",
+    "sha256": "f885422cc86d242d1b5a1441afc67eacab7be66ade7c6c773c55f1958ed0241a"
+   },
+   {
+    "name": "629_5336.tif",
+    "sha256": "122e691f3ab09366ab438a58b6dd505398ee51e2dec937705c3db7941f931f6b"
+   },
+   {
+    "name": "629_5337.tif",
+    "sha256": "05bb55d1c30ca856d7510acc43163db878ed96adf165e8b55f92b5861af15589"
+   },
+   {
+    "name": "629_5338.tif",
+    "sha256": "a1f006fdc065eff8e25ca85da4dd0d95bbb87fd8ff34faff83f934ba736b1eb6"
+   },
+   {
+    "name": "629_5339.tif",
+    "sha256": "9ef8b9ee5f34a8e88177768b8691cbb8d6583f65aeebdb4f9f9547d49097bc19"
+   },
+   {
+    "name": "630_5335.tif",
+    "sha256": "2a5e79c665a00297d839e05a537a5c7f324ae951d223e5bf8168b08f192b3600"
+   },
+   {
+    "name": "630_5336.tif",
+    "sha256": "5f9df092728c24b8e61fae03a2d823d031bc53247b8b33cc369a656bcfc41253"
+   },
+   {
+    "name": "630_5337.tif",
+    "sha256": "951a5698225c0e16b16c1fbddb05a957b5af5f5e5eec44dcce66cc2294fbd0c7"
+   },
+   {
+    "name": "630_5338.tif",
+    "sha256": "9440772e3ef6fdbe780ca25f633cbc324273ba025d6c96a70d1c62157e75ae61"
+   },
+   {
+    "name": "630_5339.tif",
+    "sha256": "bf3da2cc3b27e48b9b326442a29c112f522858f5e775aeccca4a3d5062ea5a76"
+   },
+   {
+    "name": "631_5336.tif",
+    "sha256": "b13fb3a944d08619637c781360182e1c259fcf23e7edcde48f5aa0ea8c2b6c08"
+   },
+   {
+    "name": "631_5337.tif",
+    "sha256": "a52bda9c1a61684e5a326b6a71bf551a4fd5306421dbbc719be80b99efa0079e"
+   },
+   {
+    "name": "631_5338.tif",
+    "sha256": "008db5ef3bc0e48e8d59429b0dbd56556121dcc8e5c28de4647576ceb151f70f"
+   },
+   {
+    "name": "631_5339.tif",
+    "sha256": "d489f9cafae8f0b9dd47069558a2a3298ffa5f5cf973b40339a017b2d49feb5f"
+   },
+   {
+    "name": "632_5337.tif",
+    "sha256": "4f203fd1e943e80aebdd0d63c820796b4e4165c39fe7765ffdf3b9f68273502f"
+   },
+   {
+    "name": "632_5338.tif",
+    "sha256": "0d1def2978d17483ea26ed54038246b6ab537cb71d8671189f6d04b220290eac"
+   },
+   {
+    "name": "632_5339.tif",
+    "sha256": "cb2654df3021fb03e3e58e743d91f974793b5d0fc5313319591fd4b5ae7c3b2c"
+   }
+  ]
  },
  "addresses": {
   "lod2": "addresses-lod2.json",
@@ -2873,8 +2955,12 @@
  "roads": "osm/roads.bin",
  "stats": {
   "charging_stations": 17,
+  "dgm_fallback_nodes": 27974,
+  "dgm_nodes": 164907,
+  "dgm_tiles": 20,
   "lod2_all": 11638,
-  "lod2_in_extent": 9426,
+  "lod2_bridges_skipped": 1,
+  "lod2_in_extent": 9425,
   "lod2_official_addresses": 3587,
   "lod2_with_address": 4366,
   "osm_only_buildings": 135,
@@ -2893,6 +2979,7 @@
   "roads_oneway_edges": 118,
   "street_names": 239,
   "trees": 23323,
-  "trees_woodland": 14797
+  "trees_woodland": 14797,
+  "underpasses": 4
  }
 }
