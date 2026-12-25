@@ -3,6 +3,8 @@
  * (decode, geometry, camera, quality, sun, tilePlan); hier wird nur gezeichnet. Von der Abdeckung ausgenommen und mit
  * Playwright geprüft (docs/DECISIONS.md).
  */
+import { CAPTURE_DONE, CAPTURE_REQUEST } from '../../report/images';
+import { fitSize, IMAGE_MAX_EDGE } from '../../report/report';
 import {
   AmbientLight,
   BufferAttribute,
@@ -163,6 +165,8 @@ export class Engine {
   private flightState: { flight: Flight; started: number } | null = null;
   private frame = 0;
   private dirty = true;
+  /** „Fehler gefunden?“ wartet auf ein Bild der Stadt (report/images.ts, captureCity) */
+  private captureWanted = false;
   private skyState: SkyState = CLEAR;
   private readonly weather: Sky;
   private lastPlan = 0;
@@ -305,6 +309,7 @@ export class Engine {
     canvas.addEventListener('webglcontextlost', this.onContextLost);
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointerup', this.onPointerUp);
+    canvas.addEventListener(CAPTURE_REQUEST, this.onCapture);
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
@@ -765,6 +770,7 @@ export class Engine {
     this.canvas.removeEventListener('keydown', this.onKeyDown);
     this.canvas.removeEventListener('wheel', this.onWheel, { capture: true });
     this.canvas.removeEventListener('pointerup', this.onPointerUp);
+    this.canvas.removeEventListener(CAPTURE_REQUEST, this.onCapture);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.loader.dispose();
     this.inserts.clear();
@@ -933,6 +939,24 @@ export class Engine {
 
   private aspect(): number {
     return (this.canvas.clientWidth || 1) / (this.canvas.clientHeight || 1);
+  }
+
+  private onCapture = (): void => {
+    this.captureWanted = true;
+    this.dirty = true;
+  };
+
+  /**
+   * Kopiert das eben gezeichnete Bild in ein 2D-Canvas, solange der Puffer noch gefüllt ist (ohne
+   * preserveDrawingBuffer leert der Browser ihn nach dem Anzeigen), verkleinert auf 2 000 px längste Kante.
+   */
+  private capture(): void {
+    const size = fitSize(this.canvas.width, this.canvas.height, IMAGE_MAX_EDGE);
+    const picture = document.createElement('canvas');
+    picture.width = size.width;
+    picture.height = size.height;
+    picture.getContext('2d')?.drawImage(this.canvas, 0, 0, size.width, size.height);
+    this.canvas.dispatchEvent(new CustomEvent(CAPTURE_DONE, { detail: picture }));
   }
 
   private invalidate(): void {
@@ -1168,6 +1192,10 @@ export class Engine {
     this.camera.updateProjectionMatrix();
     this.placeShadow(distance);
     this.renderer.render(this.scene, this.camera);
+    if (this.captureWanted) {
+      this.captureWanted = false;
+      this.capture();
+    }
     // Für Tests und Fehlersuche: Zeichenaufrufe und Dreiecke des letzten Bilds (mit Schattenlauf)
     this.canvas.dataset['calls'] = String(this.renderer.info.render.calls);
     this.canvas.dataset['triangles'] = String(this.renderer.info.render.triangles);
