@@ -34,11 +34,36 @@ export interface WaterCourse {
   levels: number[];
 }
 
+/**
+ * Unterführungen unter Bahnbrücken (scripts/city/underpass.py): Das Gleisbett liegt bed Meter über dem Boden
+ * (geometry/ground.ts, WAYS[7]), die Brücke ist deck Meter dick; darunter bleibt die lichte Höhe frei, und die Fahrbahn
+ * liegt roadLift über dem Boden. Entlang der Straße fällt der Boden höchstens um grade je Meter zur Brücke ab und bleibt
+ * flat Meter vor und hinter der Kreuzung eben; bis core Meter neben der Straße genau so tief, bis core + blend
+ * übergehend. Entlang des Gleises fehlen Gleisbett und Schienen der Kacheln, soweit der Einschnitt reicht (span, bei
+ * schräger Kreuzung länger, mindestens cut); dort steht die Brücke.
+ */
+export const BRIDGE = { bed: 1.3, rail: 1.55, deck: 1.2, roadLift: 1.4, grade: 0.07, flat: 12, core: 6, blend: 10, cut: 13 } as const;
+
+/** Eine Unterführung, wie das Gelände sie geformt hat: Kreuzung, Straße, Gleishöhe und Boden unter der Brücke */
+export interface UnderpassGround {
+  x: number;
+  z: number;
+  clearance: number;
+  points: Point2[];
+  /** Gleishöhe (Boden unter dem Gleisbett) an der Kreuzung */
+  track: number;
+  /** Boden unter der Brücke */
+  floor: number;
+  /** So weit reicht der Einschnitt entlang des Gleises von der Kreuzung aus (halbe Länge der Brücke) */
+  span: number;
+}
+
 /** Raster mit Formung, dazu Gleishöhe und Wasserspiegel, aus denen es geformt ist */
 export interface Ground extends Terrain {
   /** Gleishöhe entlang des Bezugsgleises; null ohne Zugwege */
   track: { points: Point2[]; levels: number[] } | null;
   water: WaterCourse[];
+  underpasses: UnderpassGround[];
 }
 
 /**
@@ -53,7 +78,36 @@ export function trackHeight(ground: Terrain | null): HeightAt {
   }
   const x1 = ground.x0 + (ground.columns - 1) * ground.step;
   const z1 = ground.z0 + (ground.rows - 1) * ground.step;
-  return (x, z) => (x >= ground.x0 && x <= x1 && z >= ground.z0 && z <= z1 ? heightAt(ground, x, z) : nearestValue(track.points, track.levels, x, z).value);
+  // Das Höhere aus Boden und Gleishöhe: Über einer Unterführung fährt der Zug auf der Brücke, nicht im Einschnitt
+  // darunter; sonst liegt der Boden am Gleis auf der Gleishöhe (bis auf die Vereinfachung) und der Zug nie darunter
+  return (x, z) => {
+    const level = nearestValue(track.points, track.levels, x, z).value;
+    return x >= ground.x0 && x <= x1 && z >= ground.z0 && z <= z1 ? Math.max(heightAt(ground, x, z), level) : level;
+  };
+}
+
+/** Teile eines Linienzugs außerhalb der Kreise (alle step Meter geprüft): Gleise ohne die Stücke über Unterführungen */
+export function outsideCircles(points: readonly Point2[], circles: readonly { x: number; z: number; r: number }[], step = 1): Point2[][] {
+  if (circles.length === 0) {
+    return points.length > 1 ? [points.slice()] : [];
+  }
+  const inside = ([x, z]: Point2) => circles.some((c) => Math.hypot(c.x - x, c.z - z) < c.r);
+  const parts: Point2[][] = [];
+  let current: Point2[] = [];
+  for (const point of resample(points, step)) {
+    if (inside(point)) {
+      if (current.length > 1) {
+        parts.push(current);
+      }
+      current = [];
+    } else {
+      current.push(point);
+    }
+  }
+  if (current.length > 1) {
+    parts.push(current);
+  }
+  return parts;
 }
 
 /** Höhe des Bodens; ohne Raster 0 */
@@ -75,6 +129,38 @@ export function resample(points: readonly Point2[], step: number): Point2[] {
     result.push([x, z]);
   });
   return result;
+}
+
+/** Richtung (Einheitsvektor) eines Linienzugs am Stützpunkt, der (x, z) am nächsten liegt */
+function directionNear(points: readonly Point2[], x: number, z: number): Point2 {
+  const k = nearestIndex(points, x, z);
+  const [a, b] = points[Math.max(0, k - 1)] as Point2;
+  const [c, d] = points[Math.min(points.length - 1, k + 1)] as Point2;
+  const length = Math.hypot(c - a, d - b) || 1;
+  return [(c - a) / length, (d - b) / length];
+}
+
+/**
+ * Halbe Länge der Brücke entlang des Gleises: so weit, wie der Einschnitt (core + blend neben der Straße) das Gleis
+ * berührt. Kreuzt die Straße schräg, reicht er weiter; mindestens BRIDGE.cut, höchstens 60 m.
+ */
+export function bridgeSpan(road: readonly Point2[], track: readonly Point2[], x: number, z: number): number {
+  const [rx, rz] = directionNear(road, x, z);
+  const [tx, tz] = directionNear(track, x, z);
+  const sine = Math.abs(rx * tz - rz * tx);
+  return Math.min(60, Math.max(BRIDGE.cut, (BRIDGE.core + BRIDGE.blend) / Math.max(sine, 0.25) + 2));
+}
+
+/** Index des Stützpunkts, der (x, z) am nächsten liegt */
+function nearestIndex(points: readonly Point2[], x: number, z: number): number {
+  let best = 0;
+  points.forEach(([px, pz], k) => {
+    const [bx, bz] = points[best] as Point2;
+    if (Math.hypot(px - x, pz - z) < Math.hypot(bx - x, bz - z)) {
+      best = k;
+    }
+  });
+  return best;
 }
 
 function lengths(points: readonly Point2[]): number[] {
@@ -261,6 +347,7 @@ export function shapeGround(
   terrain: Terrain,
   tracks: readonly (readonly Point2[])[],
   waters: readonly { width: number; points: readonly Point2[] }[],
+  underpasses: readonly { x: number; z: number; clearance: number; points: readonly Point2[] }[] = [],
 ): Ground {
   const raw: HeightAt = (x, z) => heightAt(terrain, x, z);
   // Läufe, die am Ende eines anderen beginnen, setzen dessen Spiegel fort (mehrere Durchgänge für Ketten)
@@ -299,8 +386,24 @@ export function shapeGround(
     }
     corridor(shaped, heights, lines, TRACK.outer - TRACK.core, 'level');
   }
+  // Unterführungen: Einschnitt entlang der Straße bis unter die Brücke (nur senken, nie heben)
+  const cuts: UnderpassGround[] = [];
+  if (track !== null) {
+    const reference = track;
+    const lines = underpasses.map((underpass) => {
+      const level = nearestValue(reference.points, reference.levels, underpass.x, underpass.z).value;
+      const floor = level + BRIDGE.bed - BRIDGE.deck - underpass.clearance - BRIDGE.roadLift;
+      const points = resample(underpass.points, 5);
+      const along = lengths(points);
+      const at = along[nearestIndex(points, underpass.x, underpass.z)] ?? 0;
+      const levels = points.map(([x, z], k) => Math.min(heightAt(shaped, x, z), floor + BRIDGE.grade * Math.max(0, Math.abs((along[k] ?? 0) - at) - BRIDGE.flat)));
+      cuts.push({ x: underpass.x, z: underpass.z, clearance: underpass.clearance, points, track: level, floor, span: bridgeSpan(points, reference.points, underpass.x, underpass.z) });
+      return { points, levels, core: BRIDGE.core };
+    });
+    corridor(shaped, heights, lines, BRIDGE.blend, 'below');
+  }
   // Zuletzt vereinfachen: ebene Zellen zu Blöcken, an denen auch Wege und Flächen nur noch geschnitten werden
-  return simplify({ ...shaped, track, water: courses });
+  return simplify({ ...shaped, track, water: courses, underpasses: cuts });
 }
 
 /**
@@ -308,12 +411,14 @@ export function shapeGround(
  * oder Wasser (null), bleibt nur deren Formung weg; ein kaputtes Raster wirft (dann bleibt die Stadt flach).
  */
 export function groundFromFiles(raster: ArrayBuffer, trains: ArrayBuffer | null, water: ArrayBuffer | null): Ground {
-  const routes = trains === null ? null : trackRoutes(decodeTile(trains).trains);
+  const trainFile = trains === null ? null : decodeTile(trains);
+  const routes = trainFile === null ? null : trackRoutes(trainFile.trains);
   const ways = water === null ? [] : decodeTile(water).ways.filter((way) => way.kind === 8);
   return shapeGround(
     decodeTerrain(raster),
     routes === null ? [] : [routes.east.points, routes.west.points],
     ways.map((way) => ({ width: way.width / 10, points: metres(way.line) })),
+    (trainFile?.underpasses ?? []).map((u) => ({ x: u.x / 10, z: u.z / 10, clearance: u.clearance, points: metres(u.line) })),
   );
 }
 

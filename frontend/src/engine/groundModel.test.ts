@@ -4,12 +4,16 @@ import { describe, expect, it } from 'vitest';
 import { houseView, PLACES, startView } from './camera';
 import { chargingMarkers, DOT_LIFT, LABEL_LIFT as CHARGING_LABEL } from './charging';
 import { decodeTile } from './decode';
+import { WAYS } from './geometry/ground';
 import {
+  BRIDGE,
   FLAT,
   groundAt,
   groundFromFiles,
   limitGrade,
+  bridgeSpan,
   nearestValue,
+  outsideCircles,
   PLATE,
   plateMesh,
   resample,
@@ -131,6 +135,63 @@ describe('ground model, pure parts', () => {
     expect(heightAt(plain, 155, 20)).toBeCloseTo(15.5, 1);
   });
 
+  it('cuts the ground under a railway bridge and keeps the trains on the bridge', () => {
+    // Selbst gebaut: ebenes Gelände, Gleis von West nach Ost bei z = 200, Straße von Nord nach Süd darunter, 3,3 m frei
+    const plain = made(() => 0, 41, 41);
+    const road: [number, number][] = [
+      [200, 60],
+      [200, 340],
+    ];
+    const ground = shapeGround(plain, [[[0, 200], [400, 200]]], [], [{ x: 200, z: 200, clearance: 3.3, points: road }]);
+    const [cut] = ground.underpasses;
+    expect(cut?.track).toBeCloseTo(0, 6);
+    const floor = BRIDGE.bed - BRIDGE.deck - 3.3 - BRIDGE.roadLift;
+    expect(cut?.floor).toBeCloseTo(floor, 6);
+    // Rechtwinklig gekreuzt: Die Brücke reicht so weit wie der Einschnitt neben der Straße
+    expect(cut?.span).toBeCloseTo(BRIDGE.core + BRIDGE.blend + 2, 6);
+    // Unter der Brücke liegt der Boden so tief, dass über der Fahrbahn 3,3 m frei bleiben (Vereinfachung: 0,2 m)
+    expect(Math.abs(heightAt(ground, 200, 200) - floor)).toBeLessThanOrEqual(BLOCK_TOLERANCE * 2 + 0.01);
+    // Zur Seite steigt die Rampe mit höchstens 7 % und erreicht das Gelände
+    expect(heightAt(ground, 200, 200 + BRIDGE.flat + 20)).toBeGreaterThan(floor + 0.5);
+    expect(heightAt(ground, 200, 340)).toBeCloseTo(0, 1);
+    // Neben der Straße bleibt das Gleis auf seinem Damm, auch der Zug über der Brücke
+    expect(heightAt(ground, 120, 200)).toBeCloseTo(0, 1);
+    const tracks = trackHeight(ground);
+    expect(tracks(200, 200)).toBeCloseTo(0, 6);
+    expect(tracks(120, 200)).toBeCloseTo(heightAt(ground, 120, 200), 6);
+    // Ohne Gleise keine Unterführung
+    expect(shapeGround(plain, [], [], [{ x: 200, z: 200, clearance: 3.3, points: road }]).underpasses).toEqual([]);
+  });
+
+  it('makes a bridge longer where the road crosses at a slant', () => {
+    const track: [number, number][] = [
+      [0, 0],
+      [100, 0],
+    ];
+    const straight = bridgeSpan([[50, -50], [50, 50]], track, 50, 0);
+    const slant = bridgeSpan([[0, -50], [100, 50]], track, 50, 0);
+    expect(slant).toBeGreaterThan(straight * 1.3);
+    expect(bridgeSpan([[0, -1], [100, 1]], track, 50, 0)).toBe(60);
+  });
+
+  it('leaves out the pieces of a line inside circles', () => {
+    const line: [number, number][] = [
+      [0, 0],
+      [100, 0],
+    ];
+    expect(outsideCircles(line, [])).toEqual([line]);
+    const parts = outsideCircles(line, [{ x: 50, z: 0, r: 10 }]);
+    expect(parts).toHaveLength(2);
+    expect(parts[0]?.at(-1)?.[0]).toBeCloseTo(40, 0);
+    expect(parts[1]?.[0]?.[0]).toBeCloseTo(60, 0);
+    expect(outsideCircles(line, [{ x: 50, z: 0, r: 80 }])).toEqual([]);
+    expect(outsideCircles([[0, 0]], [])).toEqual([]);
+  });
+
+  it('knows how high the bed lies on the ground', () => {
+    expect(BRIDGE.bed).toBe(WAYS[7]?.y);
+  });
+
   it('builds a plate that never rises above the ground and faces up', () => {
     const hill = made((x, z) => Math.sin(x / 40) * 4 + Math.cos(z / 30) * 3);
     const { position, index } = plateMesh(hill, { x0: 0, x1: 200, z0: 0, z1: 200 });
@@ -150,6 +211,18 @@ describe('ground model, pure parts', () => {
  */
 describe('the real town on its ground', () => {
   const ground = groundFromFiles(file(manifest.terrain.path), file(manifest.trains), file(manifest.water));
+
+  it('opens the four underpasses under the railway (Taubentalstraße, Südostspange, Holzheystraße, a district road)', () => {
+    expect(ground.underpasses).toHaveLength(4);
+    for (const cut of ground.underpasses) {
+      // Unter der Brücke bleibt die lichte Höhe frei; die Fahrbahn liegt BRIDGE.roadLift über dem Boden
+      const road = heightAt(ground, cut.x, cut.z) + BRIDGE.roadLift;
+      const deck = cut.track + BRIDGE.bed - BRIDGE.deck;
+      expect(deck - road).toBeGreaterThanOrEqual(cut.clearance - BLOCK_TOLERANCE * 2 - 0.01);
+      // Der Zug fährt auf der Brücke (Gleisbett oben auf der Platte), nicht im Einschnitt
+      expect(trackHeight(ground)(cut.x, cut.z) + BRIDGE.bed).toBeCloseTo(deck + BRIDGE.deck, 6);
+    }
+  });
   const height = groundAt(ground);
   const routes = trackRoutes(decodeTile(file(manifest.trains)).trains) as Record<'east' | 'west', Route>;
   const xs = manifest.tiles.flatMap((tile) => [tile.bounds[0], tile.bounds[2]]);
@@ -215,7 +288,8 @@ describe('the real town on its ground', () => {
           const angle = -car.yaw;
           const x = car.x + Math.cos(angle) * along;
           const z = car.z + Math.sin(angle) * along;
-          if (!inTown(x, z)) {
+          // Über Unterführungen fährt der Zug auf der Brücke über dem Einschnitt (eigener Test unten)
+          if (!inTown(x, z) || ground.underpasses.some((u) => Math.hypot(u.x - x, u.z - z) < u.span + 8)) {
             continue;
           }
           // Unterkante des Wagens (CAR_LIFT über der Gleishöhe vorgesehen)
@@ -225,7 +299,7 @@ describe('the real town on its ground', () => {
           checked += 1;
         }
         // Schild über dem zweiten Wagen
-        if (inTown(car.x, car.z)) {
+        if (inTown(car.x, car.z) && !ground.underpasses.some((u) => Math.hypot(u.x - car.x, u.z - car.z) < u.span + 8)) {
           expect(Math.abs(car.y - CAR_LIFT + LABEL_LIFT - (height(car.x, car.z) + LABEL_LIFT))).toBeLessThanOrEqual(0.5);
         }
       }
@@ -249,7 +323,7 @@ describe('the real town on its ground', () => {
       const under = height(marker.x, marker.z + 3.2);
       expect(Math.abs(marker.y - under)).toBeLessThanOrEqual(0.5);
       for (const lift of [CHARGING_LABEL, DOT_LIFT]) {
-        expect(marker.y + lift - height(marker.x, marker.z)).toBe(lift);
+        expect(marker.y + lift - height(marker.x, marker.z)).toBeCloseTo(lift, 9);
       }
     }
   });

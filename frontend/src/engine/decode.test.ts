@@ -106,7 +106,7 @@ describe('decodeTile', () => {
       osmBuildings += tile.osm.length;
       trees += tile.trees.length / 3;
     }
-    expect(lod2).toBe(9426);
+    expect(lod2).toBe(9425); // 9 426 ohne das Brückenbauwerk über der Taubentalstraße
     expect(osmBuildings).toBe(135);
     expect(trees).toBe(23323);
   }, 30_000);

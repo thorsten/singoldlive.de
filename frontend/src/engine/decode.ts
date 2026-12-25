@@ -47,9 +47,11 @@ export interface Tile {
   silos: { x: number; z: number; radius: number }[];
   chimneys: { x: number; z: number }[];
   trains: Polyline[];
+  /** Straßen unter Bahnbrücken (nur osm/trains.bin): lichte Höhe in Metern, Kreuzung und Straße in Dezimetern */
+  underpasses: { clearance: number; x: number; z: number; line: Polyline }[];
 }
 
-const SECTION = { lod2: 1, osm: 2, areas: 3, ways: 4, platforms: 5, trees: 6, silos: 7, chimneys: 8, trains: 9 } as const;
+const SECTION = { lod2: 1, osm: 2, areas: 3, ways: 4, platforms: 5, trees: 6, silos: 7, chimneys: 8, trains: 9, underpasses: 14 } as const;
 
 export class FormatError extends Error {}
 
@@ -212,6 +214,7 @@ export function decodeTile(buffer: ArrayBuffer): Tile {
     silos: [],
     chimneys: [],
     trains: [],
+    underpasses: [],
   };
 
   const outer = new Reader(bytes, 12, bytes.length);
@@ -282,6 +285,14 @@ export function decodeTile(buffer: ArrayBuffer): Tile {
       case SECTION.trains:
         for (let n = 0; n < count; n++) {
           tile.trains.push(r.polyline(ox, oz));
+        }
+        break;
+      case SECTION.underpasses:
+        for (let n = 0; n < count; n++) {
+          const clearance = r.uvar() / 10;
+          const x = ox + r.svar();
+          const z = oz + r.svar();
+          tile.underpasses.push({ clearance, x, z, line: r.polyline(x, z) });
         }
         break;
       default:

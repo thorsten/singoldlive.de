@@ -43,6 +43,8 @@ import { loadRoads } from '../traffic';
 import { trackRoutes, type TrainDeparture } from '../trains';
 import { Trains } from './Trains';
 import { Traffic } from './Traffic';
+import { Bridges } from './Bridges';
+import { bridgeLayouts } from '../bridges';
 import { Charging } from './Charging';
 import { BusStops } from './BusStops';
 import { loadBusStops } from '../busStops';
@@ -171,6 +173,8 @@ export class Engine {
   /** Autos (engine/traffic.ts); fahren, sobald osm/roads.bin nach dem ersten vollständigen Bild geladen ist */
   private readonly traffic: Traffic;
   private roadsPath: string | undefined;
+  /** Bahnbrücken über Unterführungen (engine/bridges.ts); null ohne Gelände oder Zugwege */
+  private bridges: Bridges | null = null;
   private readonly charging = new Charging(this.scene, (marker, far) => {
     if (far) {
       this.flyTo(houseView(marker.x, marker.z));
@@ -409,6 +413,10 @@ export class Engine {
       }
       this.trains = new Trains(this.scene, routes, this.reducedMotion, trackHeight(this.ground));
       this.trains.set(this.departures.list, this.departures.stale);
+      if (this.ground !== null && this.ground.underpasses.length > 0) {
+        this.bridges = new Bridges(this.scene, bridgeLayouts(this.ground.underpasses, routes));
+        this.canvas.dataset['bridges'] = String(this.ground.underpasses.length);
+      }
     } catch {
       // Ohne Zugwege keine Züge; der Rest der Stadt läuft weiter
     }
@@ -770,6 +778,8 @@ export class Engine {
     this.trains?.dispose();
     this.trains = null;
     this.traffic.dispose();
+    this.bridges?.dispose();
+    this.bridges = null;
     this.charging.dispose();
     this.busStops.dispose();
     this.poiSigns?.dispose();

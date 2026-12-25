@@ -97,7 +97,7 @@ describe('terrain file', () => {
   it('rejects broken files', () => {
     expect(() => decodeTerrain(new ArrayBuffer(10))).toThrow(TerrainError);
     expect(() => decodeTerrain(encoded((view) => view.setUint8(0, 88)))).toThrow('not a terrain file');
-    expect(() => decodeTerrain(encoded((view) => view.setUint8(4, 2)))).toThrow('not a terrain file');
+    expect(() => decodeTerrain(encoded((view) => view.setUint8(4, 3)))).toThrow('not a terrain file');
     expect(() => decodeTerrain(encoded((view) => view.setUint8(5, 0)))).toThrow('bad raster');
     expect(() => decodeTerrain(encoded((view) => view.setUint16(20, 300, true)))).toThrow('bad raster');
     expect(() => decodeTerrain(encoded((view) => view.setUint16(42, 2, true)))).toThrow('runs past the end');
@@ -117,10 +117,11 @@ describe('terrain file', () => {
       expect(terrain.bases.get(`${i},${j}`)?.length).toBe(count);
       buildings += count;
     }
-    expect(buildings).toBe(9426);
-    // Die Stufe zwischen Singold und Bahnhof: etwa zehn Meter von West nach Ost (AUFTRAG.md: 549,1 und 559,2 m)
-    expect(heightAt(terrain, -750, 100) + 552).toBeCloseTo(549.1, 0);
-    expect(heightAt(terrain, -150, 100) + 552).toBeCloseTo(559.2, 0);
+    expect(buildings).toBe(9425); // 9 426 ohne das Brückenbauwerk über der Taubentalstraße
+    // Die Stufe zwischen Singold und Bahnhof: etwa zehn Meter von West nach Ost. Aus den Hausböden gemessen 549,1 und
+    // 559,2 m (AUFTRAG.md), im Geländemodell DGM1 (seit 25.12.2026) auf einen Meter dasselbe
+    expect(Math.abs(heightAt(terrain, -750, 100) + 552 - 549.1)).toBeLessThan(1);
+    expect(Math.abs(heightAt(terrain, -150, 100) + 552 - 559.2)).toBeLessThan(1);
   });
 });
 
@@ -264,7 +265,7 @@ describe('draped geometry', () => {
     const ground = new MeshBuilder();
     const water = new MeshBuilder();
     const pond = Int32Array.from([20, 20, 330, 20, 330, 300, 20, 300]);
-    const content: Tile = { set: 'osm', i: 0, j: 0, lod2: [], osm: [], areas: [{ kind: 11, rings: [pond] }, { kind: 11, rings: [] }], ways: [], platforms: [], trees: new Int32Array(0), silos: [], chimneys: [], trains: [] };
+    const content: Tile = { set: 'osm', i: 0, j: 0, lod2: [], osm: [], areas: [{ kind: 11, rings: [pond] }, { kind: 11, rings: [] }], ways: [], platforms: [], trees: new Int32Array(0), silos: [], chimneys: [], trains: [], underpasses: [] };
     buildGround(content, ground, water, new MeshBuilder(), terrain);
     const ys = triangles(water.build()).flatMap((t) => t.points.map((p) => p[1]));
     expect(new Set(ys.map((y) => y.toFixed(4))).size).toBe(1);
@@ -278,7 +279,7 @@ describe('buildings on the terrain', () => {
     return { walls: new MeshBuilder(), roofs: new MeshBuilder(), windows: { dark: new MeshBuilder(), lit: new MeshBuilder() }, roofFaces: new RoofCollector(), terrain };
   }
 
-  const empty: Tile = { set: 'osm', i: 0, j: 0, lod2: [], osm: [], areas: [], ways: [], platforms: [], trees: new Int32Array(0), silos: [], chimneys: [], trains: [] };
+  const empty: Tile = { set: 'osm', i: 0, j: 0, lod2: [], osm: [], areas: [], ways: [], platforms: [], trees: new Int32Array(0), silos: [], chimneys: [], trains: [], underpasses: [] };
   const box: Tile['lod2'][number] = {
     kind: 1,
     height: 60,

@@ -1,7 +1,7 @@
 import type { Tile } from '../decode';
 import { MeshBuilder, pick, rgb, seeded, type Rgb } from './meshBuilder';
 import { metres, signedArea, triangulate, type Point2 } from './polygon';
-import { waterLevel, type Ground } from '../groundModel';
+import { outsideCircles, waterLevel, type Ground } from '../groundModel';
 import { heightAt, highestUnder, waterBand, type Terrain } from '../terrain';
 
 /** Flächenarten in Zeichenreihenfolge (scripts/city/FORMAT.md) mit Farben aus dem Entwurf */
@@ -149,6 +149,8 @@ export function buildGround(tile: Tile, ground: MeshBuilder, water: MeshBuilder,
     }
     flat(wet ? water : ground, rings, lift, color, wet ? 0.1 : area.kind === 4 ? 0.7 : 0.93);
   }
+  // Über Unterführungen steht die Brücke (webgl/Bridges.ts): Gleisbett und Schienen der Kachel fehlen dort
+  const bridges = terrain !== null && 'underpasses' in terrain ? (terrain as Ground).underpasses.map((u) => ({ x: u.x, z: u.z, r: u.span })) : [];
   for (const way of tile.ways) {
     const style = WAYS[way.kind];
     if (style === undefined) {
@@ -160,10 +162,14 @@ export function buildGround(tile: Tile, ground: MeshBuilder, water: MeshBuilder,
       waterBand(water, terrain, points, width, style.y, style.color, style.snow, 5, courseLevel(terrain));
       continue;
     }
-    band(way.kind === 8 ? water : ground, points, width, style.y, style.color, style.snow);
     if (way.kind === RAIL) {
-      rails(steel, points);
+      for (const part of outsideCircles(points, bridges)) {
+        band(ground, part, width, style.y, style.color, style.snow);
+        rails(steel, part);
+      }
+      continue;
     }
+    band(way.kind === 8 ? water : ground, points, width, style.y, style.color, style.snow);
   }
 }
 

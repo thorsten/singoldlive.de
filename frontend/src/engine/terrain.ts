@@ -51,7 +51,8 @@ export function decodeTerrain(buffer: ArrayBuffer): Terrain {
     throw new TerrainError('file too short');
   }
   const magic = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
-  if (magic !== 'SLTR' || view.getUint8(4) !== 1) {
+  const version = view.getUint8(4);
+  if (magic !== 'SLTR' || (version !== 1 && version !== 2)) {
     throw new TerrainError(`not a terrain file: ${magic}`);
   }
   const step = view.getUint8(5);
@@ -62,8 +63,12 @@ export function decodeTerrain(buffer: ArrayBuffer): Terrain {
   }
   const heights = new Float64Array(columns * rows);
   let offset = HEADER;
+  // Version 2: je Zeile die Differenz zum Knoten davor (der erste zu 0), siehe scripts/city/terrain.py
+  let running = 0;
   for (let k = 0; k < heights.length; k++, offset += 2) {
-    heights[k] = view.getInt16(offset, true) / 10;
+    const value = view.getInt16(offset, true);
+    running = version === 2 ? (k % columns === 0 ? value : running + value) : value;
+    heights[k] = running / 10;
   }
   const bases = new Map<string, Float64Array>();
   const tiles = view.getUint16(offset, true);
