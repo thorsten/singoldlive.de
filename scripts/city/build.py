@@ -25,6 +25,7 @@ from typing import Any
 
 from . import addresses, busreport, gtfs, places, pois, stops, terrain
 from .paths import build_paths, encode_paths
+from .roads import build_roads, encode_roads
 from .binary import FORMAT_VERSION
 from .geo import EXTENT, ORIGIN_LAT, ORIGIN_LON, STEPS_PER_METRE, TILE_SIZE, Extent
 from .lod2 import GmlSource, read_lod2
@@ -72,6 +73,7 @@ TERRAIN_INFO = {
     'modified': 'bearbeitet: Bodenhöhe je Gebäude, dazwischen berechnet (Raster 10 m, Dezimeter); an Wiesen, Fluss und Gleisen ungenau',
 }
 PATHS_FILE = 'osm/paths.bin'
+ROADS_FILE = 'osm/roads.bin'
 ADDRESS_FILES = {'lod2': 'addresses-lod2.json', 'osm': 'addresses-osm.json'}
 PLACES_FILE = 'places-osm.json'
 POIS_FILE = 'pois-osm.json'
@@ -167,6 +169,9 @@ def assemble(
         network = build_paths(osm)
         path_stats = network.stats
         result.files.append(OutputFile(PATHS_FILE, 'osm', encode_paths(network)))
+        roads = build_roads(osm)
+        path_stats = {**path_stats, **roads.stats}
+        result.files.append(OutputFile(ROADS_FILE, 'osm', encode_roads(roads)))
     result.files.sort(key=lambda f: f.path)
 
     available: list[Tile] = [(e['i'], e['j']) for e in tile_entries]
@@ -212,6 +217,7 @@ def assemble(
         'pois': POIS_FILE,
         **({'stops': stop_files} if stop_files else {}),
         **({'paths': PATHS_FILE} if path_stats else {}),
+        **({'roads': ROADS_FILE} if path_stats else {}),
         'stats': dict(sorted({**scene.stats, **path_stats}.items())),
     }
     return result

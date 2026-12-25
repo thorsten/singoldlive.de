@@ -1,6 +1,6 @@
 {
  "format": 1,
- "dataVersion": "69657df85c15b349",
+ "dataVersion": "8b4ab2bb1c8b1ce8",
  "dataDate": "2026-12-22",
  "origin": {
   "lat": 48.1785,
@@ -573,6 +573,12 @@
    "set": "osm",
    "bytes": 128474,
    "sha256": "3da9a1a0db1c97b824eedc8101035fbfb3f316dde5afe259affda46e5d1083bb"
+  },
+  {
+   "path": "osm/roads.bin",
+   "set": "osm",
+   "bytes": 22375,
+   "sha256": "99dd54391c29980f28d66dd86c15a13c9a9600de5af5d43e1e1f9f4fae9e4bde"
   },
   {
    "path": "osm/trains.bin",
@@ -2864,6 +2870,7 @@
   "avv": "stops-avv.json"
  },
  "paths": "osm/paths.bin",
+ "roads": "osm/roads.bin",
  "stats": {
   "charging_stations": 17,
   "lod2_all": 11638,
@@ -2878,6 +2885,12 @@
   "paths_foot_nodes": 10517,
   "paths_nodes": 7988,
   "paths_private_ways": 1676,
+  "roads_30_m": 34440,
+  "roads_conditional_edges": 5,
+  "roads_edges": 927,
+  "roads_living_m": 5735,
+  "roads_m": 90178,
+  "roads_oneway_edges": 118,
   "street_names": 239,
   "trees": 23323,
   "trees_woodland": 14797

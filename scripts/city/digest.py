@@ -62,8 +62,9 @@ def digest(data: bytes) -> dict[str, int]:
 
 
 def tile_files(city: Path) -> list[Path]:
-    """All tile files; the path network has its own format and reader (scripts/city/paths.py, engine/route/decode.ts)."""
-    return sorted(p for p in city.rglob('*.bin') if p.name != 'paths.bin')
+    """All tile files; the path and road networks have their own formats and readers (scripts/city/paths.py and
+    roads.py, engine/route/graph.ts and engine/traffic.ts)."""
+    return sorted(p for p in city.rglob('*.bin') if p.name not in ('paths.bin', 'roads.bin'))
 
 
 def main() -> None:

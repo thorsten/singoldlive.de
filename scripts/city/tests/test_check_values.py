@@ -23,6 +23,7 @@ from scripts.city.geo import EXTENT, project
 from scripts.city.lod2 import read_lod2
 from scripts.city.osm import read_osm
 from scripts.city.paths import decode_paths
+from scripts.city.roads import decode_roads
 from scripts.city.tiles import decode_tile
 
 from .conftest import REPO, raw_dir
@@ -214,6 +215,22 @@ def test_path_network(stats: dict[str, int], result: build.BuildResult) -> None:
     assert result.manifest['paths'] == 'osm/paths.bin'
     network = decode_paths(paths.data)
     assert [ref for ref, _x, _z in network.platforms] == [1, 2, 3]
+
+
+def test_road_network(stats: dict[str, int], result: build.BuildResult) -> None:
+    # Gezählt am 25.12.2026 beim ersten Bau: 927 Kanten, 90,2 km öffentliche Straßen, davon 34,4 km mit höchstens 30 km/h
+    # und 5,7 km verkehrsberuhigte Bereiche; 118 Kanten Einbahn, 5 mit Tempo 30 zu bestimmten Zeiten. Abweichung bis 3 %.
+    assert _near(stats['roads_edges'], 927)
+    assert _near(stats['roads_m'], 90_178)
+    assert _near(stats['roads_30_m'], 34_440)
+    assert _near(stats['roads_living_m'], 5_735)
+    assert _near(stats['roads_oneway_edges'], 118)
+    assert stats['roads_conditional_edges'] == 5
+    roads = next(f for f in result.files if f.path == build.ROADS_FILE)
+    assert roads.set == 'osm' and result.manifest['roads'] == build.ROADS_FILE
+    assert roads.gzip_size <= 30_000
+    network = decode_roads(roads.data)
+    assert len(network.edges) == stats['roads_edges']
 
 
 def test_height_raster_in_the_manifest(result: build.BuildResult) -> None:

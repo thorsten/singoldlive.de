@@ -25,6 +25,7 @@ gegeneinander.
 | `osm/water.bin`              | Wasserläufe der ganzen Stadt, ungeschnitten und in Fließrichtung (Abschnitt Wege, nur Art 8); für das Gelände | ODbL 1.0 |
 | `terrain/lod2-terrain.dat`   | Höhenraster (10 m) aus den Bodenhöhen der LoD2-Gebäude und Bodenhöhe je Gebäude; Aufbau in `terrain.py`, im Manifest unter `terrain` | CC BY 4.0 |
 | `osm/paths.bin`              | Wegenetz für Wege zu Fuß und mit dem Rad, ganze Stadt; lädt erst mit der Routenplanung | ODbL 1.0 |
+| `osm/roads.bin`              | Straßennetz für die gezeichneten Autos, ganze Stadt; lädt nach dem ersten vollständigen Bild | ODbL 1.0 |
 | `addresses-lod2.json`        | amtliche Adressen aus LoD2 (xAL)                      | CC BY 4.0  |
 | `addresses-osm.json`         | Adressen aus OpenStreetMap, auch an LoD2-Gebäuden     | ODbL 1.0   |
 | `places-osm.json`            | Orte für Schilder: Supermärkte, Schulen, Bäder, Sporthallen, Spielplätze | ODbL 1.0 |
@@ -117,6 +118,35 @@ Merkmal (nur Anfang oder Ende einer Route), `dismount` heißt schieben. Fußwege
 nur mit Rad, wenn `bicycle` es erlaubt, Treppen nie; Radwege ohne `foot` nicht zu Fuß. Einbahn fürs Rad aus
 `oneway:bicycle`, sonst `oneway` und Kreisverkehr. Behalten wird der größte zusammenhängende Teil des öffentlichen
 Fußnetzes mit allen Wegen, die daran hängen. Prüfgrößen im Manifest unter `stats` (`paths_*`).
+
+## Straßennetz (`osm/roads.bin`)
+
+Gebaut von `scripts/city/roads.py`, gelesen von `frontend/src/engine/traffic.ts`. Gleicher Kopf wie die Kacheln
+(Datensatz 2, Kachel 0, 0), danach eigene Abschnitte. Höchstens 30 kB nach gzip (pytest prüft das). Die Autos darauf
+sind Dekoration (`/methodik`); das Netz sagt nur, wo sie fahren dürfen und wie schnell.
+
+| Typ | Abschnitt | Eintrag                                                                                              |
+|-----|-----------|------------------------------------------------------------------------------------------------------|
+| 21  | Knoten    | `svar dx`, `svar dz` (der erste zum Nullpunkt, jeder weitere zum vorigen); nach `z`, dann `x` sortiert |
+| 22  | Kanten    | `uvar a` minus `a` der vorigen Kante, `uvar b − a` (immer `a ≤ b`), `u8 Merkmale`, `u8 Klasse`, `u8 Tempo a→b`, `u8 Tempo b→a` (km/h), nur mit Merkmal 3: `u8 Tempo`, `u8 Wochentage` (Bit 0 Montag … Bit 6 Sonntag), `uvar Beginn`, `uvar Ende` (Minuten des Tages); dann `uvar Länge` (Dezimeter, entlang des Linienzugs), Linienzug der Zwischenpunkte mit Bezugspunkt Knoten `a` (ohne die zwei Endknoten) |
+
+Knoten gibt es nur an Kreuzungen, Enden und wo sich Richtung, Tempo oder Klasse einer Straße ändern; dazwischen steht
+der Linienzug. Die Kanten sind nach `a`, `b` sortiert.
+
+**Merkmale einer Kante** (Bits): 0 befahrbar von `a` nach `b`, 1 befahrbar von `b` nach `a`, 2 verkehrsberuhigter
+Bereich (`highway=living_street`), 3 zeitweise Höchstgeschwindigkeit (`maxspeed:conditional`).
+
+**Klassen:** 1 Hauptstraße (`primary`, `secondary`, `trunk`), 2 Kreisstraße (`tertiary`), 3 Ortsstraße
+(`residential`, `unclassified`, `road`, `living_street`).
+
+**Auswahl:** Linien mit diesen `highway`-Werten, ohne Flächen; `service` (Zufahrten, Parkplätze) und `track` fehlen.
+Zugang aus `motorcar`, `motor_vehicle`, `vehicle`, `access` (das genaueste gewinnt); `no`, `private`, `agricultural`,
+`forestry`, `delivery`, `customers`, `emergency` sperren. Einbahn aus `oneway` und Kreisverkehr. Tempo aus
+`maxspeed:forward`/`:backward`, sonst `maxspeed` (Zahl, `mph`, `DE:urban`, `DE:zone30`, `walk`), sonst 50 km/h
+(innerorts, StVO § 3); verkehrsberuhigte Bereiche immer 7 km/h (Schrittgeschwindigkeit, Zeichen 325.1; das Gesetz nennt
+keine Zahl). `maxspeed:conditional` nur in der Form `30 @ (07:00-17:00)` oder `30 @ (Mo-Fr 07:00-17:00)`, für beide
+Richtungen; andere Bedingungen (Nässe, Gewicht) fallen weg. Behalten wird der größte zusammenhängende Teil. Prüfgrößen
+im Manifest unter `stats` (`roads_*`).
 
 ## Adressdateien (`addresses-*.json`)
 
@@ -260,7 +290,7 @@ Eine Haltestelle mit Linie ohne Gegenstück in `stops-osm.json` zeigt der Browse
 - `tiles`: jede Kachel mit Inhalt, `i`, `j`, `bounds` (`[x0, z0, x1, z1]` in Metern) und die Pfade `lod2`, `osm`
   (fehlt, wenn leer).
 - `startView`: die zwei Startkameras des Entwurfs und die Kacheln, die sie zeigen (siehe `docs/DECISIONS.md`).
-- `trains`, `addresses`, `places`, `pois`, `paths`, `stops` (`osm` und, mit Fahrplan, `avv`): Pfade der übrigen Dateien.
+- `trains`, `addresses`, `places`, `pois`, `paths`, `roads`, `stops` (`osm` und, mit Fahrplan, `avv`): Pfade der übrigen Dateien.
 - `stats`: Zählwerte des Laufs (Prüfgrößen aus Abschnitt 6 von `docs/PLAN.md`).
 
 Zwei Läufe auf denselben Eingangsdaten liefern bytegleiche Dateien.
