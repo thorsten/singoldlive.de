@@ -6,6 +6,9 @@ namespace App\Tests\Unit\Live;
 
 use App\City\BusTimetable;
 use App\Controller\Api\MetaController;
+use App\Report\FormStamp;
+use App\Report\ReportMailer;
+use App\Tests\Support\FakeMailer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
@@ -17,8 +20,10 @@ final class MetaControllerTest extends TestCase
             $build,
             $manifest,
             new BusTimetable($manifest . '.missing', 'Europe/Berlin'),
-            new MockClock('2026-12-24 12:00:00'),
+            $clock = new MockClock('2026-12-24 12:00:00'),
             ['name' => 'Rufbus AktiVVo'],
+            new ReportMailer(new FakeMailer(), $clock, 'null://null', '', '', 'Europe/Berlin'),
+            new FormStamp('secret', $clock),
         );
         $data = json_decode((string) $controller()->getContent(), true);
         static::assertIsArray($data);
@@ -36,6 +41,9 @@ final class MetaControllerTest extends TestCase
             // Without stops-avv.json there is no timetable, the on-demand bus still comes from the config
             static::assertNull($missing['timetable']);
             static::assertSame(['name' => 'Rufbus AktiVVo'], $missing['rufbus']);
+            // Without mail configuration the form only offers mailto
+            static::assertFalse($missing['report']['available']);
+            static::assertIsString($missing['report']['token']);
 
             file_put_contents($file, '{kaputt');
             $broken = self::meta(null, $file);

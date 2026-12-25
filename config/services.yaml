@@ -32,4 +32,7 @@ when@test:
             public: true
         App\Live\Source\JsonFetcher:
             public: true
+        # „Fehler gefunden?“: Tests setzen einen Mailer als Attrappe ein (tests/Support/FakeMailer.php)
+        App\Report\ReportMailer:
+            public: true
         App\Tests\Support\NoNetwork: ~

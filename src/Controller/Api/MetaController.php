@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\City\BusTimetable;
+use App\Report\FormStamp;
+use App\Report\ReportMailer;
 use JsonException;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -14,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Version, state of the city data, sources and licences (docs/PLAN.md section 4). The deploy workflow uses it as smoke
  * test. Also the validity of the bus timetable and the on-demand bus AktiVVo (config/packages/singoldlive.yaml) for
- * the card of a bus stop.
+ * the card of a bus stop. And whether „Fehler gefunden?“ can send mail, with the signed time stamp the form sends back.
  */
 final readonly class MetaController
 {
@@ -66,6 +68,8 @@ final readonly class MetaController
         /** @var array<string, mixed> */
         #[Autowire('%app.rufbus%')]
         private array $rufbus,
+        private ReportMailer $reportMailer,
+        private FormStamp $formStamp,
     ) {}
 
     #[Route('/api/meta', name: 'api_meta', methods: ['GET'])]
@@ -78,6 +82,7 @@ final readonly class MetaController
             'sources' => self::SOURCES,
             'timetable' => $this->timetable->state($this->clock->now()),
             'rufbus' => $this->rufbus,
+            'report' => ['available' => $this->reportMailer->available(), 'token' => $this->formStamp->issue()],
         ]);
         $response->headers->set('Cache-Control', 'no-store');
 

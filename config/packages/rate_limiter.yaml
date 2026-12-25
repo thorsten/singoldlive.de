@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../schema.json
+# „Fehler gefunden?“ (POST /api/report): 3 Meldungen je Stunde und 10 am Tag je Absender, 100 am Tag insgesamt.
+# Schlüssel je Absender ist ein HMAC der IP-Adresse mit täglich wechselndem Salz (App\Report\SenderKey), nie die IP.
+# Die Zustände liegen in cache.report und verfallen mit ihrem Zeitfenster, spätestens nach 24 Stunden.
+framework:
+    rate_limiter:
+        report_sender_hour:
+            policy: sliding_window
+            limit: 3
+            interval: '1 hour'
+            cache_pool: cache.report
+        report_sender_day:
+            policy: sliding_window
+            limit: 10
+            interval: '1 day'
+            cache_pool: cache.report
+        report_total:
+            policy: sliding_window
+            limit: 100
+            interval: '1 day'
+            cache_pool: cache.report

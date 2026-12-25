@@ -4,3 +4,6 @@ cache:
     pools:
         cache.monitoring:
             adapter: cache.adapter.filesystem
+        # Salz des Tages und Zähler der Meldungen (POST /api/report); nichts davon lebt länger als 24 Stunden
+        cache.report:
+            adapter: cache.adapter.filesystem
