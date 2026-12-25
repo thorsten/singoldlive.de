@@ -34,6 +34,24 @@ export function PrivacyPage() {
         (<code>/city/osm/paths.bin</code>), dieselbe Datei für alle. Start, Ziel und Route werden weder an uns noch an Dritte
         übertragen, nicht gespeichert und stehen nicht in der Adresszeile. Es gibt keinen Standort über GPS.
       </p>
+      <h2 id="fehler-melden">Fehler melden</h2>
+      <p>
+        Über „Fehler gefunden?“ im Menü und „Stimmt etwas nicht?“ in den Karten können Sie uns einen Fehler melden. Gesendet
+        wird, was Sie eintragen und auswählen: Ihre Beschreibung, auf Wunsch ein Bild der Stadt oder ein eigenes Bild, und
+        die Angaben unter „Das wird mitgeschickt“ (Version, Blickpunkt der Kamera, Bildschirmgröße, Browser, Qualitätsstufe,
+        Zeitpunkt), die Sie dort abwählen können. Name und E-Mail-Adresse sind freiwillig und dienen nur Rückfragen. Eine
+        Adresse geht nur mit, wenn Sie den eigenen Schalter dafür einschalten; sonst ist der Blickpunkt auf 100 Meter
+        gerundet. Ein eigenes Bild schreibt unser Server neu, dabei entfallen Ort, Gerät und alle anderen Metadaten.
+      </p>
+      <p>
+        Zweck ist, Fehler in der Darstellung zu finden und zu beheben. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO
+        (berechtigtes Interesse an einer richtigen Seite). Die Meldung geht als E-Mail über den Mailserver unseres Hosters
+        an den Betreiber; auf dem Server wird sie nicht gespeichert, und es gibt keine Bestätigungsmail. Gegen Missbrauch
+        zählt der Server Meldungen je Absender mit einem Schlüssel, der aus Ihrer IP-Adresse und einem täglich neuen
+        Zufallswert berechnet wird; die IP-Adresse selbst wird dafür nicht gespeichert, Schlüssel und Zufallswert sind nach
+        spätestens 24 Stunden gelöscht. Im Protokoll des Servers stehen nur Zeitpunkt und Ergebnis, kein Inhalt. Die E-Mail
+        löschen wir, sobald die Meldung erledigt ist.
+      </p>
       <h2>Cache für die Nutzung ohne Netz</h2>
       <p>
         Damit sich die Seite als App installieren lässt und die Stadt auch ohne Netz erscheint, legt ein Service Worker die

@@ -177,7 +177,9 @@ Das ändert sich erst mit einer Zustimmung des Landesamts für Umwelt.
 
 - Aufbewahrung: `event` 90 Tage, `fetch_log` 30 Tage, `live_metric` 13 Monate. Der Cron räumt auf.
 - Zeiten in UTC speichern, in `Europe/Berlin` anzeigen.
-- Keine personenbezogenen Daten, keine Suchanfragen, keine gemerkten Adressen.
+- Keine personenbezogenen Daten, keine Suchanfragen, keine gemerkten Adressen. Einzige Ausnahme: eine Meldung über
+  „Fehler gefunden?“ (`POST /api/report`). Sie geht als E-Mail an den Betreiber und wird auf dem Server nicht
+  gespeichert; Name, E-Mail und Adresse nur, wenn die Person sie selbst einträgt oder einschaltet (`docs/DECISIONS.md`).
 
 ### API
 
@@ -187,7 +189,8 @@ Das ändert sich erst mit einer Zustimmung des Landesamts für Umwelt.
 | `GET /api/radar`              | Raster des Regenradars: Stufen 0 bis 7 je Zelle (Bytes in Base64), Zeiten, Messung oder Vorhersage, Ecken; `ETag` |
 | `GET /api/events`             | die letzten 20 Ereignisse                                                                      |
 | `GET /api/plants`             | einzeln darstellbare Anlagen, täglich aktualisiert                                             |
-| `GET /api/meta`               | Version, Stand der Stadtdaten, Quellen und Lizenzen                                            |
+| `GET /api/meta`               | Version, Stand der Stadtdaten, Quellen und Lizenzen; `report`: Versand eingerichtet, Stempel des Formulars |
+| `POST /api/report`            | „Fehler gefunden?“ als E-Mail an den Betreiber, nichts gespeichert; `no-store`, Limits je Absender |
 | `GET /api/status`             | Alter und letzter Fehler je Quelle; HTTP 503, wenn eine Pflichtquelle veraltet ist             |
 | `/api/internal/cron/live`     | sammelt Züge, Solar, Ladesäulen, Wetter und Regenradar; nur mit `CRON_TOKEN`                   |
 | `/api/internal/cron/daily`    | holt Anlagen und räumt auf; nur mit `CRON_TOKEN`                                               |
@@ -512,6 +515,11 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [ ] Menschen als Dekoration (stehen auf `/methodik` unter „Gezeichnet“, sind aber noch nicht im Bild)
 - [ ] Verkehr auf der B17, falls eine frei nutzbare Quelle gefunden wird
 - [ ] Zeitraffer: der letzte Tag in 30 Sekunden aus `live_metric` und `event`
+- [x] „Fehler gefunden?“ mit Formular (Auftrag `data/raw/fehler/AUFTRAG.md`, 25.12.2026): Menüpunkt und „Stimmt etwas
+      nicht?“ in den Karten, natives `<dialog>`, Bild der Stadt aus der Zeichenfläche, `POST /api/report` als E-Mail ohne
+      Speicherung, Bild neu als JPEG ohne Metadaten, Falle, Stempel, Herkunft, Limits; `/datenschutz`
+- [ ] „Fehler gefunden?“ einrichten: Postfach, drei Zeilen in `.env.local`, Probemeldung (Betreiber, `docs/DEPLOYMENT.md`)
+- [ ] Löschfrist der Meldungen festlegen (Betreiber, Vorschlag in `docs/DECISIONS.md`)
 
 ---
 

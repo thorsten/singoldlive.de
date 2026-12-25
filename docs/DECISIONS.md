@@ -21,6 +21,8 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | „Gerade passiert“ ist mit 3D-Stadt nur noch für Screenreader da: eigene Tafel über der Stadt? (siehe unten)                | 6     |
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
 | Freiflächenanlagen: Singoldstrom müsste sie in `/api/plants` einzeln ausweisen (heute nur `pv-roof`), am besten mit Umriss | 5     |
+| „Fehler gefunden?“ einrichten: Postfach, drei Zeilen in `.env.local`, Probemeldung (`docs/DEPLOYMENT.md`); dort auch `upload_max_filesize` und `post_max_size` bei all-inkl nachsehen | 9     |
+| Löschfrist der Meldungs-Mails. Vorschlag: nach Erledigung, spätestens nach sechs Monaten; `/datenschutz` nennt bisher nur „sobald erledigt“ | 9     |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
 
@@ -1434,4 +1436,52 @@ Gewerbegebiete hatten grauen Boden. Entscheidungen des Betreibers am selben Tag:
 - **Offen:** Die 1-m-Daten zeigen an den Unterführungen 3 bis 4 m tiefe Einschnitte, das 10-m-Raster nur einen Teil;
   den Rest ergänzt die Absenkung nach lichter Höhe. Die Datei behält den Namen `lod2-terrain.dat`, obwohl sie jetzt
   vor allem DGM1 enthält (Umbenennen träfe Manifest, Service Worker und Tests).
+
+## Fehler gefunden? (Auftrag `data/raw/fehler/AUFTRAG.md`, 25.12.2026)
+
+Wer etwas Falsches sieht, meldet es ohne Konto; die Meldung kommt als E-Mail beim Betreiber an.
+
+- **Nichts auf dem Server gespeichert.** `POST /api/report` prüft, schreibt ein Bild neu und schickt eine Mail mit
+  `symfony/mailer` (Namen wie in Singoldtakts `AdminNotifier`: `MAILER_DSN`, `MAILER_FROM`, `ADMIN_EMAIL`). Keine
+  Tabelle, keine Datei. Ausnahme vom Grundsatz „keine personenbezogenen Daten“ (Plan Abschnitt 4): Die Mail selbst
+  enthält, was die Person einträgt. Deshalb ist alles Persönliche freiwillig und standardmäßig aus.
+- **From immer die eigene Adresse, Melder nur in `Reply-To`, keine Bestätigungsmail:** Sonst ließe sich das Formular
+  nutzen, um Mails an beliebige Adressen zu schicken, und der Absender fiele bei SPF/DMARC durch.
+- **Adressen gehen nie von selbst mit.** Ist ein Haus gewählt oder gemerkt, gibt es den Schalter „Adresse … mitschicken“
+  (aus); ohne ihn ist der Blickpunkt auf 100 m gerundet und das Bild der Stadt nicht vorausgewählt, weil darauf das
+  Schild „Mein Haus“ zu sehen sein kann. Die Karte eines Hauses übergibt nur „Haus“, nie die Adresse. Nur so stimmt der
+  Satz im Menü „Nichts davon geht an uns, außer Sie schicken uns eine Meldung mit Adresse.“ Geprüft in Vitest
+  (`ReportDialog.test.tsx`) und Playwright (`e2e/report.spec.ts`) am gesendeten Formular.
+- **Bild aus der Zeichenfläche ohne `preserveDrawingBuffer`:** Das Formular schickt `capturerequest` an das Canvas, die
+  Engine zeichnet ein Bild und kopiert es unmittelbar nach `render()` in ein 2D-Canvas (höchstens 2 000 px). Dauerhaft
+  eingeschalteter Puffer kostet auf schwachen Geräten Bildrate. Schilder und Karten sind HTML und deshalb nicht im Bild;
+  das steht am Schalter. Ohne WebGL entfällt der Schalter.
+- **Bild auf dem Server:** Typ über `getimagesize()` am Inhalt (nur JPEG, PNG, WebP; kein SVG, kein GIF), Abmessungen
+  vor dem Dekodieren (höchstens 20 Megapixel), höchstens 5 MB; mit GD neu als JPEG (höchstens 2 000 px, Qualität 85) auf
+  Weiß. Das entfernt EXIF mit GPS, XMP, Kommentare und alles andere; Dateiname immer `bild.jpg`; die temporäre Datei
+  wird in jedem Fall gelöscht. Die EXIF-Drehung wertet der Server nicht aus: Der Browser verkleinert vorher mit
+  `createImageBitmap(…, { imageOrientation: 'from-image' })` und liefert ein schon gedrehtes JPEG ohne EXIF.
+- **Missbrauch ohne Cookie und ohne fremdes CAPTCHA:** verstecktes Feld `website`; ein Stempel aus `/api/meta`
+  (Zeitpunkt mit HMAC des `APP_SECRET`), der mindestens drei Sekunden und höchstens einen Tag alt sein muss; `Origin`
+  muss die eigene sein, `Sec-Fetch-Site`, wenn vorhanden, `same-origin`; `symfony/rate-limiter` (gleitendes Fenster) mit
+  3 je Stunde und 10 am Tag je Absender sowie 100 am Tag insgesamt. Falle und zu schnelles Senden bekommen dieselbe
+  Antwort wie ein Erfolg. Damit ein Mensch nie still verloren geht, wartet der Browser selbst die drei Sekunden ab.
+  Ungültige Meldungen zählen nicht gegen das Limit (es geht ja keine Mail hinaus).
+- **Schlüssel je Absender:** HMAC der IP-Adresse mit einem zufälligen Salz je Kalendertag (Europe/Berlin) im Pool
+  `cache.report`, das nach 24 Stunden verfällt; danach lässt sich kein Schlüssel mehr einer Adresse zuordnen, auch nicht
+  durch Durchprobieren. Folge: Um Mitternacht beginnen die Zähler je Absender neu. Das Tageslimit insgesamt bleibt.
+- **Logs:** nur `Report: <Ergebnis>` (sent, invalid, trap, rate limited, mail failed …); kein Inhalt, keine Adresse,
+  auch die Meldung des Mailservers nicht, weil sie Empfänger enthalten kann. Antworten mit `Cache-Control: no-store`;
+  der Service Worker lässt `POST` ohnehin durch.
+- **Ton:** Die Seite siezt (Datenschutz, Methodik); der Satz im Menü und die Hinweise im Formular deshalb auch.
+- **Ohne Konfiguration** (`MAILER_DSN=null://null` oder leere Adressen in `.env`) meldet `/api/meta`
+  `report.available: false`, und das Formular bietet nur „E-Mail schreiben“ (`mailto:` an die Adresse aus dem
+  Impressum, mit Text und Angaben). `ADMIN_EMAIL` erscheint nie im Browser.
+- **Rückfragen an die Grenzen von PHP bei all-inkl** (`upload_max_filesize`, `post_max_size`) sind offen (oben); bis
+  dahin hält die Verkleinerung im Browser die Anfragen klein, und der Server erkennt eine verworfene Anfrage (413).
+- **Prüfung:** PHPUnit mit Mailer-Attrappe und Uhr (`tests/Functional/Report`, `tests/Unit/Report`): gute Meldung mit
+  und ohne Bild, jede Grenze, GIF und SVG mit falscher Endung, JPEG mit GPS kommt ohne an, Zeilenumbruch in Name und
+  E-Mail, Falle, zu schnell, alter Stempel, Limits, fremde Herkunft, Mailserver nicht erreichbar, keine Konfiguration.
+  Die Tages- und Gesamtlimits prüft ein Test mit selbst gebauten Limitern, weil der Rate-Limiter in Echtzeit zählt.
+  Die Bilder der Tests sind selbst gebaut (`tests/Support/ReportImages.php`), keine echten Fotos.
 

@@ -35,6 +35,42 @@ Der Workflow startet nach grüner CI auf `main` oder manuell. Aufbau wie bei Sin
    (`public/city/still.webp`) und öffnet einen Pull Request. Die Kacheln gehen mit dem
    nächsten Deploy auf den Server.
 
+9. **„Fehler gefunden?“** (Meldungen als E-Mail, siehe unten). Ohne diese Werte bietet das Formular nur
+   „E-Mail schreiben“ an die Adresse aus dem Impressum an.
+
+## „Fehler gefunden?“ einrichten
+
+Meldungen aus dem Formular gehen als reiner Text an `ADMIN_EMAIL`. Gespeichert wird auf dem Server nichts; die
+Zähler gegen Missbrauch liegen höchstens 24 Stunden in `var/cache` (nur ein HMAC, nie die IP-Adresse).
+
+1. **Postfach anlegen:** Im KAS unter „E-Mail“ ein Postfach für den Absender anlegen, zum Beispiel
+   `noreply@singoldlive.de`, mit eigenem Passwort. Es verschickt nur; Antworten gehen über `Reply-To` direkt an die
+   Person, die gemeldet hat (nur wenn sie eine Adresse eingetragen hat).
+2. **Drei Zeilen in `.env.local`** per FTP ergänzen (Platzhalter ersetzen; Host und Port stehen im KAS beim Postfach,
+   Sonderzeichen im Passwort URL-kodieren, etwa `@` als `%40`):
+
+   ```dotenv
+   MAILER_DSN=smtp://<postfach>:<passwort>@<smtp-host>:587
+   MAILER_FROM=<postfach>
+   ADMIN_EMAIL=<eigene Adresse, an die Meldungen gehen>
+   ```
+
+   Symfony liest `.env.local` bei jeder Anfrage; ein neuer Deploy ist dafür nicht nötig.
+3. **Prüfen:** `https://singoldlive.de/api/meta` muss `"report":{"available":true,…}` zeigen.
+4. **Probemeldung:** Auf der Seite im Menü „Fehler gefunden?“ öffnen, etwas Text eintragen (mindestens 10 Zeichen),
+   eine eigene E-Mail-Adresse eintragen, ein paar Sekunden warten und senden. Erwartet: „Danke, ist angekommen.“ und eine
+   Mail mit dem Betreff `[SingoldLive] Fehler: …`, Absender `MAILER_FROM`, Antworten an die eingetragene Adresse, ggf.
+   `bild.jpg` im Anhang. Je Absender gehen 3 Meldungen in der Stunde und 10 am Tag durch, insgesamt 100 am Tag.
+   Kommt „ließ sich gerade nicht verschicken“: Host, Port und Zugangsdaten im DSN prüfen; im Log steht nur
+   `Report: mail failed`, ohne Inhalt.
+
+**Grenzen von PHP:** Bilder dürfen höchstens 5 MB und 20 Megapixel groß sein. Der Browser verkleinert jedes Bild vorher
+auf 2 000 px längste Kante als JPEG (meist deutlich unter 1 MB). Damit das auch ohne diese Verkleinerung ankommt,
+müssen `upload_max_filesize` und `post_max_size` bei all-inkl mindestens 6 MB erlauben; die tatsächlichen Werte im KAS
+(PHP-Einstellungen) oder mit `phpinfo()` nachsehen, sie sind hier noch nicht geprüft. Die Vorgabe von PHP ist 2 MB und
+8 MB. Ist die Anfrage größer als `post_max_size`, verwirft PHP sie ganz; der Server antwortet dann 413 „Das Bild ist zu
+groß“. GD muss mit JPEG-, PNG- und WebP-Unterstützung aktiv sein (`gd_info()`).
+
 ## Ablauf eines Deploys
 
 1. `composer install --no-dev`, Vite-Build, `.env.prod` mit `APP_BUILD_ID` (Commit-Hash).
