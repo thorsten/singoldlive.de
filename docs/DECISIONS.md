@@ -1321,7 +1321,10 @@ Test läuft ohne die feste Uhr der übrigen Tests: Mit ihr zählt `performance.n
 **Smoke-Test und Watchdog.** `.github/scripts/smoke.sh` fragt nach dem Deploy alle öffentlichen Adressen ab (`/`,
 `/methodik`, `/status`, `/impressum`, `/datenschutz`, `/api/live`, `/api/events`, `/api/meta`, `/api/plants`,
 `/api/radar`, `/api/status`): Seiten müssen 200 und das Gerüst der Anwendung liefern, Schnittstellen 200 und JSON.
-`/api/status` darf 503 mit gültigem Inhalt liefern (eine Quelle ist alt; das meldet der Watchdog). Ein Fehler macht den
+`/api/status` darf 503 mit gültigem Inhalt liefern (eine Quelle ist alt; das meldet der Watchdog). Dazu prüft es die
+Token-Firewall: `POST /api/internal/migrate` ohne Token muss 401 liefern. Jede Abfrage bricht nach 30 s ab und wird bei
+Netzfehlern zweimal wiederholt; am 25.12.2026 hing ein einzelner Verbindungsaufbau zu all-inkl 300 s (Standard von curl),
+der Lauf brach ohne Befund im Issue ab. Ein Fehler macht den
 Lauf rot. Dann legt `.github/scripts/smoke-alert.sh` ein Issue mit den fehlerhaften Adressen an (ist schon eines
 offen, einen Kommentar): Darüber schickt GitHub dem Betreiber eine Mail mit dem Befund im Text, zusätzlich zur Mail über
 den fehlgeschlagenen Workflow. Das braucht nur das Token des Laufs (`issues: write`), keine Zugangsdaten für einen

@@ -7,6 +7,9 @@
 #   API:    HTTP 200 und gültiges JSON
 #   /api/status: auch HTTP 503 mit gültigem JSON zählt. Dann ist eine Pflichtquelle veraltet (Sache des Watchdogs),
 #                die Route selbst antwortet.
+#   Token-Firewall: POST /api/internal/migrate ohne Token liefert 401 (sonst fehlen .htaccess oder .env).
+# Jede Abfrage bricht nach 30 s ab und wird bei Netzfehlern zweimal wiederholt: Am 25.12.2026 hing ein einzelner
+# Verbindungsaufbau zu all-inkl 300 s (curl-Standard), obwohl die Seite antwortete.
 # Aufruf: smoke.sh https://singoldlive.de
 set -uo pipefail
 
@@ -17,6 +20,7 @@ apis=(/api/live /api/events /api/meta /api/plants /api/radar /api/status)
 body="$(mktemp)"
 trap 'rm -f "${body}"' EXIT
 failed=0
+curl_opts=(-sS --connect-timeout 10 --max-time 30 --retry 2 --retry-delay 5 --retry-all-errors)
 
 fail() {
   echo "::error::$1"
@@ -24,7 +28,7 @@ fail() {
 }
 
 for path in "${pages[@]}" "${apis[@]}"; do
-  code=$(curl -sS -o "${body}" -w '%{http_code}' --max-time 30 "${base}${path}") || code="000"
+  code=$(curl "${curl_opts[@]}" -o "${body}" -w '%{http_code}' "${base}${path}") || code="000"
   case "${path}" in
     /api/status)
       if [ "${code}" != "200" ] && [ "${code}" != "503" ]; then
@@ -58,8 +62,16 @@ for path in "${pages[@]}" "${apis[@]}"; do
   esac
 done
 
+code=$(curl "${curl_opts[@]}" -o /dev/null -w '%{http_code}' -X POST "${base}/api/internal/migrate") || code="000"
+if [ "${code}" != "401" ]; then
+  fail "/api/internal/migrate ohne Token liefert ${code} statt 401 (.htaccess oder .env fehlen?)"
+else
+  echo "ok   ${code} /api/internal/migrate ohne Token"
+fi
+
+total=$((${#pages[@]} + ${#apis[@]} + 1))
 if [ "${failed}" -gt 0 ]; then
-  echo "::error::Rauchtest: ${failed} von $((${#pages[@]} + ${#apis[@]})) Adressen fehlerhaft"
+  echo "::error::Rauchtest: ${failed} von ${total} Adressen fehlerhaft"
   exit 1
 fi
-echo "Rauchtest: alle $((${#pages[@]} + ${#apis[@]})) Adressen in Ordnung"
+echo "Rauchtest: alle ${total} Adressen in Ordnung"

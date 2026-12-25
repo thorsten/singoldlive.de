@@ -152,11 +152,6 @@ jobs:
         run: |
           set -o pipefail
           bash .github/scripts/smoke.sh "${APP_URL}" | tee "${RUNNER_TEMP}/smoke.txt"
-          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${APP_URL}/api/internal/migrate")
-          if [ "${status}" != "401" ]; then
-            echo "::error::/api/internal/migrate ohne Token liefert ${status} statt 401 (.htaccess oder .env fehlen?)" | tee -a "${RUNNER_TEMP}/smoke.txt"
-            exit 1
-          fi
 
       # Mail an den Betreiber mit den fehlerhaften Adressen: ein Issue, über das GitHub benachrichtigt
       - name: Mail on a failed smoke test (issue)
