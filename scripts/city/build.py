@@ -23,7 +23,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import addresses, busreport, gtfs, places, pois, stops, terrain
+from . import addresses, busreport, dgm, gtfs, places, pois, stops, terrain
 from .paths import build_paths, encode_paths
 from .roads import build_roads, encode_roads
 from .binary import FORMAT_VERSION
@@ -64,7 +64,18 @@ SETS: dict[str, dict[str, str]] = {
 TRAINS_FILE = 'osm/trains.bin'
 WATER_FILE = 'osm/water.bin'
 TERRAIN_FILE = terrain.TERRAIN_FILE
-#: The height raster: LoD2 only (set ``lod2``), described in the manifest under ``terrain``.
+#: The height raster (set ``lod2``, same licence and office), described in the manifest under ``terrain``: from the
+#: terrain model DGM1 where its tiles reach, else from the ground heights of the LoD2 buildings.
+TERRAIN_INFO_DGM = {
+    'source': (
+        'Digitales Geländemodell (DGM1) der Bayerischen Vermessungsverwaltung; außerhalb seiner Kacheln Bodenhöhen der '
+        '3D-Gebäudemodelle (LoD2)'
+    ),
+    'license': SETS['lod2']['license'],
+    'licenseUrl': SETS['lod2']['licenseUrl'],
+    'attribution': SETS['lod2']['attribution'],
+    'modified': 'bearbeitet: Mittel der 5 x 5 m um jeden Knoten, leicht geglättet (Raster 10 m, Dezimeter)',
+}
 TERRAIN_INFO = {
     'source': 'Bodenhöhen der 3D-Gebäudemodelle (LoD2) der Bayerischen Vermessungsverwaltung',
     'license': SETS['lod2']['license'],
@@ -126,6 +137,7 @@ def assemble(
     terrain_data: bytes | None = None,
     feed: gtfs.Feed | None = None,
     gtfs_input: dict[str, str] | None = None,
+    dgm_inputs: list[dict[str, str]] | None = None,
 ) -> BuildResult:
     """Encode tiles, train paths, waterways, addresses, places, places with opening hours, bus stops and the height
     raster and describe them in the manifest."""
@@ -145,7 +157,7 @@ def assemble(
             entry['osm'] = path
         if 'lod2' in entry or 'osm' in entry:
             tile_entries.append(entry)
-    result.files.append(OutputFile(TRAINS_FILE, 'osm', encode_trains(scene.trains)))
+    result.files.append(OutputFile(TRAINS_FILE, 'osm', encode_trains(scene.trains, scene.underpasses)))
     result.files.append(OutputFile(WATER_FILE, 'osm', encode_water(scene.ways)))
     if terrain_data is not None:
         result.files.append(OutputFile(TERRAIN_FILE, 'lod2', terrain_data))
@@ -211,7 +223,7 @@ def assemble(
         },
         'trains': TRAINS_FILE,
         'water': WATER_FILE,
-        **({'terrain': _terrain_entry(result.files)} if terrain_data is not None else {}),
+        **({'terrain': _terrain_entry(result.files, dgm_inputs)} if terrain_data is not None else {}),
         'addresses': ADDRESS_FILES,
         'places': PLACES_FILE,
         'pois': POIS_FILE,
@@ -244,22 +256,36 @@ def _bus_stops(result: BuildResult, osm: OsmData | None, extent: Extent, feed: g
     return dict(STOP_FILES)
 
 
-def _terrain_entry(files: list[OutputFile]) -> dict[str, Any]:
+def _terrain_entry(files: list[OutputFile], dgm_inputs: list[dict[str, str]] | None = None) -> dict[str, Any]:
     """Manifest entry of the height raster: path, checksum, size and licence."""
     f = next(f for f in files if f.path == TERRAIN_FILE)
-    return {'path': f.path, 'set': f.set, 'bytes': len(f.data), 'sha256': f.sha256, **TERRAIN_INFO}
+    info = TERRAIN_INFO_DGM if dgm_inputs else TERRAIN_INFO
+    entry: dict[str, Any] = {'path': f.path, 'set': f.set, 'bytes': len(f.data), 'sha256': f.sha256, **info}
+    if dgm_inputs:
+        entry['inputs'] = dgm_inputs
+    return entry
 
 
-def build(osm_path: Path, lod2_path: Path, extent: Extent = EXTENT, gtfs_path: Path | None = None) -> BuildResult:
-    """Read the inputs and assemble all output files in memory."""
+def build(osm_path: Path, lod2_path: Path, extent: Extent = EXTENT, gtfs_path: Path | None = None, dgm_dir: Path | None = None) -> BuildResult:
+    """Read the inputs and assemble all output files in memory. With ``dgm_dir`` the height raster comes from DGM1."""
     osm = read_osm(osm_path)
     lod2, sources = read_lod2(lod2_path)
     scene = build_scene(osm, lod2, extent)
     osm_input = {'name': osm_path.name, 'sha256': _sha256_file(osm_path), 'latestTimestamp': osm.latest_timestamp}
-    heights = terrain.build(lod2, scene, extent=extent) if lod2 else None
+    dgm_paths = dgm.tile_paths(dgm_dir) if dgm_dir is not None else []
+    dgm_inputs = [{'name': p.name, 'sha256': _sha256_file(p)} for p in dgm_paths]
+    heights = None
+    if lod2:
+        raster = None
+        if dgm_paths:
+            grid, _covered = terrain.grid_extent(scene, extent)
+            fallback, _lod2_heights = terrain.lod2_raster(lod2, grid, extent)
+            raster, dgm_stats = dgm.dgm_raster([dgm.read_tile(p) for p in dgm_paths], fallback, terrain.STEP)
+            scene.stats.update(dgm_stats)
+        heights = terrain.build(lod2, scene, extent=extent, raster=raster)
     feed = gtfs.read_feed(gtfs_path) if gtfs_path is not None else None
     gtfs_input = {'name': gtfs_path.name, 'sha256': _sha256_file(gtfs_path)} if gtfs_path is not None else None
-    return assemble(scene, extent, osm_input, sources, osm, None if heights is None else heights.data, feed, gtfs_input)
+    return assemble(scene, extent, osm_input, sources, osm, None if heights is None else heights.data, feed, gtfs_input, dgm_inputs)
 
 
 def stops_report(osm_path: Path, gtfs_path: Path | None, today: date, extent: Extent = EXTENT) -> str:
@@ -319,6 +345,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--gtfs', type=Path, help='AVV timetable (GTFS zip); without it no lines are shown')
     parser.add_argument('--report', type=Path, help='write the check report of the bus stops (Markdown) here')
     parser.add_argument('--pois-report', type=Path, help='write the check report of the places with opening hours here')
+    parser.add_argument('--dgm', type=Path, help='directory with DGM1 tiles (GeoTIFF); without it the raster comes from LoD2')
     parser.add_argument('--today', type=date.fromisoformat, default=None, help='date for the report (default: today)')
     args = parser.parse_args(argv)
     for path in (args.osm, args.lod2):
@@ -327,7 +354,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.gtfs is not None and not args.gtfs.exists():
         print(f'warning: timetable not found: {args.gtfs}; bus stops without lines', file=sys.stderr)
         args.gtfs = None
-    result = build(args.osm, args.lod2, gtfs_path=args.gtfs)
+    if args.dgm is not None and not dgm.tile_paths(args.dgm):
+        print(f'warning: no DGM1 tiles in {args.dgm}; raster from LoD2', file=sys.stderr)
+        args.dgm = None
+    result = build(args.osm, args.lod2, gtfs_path=args.gtfs, dgm_dir=args.dgm)
     write(result, args.out)
     if args.report is not None:
         args.report.parent.mkdir(parents=True, exist_ok=True)

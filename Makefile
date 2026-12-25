@@ -63,10 +63,12 @@ var/venv/bin/python: scripts/city/requirements.txt
 
 # Mit data/raw/avv/GTFS_AVV.zip kommen die Buslinien dazu und der Prüfbericht der Haltestellen nach var/stops-report.md
 GTFS := $(wildcard data/raw/avv/GTFS_AVV.zip)
+# Mit den Kacheln des DGM1 in data/raw/dgm1 kommt das Höhenraster aus dem Geländemodell statt aus den LoD2-Hausböden
+DGM := $(wildcard data/raw/dgm1/*.tif)
 
-city: var/venv/bin/python ## Stadtdaten aus data/raw (OSM, LoD2, Fahrplan des AVV) nach public/city bauen
+city: var/venv/bin/python ## Stadtdaten aus data/raw (OSM, LoD2, DGM1, Fahrplan des AVV) nach public/city bauen
 	var/venv/bin/python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city \
-		$(if $(GTFS),--gtfs $(GTFS) --report var/stops-report.md) --pois-report var/pois-report.md
+		$(if $(GTFS),--gtfs $(GTFS) --report var/stops-report.md) $(if $(DGM),--dgm data/raw/dgm1) --pois-report var/pois-report.md
 	var/venv/bin/python -m scripts.city.digest public/city frontend/src/engine/city-digest.json
 
 city-test: var/venv/bin/python ## pytest der Stadtdaten (Prüfgrößen aus Abschnitt 6 nur mit data/raw)

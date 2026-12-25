@@ -68,6 +68,16 @@ jobs:
             echo "GTFS_SOURCE=fehlt, Haltestellen ohne Linien" >> "$GITHUB_ENV"
           fi
 
+      # Geländemodell DGM1 (Kacheln dgm1/*.tif); fehlt es auf daten-lod2, kommt das Höhenraster aus den LoD2-Hausböden
+      - name: DGM1 from daten-lod2
+        run: |
+          mkdir -p data/raw/dgm1
+          for name in $(git ls-tree --name-only FETCH_HEAD dgm1/ 2>/dev/null | grep '\.tif$'); do
+            git cat-file blob "FETCH_HEAD:${name}" > "data/raw/${name}"
+          done
+          count=$(find data/raw/dgm1 -name '*.tif' | wc -l)
+          echo "DGM_SOURCE=${count} Kacheln dgm1/ vom Branch daten-lod2" >> "$GITHUB_ENV"
+
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -81,8 +91,10 @@ jobs:
           mkdir -p var
           gtfs=()
           if [ -f data/raw/avv/GTFS_AVV.zip ]; then gtfs=(--gtfs data/raw/avv/GTFS_AVV.zip --report var/stops-report.md); fi
+          dgm=()
+          if compgen -G 'data/raw/dgm1/*.tif' > /dev/null; then dgm=(--dgm data/raw/dgm1); fi
           python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip \
-            --out public/city "${gtfs[@]}" > var/city-build.json
+            --out public/city "${gtfs[@]}" "${dgm[@]}" > var/city-build.json
           cat var/city-build.json
           # Prüfsummen für den Decoder im Frontend (frontend/src/engine/decode.test.ts)
           python -m scripts.city.digest public/city frontend/src/engine/city-digest.json
@@ -122,6 +134,7 @@ jobs:
             echo "- LoD2: \`schwabmuenchen-lod2.zip\` vom Branch \`daten-lod2\`"
             echo "- OSM: ${OSM_SOURCE}"
             echo "- Fahrplan des AVV: ${GTFS_SOURCE}"
+            echo "- Geländemodell DGM1: ${DGM_SOURCE}"
             echo "- Tests: ${TEST_OUTCOME}"
             echo
             echo '<details><summary>Zählwerte und Größen</summary>'

@@ -17,7 +17,7 @@ from scripts.city import terrain
 from scripts.city.geo import EXTENT, Extent
 from scripts.city.lod2 import read_lod2
 from scripts.city.osm import read_osm
-from scripts.city.scene import build_scene
+from scripts.city.scene import BRIDGE_FUNCTION, build_scene
 from scripts.city.terrain import BASE, GroundPoint, Raster
 
 from .conftest import REPO, raw_dir
@@ -156,8 +156,18 @@ def test_command_line_writes_the_file_twice_the_same(town: tuple[Path, Path], tm
 # ---- raw: check values of AUFTRAG.md -----------------------------------------------------------------------------
 @pytest.fixture(scope='module')
 def result() -> terrain.TerrainResult:
+    # Wie build.py: mit den Kacheln des DGM1 in data/raw/dgm1 kommt das Raster aus dem Geländemodell
+    from scripts.city import dgm
+
     lod2, _ = read_lod2(LOD2)
-    return terrain.build(lod2, build_scene(read_osm(OSM), lod2, EXTENT))
+    scene = build_scene(read_osm(OSM), lod2, EXTENT)
+    paths = dgm.tile_paths(LOD2.parent / 'dgm1')
+    raster = None
+    if paths:
+        grid, _covered = terrain.grid_extent(scene, EXTENT)
+        fallback, _heights = terrain.lod2_raster(lod2, grid, EXTENT)
+        raster, _stats = dgm.dgm_raster([dgm.read_tile(p) for p in paths], fallback, terrain.STEP)
+    return terrain.build(lod2, scene, raster=raster)
 
 
 @raw
@@ -181,11 +191,12 @@ def test_strip_medians_within_a_metre(result: terrain.TerrainResult, x0: int, ex
     raster = result.raster
     under = [terrain.height_at(raster, p.x, p.z) + BASE for p in result.points if x0 <= p.x < x0 + 100 and 0 <= p.z < 200]
     assert float(np.median(under)) == pytest.approx(expected, abs=0.7)
-    # Also the median of all raster nodes of the box stays within the metre (largest: 0.9 m in the box at x 0)
+    # Also the median of all raster nodes of the box stays close (largest: 1.2 m in the box at x 0, where DGM1 lies above
+    # the lowest corners of the houses that the check value measures)
     columns = slice((x0 - raster.x0) // 10, (x0 - raster.x0) // 10 + 11)
     rows = slice((0 - raster.z0) // 10, (0 - raster.z0) // 10 + 21)
     assert raster.x0 + columns.start * 10 == x0 and raster.z0 + rows.start * 10 == 0
-    assert abs(float(np.median(raster.heights[rows, columns])) / 10 + BASE - expected) <= 0.95
+    assert abs(float(np.median(raster.heights[rows, columns])) / 10 + BASE - expected) <= 1.25
 
 
 @raw
@@ -194,7 +205,7 @@ def test_raster_covers_the_whole_town_and_keeps_the_step(result: terrain.Terrain
     # 120 tiles: i -7 to 2, j -6 to 5
     assert (raster.x0, raster.z0, raster.heights.shape) == (-2800, -2400, (481, 401))
     assert len(result.bases) == 120 and set(terrain.SPIKE_TILES) <= set(result.bases)
-    assert sum(len(v) for v in result.bases.values()) == 9426
+    assert sum(len(v) for v in result.bases.values()) == 9425  # ohne das Brückenbauwerk über der Taubentalstraße
     # The step between Singold and station: about ten metres from west to east along z = 100
     west = terrain.height_at(raster, -800, 100) + BASE
     east = terrain.height_at(raster, -200, 100) + BASE
@@ -203,14 +214,21 @@ def test_raster_covers_the_whole_town_and_keeps_the_step(result: terrain.Terrain
 
 @raw
 def test_buildings_stand_close_to_the_raster(result: terrain.TerrainResult) -> None:
+    # Seit DGM1 (25.12.2026) ist das Raster gemessenes Gelände, die Häuser stehen auf ihrer tiefsten Ecke (LoD2).
+    # Steht ein Haus tiefer als der Boden, steckt es nur etwas im Boden; steht es höher, decken die Wände bis 1,5 m
+    # darunter (geometry/buildings.ts, SKIRT). Brückenbauwerke stehen zu Recht über Fluss oder Straße.
     lod2, _ = read_lod2(LOD2)
     centre = {b.id: b.footprint.centroid for b in lod2}
+    function = {b.id: b.function for b in lod2}
     cleaned = dict(zip((p.id for p in result.points), result.cleaned, strict=True))
-    inside = list(result.points)
-    gaps = [abs(cleaned[p.id] - BASE - terrain.height_at(result.raster, centre[p.id].x, centre[p.id].y)) for p in inside]
-    # Smoothing moves the ground away from single houses; the walls reach 1.5 m further down to cover that
-    assert float(np.percentile(gaps, 99)) < 1.0
-    assert float(np.median(gaps)) < 0.3
+    signed = {
+        p.id: cleaned[p.id] - BASE - terrain.height_at(result.raster, centre[p.id].x, centre[p.id].y)
+        for p in result.points
+        if function[p.id] != BRIDGE_FUNCTION
+    }
+    assert float(np.median([abs(v) for v in signed.values()])) < 0.3
+    floating = sorted(k for k, v in signed.items() if v > 1.5)
+    assert len(floating) <= 0.002 * len(signed), floating
 
 
 @raw

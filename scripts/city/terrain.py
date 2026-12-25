@@ -21,7 +21,8 @@ Layout of the file (little-endian):
 * ``4s`` magic ``SLTR``, ``B`` version, ``B`` raster step in metres, ``H`` reserved
 * ``i`` base height in decimetres above NHN, ``i`` ``x0`` and ``i`` ``z0`` of the first node in metres,
   ``H`` nodes in ``x``, ``H`` nodes in ``z``
-* ``h`` per node, row by row (``z`` outer, ``x`` inner): height in decimetres relative to the base
+* ``h`` per node, row by row (``z`` outer, ``x`` inner): height in decimetres relative to the base; from version 2
+  the difference to the node before in the same row (the first node of a row to 0)
 * ``H`` number of tiles, then per tile ``h`` ``i``, ``h`` ``j``, ``H`` count and ``h`` per LoD2 building of the tile,
   in the order of ``lod2/x{i}z{j}.bin``: ground height of the building in decimetres relative to the base
 """
@@ -46,7 +47,8 @@ from .scene import Scene, build_scene
 from .tiles import Tile, split_scene
 
 MAGIC = b'SLTR'
-VERSION = 1
+#: 2: heights per row as differences to the node before (the first one to 0), so gzip finds repeats in hilly DGM1
+VERSION = 2
 HEADER = struct.Struct('<4sBBHiiiHH')
 TERRAIN_FILE = 'terrain/lod2-terrain.dat'
 
@@ -202,7 +204,8 @@ def encode(raster: Raster, bases: dict[Tile, list[int]]) -> bytes:
     rows, columns = raster.heights.shape
     base_dm = int(round(BASE * STEPS_PER_METRE))
     out = bytearray(HEADER.pack(MAGIC, VERSION, STEP, 0, base_dm, raster.x0, raster.z0, columns, rows))
-    out += raster.heights.astype('<i2').tobytes()
+    heights = raster.heights.astype(np.int32)
+    out += np.diff(heights, axis=1, prepend=0).astype('<i2').tobytes()
     out += struct.pack('<H', len(bases))
     for (i, j), values in sorted(bases.items()):
         out += struct.pack('<hhH', i, j, len(values))
@@ -213,10 +216,12 @@ def encode(raster: Raster, bases: dict[Tile, list[int]]) -> bytes:
 def decode(data: bytes) -> tuple[Raster, dict[Tile, list[int]]]:
     """Inverse of :func:`encode`; reference for the decoder of the engine."""
     magic, version, step, _, base_dm, x0, z0, columns, rows = HEADER.unpack_from(data)
-    if magic != MAGIC or version != VERSION or step != STEP or base_dm != int(round(BASE * STEPS_PER_METRE)):
+    if magic != MAGIC or version not in (1, VERSION) or step != STEP or base_dm != int(round(BASE * STEPS_PER_METRE)):
         raise ValueError('not a terrain file of this version')
     offset = HEADER.size
     heights = np.frombuffer(data, dtype='<i2', count=rows * columns, offset=offset).reshape(rows, columns)
+    if version >= 2:
+        heights = np.cumsum(heights.astype(np.int32), axis=1)
     offset += rows * columns * 2
     (count,) = struct.unpack_from('<H', data, offset)
     offset += 2
