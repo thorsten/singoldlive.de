@@ -17,6 +17,7 @@ export interface CityManifest {
   water?: string;
   terrain?: { path?: unknown };
   stops?: { osm?: string };
+  roads?: string;
 }
 
 /** Die Dateien, aus denen der Boden entsteht; null: fehlt, lädt nicht oder ist abgeschaltet */

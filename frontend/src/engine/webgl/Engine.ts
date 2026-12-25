@@ -39,8 +39,10 @@ import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
 import { decodeTile } from '../decode';
 import { pickBuilding } from '../pick';
+import { loadRoads } from '../traffic';
 import { trackRoutes, type TrainDeparture } from '../trains';
 import { Trains } from './Trains';
+import { Traffic } from './Traffic';
 import { Charging } from './Charging';
 import { BusStops } from './BusStops';
 import { loadBusStops } from '../busStops';
@@ -166,6 +168,9 @@ export class Engine {
   private lastTrains = 0;
   private trainsMoving = false;
   private trains: Trains | null = null;
+  /** Autos (engine/traffic.ts); fahren, sobald osm/roads.bin nach dem ersten vollständigen Bild geladen ist */
+  private readonly traffic: Traffic;
+  private roadsPath: string | undefined;
   private readonly charging = new Charging(this.scene, (marker, far) => {
     if (far) {
       this.flyTo(houseView(marker.x, marker.z));
@@ -274,6 +279,7 @@ export class Engine {
     this.sun.castShadow = true;
     this.scene.add(this.sun, this.sun.target, this.sky, new AmbientLight('#ffffff', 0.15));
     this.weather = new Sky(this.scene, this.reducedMotion);
+    this.traffic = new Traffic(this.scene, this.reducedMotion);
     canvas.dataset['sky'] = skyLabel(this.skyState);
     this.addGroundPlate();
 
@@ -308,6 +314,7 @@ export class Engine {
     this.manifest = manifest.tiles;
     this.loadGround(manifest, files);
     this.loadTrains(files.trains);
+    this.roadsPath = manifest.roads;
     void this.loadPlaces(manifest.places);
     void this.loadBusStops(manifest.stops);
     this.updateSun();
@@ -370,10 +377,27 @@ export class Engine {
     this.height = groundAt(ground);
     this.landmarks.setGround(this.height);
     this.charging.setGround(this.height);
+    this.traffic.setGround(this.height);
     this.addGroundPlate();
     // Der Startblick lag auf 0; jetzt auf dem Boden am Ziel
     const view = this.currentView();
     this.setView({ ...view, y: view.y + this.height(view.x, view.z) });
+  }
+
+  /** Straßennetz für die Autos (osm/roads.bin), erst nach dem ersten vollständigen Bild; fehlt es, fahren keine */
+  private async loadRoads(): Promise<void> {
+    if (typeof this.roadsPath !== 'string') {
+      return;
+    }
+    try {
+      const graph = await loadRoads(this.roadsPath, this.base);
+      if (!this.disposed) {
+        this.traffic.setRoads(graph);
+        this.invalidate();
+      }
+    } catch {
+      // Ohne Netz oder mit kaputter Datei: eine Stadt ohne Autos
+    }
   }
 
   /** Zugwege aus osm/trains.bin; fehlen sie, bleibt die Stadt ohne Züge */
@@ -745,6 +769,7 @@ export class Engine {
     this.trunk.dispose();
     this.trains?.dispose();
     this.trains = null;
+    this.traffic.dispose();
     this.charging.dispose();
     this.busStops.dispose();
     this.poiSigns?.dispose();
@@ -966,6 +991,7 @@ export class Engine {
     const glow = windowGlow(sunPosition(this.now(), LAT, LON).elevation);
     this.materials.litWindows.emissiveIntensity = 1.2 * glow;
     this.trains?.setGlow(glow);
+    this.traffic.setGlow(glow);
   }
 
   /** Fenster nur in der Nähe, Baumstämme nur ganz in der Nähe; Reichweite nach Qualitätsstufe */
@@ -1101,8 +1127,15 @@ export class Engine {
     // Wolken ziehen, Regen und Schnee fallen: mit eigener, gedrosselter Bildrate (sky.ts). Solche Bilder zählen nicht
     // für die Qualitätsstufe, sonst hielte die Drosselung sie für ein langsames Gerät.
     const target = this.controls.target;
-    const weatherOnly = this.weather.update(time, target, distance, this.now().getTime(), this.height(target.x, target.z)) && !this.dirty;
+    const weatherMoved = this.weather.update(time, target, distance, this.now().getTime(), this.height(target.x, target.z));
+    // Autos fahren ebenso mit eigener Bildrate (webgl/Traffic.ts); auch diese Bilder zählen nicht für die Qualitätsstufe
+    const trafficMoved = this.traffic.update(time, this.now(), target, distance, this.governor.level);
+    const weatherOnly = (weatherMoved || trafficMoved) && !this.dirty;
     this.canvas.dataset['radar'] = this.weather.radarLabel();
+    const cars = String(this.traffic.count);
+    if (this.canvas.dataset['cars'] !== cars) {
+      this.canvas.dataset['cars'] = cars;
+    }
     if (weatherOnly) {
       this.dirty = true;
     }
@@ -1212,6 +1245,7 @@ export class Engine {
       this.visibleReady = true;
       this.canvas.dataset['visibleReady'] = String(Math.round(performance.now()));
       this.canvas.dispatchEvent(new CustomEvent('visibleready'));
+      void this.loadRoads();
     }
   }
 

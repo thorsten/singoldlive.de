@@ -16,7 +16,7 @@ export interface TestEdge {
 
 export const OPEN = FLAG.foot | FLAG.bikeForward | FLAG.bikeBackward | FLAG.lit | FLAG.paved;
 
-function uvar(out: number[], value: number): void {
+export function uvar(out: number[], value: number): void {
   let v = value;
   for (;;) {
     const byte = v % 128;
@@ -30,9 +30,9 @@ function uvar(out: number[], value: number): void {
   }
 }
 
-const svar = (out: number[], value: number) => uvar(out, value >= 0 ? value * 2 : -value * 2 - 1);
+export const svar = (out: number[], value: number) => uvar(out, value >= 0 ? value * 2 : -value * 2 - 1);
 
-function section(out: number[], kind: number, count: number, payload: number[]): void {
+export function section(out: number[], kind: number, count: number, payload: number[]): void {
   out.push(kind);
   uvar(out, count);
   uvar(out, payload.length);

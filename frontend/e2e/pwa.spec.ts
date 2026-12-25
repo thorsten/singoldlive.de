@@ -30,12 +30,15 @@ test.describe('PWA', () => {
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es schneit in Schwabmünchen.');
     await expect.poll(tiles, { timeout: 60_000 }).toBeGreaterThan(3);
+    // Das Straßennetz der Autos lädt erst nach dem ersten vollständigen Bild; fahren sie, liegt es im Cache
+    await expect.poll(async () => Number((await page.locator('canvas').getAttribute('data-cars')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(0);
     const cached = await page.evaluate(async () => (await (await caches.open('city-v1')).keys()).map((request) => new URL(request.url).pathname));
     expect(cached).toContain('/city/manifest.json');
     expect(cached).toContain('/city/osm/trains.bin');
     // Gelände (docs/PLAN.md 5.7): Höhenraster und Wasserläufe gehören zum ersten Blick und sind offline da
     expect(cached).toContain('/city/terrain/lod2-terrain.dat');
     expect(cached).toContain('/city/osm/water.bin');
+    expect(cached).toContain('/city/osm/roads.bin');
     expect(cached.filter((path) => path.endsWith('.bin')).length).toBeGreaterThan(3);
 
     // Zehn Minuten später ohne Netz: Seite, Programm und Stadt kommen aus dem Cache, die Live-Werte sind die alten
