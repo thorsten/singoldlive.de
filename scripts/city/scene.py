@@ -304,10 +304,10 @@ def area_kind(tags: Tags) -> str | None:
         return 'green'
     if leisure == 'playground':
         return 'sand'
+    # Gewerbegebiete (industrial, commercial, retail) bleiben wie Wohngebiete ohne eigene Fläche: OpenStreetMap fasst damit
+    # das ganze Gelände samt Rasen ein, grau sah alles nach Asphalt aus (Rückmeldung des Betreibers, 25.12.2026). Was dort
+    # befestigt ist, kommt als Parkplatz, Weg oder Gebäude dazu.
     grey = (
-        'industrial',
-        'commercial',
-        'retail',
         'railway',
         'garages',
         'brownfield',

@@ -189,7 +189,9 @@ def test_split_into_rectangles() -> None:
         ({'leisure': 'pitch'}, 'pitch'),
         ({'natural': 'water'}, 'water'),
         ({'amenity': 'parking'}, 'parking'),
-        ({'landuse': 'industrial'}, 'developed'),
+        ({'landuse': 'industrial'}, None),
+        ({'landuse': 'retail'}, None),
+        ({'landuse': 'brownfield'}, 'developed'),
         ({'highway': 'residential'}, None),
     ],
 )
