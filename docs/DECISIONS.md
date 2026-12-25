@@ -1357,8 +1357,8 @@ Auftrag des Betreibers: Autos fahren lassen, morgens und abends mehr, 30er-Zonen
 - **Tempo.** `maxspeed` je Richtung, sonst 50 km/h (StVO § 3 innerorts; der Auszug endet kurz hinter dem Ortsschild,
   die Landstraßen dort tragen ihre 70 oder 100). Verkehrsberuhigte Bereiche (`living_street`, 70 Wege) fahren 7 km/h:
   Die StVO sagt „Schrittgeschwindigkeit“ ohne Zahl, 4 bis 7 km/h sind die übliche Lesart; 7 sieht im Bild nicht nach
-  Stillstand aus. Autos biegen nur selten hinein (Gewicht 0,3 gegenüber 1 für Ortsstraßen, 2 für Kreis-, 3 für
-  Hauptstraßen). Die fünf Wege mit `maxspeed:conditional=30 @ (07:00-17:00)` haben ihr Tempo 30 nur in dieser Zeit.
+  Stillstand aus. Autos biegen nur selten hinein (Gewicht 0,3 gegenüber 1 für Ortsstraßen, 1,5 für Kreis-, 2,25 für
+  Hauptstraßen; zuerst 2 und 3, nach Rückmeldung des Betreibers um 25 % gesenkt, weil dort zu viele fuhren). Die fünf Wege mit `maxspeed:conditional=30 @ (07:00-17:00)` haben ihr Tempo 30 nur in dieser Zeit.
   Andere Bedingungen (Nässe, Gewicht) werden nicht gelesen.
 - **Fahren.** Jedes Auto hält Abstand zum Vordermann, auch über eine Kreuzung hinweg (es wartet am Knoten, wenn die
   nächste Straße an ihrem Anfang besetzt ist), bremst vor einer langsameren Straße mit 2,5 m/s² und fährt mit 88 bis
@@ -1380,3 +1380,16 @@ Auftrag des Betreibers: Autos fahren lassen, morgens und abends mehr, 30er-Zonen
 - **Ausnahme von der Abdeckung:** `webgl/Traffic.ts` wie die übrigen Zeichenklassen; geprüft mit `e2e/cars.spec.ts`
   (Autos erscheinen, von weit oben weg, kaputtes Netz ohne Fehler).
 - **Offen:** „Menschen“ stehen auf `/methodik` unter „Gezeichnet“, sind aber noch nicht im Bild (Punkt in Phase 9).
+- **Nachbesserung nach Rückmeldung des Betreibers (25.12.2026).**
+  - *Zu niedrig:* Die Fahrbahnen liegen 1,25 m (Ortsstraße) bis 1,4 m (Hauptstraße) über dem Boden
+    (`geometry/ground.ts`, `WAYS`), die Autos standen auf dem Boden und steckten in der Straße. Jetzt Boden plus
+    Fahrbahnhöhe der Straßenart (`roadSurface` in `engine/traffic.ts`).
+  - *Staus:* Wer am Ende seiner Kante auf ein Auto am Anfang der nächsten wartete, verklemmte im vollen Kreisverkehr
+    alles (jeder wartet auf den vor ihm). Einordnen im Schritttempo statt Warten schob Autos ineinander. Jetzt: strikter
+    Abstand, und wer gut 8 s steht (`STUCK`), taucht am Rand des Umkreises neu auf. Test mit einem vollen Kreisverkehr.
+  - *Fahrzeugarten:* Pkw (68 %), SUV (22 %) und Kastenwagen (10 %) mit üblichen Maßen (`VEHICLES`), gesetzt, nicht
+    gezählt; weiter zwei Zeichenaufrufe (Einheitswürfel, je Fahrzeug gestreckt).
+  - *Geh- und Radwege:* Geprüft, welche Wege das Netz enthält: keine `footway`, `cycleway`, `path`, `service`; die drei
+    Fahrradstraßen tragen `motor_vehicle=yes` (Kfz frei). Geometrisch liegen 99 % der Fahrspuren auf gezeichneten
+    Fahrbahnen; Ausnahmen am Stadtrand, wo keine Kachel liegt, und einzelne Punkte an Kreuzungen. Die Stelle aus der
+    Rückmeldung ist noch nicht gefunden (offen, Betreiber fragen).

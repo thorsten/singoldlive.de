@@ -212,7 +212,9 @@ export function MethodologyPage() {
         rechts. Ist eine Höchstgeschwindigkeit eingetragen, gilt sie, sonst 50 km/h. In Tempo-30-Zonen fahren sie also 30,
         und ein zeitweises Tempo 30 (etwa werktags von 7 bis 17 Uhr) gilt nur in dieser Zeit. In verkehrsberuhigten
         Bereichen („Spielstraßen“) fahren sie Schritttempo, hier 7 km/h, und nur selten hinein. Vor einer langsameren
-        Straße bremsen sie ab und halten Abstand zum Vordermann. Ampeln, Vorfahrt und Parken sind nicht nachgebildet.
+        Straße bremsen sie ab und halten Abstand zum Vordermann. Ampeln, Vorfahrt und Parken sind nicht nachgebildet; steckt
+        ein Auto fest, taucht es an anderer Stelle neu auf. Etwa jedes fünfte ist ein SUV, jedes zehnte ein Transporter,
+        ebenfalls gesetzt.
       </p>
       <p>
         Bei Dunkelheit fahren sie mit Licht. Wer im Betriebssystem weniger Bewegung eingestellt hat, sieht sie stehen.
