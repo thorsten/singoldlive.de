@@ -5,6 +5,7 @@ import { SourceText } from '../stage/SourceLine';
 import { heightLine, houseEndpoint, houseTitle, osmAddress, type ChosenHouse, type HouseView } from './chosen';
 import { minutes, RouteView, stationWalk, useNetwork } from './RouteView';
 import { BackIcon, StageCard } from './StageCard';
+import { ReportLink } from '../../report/ReportLink';
 
 const POWER = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const MONTH = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -216,6 +217,8 @@ export function HouseCard({
       footer={<SourceText osmAddress={osmAddress(house)} />}
     >
       {body}
+      {/* Ohne Adresse: Die geht nur mit, wenn im Formular ihr eigener Schalter an ist */}
+      <ReportLink about="Haus" />
     </StageCard>
   );
 }

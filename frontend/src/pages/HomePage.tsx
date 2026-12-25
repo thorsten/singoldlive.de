@@ -15,7 +15,8 @@ import { loadBusStops, parseRufbus, type BusStops } from '../engine/busStops';
 import { HeadCard } from '../components/stage/HeadCard';
 import { PlaceCard } from '../components/stage/PlaceCard';
 import { RadarMap } from '../components/stage/RadarMap';
-import { addresses, fromAddress, fromPick, houseEndpoint, osmAddress, sameHouse, type ChosenHouse, type HouseView } from '../components/house/chosen';
+import { addresses, fromAddress, fromPick, houseEndpoint, houseTitle, osmAddress, sameHouse, type ChosenHouse, type HouseView } from '../components/house/chosen';
+import { setChosenHouse } from '../report/report';
 import { HouseCard } from '../components/house/HouseCard';
 import { RouteView } from '../components/house/RouteView';
 import { StageCard } from '../components/house/StageCard';
@@ -212,6 +213,13 @@ export function HomePage() {
   }, [house]);
 
   const isHome = house !== null && home !== null && sameHouse(house, home);
+
+  // „Fehler gefunden?“ muss wissen, ob ein Haus offen ist: dann geht ohne eigenen Schalter weder Adresse noch genaue Lage mit
+  const chosenAddress = house === null ? null : house.addresses === null || house.addresses.length === 0 ? null : houseTitle(house);
+  useEffect(() => {
+    setChosenHouse(house === null ? null : { address: chosenAddress });
+    return () => setChosenHouse(null);
+  }, [house === null, chosenAddress]);
 
   const open = (next: Card | null) => {
     // Wer die Orte verlässt, beendet den Filter: Die Schilder verschwinden

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { openReport } from '../../report/report';
 
 const LINK = 'text-lime underline underline-offset-2';
 
@@ -8,6 +9,8 @@ const PAGES = [
   ['/impressum', 'Impressum'],
   ['/datenschutz', 'Datenschutz'],
 ] as const;
+
+const ITEM = 'flex min-h-11 items-center text-base font-bold text-panel-ink underline-offset-2 hover:underline';
 
 /**
  * Menü oben rechts statt einer Fußzeile: die weiteren Seiten, alle Quellen (CLAUDE.md) und wer das macht. Die Tafel
@@ -65,13 +68,28 @@ export function Menu({ className = '', buttonClassName = '' }: { className?: str
       >
         <nav aria-label="Weitere Seiten">
           <ul>
-            {PAGES.map(([href, label]) => (
+            {PAGES.map(([href, label]) => [
               <li key={href}>
-                <a className="flex min-h-11 items-center text-base font-bold text-panel-ink underline-offset-2 hover:underline" href={href}>
+                <a className={ITEM} href={href}>
                   {label}
                 </a>
-              </li>
-            ))}
+              </li>,
+              // „Fehler gefunden?“ nach „Status“: öffnet das Formular (report/ReportDialog.tsx), keine eigene Seite
+              href === '/status' ? (
+                <li key="fehler">
+                  <button
+                    type="button"
+                    className={ITEM}
+                    onClick={() => {
+                      setOpen(false);
+                      openReport({ returnFocus: button.current });
+                    }}
+                  >
+                    Fehler gefunden?
+                  </button>
+                </li>
+              ) : null,
+            ])}
           </ul>
         </nav>
         <p className="mt-2 border-t border-panel-line pt-3">
@@ -104,7 +122,7 @@ export function Menu({ className = '', buttonClassName = '' }: { className?: str
         </p>
         <p className="mt-3">
           <strong className="text-panel-ink">Mein Haus.</strong> Der Stern merkt ein Haus nur in diesem Browser (localStorage), samt eigenen
-          Modulen und Dachrichtung. Nichts davon geht an uns.{' '}
+          Modulen und Dachrichtung. Nichts davon geht an uns, außer Sie schicken uns eine Meldung mit Adresse.{' '}
           <a className={LINK} href="/datenschutz">
             Mehr im Datenschutzhinweis
           </a>

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
+import { ReportDialog } from '../../report/ReportDialog';
 import { Header } from './Header';
 
 /**
  * bare: ohne Kopfzeile (Startseite, dort stehen Zeichen und Menü über der Stadt). Eine Fußzeile gibt es nicht: Seiten,
- * Quellen und Hinweis stehen im Menü (Menu.tsx).
+ * Quellen und Hinweis stehen im Menü (Menu.tsx). Das Formular „Fehler gefunden?“ gibt es einmal je Seite.
  */
 export function PageShell({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
   return (
@@ -18,6 +19,7 @@ export function PageShell({ children, bare = false }: { children: ReactNode; bar
       <main id="inhalt" className={bare ? 'flex-1' : 'flex-1 pb-10'}>
         {children}
       </main>
+      <ReportDialog />
     </div>
   );
 }

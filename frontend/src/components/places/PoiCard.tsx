@@ -5,6 +5,7 @@ import { kindLabel, poiName, type Poi } from '../../places/pois';
 import { checkLabel, dayLabel, osmNoteUrl, poiStatus } from '../../places/status';
 import { StageCard } from '../house/StageCard';
 import { PharmacyNote } from './PlacesList';
+import { ReportLink } from '../../report/ReportLink';
 
 const LINK = 'text-lime underline underline-offset-2';
 
@@ -133,6 +134,8 @@ export function PoiCard({
           Was ist echt?
         </a>
       </p>
+      {/* Lage, Schild oder Gruppe falsch: an uns. Zeiten und Name bleiben beim Link zu OpenStreetMap darüber */}
+      <ReportLink about={`Ort: ${poiName(poi)}`} osm={osmNoteUrl(poi)} />
     </StageCard>
   );
 }

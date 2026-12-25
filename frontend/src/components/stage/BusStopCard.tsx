@@ -1,6 +1,7 @@
 import { useState, type Ref } from 'react';
 import { germanDate, lineDestination, rufbusToday, shownLines, stopSubtitle, telHref, timetableExpired, type BusStop, type Rufbus, type Timetable } from '../../engine/busStops';
 import { StageCard } from '../house/StageCard';
+import { ReportLink } from '../../report/ReportLink';
 import { SourceText } from './SourceLine';
 
 const LINK = 'text-lime underline-offset-2 hover:underline';
@@ -103,6 +104,7 @@ export function BusStopCard({
           Was ist echt?
         </a>
       </p>
+      <ReportLink about={`Haltestelle ${stop.name}`} />
     </StageCard>
   );
 }
