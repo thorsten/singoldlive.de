@@ -8,9 +8,9 @@ export const CAPTURE_DONE = 'citycapture';
  * Bild der Stadt aus der Zeichenfläche. Die Engine zeichnet dafür ein Bild und kopiert es sofort danach in ein 2D-Canvas,
  * bevor der Browser den Puffer leert; preserveDrawingBuffer bleibt aus. Schilder und Karten liegen als HTML darüber
  * und sind deshalb nicht auf dem Bild. null ohne Stadt oder wenn die Engine nicht rechtzeitig antwortet (Tab im
- * Hintergrund, verlorener Kontext).
+ * Hintergrund, verlorener Kontext). 5 s: Ohne Grafikkarte unter Last dauerte ein Bild in Playwright über 2 s.
  */
-export function captureCity(root: ParentNode = document, timeout = 2000): Promise<Blob | null> {
+export function captureCity(root: ParentNode = document, timeout = 5000): Promise<Blob | null> {
   const canvas = root.querySelector('canvas[data-target]');
   if (!(canvas instanceof HTMLCanvasElement)) {
     return Promise.resolve(null);

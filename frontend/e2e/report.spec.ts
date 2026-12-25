@@ -98,6 +98,7 @@ test('mit gemerktem Haus gehen weder Adresse noch genaue Lage mit', async ({ pag
   const bodies = await routes(page);
   await page.goto('/');
   await expect(page.locator('canvas[data-target]')).toBeAttached({ timeout: 30_000 });
+  await page.waitForFunction(() => document.querySelector('[data-start-still]') === null, undefined, { timeout: 30_000 });
   const dialog = await openReport(page);
   await expect(dialog.getByRole('switch', { name: 'Adresse „Musterstraße 1“ mitschicken' })).not.toBeChecked();
   const city = dialog.getByRole('switch', { name: /Bild der Stadt mitschicken/ });
