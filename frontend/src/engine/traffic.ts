@@ -10,6 +10,7 @@
  */
 import { berlinClock, weekdayOf } from '../hours/berlinTime';
 import { FormatError, header, Reader } from './decode';
+import { WAYS } from './geometry/ground';
 import type { HeightAt } from './groundModel';
 import type { QualityLevel } from './quality';
 
@@ -268,7 +269,7 @@ export const TRAFFIC: Record<QualityLevel, { cars: number; fps: number }> = {
 };
 
 /**
- * Autos je Kilometer Ortsstraße zur Spitzenzeit; Hauptstraßen zählen dreifach, Kreisstraßen doppelt (roadWeight). So
+ * Autos je Kilometer Ortsstraße zur Spitzenzeit; Haupt- und Kreisstraßen zählen mehr (roadWeight). So
  * bleibt das Bild beim Zoomen gleich dicht.
  */
 export const DENSITY = 14;
@@ -322,7 +323,8 @@ export function roadWeight(graph: RoadGraph, edge: number): number {
     return LIVING_WEIGHT;
   }
   const kind = graph.edgeKind[edge] ?? 3;
-  return kind === 1 ? 3 : kind === 2 ? 2 : 1;
+  // Haupt- und Kreisstraßen: 25 % weniger als zuerst (3 und 2), Rückmeldung des Betreibers vom 25.12.2026
+  return kind === 1 ? 2.25 : kind === 2 ? 1.5 : 1;
 }
 
 export interface Car {
@@ -339,6 +341,44 @@ export interface Car {
   nextForward: boolean;
   /** Lackfarbe (Index in die Palette von webgl/Traffic.ts) */
   paint: number;
+  /** Fahrzeugart (Index in VEHICLES) */
+  kind: number;
+  /** Wie lange es schon steht (s), für Tests; fehlt: 0 */
+  wait?: number;
+}
+
+/**
+ * Fahrzeugarten mit Maßen in Metern (Länge, Breite; Unterkante und Oberkante von Karosserie und Kabine über der
+ * Fahrbahn, Kabine um dx nach vorn verschoben) und ihr Anteil. Gesetzt nach üblichen Maßen, keine Zählung.
+ */
+export interface Vehicle {
+  name: string;
+  share: number;
+  length: number;
+  width: number;
+  body: [number, number];
+  cabin: { length: number; width: number; y: [number, number]; dx: number };
+  /** Höhe der Lichter über der Fahrbahn */
+  lamps: number;
+}
+
+export const VEHICLES: readonly Vehicle[] = [
+  { name: 'Pkw', share: 0.68, length: 4.4, width: 1.8, body: [0.3, 1.05], cabin: { length: 2.3, width: 1.6, y: [1.05, 1.55], dx: -0.25 }, lamps: 0.75 },
+  { name: 'SUV', share: 0.22, length: 4.7, width: 1.95, body: [0.4, 1.3], cabin: { length: 2.7, width: 1.8, y: [1.3, 1.9], dx: -0.2 }, lamps: 0.95 },
+  // Kastenwagen: ein hoher Kasten, die Scheiben als Band vorn oben, etwas breiter, damit sie auch seitlich zu sehen sind
+  { name: 'Transporter', share: 0.1, length: 5.6, width: 2.0, body: [0.35, 2.5], cabin: { length: 1.3, width: 2.04, y: [1.5, 2.2], dx: 2.0 }, lamps: 0.85 },
+];
+
+/** Fahrzeugart zu einer Zufallszahl in [0, 1) nach den Anteilen */
+export function vehicleKind(random: number): number {
+  let rest = random;
+  for (let k = 0; k < VEHICLES.length; k++) {
+    rest -= VEHICLES[k]?.share ?? 0;
+    if (rest < 0) {
+      return k;
+    }
+  }
+  return 0;
 }
 
 export const ACCELERATE = 2;
@@ -348,6 +388,12 @@ export const GAP = 9;
 /** Tempo beim Wenden am Ende einer Sackgasse (m/s) */
 const TURN = 2;
 export const PAINTS = 7;
+/**
+ * Steht ein Auto länger (s, je Auto etwas verschieden), verschwindet es und taucht am Rand des Umkreises neu auf. Sonst
+ * verklemmt sich ein voller Kreisverkehr: Jedes Auto wartet auf das vor ihm, keines fährt an, und die Zufahrten stauen
+ * sich zurück. Gewöhnlich fließt der Verkehr; das greift nur, wo nichts mehr geht.
+ */
+export const STUCK = 8;
 
 /** Richtung, mit der eine Kante einen Knoten verlässt (Einheitsvektor) */
 function leaving(graph: RoadGraph, edge: number, fromA: boolean): [number, number] {
@@ -425,6 +471,11 @@ export interface CarPlace {
 export const LANE = 1.6;
 const LANE_LIVING = 0.9;
 
+/** Höhe der gezeichneten Fahrbahn über dem Boden je Straßenklasse */
+export function roadSurface(kind: number): number {
+  return WAYS[kind]?.y ?? WAYS[3]?.y ?? 0;
+}
+
 export function carPlace(graph: RoadGraph, car: Car, height: HeightAt): CarPlace {
   const e = car.edge;
   const length = graph.edgeLength[e] ?? 1;
@@ -451,7 +502,8 @@ export function carPlace(graph: RoadGraph, car: Car, height: HeightAt): CarPlace
   // Rechtsverkehr: rechts der Fahrtrichtung liegt (−uz, ux) (x nach Osten, z nach Süden)
   const x = x0 + (x1 - x0) * t - uz * lane;
   const z = z0 + (z1 - z0) * t + ux * lane;
-  return { x, y: height(x, z), z, yaw: -Math.atan2(uz, ux) };
+  // Die Fahrbahn liegt je nach Straßenart etwas über dem Boden (geometry/ground.ts, WAYS); Klassen 1–3 = Wegarten S, T, R
+  return { x, y: height(x, z) + roadSurface(graph.edgeKind[e] ?? 3), z, yaw: -Math.atan2(uz, ux) };
 }
 
 /**
@@ -460,6 +512,8 @@ export function carPlace(graph: RoadGraph, car: Car, height: HeightAt): CarPlace
  */
 export class TrafficModel {
   readonly cars: Car[] = [];
+  /** Blickpunkt und Umkreis des letzten fill(); dort tauchen Autos aus einem Stau neu auf */
+  private around: { x: number; z: number; radius: number } | null = null;
   /** Kanten, die vorwärts oder rückwärts befahrbar sind; nur auf ihnen tauchen Autos auf */
   private readonly drivable: number[] = [];
 
@@ -480,6 +534,7 @@ export class TrafficModel {
    * überall im Umkreis (beim ersten Mal und nach einem Sprung des Blickpunkts).
    */
   fill(count: number, cx: number, cz: number, clock: TrafficClock, ring = true, radius = MAX_RADIUS): void {
+    this.around = { x: cx, z: cz, radius };
     for (const car of this.cars) {
       const place = this.middle(car);
       if (Math.hypot(place.x - cx, place.z - cz) > LEAVE * radius) {
@@ -495,7 +550,7 @@ export class TrafficModel {
       this.cars.length = Math.max(0, count);
     }
     while (this.cars.length < count) {
-      const car: Car = { edge: 0, forward: true, s: 0, v: 0, factor: 0.88 + 0.12 * this.random(), next: 0, nextForward: true, paint: Math.floor(this.random() * PAINTS) };
+      const car: Car = { edge: 0, forward: true, s: 0, v: 0, factor: 0.88 + 0.12 * this.random(), next: 0, nextForward: true, paint: Math.floor(this.random() * PAINTS), kind: vehicleKind(this.random()) };
       if (!this.spawn(car, cx, cz, clock, ring, radius)) {
         return;
       }
@@ -503,7 +558,7 @@ export class TrafficModel {
     }
   }
 
-  /** Straßenkilometer im Umkreis, gewichtet wie beim Verteilen (Hauptstraßen dreifach) */
+  /** Straßenkilometer im Umkreis, gewichtet wie beim Verteilen (Haupt- und Kreisstraßen mehr) */
   weightedKm(cx: number, cz: number, radius: number): number {
     const g = this.graph;
     let metres = 0;
@@ -589,8 +644,8 @@ export class TrafficModel {
   }
 
   /**
-   * Alle Autos um dt Sekunden weiter. Jedes hält GAP Abstand zum Vordermann, auch über das Ende der Kante hinweg: Ist
-   * die nächste Kante an ihrem Anfang besetzt, wartet es am Knoten (wie an einer Einmündung).
+   * Alle Autos um dt Sekunden weiter. Auf derselben Kante hält jedes GAP Abstand zum Vordermann. Ist die nächste Kante
+   * an ihrem Anfang besetzt, bremst es bis auf CREEP und ordnet sich ein (siehe dort).
    */
   step(dt: number, clock: TrafficClock): void {
     const g = this.graph;
@@ -608,19 +663,21 @@ export class TrafficModel {
       // Vordermann: auf derselben Kante das nächste Auto davor, sonst das hinterste auf der nächsten Kante
       const lane = lanes.get(laneKey(car.edge, car.forward)) ?? [];
       const own = lane.indexOf(car);
-      let leader = lane[own + 1];
+      const leader = lane[own + 1];
+      let ahead = leader;
       let room = leader === undefined ? Infinity : leader.s - car.s - GAP;
-      if (leader === undefined) {
-        const following = lanes.get(laneKey(car.next, car.nextForward));
-        leader = following?.[0];
-        if (leader !== undefined && leader !== car) {
-          room = rest + leader.s - GAP;
+      if (ahead === undefined) {
+        const across = lanes.get(laneKey(car.next, car.nextForward))?.[0];
+        if (across !== undefined && across !== car) {
+          ahead = across;
+          room = rest + across.s - GAP;
         }
       }
-      if (leader !== undefined && leader !== car && room < Infinity) {
-        target = Math.min(target, Math.max(0, Math.min(leader.v + room * 0.5, Math.sqrt(Math.max(0, 2 * BRAKE * room)) + leader.v)));
+      if (ahead !== undefined) {
+        target = Math.min(target, Math.max(0, Math.min(ahead.v + room * 0.5, Math.sqrt(Math.max(0, 2 * BRAKE * room)) + ahead.v)));
       }
       car.v = target > car.v ? Math.min(target, car.v + ACCELERATE * dt) : Math.max(target, car.v - 2 * BRAKE * dt);
+      car.wait = car.v < 0.3 ? (car.wait ?? 0) + dt : 0;
       const before = car.s;
       car.s += car.v * dt;
       if (room < Infinity) {
@@ -645,6 +702,13 @@ export class TrafficModel {
         const next = chooseNext(g, car.edge, car.forward, this.random);
         car.next = next.edge;
         car.nextForward = next.forward;
+      }
+    }
+    const around = this.around;
+    for (const car of this.cars) {
+      if ((car.wait ?? 0) > STUCK * (2 - car.factor) && around !== null) {
+        this.spawn(car, around.x, around.z, clock, true, around.radius);
+        car.wait = 0;
       }
     }
   }

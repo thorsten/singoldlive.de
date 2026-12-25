@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BOTH, encodeTestRoads } from '../test/roads';
 import { FormatError } from './decode';
+import { WAYS } from './geometry/ground';
 import {
   canDrive,
   carCount,
@@ -14,8 +15,12 @@ import {
   LANE,
   DENSITY,
   LEAVE,
+  STUCK,
   LIVING_WEIGHT,
   loadRoads,
+  roadSurface,
+  vehicleKind,
+  VEHICLES,
   MAX_RADIUS,
   MIN_RADIUS,
   ROAD,
@@ -58,7 +63,7 @@ const cross = decodeRoads(
 );
 
 function car(edge: number, forward: boolean, s: number, v = 0): Car {
-  return { edge, forward, s, v, factor: 1, next: edge, nextForward: forward, paint: 0 };
+  return { edge, forward, s, v, factor: 1, next: edge, nextForward: forward, paint: 0, kind: 0 };
 }
 
 describe('decodeRoads', () => {
@@ -151,7 +156,7 @@ describe('speed limits', () => {
     expect(roadWeight(cross, 1)).toBeGreaterThan(roadWeight(cross, 0));
     expect(roadWeight(cross, 2)).toBe(LIVING_WEIGHT);
     const kinds = decodeRoads(encodeTestRoads([[0, 0], [10, 0]], [{ a: 0, b: 1, kind: 2 }]));
-    expect(roadWeight(kinds, 0)).toBe(2);
+    expect(roadWeight(kinds, 0)).toBe(1.5);
   });
 });
 
@@ -184,13 +189,35 @@ describe('chooseNext', () => {
   });
 });
 
+describe('vehicles', () => {
+  it('mixes cars, SUVs and vans by their shares', () => {
+    expect(VEHICLES.reduce((sum, v) => sum + v.share, 0)).toBeCloseTo(1);
+    expect(vehicleKind(0)).toBe(0);
+    expect(vehicleKind(0.7)).toBe(1);
+    expect(vehicleKind(0.95)).toBe(2);
+    expect(vehicleKind(1.5)).toBe(0);
+    const van = VEHICLES[2];
+    expect(van?.name).toBe('Transporter');
+    expect((van?.body[1] ?? 0) - (VEHICLES[0]?.body[1] ?? 0)).toBeGreaterThan(1);
+  });
+
+  it('puts the wheels on the drawn road, higher on main roads', () => {
+    expect(roadSurface(1)).toBe(WAYS[1]?.y);
+    expect(roadSurface(3)).toBe(WAYS[3]?.y);
+    expect(roadSurface(1)).toBeGreaterThan(roadSurface(3));
+    expect(roadSurface(99)).toBe(WAYS[3]?.y);
+    expect(carPlace(cross, car(1, true, 10), () => 0).y).toBe(WAYS[1]?.y);
+  });
+});
+
 describe('carPlace', () => {
   const flat = () => 2;
 
   it('keeps right of the centre line and faces the way it drives', () => {
     // Von West nach Ost: rechts ist Süden (+z)
     const east = carPlace(cross, car(0, true, 50), flat);
-    expect(east).toMatchObject({ x: -50, y: 2 });
+    // Boden 2 m, dazu die Fahrbahn einer Ortsstraße (geometry/ground.ts)
+    expect(east).toMatchObject({ x: -50, y: 2 + (WAYS[3]?.y ?? 0) });
     expect(east.z).toBeCloseTo(LANE);
     expect(east.yaw).toBeCloseTo(0);
     // Zurück nach Westen: rechts ist Norden
@@ -268,7 +295,7 @@ describe('TrafficModel', () => {
     // 60 Kanten zu je 100 m, alle Ortsstraßen
     expect(model.weightedKm(0, 0, 10_000)).toBeCloseTo(6);
     expect(model.weightedKm(0, 0, 60)).toBeCloseTo(0.4);
-    expect(new TrafficModel(cross).weightedKm(0, 0, 10_000)).toBeCloseTo(0.1 + 0.3 + 0.1 * LIVING_WEIGHT + 0.1 + 0.15);
+    expect(new TrafficModel(cross).weightedKm(0, 0, 10_000)).toBeCloseTo(0.1 + 0.1 * 2.25 + 0.1 * LIVING_WEIGHT + 0.1 + 0.15);
   });
 
   it('stops filling when there is no road near the view point', () => {
@@ -319,7 +346,7 @@ describe('TrafficModel', () => {
       ),
     );
     const model = new TrafficModel(lane, () => 0.5);
-    const c: Car = { edge: 0, forward: true, s: 0, v: 50 / 3.6, factor: 1, next: 1, nextForward: true, paint: 0 };
+    const c: Car = { edge: 0, forward: true, s: 0, v: 50 / 3.6, factor: 1, next: 1, nextForward: true, paint: 0, kind: 0 };
     model.cars.push(c);
     let atJunction = Infinity;
     for (let k = 0; k < 30 * 40 && c.edge === 0; k++) {
@@ -334,6 +361,50 @@ describe('TrafficModel', () => {
     }
     expect(c.edge).toBe(1);
     expect(c.forward).toBe(false);
+  });
+});
+
+describe('roundabout', () => {
+  // Selbst gebautes Beispiel: Kreisverkehr aus acht kurzen Einbahn-Kanten (Umfang rund 60 m), vier Zufahrten
+  const ring = (() => {
+    const nodes: [number, number][] = [];
+    for (let k = 0; k < 8; k++) {
+      nodes.push([Math.cos((k * Math.PI) / 4) * 10, Math.sin((k * Math.PI) / 4) * 10]);
+    }
+    for (let k = 0; k < 8; k += 2) {
+      nodes.push([Math.cos((k * Math.PI) / 4) * 150, Math.sin((k * Math.PI) / 4) * 150]);
+    }
+    const roads = [];
+    for (let k = 0; k < 8; k++) {
+      const a = k;
+      const b = (k + 1) % 8;
+      roads.push(a < b ? { a, b, flags: ROAD.forward } : { a: b, b: a, flags: ROAD.backward });
+    }
+    for (let k = 0; k < 4; k++) {
+      roads.push({ a: k * 2, b: 8 + k });
+    }
+    roads.sort((p, q) => p.a - q.a || p.b - q.b);
+    return decodeRoads(encodeTestRoads(nodes, roads));
+  })();
+
+  it('never locks up, even when it is full', () => {
+    const model = new TrafficModel(ring, seeded(9));
+    const clock = MONDAY(1035);
+    model.fill(40, 0, 0, clock, false, 300);
+    const travelled = new Map<Car, number>();
+    for (let k = 0; k < 30 * 120; k++) {
+      const before = model.cars.map((c) => c.s);
+      model.step(1 / 30, clock);
+      // Gezählt wird die letzte halbe Minute: Verklemmt sich der Ring, steht dann alles
+      if (k >= 30 * 90) {
+        model.cars.forEach((c, i) => travelled.set(c, (travelled.get(c) ?? 0) + Math.abs(c.s - (before[i] ?? 0))));
+      }
+    }
+    // Jedes Auto kommt vom Fleck (oder taucht nach einem Stau neu auf), keines steht länger als STUCK
+    for (const c of model.cars) {
+      expect(travelled.get(c) ?? 0).toBeGreaterThan(5);
+      expect(c.wait ?? 0).toBeLessThanOrEqual(STUCK * 2);
+    }
   });
 });
 

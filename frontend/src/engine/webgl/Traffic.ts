@@ -1,15 +1,16 @@
 /**
  * Autos zeichnen. Wo sie fahren, wie schnell und wie viele, rechnet engine/traffic.ts; hier stehen nur Karosserie und
- * Kabine, alle Autos zusammen in zwei Zeichenaufrufen (InstancedMesh), bei Dunkelheit ein dritter für die Lichter.
+ * Kabine, alle Fahrzeuge (Pkw, SUV, Transporter: traffic.ts VEHICLES) zusammen in zwei Zeichenaufrufen (InstancedMesh),
+ * bei Dunkelheit ein dritter für die Lichter.
  * Lack in üblichen Autofarben, ohne Marken.
  * Sie rücken mit eigener, gedrosselter Bildrate vor (wie Regen und Schnee, sky.ts) und nur, wenn die Kamera nah genug
  * ist; mit prefers-reduced-motion stehen sie. Wie Engine.ts von der Abdeckung ausgenommen und mit Playwright geprüft
  * (docs/DECISIONS.md).
  */
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, Points, PointsMaterial, type Scene, type Vector3 } from 'three';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, Points, PointsMaterial, Quaternion, Vector3, type Scene } from 'three';
 import { FLAT, type HeightAt } from '../groundModel';
 import type { QualityLevel } from '../quality';
-import { carCount, carPlace, PAINTS, TRAFFIC, trafficClock, TrafficModel, viewRadius, VISIBLE_DISTANCE, type RoadGraph } from '../traffic';
+import { carCount, carPlace, PAINTS, TRAFFIC, VEHICLES, trafficClock, TrafficModel, viewRadius, VISIBLE_DISTANCE, type RoadGraph } from '../traffic';
 
 /** Weiß, Silber, Grau, Schwarz, Dunkelblau, Dunkelrot, Graugrün: wie auf deutschen Straßen, keine Farben der Seite */
 const PAINT = ['#F1F2F4', '#B8BDC6', '#7B818C', '#26292F', '#2E466F', '#7E2C2C', '#5D6A5B'];
@@ -24,10 +25,23 @@ const LIGHTS_FROM = 0.2;
 
 const HEADLIGHT = new Color('#FFF1C4');
 const TAILLIGHT = new Color('#E8382E');
-/** Lichter je Auto: Scheinwerfer vorn, Rücklicht hinten, je als ein Lichtpunkt (von weitem verschmelzen die Paare) */
-const FRONT = 2.4;
-const REAR = -2.35;
-const LAMP_HEIGHT = 1.1;
+/** Je Fahrzeugart: Karosserie und Kabine als Verschiebung und Streckung des Einheitswürfels (Fahrzeug längs x) */
+const SHAPES = VEHICLES.map((vehicle) => ({
+  body: new Matrix4().compose(
+    new Vector3(0, (vehicle.body[0] + vehicle.body[1]) / 2, 0),
+    new Quaternion(),
+    new Vector3(vehicle.length, vehicle.body[1] - vehicle.body[0], vehicle.width),
+  ),
+  cabin: new Matrix4().compose(
+    new Vector3(vehicle.cabin.dx, (vehicle.cabin.y[0] + vehicle.cabin.y[1]) / 2, 0),
+    new Quaternion(),
+    new Vector3(vehicle.cabin.length, vehicle.cabin.y[1] - vehicle.cabin.y[0], vehicle.cabin.width),
+  ),
+  // Lichter: Scheinwerfer vorn, Rücklicht hinten, je ein Lichtpunkt (von weitem verschmelzen die Paare)
+  front: vehicle.length / 2 + 0.05,
+  rear: -vehicle.length / 2 - 0.05,
+  lamps: vehicle.lamps,
+}));
 
 /**
  * Weicher, runder Lichtschein (wie die Laternen im Entwurf), aufaddiert über dem Bild. Feste Größe in Pixeln: Von weitem
@@ -52,8 +66,8 @@ function glowTexture(): CanvasTexture {
 export class Traffic {
   private model: TrafficModel | null = null;
   private height: HeightAt = FLAT;
-  private readonly bodyGeometry = new BoxGeometry(4.6, 1.1, 2).translate(0, 1, 0);
-  private readonly cabinGeometry = new BoxGeometry(2.4, 0.95, 1.8).translate(-0.2, 1.95, 0);
+  private readonly bodyGeometry = new BoxGeometry(1, 1, 1);
+  private readonly cabinGeometry = new BoxGeometry(1, 1, 1);
   private readonly bodyMaterial = new MeshStandardMaterial({ roughness: 0.35 });
   private readonly cabinMaterial = new MeshStandardMaterial({ color: '#33456B', roughness: 0.2 });
   private readonly limit = Math.max(...Object.values(TRAFFIC).map((t) => t.cars));
@@ -184,17 +198,21 @@ export class Traffic {
     const matrix = new Matrix4();
     model.cars.forEach((car, k) => {
       const place = carPlace(model.graph, car, this.height);
+      const shape = SHAPES[car.kind] ?? SHAPES[0];
+      if (shape === undefined) {
+        return;
+      }
       this.dummy.position.set(place.x, place.y, place.z);
       this.dummy.rotation.set(0, place.yaw, 0);
       this.dummy.updateMatrix();
-      matrix.copy(this.dummy.matrix);
-      this.bodies.setMatrixAt(k, matrix);
-      this.cabins.setMatrixAt(k, matrix);
+      this.bodies.setMatrixAt(k, matrix.multiplyMatrices(this.dummy.matrix, shape.body));
+      this.cabins.setMatrixAt(k, matrix.multiplyMatrices(this.dummy.matrix, shape.cabin));
       this.bodies.setColorAt(k, this.paint.set(PAINT[car.paint] ?? '#B8BDC6'));
       // Vorn und hinten entlang der Fahrtrichtung: yaw = −atan2(uz, ux), also ux = cos(yaw), uz = −sin(yaw)
       const ux = Math.cos(place.yaw);
       const uz = -Math.sin(place.yaw);
-      this.lightPositions.set([place.x + ux * FRONT, place.y + LAMP_HEIGHT, place.z + uz * FRONT, place.x + ux * REAR, place.y + LAMP_HEIGHT, place.z + uz * REAR], k * 6);
+      const y = place.y + shape.lamps;
+      this.lightPositions.set([place.x + ux * shape.front, y, place.z + uz * shape.front, place.x + ux * shape.rear, y, place.z + uz * shape.rear], k * 6);
     });
     for (const mesh of [this.bodies, this.cabins]) {
       mesh.count = model.cars.length;
