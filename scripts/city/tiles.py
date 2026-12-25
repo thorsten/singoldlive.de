@@ -7,6 +7,7 @@ edges, so that a tile can be dropped without leaving geometry of its neighbours 
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from shapely.geometry import LineString, Polygon, box
@@ -17,6 +18,7 @@ from shapely.strtree import STRtree
 from .binary import Reader, Writer, header, iter_sections, read_header, section
 from .geo import STEPS_PER_METRE, TILE_SIZE, Extent, quantize, tile_of, tile_range
 from .scene import AREA_KINDS, Building, Scene, WayLine
+from .underpass import Underpass
 
 Tile = tuple[int, int]
 
@@ -30,6 +32,8 @@ SECTION_TREES = 6
 SECTION_SILOS = 7
 SECTION_CHIMNEYS = 8
 SECTION_TRAINS = 9
+#: Roads under railway bridges in ``trains.bin`` (scripts/city/underpass.py)
+SECTION_UNDERPASSES = 14
 
 #: Building kind codes: house, garage, industrial/large, apartments, church, station, roof only, water tower.
 BUILDING_KINDS: dict[str, int] = {'h': 1, 'g': 2, 'i': 3, 'w': 4, 'k': 5, 'b': 6, 'o': 7, 't': 8}
@@ -255,12 +259,22 @@ def encode_osm(tile: Tile, c: TileContent) -> bytes:
     return b''.join(parts)
 
 
-def encode_trains(trains: list[list[tuple[int, int]]]) -> bytes:
-    """Encode the train paths (global OSM file with tile index ``(0, 0)``, i.e. relative to the origin)."""
+def encode_trains(trains: list[list[tuple[int, int]]], underpasses: Sequence[Underpass] = ()) -> bytes:
+    """Encode the train paths (global OSM file with tile index ``(0, 0)``, i.e. relative to the origin), then the roads
+    under railway bridges: clearance, crossing point and the road on both sides (``FORMAT.md``)."""
     out = Writer()
     for path in trains:
         out.polyline(path)
-    return header('osm', (0, 0)) + section(SECTION_TRAINS, len(trains), out.bytes())
+    data = header('osm', (0, 0)) + section(SECTION_TRAINS, len(trains), out.bytes())
+    if underpasses:
+        below = Writer()
+        for underpass in underpasses:
+            below.uvar(underpass.clearance)
+            below.svar(underpass.crossing[0])
+            below.svar(underpass.crossing[1])
+            below.polyline(underpass.line, underpass.crossing)
+        data += section(SECTION_UNDERPASSES, len(underpasses), below.bytes())
+    return data
 
 
 def encode_water(ways: list[WayLine]) -> bytes:
@@ -361,6 +375,13 @@ def decode_tile(data: bytes) -> dict[str, object]:
             out['chimneys'] = [(ox + r.svar(), oz + r.svar()) for _ in range(count)]
         elif kind == SECTION_TRAINS:
             out['trains'] = [r.polyline(origin) for _ in range(count)]
+        elif kind == SECTION_UNDERPASSES:
+            underpasses = []
+            for _ in range(count):
+                clearance = r.uvar()
+                crossing = (ox + r.svar(), oz + r.svar())
+                underpasses.append({'clearance': clearance, 'crossing': crossing, 'line': r.polyline(crossing)})
+            out['underpasses'] = underpasses
         else:
             raise ValueError(f'unknown section type {kind}')
         if not r.at_end():

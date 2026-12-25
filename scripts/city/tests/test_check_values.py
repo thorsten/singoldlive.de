@@ -101,8 +101,10 @@ def test_lod2_buildings_in_all_six_tiles() -> None:
 
 
 def test_lod2_buildings_in_extent(stats: dict[str, int], lod2_tiles: list[dict[str, object]]) -> None:
-    assert stats['lod2_in_extent'] == 9_426
-    assert sum(len(t['buildings']) for t in lod2_tiles) == 9_426
+    # Ohne das Brückenbauwerk über der Taubentalstraße (webgl/Bridges.ts zeichnet die Brücke), 25.12.2026
+    assert stats['lod2_in_extent'] + stats['lod2_bridges_skipped'] == 9_426
+    assert stats['lod2_bridges_skipped'] == 1
+    assert sum(len(t['buildings']) for t in lod2_tiles) == 9_425  # 9 426 ohne das Brückenbauwerk über der Taubentalstraße
 
 
 def test_osm_only_buildings(stats: dict[str, int], result: build.BuildResult) -> None:

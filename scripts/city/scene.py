@@ -33,10 +33,14 @@ from shapely.strtree import STRtree
 from .geo import EXTENT, Extent, quantize
 from .lod2 import Lod2Building
 from .osm import OsmData, Relation, Tags, Way
+from .underpass import Underpass, find_underpasses
 
 SEED = 4
 
 Point2 = tuple[float, float]
+
+#: ALKIS function of a bridge structure in the LoD2 models
+BRIDGE_FUNCTION = '53001_1800'
 
 #: Way widths in metres by ``highway`` value (prototype ``BR``).
 HIGHWAY_WIDTH: dict[str, float] = {
@@ -138,6 +142,8 @@ class Scene:
     trees: list[tuple[int, int, int]] = field(default_factory=list)
     silos: list[tuple[int, int, int]] = field(default_factory=list)
     chimneys: list[tuple[int, int]] = field(default_factory=list)
+    #: Roads under railway bridges (underpass.py), written to trains.bin
+    underpasses: list[Underpass] = field(default_factory=list)
     stats: dict[str, int] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
 
@@ -446,11 +452,12 @@ class SceneBuilder:
         osm_outlines: list[Polygon],
         address_points: list[tuple[Point, Tags]],
     ) -> tuple[list[Building], list[Polygon]]:
-        models = [
-            b
-            for b in self.lod2
-            if self.field.contains(b.footprint.centroid) and b.footprint.area > 6 and b.height > 1
-        ]
+        # Brückenbauwerke (ALKIS 53001_1800) über Unterführungen zeichnet der Browser als Bahnbrücke (webgl/Bridges.ts);
+        # als Haus gezeichnet lag dort ein Block quer über den Gleisen (Taubentalstraße)
+        crossings = [Point(u.crossing[0] / 10, u.crossing[1] / 10) for u in self.scene.underpasses]
+        candidates = [b for b in self.lod2 if self.field.contains(b.footprint.centroid) and b.footprint.area > 6 and b.height > 1]
+        models = [b for b in candidates if not (b.function == BRIDGE_FUNCTION and any(b.footprint.distance(c) < 15 for c in crossings))]
+        self.scene.stats['lod2_bridges_skipped'] = len(candidates) - len(models)
         self.scene.stats['lod2_in_extent'] = len(models)
         tree = STRtree([b.footprint for b in models])
         osm_address: dict[int, tuple[str, str]] = {}
@@ -595,13 +602,16 @@ class SceneBuilder:
         ]
 
     def _ways(self) -> None:
+        # Straßen mit tunnel=yes unter der Bahn sind offene Unterführungen: Der Browser senkt dort den Boden
+        open_tunnels = {underpass.way for underpass in self.scene.underpasses}
+        self.scene.stats['underpasses'] = len(self.scene.underpasses)
         for way in self.osm.ways:
             tags = way.tags
             highway = tags.get('highway')
             points = self.points(way)
             if (
                 len(points) < 2
-                or tags.get('tunnel') in ('yes', 'building_passage')
+                or (tags.get('tunnel') in ('yes', 'building_passage') and way.id not in open_tunnels)
                 or tags.get('area') == 'yes'
                 or tags.get('indoor')
                 or tags.get('level') == '-1'
@@ -759,6 +769,7 @@ class SceneBuilder:
 
     def build(self) -> Scene:
         """Run all steps in the prototype's order (the order of random numbers matters)."""
+        self.scene.underpasses = find_underpasses(self.osm)
         osm_buildings, outlines, address_points = self._osm_buildings()
         buildings, footprints = self._lod2_buildings(osm_buildings, outlines, address_points)
         self.scene.buildings = buildings

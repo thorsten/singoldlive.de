@@ -21,9 +21,9 @@ gegeneinander.
 | `manifest.json`              | Version, Prüfsummen, Grenzen, Kacheln, Lizenzen, Startblick | beides, je Datei getrennt ausgewiesen |
 | `lod2/x{i}z{j}.bin`          | LoD2-Gebäude einer Kachel                             | CC BY 4.0  |
 | `osm/x{i}z{j}.bin`           | OSM-Gebäude, Flächen, Wege, Bahnsteige, Bäume, Silos, Schlote einer Kachel | ODbL 1.0 |
-| `osm/trains.bin`             | die zwei Zugwege (Süd–Nord und zurück), ganze Stadt    | ODbL 1.0   |
+| `osm/trains.bin`             | die zwei Zugwege (Süd–Nord und zurück) und die Straßen unter Bahnbrücken, ganze Stadt | ODbL 1.0   |
 | `osm/water.bin`              | Wasserläufe der ganzen Stadt, ungeschnitten und in Fließrichtung (Abschnitt Wege, nur Art 8); für das Gelände | ODbL 1.0 |
-| `terrain/lod2-terrain.dat`   | Höhenraster (10 m) aus den Bodenhöhen der LoD2-Gebäude und Bodenhöhe je Gebäude; Aufbau in `terrain.py`, im Manifest unter `terrain` | CC BY 4.0 |
+| `terrain/lod2-terrain.dat`   | Höhenraster (10 m) aus dem Geländemodell DGM1, wo seine Kacheln reichen, sonst aus den Bodenhöhen der LoD2-Gebäude, und Bodenhöhe je Gebäude; Aufbau in `terrain.py` (Version 2: je Zeile Differenzen), im Manifest unter `terrain` | CC BY 4.0 |
 | `osm/paths.bin`              | Wegenetz für Wege zu Fuß und mit dem Rad, ganze Stadt; lädt erst mit der Routenplanung | ODbL 1.0 |
 | `osm/roads.bin`              | Straßennetz für die gezeichneten Autos, ganze Stadt; lädt nach dem ersten vollständigen Bild | ODbL 1.0 |
 | `addresses-lod2.json`        | amtliche Adressen aus LoD2 (xAL)                      | CC BY 4.0  |
@@ -72,6 +72,7 @@ Unbekannte Typen lassen sich über die Länge überspringen. Leere Abschnitte we
 | 7   | Silos              | `svar x`, `svar z` (zum Kachelursprung), `uvar Radius`                                                |
 | 8   | Schlote            | `svar x`, `svar z` (zum Kachelursprung)                                                               |
 | 9   | Zugwege            | Linienzug zum Nullpunkt; Eintrag 0 fährt von Süden nach Norden, Eintrag 1 zurück                       |
+| 14  | Unterführungen     | nur `trains.bin`: `uvar lichte Höhe` (Dezimeter), `svar x`, `svar z` der Kreuzung, Linienzug der Straße (bis 120 m je Seite) mit Bezugspunkt Kreuzung; gebaut von `underpass.py` |
 
 Höhe, Radius und Größe sind ebenfalls Dezimeter. Gebäude, Bäume, Silos und Schlote gehören zur Kachel ihres
 Ankerpunkts (Gebäude: `representative_point` des Grundrisses) und können über den Kachelrand ragen. Flächen,
