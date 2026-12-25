@@ -48,7 +48,10 @@ export function MethodologyPage() {
           </tr>
         </tbody>
       </table>
-      <p>Autos und Menschen im Bild sind Dekoration. Ihre Menge ändert sich nie so, dass sie wie eine Messung wirkt.</p>
+      <p>
+        Autos und Menschen im Bild sind Dekoration. Ihre Menge ändert sich nie so, dass sie wie eine Messung wirkt: Wie viele
+        Autos fahren, folgt einer festen Kurve über den Tag (Abschnitt „Autos“), nicht einer Zählung.
+      </p>
       <p>
         Die Schilder über Supermärkten, Schulen, Bädern und Sporthallen tragen die Namen aus OpenStreetMap, unverändert und
         als reiner Text. Ein Schild steht an der Stelle, an der der Ort dort eingetragen ist. Fehlt ein Ort, fehlt er in
@@ -194,6 +197,26 @@ export function MethodologyPage() {
         fahren die Züge auf dem östlichen Gleis 3, Richtung Süden auf dem westlichen Gleis 1; maßgeblich ist das Gleis aus den
         Daten. Ausgefallene Züge fahren nicht. Enthalten sind nur Züge, die in Schwabmünchen halten, keine Durchfahrten und
         keine Güterzüge.
+      </p>
+
+      <h2>Autos</h2>
+      <p>
+        Die Autos sind gezeichnet. Es gibt keine Verkehrszählung dahinter, und die Menge hängt an keinem Wert dieser Seite.
+        Werktags fahren morgens gegen Viertel nach sieben und abends gegen Viertel nach fünf die meisten, nachts nur
+        wenige. Am Wochenende gibt es keinen Berufsverkehr. Wie viele es zur Spitze sind, ist gesetzt: 14 je Kilometer
+        Ortsstraße um den Blick, auf Hauptstraßen mehr, und je nach Bildqualität höchstens 50, 110 oder 160.
+      </p>
+      <p>
+        Wo sie fahren und wie schnell, steht in OpenStreetMap. Sie fahren nur auf öffentlichen Straßen, nicht auf
+        Zufahrten, Parkplätzen oder Feldwegen. Einbahnstraßen befahren sie nur in ihrer Richtung, und sie halten sich
+        rechts. Ist eine Höchstgeschwindigkeit eingetragen, gilt sie, sonst 50 km/h. In Tempo-30-Zonen fahren sie also 30,
+        und ein zeitweises Tempo 30 (etwa werktags von 7 bis 17 Uhr) gilt nur in dieser Zeit. In verkehrsberuhigten
+        Bereichen („Spielstraßen“) fahren sie Schritttempo, hier 7 km/h, und nur selten hinein. Vor einer langsameren
+        Straße bremsen sie ab und halten Abstand zum Vordermann. Ampeln, Vorfahrt und Parken sind nicht nachgebildet.
+      </p>
+      <p>
+        Bei Dunkelheit fahren sie mit Licht. Wer im Betriebssystem weniger Bewegung eingestellt hat, sieht sie stehen.
+        Von weit oben sind sie nicht zu sehen.
       </p>
 
       <h2>Solar</h2>

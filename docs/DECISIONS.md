@@ -1338,3 +1338,45 @@ fragt zusätzlich `/api/meta` ab.
 - Das Standbild bleibt ein Sommerbild; ein zweites für Winter oder Nacht wären je 54 und 178 kB mehr im Repository.
 - „Ladesäulen“ in der Werteleiste fliegt zu einem festen Blick aus dem Entwurf (`PLACES.charging`), an dem keine
   Ladesäule eingezeichnet ist. Nicht Teil dieses Auftrags; Vorschlag: alle Standorte aus `/api/live` ins Bild nehmen.
+
+## Autos (Auftrag vom 25.12.2026)
+
+Auftrag des Betreibers: Autos fahren lassen, morgens und abends mehr, 30er-Zonen und Spielstraßen beachten.
+
+- **Dekoration, keine Messung.** Es gibt keine frei nutzbare Verkehrszählung für die Stadt (Phase 9: B17). Die Menge
+  folgt einer festen Tageskurve in `engine/traffic.ts` (werktags Spitzen um 7:15 und 17:15, nachts 6 %, am Wochenende
+  ohne Berufsverkehr, höchstens 55 %), multipliziert mit gesetzten 14 Autos je gewichtetem Straßenkilometer im Umkreis
+  des Blicks. Abschnitt 5 verlangt, dass die Menge nie wie eine Messung wirkt; die Kurve hängt deshalb an keinem Wert
+  aus `/api/live`, und `/methodik` nennt sie als gesetzt. Die Uhr ist die von Schwabmünchen (`hours/berlinTime.ts`),
+  nicht die des Geräts.
+- **Eigenes Straßennetz statt `paths.bin`.** Das Wegenetz ist für Fuß und Rad gebaut (Zugang, Belag, Licht), lädt erst
+  mit der Routenplanung und hat 128 kB. `osm/roads.bin` (`scripts/city/roads.py`) hat nur, was Autos brauchen: 927
+  Kanten, 17,6 kB nach gzip, nach dem ersten vollständigen Bild geladen (Start und Lighthouse bleiben unberührt).
+  `service` fehlt: 1 621 der 2 323 Zufahrten sind privat, der Rest sind Parkplätze und Hofeinfahrten, auf denen
+  fahrende Autos falsch aussähen.
+- **Tempo.** `maxspeed` je Richtung, sonst 50 km/h (StVO § 3 innerorts; der Auszug endet kurz hinter dem Ortsschild,
+  die Landstraßen dort tragen ihre 70 oder 100). Verkehrsberuhigte Bereiche (`living_street`, 70 Wege) fahren 7 km/h:
+  Die StVO sagt „Schrittgeschwindigkeit“ ohne Zahl, 4 bis 7 km/h sind die übliche Lesart; 7 sieht im Bild nicht nach
+  Stillstand aus. Autos biegen nur selten hinein (Gewicht 0,3 gegenüber 1 für Ortsstraßen, 2 für Kreis-, 3 für
+  Hauptstraßen). Die fünf Wege mit `maxspeed:conditional=30 @ (07:00-17:00)` haben ihr Tempo 30 nur in dieser Zeit.
+  Andere Bedingungen (Nässe, Gewicht) werden nicht gelesen.
+- **Fahren.** Jedes Auto hält Abstand zum Vordermann, auch über eine Kreuzung hinweg (es wartet am Knoten, wenn die
+  nächste Straße an ihrem Anfang besetzt ist), bremst vor einer langsameren Straße mit 2,5 m/s² und fährt mit 88 bis
+  100 % des erlaubten Tempos. Abbiegen nach Straßengewicht, geradeaus lieber, nie gegen die Einbahn, wenden nur am Ende.
+  Ampeln, Vorfahrt und Parken sind nicht nachgebildet (steht auf `/methodik`).
+- **Nur um den Blick.** Autos fahren im Umkreis des Blickpunkts (so groß wie der Abstand der Kamera, 250 bis 900 m);
+  wer zu weit wegfährt, taucht am Rand neu auf. Springt der Blick oder ändert sich der Umkreis beim Zoomen um mehr als
+  30 %, wird neu verteilt. Weiter als 1 600 m entfernt sind Autos kleiner als ein Pixel und werden weder gezeichnet
+  noch gerechnet. Erster Versuch mit festen 700 m und fester Zahl: Im Bild war kaum ein Auto, weil sie sich auf einen
+  Ring außerhalb verteilten.
+- **Zeichnen und Bildrate.** Karosserie und Kabine als zwei `InstancedMesh`, bei Dunkelheit (Nachtlicht wie die
+  Fenster) Scheinwerfer und Rücklichter als Lichtpunkte fester Pixelgröße in einem dritten Aufruf; als Quader waren sie
+  von weitem unsichtbar. Die Autos rücken wie Regen und Schnee mit eigener Bildrate vor (15 Bilder/s auf „niedrig“,
+  sonst 30); diese Bilder zählen nicht für die Qualitätsstufe. Solange Autos im Bild sind, zeichnet die Seite also
+  auch ohne Bedienung 15 bis 30 Bilder je Sekunde; im Hintergrund (verborgener Tab) und von weit oben nicht. Mit
+  `prefers-reduced-motion` stehen sie.
+- **Lack** in üblichen Autofarben (weiß, silber, grau, schwarz, dunkelblau, dunkelrot, graugrün), keine Farben der
+  Seite: Rot und Grün tragen dort Bedeutung (Ladesäulen, Verspätung).
+- **Ausnahme von der Abdeckung:** `webgl/Traffic.ts` wie die übrigen Zeichenklassen; geprüft mit `e2e/cars.spec.ts`
+  (Autos erscheinen, von weit oben weg, kaputtes Netz ohne Fehler).
+- **Offen:** „Menschen“ stehen auf `/methodik` unter „Gezeichnet“, sind aber noch nicht im Bild (Punkt in Phase 9).

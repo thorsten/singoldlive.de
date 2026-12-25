@@ -115,6 +115,9 @@ OSM + LoD2 ─► scripts/city ─► public/city/*.bin (statisch, versioniert) 
   nur an Kreuzungen und Enden, je Kante Länge, Straßenname, Klasse, Belag, Licht, Treppe, Unterführung oder Brücke,
   Bahnübergang, Einbahn fürs Rad und Zugang (`access`, `foot`, `bicycle`). Höchstens 100 kB nach gzip, geladen erst
   mit der Routenplanung. Private Zufahrten nur als Anfang oder Ende einer Route.
+- Straßennetz für die gezeichneten Autos (`public/city/osm/roads.bin`): öffentliche Straßen ohne Zufahrten und
+  Parkplätze, Einbahn, Tempo aus `maxspeed` (sonst 50), verkehrsberuhigte Bereiche, zeitweises Tempo aus
+  `maxspeed:conditional`. Höchstens 30 kB nach gzip, geladen nach dem ersten vollständigen Bild.
 - ODbL. Footer: „© OpenStreetMap-Mitwirkende“ mit Link. Die daraus erzeugten Kartendateien stehen ebenfalls unter
   ODbL und werden so gekennzeichnet zum Herunterladen angeboten.
 
@@ -501,6 +504,12 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [ ] Notdienstsuche der Apotheken: Adresse und Nummer auf der offiziellen Seite prüfen und eintragen (Betreiber)
 - [ ] Busse in Bewegung und Abfahrtszeiten, wenn der AVV Echtzeitdaten mit passender Lizenz anbietet; reine
       Fahrplanfahrten wären als solche zu kennzeichnen
+- [x] Autos als Dekoration (Auftrag vom 25.12.2026): Straßennetz aus OpenStreetMap (`osm/roads.bin`,
+      `scripts/city/roads.py`) mit Einbahnstraßen, Tempo aus `maxspeed` (30er-Zonen), Schritttempo in
+      verkehrsberuhigten Bereichen und zeitweisem Tempo 30; feste Tageskurve mit Berufsverkehr morgens und abends;
+      Licht bei Dunkelheit; `/methodik`, Prüfgrößen (927 Kanten, 90,2 km, davon 34,4 km Tempo 30 und 5,7 km
+      verkehrsberuhigt)
+- [ ] Menschen als Dekoration (stehen auf `/methodik` unter „Gezeichnet“, sind aber noch nicht im Bild)
 - [ ] Verkehr auf der B17, falls eine frei nutzbare Quelle gefunden wird
 - [ ] Zeitraffer: der letzte Tag in 30 Sekunden aus `live_metric` und `event`
 
