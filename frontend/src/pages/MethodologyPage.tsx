@@ -244,14 +244,17 @@ export function MethodologyPage() {
       <h2>Gelände</h2>
       <p>
         Die Stadt steht auf ihrem Gelände, im Maßstab 1:1 und ohne Überhöhung. Von der Singold nach Osten steigt der Boden um
-        rund zehn Meter. Die Höhen stammen aus den amtlichen Bodenhöhen der Gebäude (3D-Gebäudemodelle der Bayerischen
-        Vermessungsverwaltung, CC BY 4.0, bearbeitet): Jedes amtliche Gebäude steht auf seiner eigenen Bodenhöhe. Dazwischen
-        ist der Boden berechnet, auf einem Raster von zehn Metern aus den vier nächsten Gebäuden. Wo keine Häuser stehen, an
-        Wiesen, an der Singold und an den Gleisen, ist er deshalb ungenau; ein Flussbett ist nicht vermessen.
+        rund zehn Meter. Die Höhen stammen aus dem Digitalen Geländemodell (DGM1) der Bayerischen Vermessungsverwaltung
+        (CC BY 4.0, bearbeitet): gemessen im Meterraster, hier als Mittel über fünf mal fünf Meter auf ein Raster von zehn
+        Metern gebracht und leicht geglättet. Am Rand der Stadt, wo keine Kachel des Modells vorliegt, ist der Boden aus den
+        amtlichen Bodenhöhen der Gebäude berechnet und ungenau. Jedes amtliche Gebäude steht auf seiner eigenen Bodenhöhe
+        aus den 3D-Gebäudemodellen.
       </p>
       <p>
         Zwei Dinge sind zusätzlich gerechnet, nicht gemessen: Die Gleise liegen auf einer geglätteten Höhe, die höchstens 1 %
-        steigt, und das Gelände daneben schließt daran an. Bäche und die Singold fließen nie bergauf und liegen quer
+        steigt, und das Gelände daneben schließt daran an. Wo eine Straße unter einer Bahnbrücke durchführt, ist der Boden
+        so weit abgesenkt, dass die eingetragene Durchfahrtshöhe frei bleibt (sonst 4,5 Meter), mit Rampen von höchstens
+        7 %; die Brücke darüber ist gezeichnet. Bäche und die Singold fließen nie bergauf und liegen quer
         waagerecht. Wo der Boden auf zehn Zentimeter eben ist, ist er zu größeren Flächen zusammengefasst; dort weicht er
         höchstens 20 Zentimeter vom Raster ab. Züge, Bahnsteige, Ladesäulen, Schilder, „Mein Haus“ und Wege stehen auf
         diesem Boden.

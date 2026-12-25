@@ -1393,3 +1393,43 @@ Auftrag des Betreibers: Autos fahren lassen, morgens und abends mehr, 30er-Zonen
     Fahrradstraßen tragen `motor_vehicle=yes` (Kfz frei). Geometrisch liegen 99 % der Fahrspuren auf gezeichneten
     Fahrbahnen; Ausnahmen am Stadtrand, wo keine Kachel liegt, und einzelne Punkte an Kreuzungen. Die Stelle aus der
     Rückmeldung ist noch nicht gefunden (offen, Betreiber fragen).
+
+## Gewerbeflächen, Bahnbrücken und Geländemodell DGM1 (Rückmeldung vom 25.12.2026)
+
+Rückmeldung des Betreibers: An der Taubentalstraße und an der Südostspange gehen die Gleise auf Brücken über die
+Straße, gezeichnet waren eine Straßenbrücke über den Gleisen bzw. ein Bahnübergang. Häuser passten nicht zum Gelände,
+Gewerbegebiete hatten grauen Boden. Entscheidungen des Betreibers am selben Tag: Unterführungen öffnen (hebt
+„Unterführungen bleiben geschlossen“ im Abschnitt „Gelände für alle“ für Straßen auf), Höhen aus DGM1.
+
+- **Gewerbeflächen.** `landuse=industrial`, `commercial`, `retail` haben keine eigene Fläche mehr (wie Wohngebiete).
+  OpenStreetMap umfasst damit das ganze Gelände samt Rasen; grau sah alles nach Asphalt aus. Parkplätze, Wege und
+  Gebäude bleiben.
+- **Unterführungen aus den Daten.** OpenStreetMap trägt die Brücke am Gleis ein (`railway=rail bridge=yes layer=1`),
+  die Straße darunter hat oft nichts (Taubentalstraße nur `maxheight=3.3`, Südostspange gar nichts).
+  `scripts/city/underpass.py` findet deshalb Straßen, die eine Bahnbrücke ohne gemeinsamen Knoten kreuzen, dazu
+  Kfz-Straßen mit `tunnel=yes` unter einem Gleis (Holzheystraße, eine Kreisstraße; sie fehlten bisher ganz).
+  Fußgängertunnel bleiben Tunnel. Ergebnis: vier Unterführungen, als Abschnitt 14 in `osm/trains.bin` (Kreuzung,
+  lichte Höhe aus `maxheight`, sonst 4,5 m, Straße 120 m je Seite).
+- **Einschnitt im Browser.** `groundModel.ts` senkt nach der Formung der Gleise den Boden entlang der Straße so weit,
+  dass unter der 1,2 m dicken Brücke die lichte Höhe über der Fahrbahn frei bleibt, mit höchstens 7 % Rampe; die Brücke
+  reicht entlang des Gleises so weit wie der Einschnitt (bei schräger Kreuzung länger, Südostspange). Dort fehlen
+  Gleisbett und Schienen der Kacheln; `webgl/Bridges.ts` zeichnet Platte, Widerlager und Schienen. Züge fahren auf dem
+  Höheren aus Boden und Gleishöhe, also über die Brücke. Das LoD2-Bauwerk „Brücke“ (ALKIS `53001_1800`) an einer
+  Unterführung wird nicht mehr als Haus gezeichnet (an der Taubentalstraße ein 5,2 m hoher Block über den Gleisen).
+  Bekannte Grenze: Die Brücke trägt die zwei Hauptgleise; Abstellgleise daneben (Holzheystraße) enden an ihrem Rand.
+  Bäche unter der Bahn bleiben geschlossen.
+- **DGM1.** Die Kacheln (1 km, GeoTIFF, 1 m, ETRS89/UTM 32) liegen in `data/raw/dgm1/` (nicht versioniert) und
+  gehören für die CI auf den Branch `daten-lod2` unter `dgm1/` (`build-city.yml` holt sie, `make city` nimmt sie mit).
+  Gelesen ohne neue Abhängigkeit (`scripts/city/dgm.py`, numpy; 14 der 20 Kacheln sind LZW-komprimiert, dafür ein
+  eigener Dekoder nach TIFF 6.0). Je Rasterknoten (10 m) das Mittel der 5 × 5 m darum, dann leicht geglättet wie bisher.
+  165 000 von 193 000 Knoten kommen aus DGM1, der Rest (Rand des Rasters außerhalb der Kacheln) aus den Hausböden.
+  Gebäude stehen weiter auf ihrer amtlichen LoD2-Bodenhöhe; die liegt im Mittel 10 cm unter DGM1, bei 407 von 9 725
+  Häusern mehr als 1 m (meist am Hang: LoD2 nimmt die tiefste Ecke). Lizenz und Quellenangabe wie LoD2 (CC BY 4.0,
+  Bayerische Vermessungsverwaltung); das Manifest nennt unter `terrain` Quelle und Kacheln mit Prüfsummen.
+- **Größe.** DGM1 ist rauer als das aus Häusern gemittelte Raster: 127,6 kB nach gzip statt 77,7 kB, erlaubt sind
+  100 kB. Version 2 des Rasters speichert je Zeile Differenzen zum Knoten davor; mit dem Glätten 87,4 kB. Auf 2 dm
+  runden wäre ähnlich klein, gäbe aber Stufen im Gelände.
+- **Offen:** Die 1-m-Daten zeigen an den Unterführungen 3 bis 4 m tiefe Einschnitte, das 10-m-Raster nur einen Teil;
+  den Rest ergänzt die Absenkung nach lichter Höhe. Die Datei behält den Namen `lod2-terrain.dat`, obwohl sie jetzt
+  vor allem DGM1 enthält (Umbenennen träfe Manifest, Service Worker und Tests).
+
