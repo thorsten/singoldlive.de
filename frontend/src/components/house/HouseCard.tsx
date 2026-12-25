@@ -201,7 +201,8 @@ export function HouseCard({
         </>
       }
       actions={
-        canStar ? (
+        <>
+          {canStar ? (
           <button
             type="button"
             aria-pressed={home}
@@ -212,13 +213,14 @@ export function HouseCard({
           >
             <Star on={home} />
           </button>
-        ) : null
+        ) : null}
+          {/* Nach dem Stern; ohne Adresse: Die geht nur mit, wenn im Formular ihr eigener Schalter an ist */}
+          <ReportLink about="Haus" icon className={view === 'start' ? '' : 'max-sm:hidden'} />
+        </>
       }
       footer={<SourceText osmAddress={osmAddress(house)} />}
     >
       {body}
-      {/* Ohne Adresse: Die geht nur mit, wenn im Formular ihr eigener Schalter an ist */}
-      <ReportLink about="Haus" />
     </StageCard>
   );
 }

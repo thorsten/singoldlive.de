@@ -1473,6 +1473,9 @@ Wer etwas Falsches sieht, meldet es ohne Konto; die Meldung kommt als E-Mail bei
 - **Logs:** nur `Report: <Ergebnis>` (sent, invalid, trap, rate limited, mail failed …); kein Inhalt, keine Adresse,
   auch die Meldung des Mailservers nicht, weil sie Empfänger enthalten kann. Antworten mit `Cache-Control: no-store`;
   der Service Worker lässt `POST` ohnehin durch.
+- **„Stimmt etwas nicht?“ in der Hauskarte als Fahne** in der Kopfzeile nach dem Stern (Name für Screenreader „Stimmt
+  etwas nicht?“): Als Textzeile machte sie die Karte 23 bis 30 px höher als die Grenzen aus `e2e/house-card.spec.ts`
+  (210 px Desktop, 260 px Telefon). In den Karten von Ort und Haltestelle steht sie als Textlink unter der Quellenzeile.
 - **Ton:** Die Seite siezt (Datenschutz, Methodik); der Satz im Menü und die Hinweise im Formular deshalb auch.
 - **Ohne Konfiguration** (`MAILER_DSN=null://null` oder leere Adressen in `.env`) meldet `/api/meta`
   `report.available: false`, und das Formular bietet nur „E-Mail schreiben“ (`mailto:` an die Adresse aus dem
