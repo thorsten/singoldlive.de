@@ -1556,3 +1556,7 @@ Wer etwas Falsches sieht, meldet es ohne Konto; die Meldung kommt als E-Mail bei
   - `live-392407` „Landsberger Straße“, 48.174 / 10.767, 22 kW, 4 frei: kein Eintrag näher als 895 m, wohl eigenständig.
 
   Das ist eine Vermutung aus Name, Lage und Leistung. Trifft sie zu, zählt die Summe bis zu 8 freie Ladepunkte zu viel.
+- **Schilder-Tests allein.** `e2e/signs.spec.ts` läuft als eigenes Playwright-Projekt `signs`, erst nach `desktop` und
+  `mobile` und nacheinander. Ohne Grafikkarte zeichnen diese Tests minutenlang unter Volllast (bis 1920 × 1080, die
+  ganze Stadt aus der Ferne); parallel ließen sie im Container die Wartezeiten der Nachbarn ablaufen (`pwa`, `radar`,
+  `report`, `smoke` am 26.12.2026). Dieselbe Lösung wie bei der Zeitprüfung des Starts.

@@ -179,6 +179,21 @@ function expectAllShown(measured: Awaited<ReturnType<typeof measure>>, ids: stri
   }
 }
 
+/**
+ * Misst, wenn das Bild ruht. Ein Schild, das gerade ausblendet (0,16 s) oder dessen Tafel eben erst aufging, zählt
+ * noch als sichtbar: Nur was nach erneutem Warten bleibt, ist eine Überdeckung.
+ */
+async function quiet(page: Page): Promise<Awaited<ReturnType<typeof measure>>> {
+  await calm(page);
+  let measured = await measure(page);
+  for (let again = 0; again < 4 && overlaps(measured).length > 0; again += 1) {
+    await page.waitForTimeout(1000);
+    await calm(page);
+    measured = await measure(page);
+  }
+  return measured;
+}
+
 /** Nach dem Flug bildet die Schicht die Gruppen neu, einen Takt später stehen sie: warten, bis alle Orte da sind */
 async function allShown(page: Page, ids: string[]): Promise<void> {
   const missing = async () => {
@@ -186,7 +201,7 @@ async function allShown(page: Page, ids: string[]): Promise<void> {
     return ids.filter((id) => !found.has(id));
   };
   try {
-    await expect.poll(missing, { timeout: 15_000 }).toEqual([]);
+    await expect.poll(missing, { timeout: 45_000 }).toEqual([]);
   } catch (error) {
     const gone = await missing();
     console.log('FEHLT', JSON.stringify(await page.evaluate((ids) => {
@@ -211,21 +226,13 @@ for (const size of SIZES) {
     test.use({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1, isMobile: size.phone, hasTouch: size.phone });
 
     test('kein Schild überdeckt ein anderes oder liegt unter einer Tafel', async ({ page }, testInfo) => {
-      // Vier Fenstergrößen stellt der Test selbst; ein Lauf je Größe reicht
-      test.skip(testInfo.project.name !== 'desktop');
+      // Vier Fenstergrößen stellt der Test selbst (eigenes Projekt „signs“ in playwright.config.ts)
       test.setTimeout(420_000);
       const sites = builtSites();
       await withSites(page, sites);
       await open(page);
       const check = async (state: string) => {
-        await calm(page);
-        let measured = await measure(page);
-        // Ein Schild, das gerade ausblendet (0,16 s), zählt noch als sichtbar: Nur was bleibt, ist eine Überdeckung
-        for (let again = 0; again < 2 && overlaps(measured).length > 0; again += 1) {
-          await page.waitForTimeout(600);
-          await calm(page);
-          measured = await measure(page);
-        }
+        const measured = await quiet(page);
         expect(overlaps(measured), state).toEqual([]);
         await page.screenshot({ path: testInfo.outputPath(`${state}.png`) });
         return measured;
@@ -325,16 +332,14 @@ for (const size of SIZES.filter((entry) => entry.width === 1280 || entry.width =
       ['nur einem Standort', (sites: ChargingSite[]) => sites.slice(20, 21)],
       ['einem Standort und einem weit außerhalb', (sites: ChargingSite[]) => [...sites.slice(12, 13), ...sites.slice(-1)]],
     ] as const) {
-      test(`„Ladesäulen“ mit ${name}`, async ({ page }, testInfo) => {
-        test.skip(testInfo.project.name !== 'desktop');
+      test(`„Ladesäulen“ mit ${name}`, async ({ page }) => {
         test.setTimeout(180_000);
         const sites = pick(builtSites());
         await withSites(page, sites);
         await open(page);
         await page.getByRole('button', { name: 'Ladesäulen zeigen' }).click();
         await expect(page.getByRole('region', { name: 'Ansicht Ladesäulen' })).toBeVisible();
-        await calm(page);
-        const measured = await measure(page);
+        const measured = await quiet(page);
         expect(overlaps(measured)).toEqual([]);
         const inside = splitSites(sites, false).inside;
         expect(inside).toHaveLength(1);
@@ -344,8 +349,7 @@ for (const size of SIZES.filter((entry) => entry.width === 1280 || entry.width =
       });
     }
 
-    test('„Ladesäulen“ ohne Standort zeigt die Startansicht und sagt, dass nichts da ist', async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop');
+    test('„Ladesäulen“ ohne Standort zeigt die Startansicht und sagt, dass nichts da ist', async ({ page }) => {
       test.setTimeout(180_000);
       await withSites(page, []);
       await open(page);
@@ -357,7 +361,7 @@ for (const size of SIZES.filter((entry) => entry.width === 1280 || entry.width =
       await expect(page.getByTestId('lade-summe')).toHaveText('Gerade sind keine Daten zu Ladesäulen da.');
       await calm(page);
       expect(await canvas.getAttribute('data-distance')).toBe(before);
-      expect(overlaps(await measure(page))).toEqual([]);
+      expect(overlaps(await quiet(page))).toEqual([]);
     });
   });
 }
@@ -365,8 +369,7 @@ for (const size of SIZES.filter((entry) => entry.width === 1280 || entry.width =
 test.describe('Schilder beim Drehen und mit der Tastatur', () => {
   test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 
-  test('kein Schild flackert, während die Kamera langsam dreht', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop');
+  test('kein Schild flackert, während die Kamera langsam dreht', async ({ page }) => {
     test.setTimeout(240_000);
     await withSites(page, builtSites());
     await open(page);
@@ -428,7 +431,7 @@ test.describe('Schilder beim Drehen und mit der Tastatur', () => {
       });
       expect(changes.length, `${name}: Wechsel auf ${turned.toFixed(0)}° Drehung`).toBeLessThanOrEqual(4);
     }
-    expect(overlaps(await measure(page))).toEqual([]);
+    expect(overlaps(await quiet(page))).toEqual([]);
 
     // Das ruhende Bild bleibt ruhig: Ohne Bewegung rechnet nichts neu
     const runs = await canvas.getAttribute('data-sign-runs');
@@ -436,8 +439,7 @@ test.describe('Schilder beim Drehen und mit der Tastatur', () => {
     expect(await canvas.getAttribute('data-sign-runs')).toBe(runs);
   });
 
-  test('verborgene Schilder sind nicht mit Tab erreichbar, ein Schild mit Fokus bleibt stehen, lange Namen sind gekürzt', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop');
+  test('verborgene Schilder sind nicht mit Tab erreichbar, ein Schild mit Fokus bleibt stehen, lange Namen sind gekürzt', async ({ page }) => {
     test.setTimeout(180_000);
     await open(page);
     const state = await page.evaluate(() => {
