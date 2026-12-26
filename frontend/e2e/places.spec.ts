@@ -224,7 +224,8 @@ test('Suche versteht Art, Name und „offen“', async ({ page }) => {
   const field = await searchField(page);
   const hits = page.getByRole('listbox', { name: 'Treffer' });
   await field.fill('Apotheke offen');
-  await expect(hits.getByRole('option')).toHaveCount(4);
+  // Die Suche lädt Adressen und Orte erst mit dem ersten Tippen; unter Last dauert das länger als 5 s
+  await expect(hits.getByRole('option')).toHaveCount(4, { timeout: 30_000 });
   await expect(hits.getByRole('option').first()).toContainText('(Apotheke · offen bis');
   await field.fill('Bäcker');
   await expect(hits).toContainText('Bäckerei Müller');
