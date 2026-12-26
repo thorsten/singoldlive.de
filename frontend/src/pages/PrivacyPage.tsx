@@ -23,7 +23,7 @@ export function PrivacyPage() {
       <p>
         Wenn Sie ein Haus mit dem Stern als „Mein Haus“ merken, speichert Ihr Browser diese Adresse im lokalen Speicher
         (localStorage) unter dem Schlüssel <code>singoldlive-home</code>. Sie verlässt Ihr Gerät nicht, wird nicht an uns
-        übertragen und dient nur der Anzeige. Im selben Eintrag stehen, falls Sie sie setzen, Ihre Einstellungen zu diesem
+        übertragen und dient nur der Anzeige; an uns geht sie nur, wenn Sie sie selbst mit einer Meldung mitschicken (<a href="#fehler-melden">Fehler melden</a>). Im selben Eintrag stehen, falls Sie sie setzen, Ihre Einstellungen zu diesem
         Haus: eigene Solarmodule und ein gedrehtes Dach. Ein zweiter Klick auf den Stern oder die Browsereinstellungen löschen sie; acht Sekunden lang lässt sich das rückgängig machen, solange die Seite offen ist (der alte Eintrag liegt so lange nur im Arbeitsspeicher der Seite). Start und Ziel eines Wegs werden nicht gespeichert.
         Wählen Sie eine feste Bildqualität, merkt sich Ihr Browser sie unter dem Schlüssel <code>singoldlive-quality</code>;
         „automatisch“ löscht den Eintrag wieder. Suchanfragen werden nicht gespeichert: Die Adressliste lädt Ihr Browser einmal und durchsucht sie selbst.
