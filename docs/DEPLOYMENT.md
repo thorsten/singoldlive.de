@@ -69,7 +69,7 @@ auf 2 000 px längste Kante als JPEG (meist deutlich unter 1 MB). Damit das auch
 müssen `upload_max_filesize` und `post_max_size` bei all-inkl mindestens 6 MB erlauben; die tatsächlichen Werte im KAS
 (PHP-Einstellungen) oder mit `phpinfo()` nachsehen, sie sind hier noch nicht geprüft. Die Vorgabe von PHP ist 2 MB und
 8 MB. Ist die Anfrage größer als `post_max_size`, verwirft PHP sie ganz; der Server antwortet dann 413 „Das Bild ist zu
-groß“. GD muss mit JPEG-, PNG- und WebP-Unterstützung aktiv sein (`gd_info()`).
+groß“. GD ist bei all-inkl laut Betreiber aktiv; ob WebP dabei ist, zeigt `gd_info()` (fehlt es, scheitert ein unverkleinert hochgeladenes WebP mit 500; der Browser schickt sonst immer JPEG).
 
 ## Ablauf eines Deploys
 
