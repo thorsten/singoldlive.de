@@ -3,14 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { MethodologyPage } from './MethodologyPage';
 
 describe('MethodologyPage', () => {
-  it('explains the bus stops, the gap of the on-demand bus and the source', () => {
+  it('explains the bus stops and the gap of the on-demand bus', () => {
     render(<MethodologyPage />);
     const heading = screen.getByRole('heading', { name: 'Bushaltestellen' });
     expect(heading).toHaveAttribute('id', 'haltestellen');
     const text = document.body.textContent ?? '';
     expect(text).toContain('Fahrplan abgelaufen');
     expect(text).toContain('Lücke: Die eigenen Haltepunkte des AktiVVo');
-    expect(text).toContain('Buslinien: Augsburger Verkehrs- und Tarifverbund GmbH (AVV)');
+  });
+
+  it('keeps the heading of the sources and sends to the one full list on /ueber', () => {
+    render(<MethodologyPage />);
+    expect(screen.getByRole('heading', { name: 'Quellen und Lizenzen' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Quellen unter „Über das Projekt“' })).toHaveAttribute('href', '/ueber#quellen');
   });
 
   it('explains where the opening hours come from and how the states are computed', () => {

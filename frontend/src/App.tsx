@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { lazy, Suspense, type ReactElement } from 'react';
 import { PageShell } from './components/layout/PageShell';
 import { HomePage } from './pages/HomePage';
 import { ImprintPage } from './pages/ImprintPage';
@@ -6,6 +6,9 @@ import { MethodologyPage } from './pages/MethodologyPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { StatusPage } from './pages/StatusPage';
+
+// Eigenes Stück: Text und Bild der Seite gehören nicht ins Bündel der Startseite (e2e/about.spec.ts)
+const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 interface Route {
   title: string;
@@ -15,6 +18,7 @@ interface Route {
 /** Titel wie in src/Controller/FrontendController.php */
 const ROUTES: Record<string, Route> = {
   '/': { title: 'SingoldLive – Schwabmünchen live in 3D', render: () => <HomePage /> },
+  '/ueber': { title: 'Über das Projekt – SingoldLive', render: () => <AboutPage /> },
   '/methodik': { title: 'Methodik – SingoldLive', render: () => <MethodologyPage /> },
   '/status': { title: 'Status – SingoldLive', render: () => <StatusPage /> },
   '/impressum': { title: 'Impressum – SingoldLive', render: () => <ImprintPage /> },
@@ -34,5 +38,9 @@ export function App({ path }: { path: string }) {
   const route = resolve(path);
   document.title = route.title;
 
-  return <PageShell bare={normalizePath(path) === '/'}>{route.render()}</PageShell>;
+  return (
+    <PageShell bare={normalizePath(path) === '/'}>
+      <Suspense fallback={null}>{route.render()}</Suspense>
+    </PageShell>
+  );
 }

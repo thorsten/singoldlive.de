@@ -23,6 +23,10 @@ final class FrontendController extends AbstractController
             'title' => 'SingoldLive – Schwabmünchen live in 3D',
             'description' => 'Schwabmünchen als lebendige 3D-Miniatur: Züge, Solarstrom, Ladesäulen und Wetter, wie sie gerade sind.',
         ],
+        'about' => [
+            'title' => 'Über das Projekt – SingoldLive',
+            'description' => 'Warum es SingoldLive gibt, wer es betreibt und woher die Daten kommen: alle Quellen mit Lizenz.',
+        ],
         'imprint' => [
             'title' => 'Impressum – SingoldLive',
             'description' => 'Impressum von SingoldLive.',
@@ -48,6 +52,7 @@ final class FrontendController extends AbstractController
     ) {}
 
     #[Route('/', name: 'home', methods: ['GET'])]
+    #[Route('/ueber', name: 'about', methods: ['GET'])]
     #[Route('/impressum', name: 'imprint', methods: ['GET'])]
     #[Route('/datenschutz', name: 'privacy', methods: ['GET'])]
     #[Route('/methodik', name: 'methodology', methods: ['GET'])]

@@ -390,33 +390,10 @@ export function MethodologyPage() {
       </p>
 
       <h2>Quellen und Lizenzen</h2>
-      <ul className="list-disc space-y-1 pl-6">
-        <li>Züge: Quelle: DB InfraGO AG, OpenBoards, gesammelt von Singoldtakt.</li>
-        <li>Solarstrom und Anlagen: Marktstammdatenregister, geschätzt von Singoldstrom mit Wetterdaten von Open-Meteo.</li>
-        <li>Ladesäulen: Ladesäulenregister, Status über Singoldstrom.</li>
-        <li>
-          Buslinien: Augsburger Verkehrs- und Tarifverbund GmbH (AVV),{' '}
-          <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet. Bearbeitet heißt: Linien je
-          Haltestelle zusammengefasst und Abkürzungen in Zielen ausgeschrieben. Lage der Haltestellen: OpenStreetMap.
-        </li>
-        <li>
-          Wetter: <a href="https://open-meteo.com">Open-Meteo</a>, CC BY 4.0. Modellwerte für die Stadtmitte, keine Messstation.
-        </li>
-        <li>
-          Radardaten: <a href="https://www.dwd.de">Deutscher Wetterdienst</a>, bearbeitet,{' '}
-          <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, über{' '}
-          <a href="https://brightsky.dev">Bright Sky</a>. Bearbeitet heißt: auf den Ausschnitt um Schwabmünchen gekürzt und in
-          sieben Stufen eingeteilt.
-        </li>
-        <li>
-          Karte und Adressen: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>, ODbL. Die daraus
-          erzeugten Kartendateien stehen ebenfalls unter der ODbL.
-        </li>
-        <li>
-          Gebäude und Bodenhöhen: Bayerische Vermessungsverwaltung – <a href="https://www.geodaten.bayern.de">www.geodaten.bayern.de</a>,
-          CC BY 4.0, bearbeitet (das Gelände dazwischen ist daraus berechnet).
-        </li>
-      </ul>
+      <p>
+        Alle Quellen mit Lizenz und dem, was „bearbeitet“ jeweils heißt, stehen auf einer Seite:{' '}
+        <a href="/ueber#quellen">Quellen unter „Über das Projekt“</a>.
+      </p>
       <p>
         Der Pegel der Singold wird nicht gezeigt: Die zuständigen Stellen erlauben keinen automatischen Abruf. Der Fluss ist
         nur gezeichnet.

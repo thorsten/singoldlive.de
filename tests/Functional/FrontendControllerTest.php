@@ -15,6 +15,7 @@ final class FrontendControllerTest extends WebTestCase
     public static function pages(): iterable
     {
         yield 'home' => ['/', 'SingoldLive – Schwabmünchen live in 3D'];
+        yield 'about' => ['/ueber', 'Über das Projekt – SingoldLive'];
         yield 'imprint' => ['/impressum', 'Impressum – SingoldLive'];
         yield 'privacy' => ['/datenschutz', 'Datenschutz – SingoldLive'];
         yield 'methodology' => ['/methodik', 'Methodik – SingoldLive'];
@@ -104,6 +105,7 @@ final class FrontendControllerTest extends WebTestCase
         static::assertSame(
             [
                 'http://localhost/',
+                'http://localhost/ueber',
                 'http://localhost/impressum',
                 'http://localhost/datenschutz',
                 'http://localhost/methodik',
