@@ -1422,8 +1422,8 @@ Gewerbegebiete hatten grauen Boden. Entscheidungen des Betreibers am selben Tag:
   Unterführung wird nicht mehr als Haus gezeichnet (an der Taubentalstraße ein 5,2 m hoher Block über den Gleisen).
   Bekannte Grenze: Die Brücke trägt die zwei Hauptgleise; Abstellgleise daneben (Holzheystraße) enden an ihrem Rand.
   Bäche unter der Bahn bleiben geschlossen.
-- **DGM1.** Die Kacheln (1 km, GeoTIFF, 1 m, ETRS89/UTM 32) liegen in `data/raw/dgm1/` (nicht versioniert) und
-  gehören für die CI auf den Branch `daten-lod2` unter `dgm1/` (`build-city.yml` holt sie, `make city` nimmt sie mit).
+- **DGM1.** Die Kacheln (1 km, GeoTIFF, 1 m, ETRS89/UTM 32) liegen lokal in `data/raw/dgm1/` (nicht versioniert) und
+  liegen seit 26.12.2026 für die CI auf dem Branch `daten-lod2` unter `dgm1/` (20 Kacheln; `build-city.yml` holt sie, `make city` nimmt sie mit).
   Gelesen ohne neue Abhängigkeit (`scripts/city/dgm.py`, numpy; 14 der 20 Kacheln sind LZW-komprimiert, dafür ein
   eigener Dekoder nach TIFF 6.0). Je Rasterknoten (10 m) das Mittel der 5 × 5 m darum, dann leicht geglättet wie bisher.
   165 000 von 193 000 Knoten kommen aus DGM1, der Rest (Rand des Rasters außerhalb der Kacheln) aus den Hausböden.
