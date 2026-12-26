@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode, Ref } from 'react';
+import { useId, type ComponentProps, type ReactNode, type Ref } from 'react';
 import type { HomeRoof } from '../../engine/solar';
 import type { HomeSettings } from '../../search/house';
 import { SourceText } from '../stage/SourceLine';
@@ -80,6 +80,7 @@ export function HouseCard({
   const solar = home && roofAdjustable(roof);
   const back = () => onView('start');
   const canStar = house.addresses !== null && house.addresses.length > 0;
+  const starNote = useId();
 
   let body: ReactNode;
   if (view === 'station' || view === 'route') {
@@ -196,7 +197,17 @@ export function HouseCard({
       }
       subtitle={
         <>
-          <span className={phoneTitle === null ? '' : 'max-sm:hidden'}>{sub ?? ' '}</span>
+          {/* Rechts unter dem Stern der Hinweis zum Merken (bis 26.12.2026 im Menü; vollständig unter /datenschutz).
+              Die Zeile bleibt eine Zeile, damit die Karte nicht höher wird (e2e/house-card.spec.ts): Passt der Hinweis
+              nicht neben die Höhe, bricht er um und liegt unter dem Rand; vorgelesen wird er am Stern immer. */}
+          <span className={`flex h-[1lh] flex-wrap justify-between gap-x-3 overflow-hidden ${phoneTitle === null ? '' : 'max-sm:hidden'}`}>
+            <span>{sub ?? ' '}</span>
+            {canStar ? (
+              <span id={starNote} data-star-note="" className="text-[12px] sm:text-[13px]">
+                ☆ nur in diesem Browser
+              </span>
+            ) : null}
+          </span>
           {phoneTitle === null ? null : <span className="sm:hidden">{view === 'solar' ? 'Nur gezeichnet, zählt nirgends mit' : `ab ${title}`}</span>}
         </>
       }
@@ -207,6 +218,7 @@ export function HouseCard({
             type="button"
             aria-pressed={home}
             aria-label="Als mein Haus merken"
+            aria-describedby={starNote}
             title={home ? 'Nicht mehr merken' : 'Als mein Haus merken'}
             className={`grid size-11 shrink-0 place-items-center rounded-full text-lime hover:bg-panel-raise ${view === 'start' ? '' : 'max-sm:hidden'}`}
             onClick={onStar}

@@ -130,6 +130,8 @@ describe('Hauskarte', () => {
     act(() => city?.onHomePick?.());
     const card = screen.getByRole('region', { name: 'Gewähltes Haus' });
     const star = within(card).getByRole('button', { name: 'Als mein Haus merken' });
+    // Hinweis zum Merken am Stern (bis 26.12.2026 im Menü), auch für Screenreader
+    expect(star).toHaveAccessibleDescription('☆ nur in diesem Browser');
     expect(star).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(card).toHaveTextContent('Mein Haus · '));
 

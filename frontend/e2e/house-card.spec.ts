@@ -48,6 +48,16 @@ for (const size of SIZES) {
       if (size.limit !== null) {
         expect(height).toBeLessThanOrEqual(size.limit);
       }
+      // Hinweis zum Merken rechts unter dem Stern (bis 26.12.2026 im Menü): ganz zu sehen, in der Zeile der Höhe
+      const note = card.locator('[data-star-note]');
+      await expect(note).toHaveText('☆ nur in diesem Browser');
+      const fits = await note.evaluate((element) => {
+        const own = element.getBoundingClientRect();
+        const line = element.parentElement?.getBoundingClientRect();
+        return line !== undefined && own.top >= line.top - 0.5 && own.bottom <= line.bottom + 0.5 && own.right <= line.right + 0.5;
+      });
+      expect(fits).toBe(true);
+      await expect(card.getByRole('button', { name: 'Als mein Haus merken' })).toHaveAccessibleDescription('☆ nur in diesem Browser');
       // Kein Teil der Karte außerhalb des Bilds
       expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(size.height + 1);
       await shot('start');
