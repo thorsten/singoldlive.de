@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { largestFreeRect, layoutSigns, RANK, tooClose, type Placement, type SignRequest } from './signLayout';
+import { crowdLimit, largestFreeRect, layoutSigns, RANK, tooClose, type Placement, type SignRequest } from './signLayout';
 
 const BOX = { w: 100, h: 20, ox: -50, oy: -30 };
 const DOT = { w: 20, h: 20, ox: -10, oy: -10 };
@@ -114,6 +114,64 @@ describe('layoutSigns', () => {
     const result = layoutSigns([sign('out', -200, 200), sign('in', 200, 200)], [], new Map(), { stage: { width: 800, height: 600 } });
     expect(result.has('out')).toBe(false);
     expect(result.get('in')).toBe('full');
+  });
+});
+
+describe('edge of the stage', () => {
+  const stage = { width: 400, height: 300 };
+
+  it('lets a sign in only when it is whole and keeps it until it is gone', () => {
+    const half = sign('a', 2, 100);
+    expect(layoutSigns([half], [], new Map(), { stage }).get('a')).toBeNull();
+    expect(layoutSigns([half], [], new Map<string, Placement>([['a', 'full']]), { stage }).get('a')).toBe('full');
+    expect(layoutSigns([sign('a', -500, 100)], [], new Map<string, Placement>([['a', 'full']]), { stage }).has('a')).toBe(false);
+  });
+});
+
+describe('waiting signs', () => {
+  it('keeps the place of a hidden higher rank free of new lower ranks', () => {
+    // b wartet neben a (noch keine 14 px Luft); c stünde auf dem Platz von b und müsste gleich wieder gehen
+    const a = sign('a', 100, 100, { rank: RANK.centre });
+    const b = sign('b', 210, 100, { rank: RANK.town });
+    const c = sign('c', 260, 100, { rank: RANK.stop });
+    const before = new Map<string, Placement>([['a', 'full'], ['b', null]]);
+    const result = layoutSigns([a, b, c], [], before);
+    expect(result.get('b')).toBeNull();
+    expect(result.get('c')).toBeNull();
+    // Stand c schon, bleibt es, bis b wirklich zurück ist
+    expect(layoutSigns([a, b, c], [], new Map([...before, ['c', 'full']])).get('c')).toBe('full');
+  });
+});
+
+describe('crowd limit', () => {
+  const row = (rank: number, count: number, y: number) => Array.from({ length: count }, (_, index) => sign(`${rank}-${index}`, 100 + index * 150, y, { rank }));
+
+  it('lets low ranks in only while the overview is not full', () => {
+    const result = layoutSigns([...row(RANK.town, 3, 100), ...row(RANK.stop, 5, 200)], [], new Map(), { crowd: { from: RANK.stop, max: 5 } });
+    expect([...result.values()].filter((placement) => placement !== null)).toHaveLength(5);
+    expect(result.get('8-1')).toBe('full');
+    expect(result.get('8-2')).toBeNull();
+  });
+
+  it('never limits higher ranks or the focused sign', () => {
+    const signs = [...row(RANK.town, 4, 100), sign('stop', 100, 300, { rank: RANK.stop }), sign('focus', 400, 300, { rank: RANK.playground, pinned: true })];
+    const result = layoutSigns(signs, [], new Map(), { crowd: { from: RANK.stop, max: 2 } });
+    expect([...result].filter(([, placement]) => placement !== null).map(([key]) => key)).toEqual(['focus', '5-0', '5-1', '5-2', '5-3']);
+  });
+
+  it('keeps a standing low rank while the camera moves and drops it at rest', () => {
+    const signs = [...row(RANK.town, 2, 100), sign('stand', 100, 300, { rank: RANK.stop }), sign('new', 400, 300, { rank: RANK.stop })];
+    const result = layoutSigns(signs, [], new Map<string, Placement>([['stand', 'full']]), { crowd: { from: RANK.stop, max: 2, moving: true } });
+    expect(result.get('stand')).toBe('full');
+    expect(result.get('new')).toBeNull();
+    expect(layoutSigns(signs, [], result, { crowd: { from: RANK.stop, max: 2 } }).get('stand')).toBeNull();
+  });
+
+  it('allows about twelve signs on a desktop and six on a phone', () => {
+    expect(crowdLimit(1280, 800)).toBe(12);
+    expect(crowdLimit(1920, 1080)).toBe(12);
+    expect(crowdLimit(390, 844)).toBe(6);
+    expect(crowdLimit(844, 390)).toBe(6);
   });
 });
 

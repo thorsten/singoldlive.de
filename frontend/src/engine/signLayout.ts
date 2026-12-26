@@ -69,6 +69,18 @@ export interface LayoutOptions {
   keep?: number;
   /** Größe der Bühne: Schilder ganz außerhalb zählen nicht */
   stage?: { width: number; height: number };
+  /**
+   * Übersicht frei halten: Schilder ab Rang from (Haltestellen, Ladesäulen, Spielplätze) kommen nur dazu, solange
+   * weniger als max Schilder stehen. Höhere Ränge und das Schild mit Fokus zählen mit, werden aber nie begrenzt.
+   * moving: Die Kamera bewegt sich. Dann bleibt, wer schon steht: Sonst käme und ginge ein Schild, sobald irgendwo
+   * ein anderes den Rand der Bühne quert. Ruht die Kamera, gilt die Grenze wieder für alle.
+   */
+  crowd?: { from: number; max: number; moving?: boolean };
+}
+
+/** Höchstens so viele Schilder, bevor die niedrigen Ränge warten: etwa 12 am Desktop, 6 am Telefon */
+export function crowdLimit(width: number, height: number): number {
+  return Math.min(12, Math.max(6, Math.round((width * height) / 85_000)));
 }
 
 export const SIGN_GAP = 6;
@@ -98,16 +110,21 @@ export function layoutSigns(
   const back = options.back ?? SIGN_BACK;
   const keep = options.keep ?? 0;
   const stage = options.stage;
+  const crowd = options.crowd;
   const standing = (sign: SignRequest): number => (previous.get(sign.key) == null ? 1 : 0);
   const ordered = [...signs].sort(
     (a, b) => Number(b.pinned === true) - Number(a.pinned === true) || a.rank - b.rank || standing(a) - standing(b) || a.depth - b.depth || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
   );
   const placed: Rect[] = [];
+  // Plätze wartender Schilder höheren Rangs: Ein neues Schild niedrigeren Rangs nimmt sie nicht. Sonst stünde es nur,
+  // bis das wartende zurückkommt (es braucht 14 px Luft, das neue nur 6), und ginge gleich wieder: Flackern.
+  const reserved: Rect[] = [];
   const result = new Map<string, Placement>();
   for (const sign of ordered) {
     const before = previous.get(sign.key);
     let chosen: Placement = null;
     let outside = true;
+    const full = crowd !== undefined && sign.pinned !== true && !(crowd.moving === true && before != null) && sign.rank >= crowd.from && placed.length >= crowd.max;
     for (const form of ['full', 'small'] as const) {
       const box = sign[form];
       if (box == null) {
@@ -118,8 +135,17 @@ export function layoutSigns(
         continue;
       }
       outside = false;
+      // Am Rand der Bühne: Neu kommt ein Schild erst, wenn es ganz im Bild ist; es geht erst, wenn es ganz draußen ist.
+      // Sonst blitzt ein Schild auf, das den Rand nur streift.
+      if (stage !== undefined && before !== form && sign.pinned !== true && (rect.left < 0 || rect.top < 0 || rect.right > stage.width || rect.bottom > stage.height)) {
+        continue;
+      }
       const air = before === form ? keep : before === undefined ? gap : back;
-      if (sign.pinned === true || (!blocked.some((other) => tooClose(rect, other, air)) && !placed.some((other) => tooClose(rect, other, air)))) {
+      if (full) {
+        continue;
+      }
+      const free = !blocked.some((other) => tooClose(rect, other, air)) && !placed.some((other) => tooClose(rect, other, air));
+      if (sign.pinned === true || (free && !(before == null && reserved.some((other) => tooClose(rect, other, gap))))) {
         chosen = form;
         placed.push(rect);
         break;
@@ -127,6 +153,10 @@ export function layoutSigns(
     }
     if (!outside) {
       result.set(sign.key, chosen);
+      const waiting = sign.full ?? sign.small;
+      if (chosen === null && !full && waiting != null) {
+        reserved.push(boxAt(sign, waiting));
+      }
     }
   }
   return result;
