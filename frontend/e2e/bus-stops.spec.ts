@@ -162,27 +162,36 @@ test('zeigt am Bahnhof Zug und Bus, ohne dass das Schild der Haltestelle das Zug
   const labels = page.locator('[data-labels]');
   await expect(labels).toContainText('RE Augsburg Hbf · +1 min');
   const bus = page.locator('[data-bus-stop="de:09772:7200"]');
-  await expect(bus).toBeVisible({ timeout: 15_000 });
+  // Im festen Blick liegt der Mast am Rand der Karte „Bahnhof“ (Desktop) oder am Rand des Bilds (Telefon): Dort ist
+  // sein Schild ausgeblendet, bis es Platz hat
+  await expect(bus).toBeAttached({ timeout: 15_000 });
   await settle(page, 3000);
   const train = labels.getByText('RE Augsburg Hbf · +1 min');
   // Beide Schilder im Bild: am schmalen Telefon den Blick zurückziehen, bis Bus und Zug darin stehen
   const size = page.viewportSize() ?? { width: 0, height: 0 };
   const inView = (box: { x: number; y: number; width: number; height: number } | null) =>
     box !== null && box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height;
-  for (let step = 0; step < 14 && !(inView(await bus.boundingBox()) && inView(await train.boundingBox())); step += 1) {
+  // Neben dem festen Schild „Bahnhof“ ist für das Schild am Mast selten Platz: Dann steht sein kleines Zeichen
+  // (data/raw/schilder/AUFTRAG.md). Geprüft wird, was steht.
+  const icon = page.locator('[data-bus-stop-icon="de:09772:7200"]');
+  const standing = async () => ((await bus.isVisible()) ? bus : (await icon.isVisible()) ? icon : null);
+  const ready = async () => {
+    const sign = await standing();
+    return sign !== null && inView(await sign.boundingBox()) && (await train.isVisible()) && inView(await train.boundingBox());
+  };
+  for (let step = 0; step < 14 && !(await ready()); step += 1) {
     await page.locator('canvas').focus();
-    // Zu weit weg steht am Mast nur noch das Zeichen statt des Schilds: dann wieder heran (unter Last schießt „-“ leicht über)
-    await page.keyboard.press((await bus.isVisible()) ? '-' : '+');
-    await settle(page, 500);
+    await page.keyboard.press('-');
+    await settle(page, 800);
   }
   await page.locator('canvas').evaluate((element) => element.blur());
   await settle(page, 800);
-  expect(inView(await bus.boundingBox())).toBe(true);
-  expect(inView(await train.boundingBox())).toBe(true);
-  // Neben dem festen Schild „Bahnhof“ trägt der Mast nur das Bus-Zeichen, nicht noch einmal den Namen
-  await expect(bus).toHaveAccessibleName('Bushaltestelle Bahnhof');
+  expect(await ready()).toBe(true);
+  // Der Mast trägt nur das Bus-Zeichen, nicht noch einmal den Namen
+  await expect(bus).toHaveAttribute('aria-label', 'Bushaltestelle Bahnhof');
   await expect(bus).not.toContainText('Bahnhof');
-  const busBox = await bus.locator('span').first().boundingBox();
+  const sign = await standing();
+  const busBox = (await sign?.boundingBox()) ?? null;
   const trainBox = await train.boundingBox();
   expect(busBox).not.toBeNull();
   expect(trainBox).not.toBeNull();

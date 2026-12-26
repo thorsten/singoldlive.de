@@ -183,12 +183,18 @@ test('Tipp auf eine Gruppe zoomt hinein', async ({ page, isMobile }) => {
   const card = await openPlaces(page);
   await card.getByRole('button', { name: 'Nur offene' }).click();
   await card.getByRole('button', { name: 'Einkaufen' }).click();
-  const cluster = page.locator('[data-poi-cluster]').first();
-  await expect(cluster).toBeVisible({ timeout: 15_000 });
-  await expect(cluster).toHaveAccessibleName(/^\d+ (offen|Orte(, \d+ offen)?): hineinzoomen$/);
+  // Eine Gruppe, die steht: Wofür kein Platz ist oder was unter einer Tafel läge, ist ausgeblendet. Am Telefon liegt
+  // die Bildmitte unter dem Blatt „Orte“, die Gruppen dort sind ausgeblendet: Der Tipp geht dann an eine von ihnen.
+  const cluster = page.locator(isMobile ? '[data-poi-cluster]' : '[data-poi-cluster][data-sign="shown"]').first();
+  if (isMobile) {
+    await expect(cluster).toBeAttached({ timeout: 15_000 });
+  } else {
+    await expect(cluster).toBeVisible({ timeout: 15_000 });
+  }
+  await expect(cluster).toHaveAttribute('aria-label', /^\d+ (offen|Orte(, \d+ offen)?): hineinzoomen$/);
   await page.waitForTimeout(1500);
   const distance = Number(await canvas.getAttribute('data-distance'));
-  await page.locator('[data-poi-cluster]').first().dispatchEvent('click');
+  await cluster.dispatchEvent('click');
   await expect.poll(async () => Number(await canvas.getAttribute('data-distance')), { timeout: 15_000 }).toBeLessThan(distance * 0.85);
 });
 

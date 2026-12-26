@@ -22,7 +22,7 @@ test('lässt Autos erst nah fahren und nimmt sie von weit oben wieder weg', asyn
     await expect(canvas).toHaveAttribute('data-cars', '0');
   }
   // Zum Bahnhof (Blick aus gut 200 m): Jetzt fahren Autos
-  await page.getByRole('button', { name: 'Bahnhof', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
   await expect.poll(async () => Number((await canvas.getAttribute('data-distance')) ?? 0), { timeout: 30_000 }).toBeLessThan(700);
   await expect.poll(async () => Number((await canvas.getAttribute('data-cars')) ?? 0), { timeout: 30_000 }).toBeGreaterThan(0);
   await page.screenshot({ path: testInfo.outputPath('autos.png') });

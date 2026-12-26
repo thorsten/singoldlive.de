@@ -128,10 +128,19 @@ test('zeigt Ladesäulen in der Übersicht als kleines Zeichen und nennt nach dem
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   await page.getByRole('button', { name: 'SingoldLive: ganze Stadt zeigen' }).click();
   await page.waitForTimeout(3000);
+  // Musterstraße 1 liegt am rechten Rand der ganzen Stadt; ein Zeichen steht erst, wenn es ganz im Bild ist
+  const charger = page.getByRole('button', { name: 'Ladesäule Musterstraße 1: frei' });
+  if (!(await charger.isVisible())) {
+    await canvas.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await canvas.evaluate((element) => element.blur());
+    await page.waitForTimeout(2500);
+  }
 
   // Musterstraße 1 (frei) liegt neben dem Bahnhof. Das Zeichen ist ein Knopf fester Größe, keine Stecknadel im Bild
   const dot = page.getByRole('button', { name: 'Ladesäule Musterstraße 1: frei' });
-  await expect(dot).toBeVisible();
+  await expect(dot).toBeVisible({ timeout: 15_000 });
   const box = await dot.boundingBox();
   expect(box?.width).toBe(28);
   expect(box?.height).toBe(28);

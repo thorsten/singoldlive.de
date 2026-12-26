@@ -73,6 +73,7 @@ async function withSites(page: Page, sites: ChargingSite[]): Promise<void> {
 interface Box {
   name: string;
   id: string | null;
+  small?: boolean;
   members: string[];
   left: number;
   top: number;
@@ -89,6 +90,7 @@ async function measure(page: Page): Promise<{ signs: Box[]; panels: Box[]; pictu
       return {
         name: (element.getAttribute('aria-label') ?? element.getAttribute('title') ?? element.textContent ?? element.tagName).slice(0, 60),
         id: data['poi'] ?? null,
+        small: data['busStopIcon'] !== undefined || data['chargingDot'] !== undefined,
         members: (data['members'] ?? '').split(' ').filter((id) => id !== ''),
         left: rect.left,
         top: rect.top,
@@ -177,6 +179,26 @@ function expectAllShown(measured: Awaited<ReturnType<typeof measure>>, ids: stri
   }
 }
 
+/** Nach dem Flug bildet die Schicht die Gruppen neu, einen Takt später stehen sie: warten, bis alle Orte da sind */
+async function allShown(page: Page, ids: string[]): Promise<void> {
+  const missing = async () => {
+    const found = new Set((await measure(page)).signs.flatMap((sign) => [...(sign.id === null ? [] : [sign.id]), ...sign.members]));
+    return ids.filter((id) => !found.has(id));
+  };
+  try {
+    await expect.poll(missing, { timeout: 15_000 }).toEqual([]);
+  } catch (error) {
+    const gone = await missing();
+    console.log('FEHLT', JSON.stringify(await page.evaluate((ids) => {
+      const rect = (el: Element) => { const r = el.getBoundingClientRect(); return [(el.getAttribute('aria-label') ?? el.textContent ?? '').slice(0, 30), (el as HTMLElement).dataset['sign'] ?? '-', Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };
+      const all = [...document.querySelectorAll<HTMLElement>('[data-labels] > *')].filter((el) => getComputedStyle(el).display !== 'none');
+      const hidden = all.filter((el) => ids.some((id) => el.dataset['poi'] === id || (el.dataset['members'] ?? '').split(' ').includes(id)));
+      return { hidden: hidden.map(rect), all: all.map(rect), panels: [...document.querySelectorAll('[data-block]')].map(rect) };
+    }, gone)));
+    throw error;
+  }
+}
+
 const SIZES = [
   { width: 1280, height: 800, phone: false, most: 12 },
   { width: 1920, height: 1080, phone: false, most: 12 },
@@ -215,7 +237,8 @@ for (const size of SIZES) {
       if (!size.phone) {
         expect(start.signs.length, 'Schilder in der Startansicht').toBeGreaterThan(0);
       }
-      expect(start.signs.length, 'Schilder in der Startansicht').toBeLessThanOrEqual(size.most);
+      // Gezählt werden Schilder mit Namen; die kleinen Zeichen von Haltestellen und Ladesäulen stehen daneben
+      expect(start.signs.filter((sign) => !sign.small).length, 'Schilder in der Startansicht').toBeLessThanOrEqual(size.most);
 
       // Nach dem Zoomen kommen Schilder dazu
       await page.locator('canvas').focus();
@@ -258,6 +281,8 @@ for (const size of SIZES) {
       expect(spots.length).toBe(28);
       await page.getByRole('button', { name: 'Ladesäulen zeigen' }).click();
       await expect(page.getByRole('region', { name: 'Ansicht Ladesäulen' })).toBeVisible();
+      await calm(page);
+      await allShown(page, spots);
       expectAllShown(await check('ladesaeulen'), spots);
       await expect(page.getByText('Außerhalb der Karte (7)')).toBeVisible();
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -269,6 +294,8 @@ for (const size of SIZES) {
       const roofs = roofSigns(roofPlants(plants)).signs.map((sign) => sign.id);
       await page.getByRole('button', { name: 'Dächer zeigen' }).click();
       await expect(page.getByTestId('dach-zahl')).toContainText(`${roofs.length} Dächer`);
+      await calm(page);
+      await allShown(page, roofs);
       const roofView = await check('daecher');
       expectAllShown(roofView, roofs);
       const names = (plants.features ?? []).flatMap((feature) => (typeof feature.properties?.name === 'string' ? [feature.properties.name] : []));
