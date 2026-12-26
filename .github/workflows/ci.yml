@@ -192,7 +192,7 @@ jobs:
       - name: Lighthouse
         run: |
           npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=3
-          npx lhci collect --additive --numberOfRuns=1 --url=http://127.0.0.1:4173/methodik --url=http://127.0.0.1:4173/status --url=http://127.0.0.1:4173/impressum
+          npx lhci collect --additive --numberOfRuns=1 --url=http://127.0.0.1:4173/ueber --url=http://127.0.0.1:4173/methodik --url=http://127.0.0.1:4173/status --url=http://127.0.0.1:4173/impressum
           npx lhci assert
           npx lhci upload
 

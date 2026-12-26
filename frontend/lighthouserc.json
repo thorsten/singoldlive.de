@@ -5,6 +5,7 @@
       "startServerReadyPattern": "Testserver auf",
       "url": [
         "http://127.0.0.1:4173/",
+        "http://127.0.0.1:4173/ueber",
         "http://127.0.0.1:4173/methodik",
         "http://127.0.0.1:4173/status",
         "http://127.0.0.1:4173/impressum"
