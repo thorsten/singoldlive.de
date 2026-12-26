@@ -131,8 +131,8 @@ export class Charging {
   showLabels(camera: Vector3): boolean {
     let changed = false;
     for (const site of this.sites) {
-      const near = !this.overview && chargingSign(Math.hypot(camera.x - site.marker.x, camera.y - site.marker.y, camera.z - site.marker.z)) === 'label';
-      // Das Zeichen bleibt zur Wahl: Hat das Wort keinen Platz, steht es an seiner Stelle (SignBoard)
+      const near = !this.overview && chargingSign(Math.hypot(camera.x - site.marker.x, camera.y - site.marker.y, camera.z - site.marker.z)) === 'label' || (!this.overview && site.label.element.contains(document.activeElement));
+      // Das Wort mit Fokus bleibt auch aus der Ferne. Das Zeichen bleibt zur Wahl: Hat das Wort keinen Platz, steht es an seiner Stelle (SignBoard)
       if (site.label.visible !== near || site.dot.visible === this.overview) {
         site.label.visible = near;
         site.dot.visible = !this.overview;

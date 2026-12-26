@@ -130,7 +130,8 @@ export class BusStops {
   show(camera: Vector3): boolean {
     let changed = false;
     for (const sign of this.signs) {
-      const near = stopSign(Math.hypot(camera.x - sign.stop.x, camera.y, camera.z - sign.stop.z), sign.label.visible ? 'label' : 'icon') === 'label';
+      const near = stopSign(Math.hypot(camera.x - sign.stop.x, camera.y, camera.z - sign.stop.z), sign.label.visible ? 'label' : 'icon') === 'label' || sign.label.element.contains(document.activeElement);
+      // Ein Name mit Fokus bleibt auch aus der Ferne: Sonst verlöre die Tastatur ihn beim Hinauszoomen
       // Das Zeichen bleibt zur Wahl: Hat der Name keinen Platz, steht es an seiner Stelle (SignBoard)
       if (sign.label.visible !== near) {
         sign.label.visible = near;
