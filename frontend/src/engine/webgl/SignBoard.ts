@@ -141,6 +141,7 @@ export class SignBoard {
     this.camera.getWorldPosition(this.eye);
     const active = document.activeElement;
     const requests: SignRequest[] = [];
+    const points = new Map<string, { sx: number; sy: number }>();
     const objects = new Map<string, { full: CSS2DObject | null; small: CSS2DObject | null }>();
     for (const { sign, full, small } of wanted) {
       const anchor = full ?? small;
@@ -173,6 +174,7 @@ export class SignBoard {
         small: smallBox,
         pinned: inFull || inSmall,
       });
+      points.set(sign.key, { sx: ((this.point.x + 1) / 2) * width, sy: ((1 - this.point.y) / 2) * height });
     }
     this.previous = layoutSigns(requests, this.blocked, this.previous, { stage: { width, height }, crowd: { from: RANK.stop, max: crowdLimit(width, height), moving } });
     const shown = new Set<HTMLElement>();
@@ -180,6 +182,12 @@ export class SignBoard {
       const object = placement === null ? null : objects.get(key)?.[placement];
       if (object != null) {
         shown.add(object.element);
+        // Ein neues Schild hat seinen Platz erst mit dem nächsten gezeichneten Bild (CSS2DRenderer). Lässt das auf
+        // sich warten (Grafik beschäftigt), stünde es so lange oben links: deshalb hier schon an seinen Bildpunkt.
+        const at = points.get(key);
+        if (object.element.style.transform === '' && at !== undefined) {
+          object.element.style.transform = `translate(-50%,-50%) translate(${at.sx}px,${at.sy}px)`;
+        }
       }
     }
     for (const element of this.shownElements) {
