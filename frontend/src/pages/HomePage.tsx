@@ -26,7 +26,12 @@ import type { EngineRoute } from '../engine/webgl/RouteLayer';
 import { SourceLine, SourceText } from '../components/stage/SourceLine';
 import { ValueBar } from '../components/stage/ValueBar';
 import { freeInsets, houseView, PLACES, startView, type Insets, type Target } from '../engine/camera';
-import type { HomeRoof } from '../engine/solar';
+import { roofPlants, type HomeRoof, type PlantsCollection } from '../engine/solar';
+import { chargingSigns, OVERVIEW_SIGN, roofSigns, sortSites, splitSites } from '../engine/overview';
+import type { Rect } from '../engine/signLayout';
+import { loadPlants } from '../api/plants';
+import { ChargingOverview } from '../components/stage/ChargingOverview';
+import { RoofsCard } from '../components/stage/RoofsCard';
 import { addressesOf } from '../search/addressIndex';
 import { buildingHeight, HOME_EVENT, loadHome, loadHomeSettings, saveHome, saveHomeSettings } from '../search/house';
 import { embedded } from '../lib/format';
@@ -51,8 +56,8 @@ type Card =
   | { kind: 'places'; view: PlacesView }
   | { kind: 'house'; house: ChosenHouse; view: HouseView }
   | { kind: 'route' }
-  | { kind: 'place'; key: LiveValue['key'] }
-  | { kind: 'charger'; id: string };
+  | { kind: 'place'; key: LiveValue['key']; at?: readonly string[] | null }
+  | { kind: 'charger'; id: string; back?: boolean };
 
 const NO_TRIP: TripRequest = { from: null, to: null, station: false, direction: 'east' };
 
@@ -98,6 +103,11 @@ export function HomePage() {
   const headRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const [insets, setInsets] = useState<Insets>({ top: 0, right: 0, bottom: 0, left: 0 });
+  // Echte Rechtecke der Tafeln und Knöpfe: Darunter steht kein Schild, dazwischen liegt der Überblick (signLayout.ts)
+  const [blocked, setBlocked] = useState<readonly Rect[]>([]);
+  // Anlagen für die Ansicht „Dächer“: erst mit dem ersten Öffnen (die Stadt lädt dieselbe Antwort für die Module)
+  const [plants, setPlants] = useState<PlantsCollection | null | 'none'>(null);
+  const [roofPick, setRoofPick] = useState<{ id: string } | null>(null);
   // Wege: Start, Ziel und Art nur im Zustand der Seite, nie in der URL oder im Netz
   const [trip, setTrip] = useState<TripRequest>(NO_TRIP);
   const [field, setField] = useState<'from' | 'to'>('to');
@@ -168,18 +178,50 @@ export function HomePage() {
     const rects = [headRef.current?.firstElementChild ?? null, cardRef.current, stage.current?.querySelector('dl') ?? null]
       .filter((element): element is HTMLElement => element instanceof HTMLElement && element.offsetParent !== null)
       .map((element) => element.getBoundingClientRect());
-    setInsets(freeInsets({ left: box.left, top: box.top, width: box.width, height: box.height }, rects));
+    const next = freeInsets({ left: box.left, top: box.top, width: box.width, height: box.height }, rects);
+    // Gleiche Werte, gleicher Zustand: Gemessen wird nach jedem Zeichnen der Seite
+    setInsets((previous) => (previous.top === next.top && previous.right === next.right && previous.bottom === next.bottom && previous.left === next.left ? previous : next));
+    const round = (value: number) => Math.round(value);
+    const panels: Rect[] = [...(stage.current?.querySelectorAll<HTMLElement>('[data-block]') ?? [])]
+      .map((element) => element.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 && rect.height > 0)
+      .map((rect) => ({ left: round(rect.left - box.left), top: round(rect.top - box.top), right: round(rect.right - box.left), bottom: round(rect.bottom - box.top) }));
+    // Ist die Bühne höher als das Fenster (flaches Telefon quer), zählt der Teil unter dem Rand nicht zum freien Bild
+    if (box.bottom > window.innerHeight + 1) {
+      panels.push({ left: 0, top: round(window.innerHeight - box.top), right: round(box.width), bottom: round(box.height) });
+    }
+    setBlocked((previous) => (JSON.stringify(previous) === JSON.stringify(panels) ? previous : panels));
   }, []);
+  // Nach jedem Zeichnen der Seite neu messen (Karte auf und zu, Suche, „Nur Stadt“) und bei jeder Größenänderung einer
+  // Tafel; ein Klick oder Tastendruck kann eine Tafel öffnen, die React hier nicht kennt (Menü, Bildqualität)
   useLayoutEffect(() => {
     measure();
+    const root = stage.current;
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    for (const element of [stage.current, headRef.current?.firstElementChild, cardRef.current]) {
+    for (const element of [root, headRef.current?.firstElementChild, cardRef.current, ...(root?.querySelectorAll('[data-block]') ?? [])]) {
       if (element instanceof Element) {
         observer?.observe(element);
       }
     }
-    return () => observer?.disconnect();
-  }, [card?.kind, card?.kind === 'house' ? card.view : null, measure]);
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    root?.addEventListener('click', later);
+    root?.addEventListener('keyup', later);
+    // Das Blatt gleitet beim Öffnen 24 px herein (.sheet): erst danach steht sein Rechteck
+    root?.addEventListener('animationend', later);
+    window.addEventListener('scroll', later, { passive: true });
+    return () => {
+      observer?.disconnect();
+      cancelAnimationFrame(frame);
+      root?.removeEventListener('click', later);
+      root?.removeEventListener('keyup', later);
+      root?.removeEventListener('animationend', later);
+      window.removeEventListener('scroll', later);
+    };
+  });
 
   const house = card?.kind === 'house' ? card.house : null;
   // Adressen und Höhe des gewählten Hauses nachladen
@@ -288,6 +330,56 @@ export function HomePage() {
   };
   const placesOpen = card?.kind === 'places';
 
+  // Überblick „Ladesäulen“: alle Standorte in der Stadt, ein Ort ein Zeichen (engine/overview.ts)
+  const chargingBlock = data?.charging ?? null;
+  const sites = useMemo(() => splitSites(chargingBlock?.sites ?? [], chargingBlock?.stale ?? true), [chargingBlock]);
+  const chargingView = useMemo(() => chargingSigns(sites.inside), [sites]);
+  const homeAt = useMemo(() => (home === null ? null : { x: home.x, z: home.z }), [home?.x, home?.z]);
+  const siteList = useMemo(() => sortSites(sites.inside, homeAt), [sites, homeAt]);
+  // Überblick „Dächer“: alle Dachanlagen, die /api/plants einzeln ausweist, nie private
+  useEffect(() => {
+    if (place !== 'roofs' || (plants !== null && plants !== 'none')) {
+      return undefined;
+    }
+    let current = true;
+    void loadPlants().then((loaded) => current && setPlants(loaded ?? 'none'));
+    return () => {
+      current = false;
+    };
+  }, [place, plants]);
+  const roofView = useMemo(() => (plants === null || plants === 'none' ? null : roofSigns(roofPlants(plants))), [plants]);
+  const viewSigns = place === 'charging' ? chargingView : place === 'roofs' ? roofView : null;
+  // Nur wenn sich die Orte ändern, rückt die Kamera neu: Die Antwort kommt jede Minute, die Orte bleiben
+  const spotKey = viewSigns === null ? null : `${place} ${viewSigns.spots.map((spot) => `${Math.round(spot.x)},${Math.round(spot.z)}`).join(';')}`;
+  const overview = useMemo(
+    () => (viewSigns === null ? null : { points: viewSigns.spots.map((spot) => ({ x: spot.x, z: spot.z })), hide: place === 'charging' ? ('charging' as const) : null, sign: place === 'charging' ? OVERVIEW_SIGN.charging : OVERVIEW_SIGN.roofs }),
+    [spotKey],
+  );
+  const openCharger = (id: string, back: boolean) => {
+    const entry = sites.inside.find((candidate) => candidate.site.id === id);
+    open({ kind: 'charger', id, back });
+    if (entry !== undefined) {
+      setTarget({ ...houseView(entry.x, entry.z), framed: 'house' });
+    }
+  };
+  /** Tipp auf ein Schild des Überblicks: ein Standort öffnet seine Karte, ein Ort mit mehreren zeigt sie in der Liste */
+  const pickSpot = (ids: readonly string[]) => {
+    if (place === 'charging') {
+      const members = chargingView.spots.filter((spot) => ids.includes(spot.id)).flatMap((spot) => spot.members);
+      const [only] = members;
+      if (members.length === 1 && only !== undefined) {
+        openCharger(only.site.id, true);
+      } else if (members.length > 1) {
+        setCard({ kind: 'place', key: 'charging', at: members.map((member) => member.site.id) });
+      }
+    } else if (place === 'roofs') {
+      const [first] = ids;
+      if (first !== undefined) {
+        setRoofPick({ id: first });
+      }
+    }
+  };
+
   const fillField = (end: Endpoint) => {
     setTrip((previous) => {
       const empty: 'from' | 'to' | null = previous.from === null ? 'from' : previous.to === null ? 'to' : null;
@@ -299,6 +391,7 @@ export function HomePage() {
   const shown = data?.values.find((value) => value.key === place);
   const busStop = stopId === null ? undefined : busStops?.stops.find((stop) => stop.id === stopId);
   const charger = card?.kind === 'charger' ? data?.charging.sites.find((site) => site.id === card.id) : undefined;
+  const chargerBack = card?.kind === 'charger' && card.back === true;
   const routing = (card?.kind === 'house' && (card.view === 'station' || card.view === 'route')) || card?.kind === 'route';
   const free = {
     active: field,
@@ -412,13 +505,45 @@ export function HomePage() {
   } else if (charger !== undefined && data !== null) {
     shownCard = (
       <div ref={(element) => void (cardRef.current = element?.firstElementChild instanceof HTMLElement ? element.firstElementChild : null)} className="contents">
-        <ChargingCard site={charger} block={data.charging} onClose={close} />
+        <ChargingCard
+          site={charger}
+          block={data.charging}
+          onClose={close}
+          onBack={chargerBack ? () => open({ kind: 'place', key: 'charging' }) : null}
+          rough={[...sites.inside, ...sites.outside].some((entry) => entry.site.id === charger.id && entry.rough)}
+        />
       </div>
     );
-  } else if (shown !== undefined && data !== null) {
+  } else if (shown?.key === 'charging' && data !== null) {
+    shownCard = (
+      <ChargingOverview
+        cardRef={cardRef}
+        charging={data.charging}
+        inside={siteList}
+        outside={sites.outside}
+        at={card?.kind === 'place' ? (card.at ?? null) : null}
+        fromHome={home !== null}
+        onOpen={(entry) => openCharger(entry.site.id, true)}
+        onAll={() => setCard({ kind: 'place', key: 'charging' })}
+        onClose={wholeTown}
+      />
+    );
+  } else if (shown?.key === 'roofs' && data !== null) {
+    shownCard = (
+      <RoofsCard
+        cardRef={cardRef}
+        value={shown}
+        solar={data.solar}
+        sunElevation={data.weather.sun?.elevation ?? null}
+        roofs={plants === 'none' ? 'none' : (roofView?.spots.length ?? null)}
+        onClose={wholeTown}
+      />
+    );
+  } else if (shown !== undefined && (shown.key === 'station' || shown.key === 'sky') && data !== null) {
+    const value = { ...shown, key: shown.key };
     shownCard = (
       <div ref={(element) => void (cardRef.current = element?.firstElementChild instanceof HTMLElement ? element.firstElementChild : null)} className="contents">
-        <PlaceCard value={shown} block={blockOf(data, shown.key)} onClose={wholeTown}>
+        <PlaceCard value={value} block={blockOf(data, shown.key)} onClose={wholeTown}>
           {shown.key === 'sky' ? <RadarMap response={radar.data} loading={radar.loading} outlook={data.rain?.stale === false ? data.rain.text : null} now={now} /> : null}
         </PlaceCard>
       </div>
@@ -434,6 +559,11 @@ export function HomePage() {
           radar={data?.rain?.stale === false ? radar.data : null}
           target={target}
           insets={insets}
+          blocked={pure ? [] : blocked}
+          selected={card?.kind === 'charger' ? `charging:${card.id}` : card?.kind === 'stop' ? `stop:${card.id}` : card?.kind === 'places' && card.view.kind === 'poi' ? `poi:${card.view.id}` : null}
+          overview={overview}
+          roofPick={roofPick}
+          onRoofPick={(pick) => openHouse(fromPick(pick), 'house')}
           trains={data?.trains ?? null}
           charging={data?.charging ?? null}
           solarGlow={data?.solar.glow ?? null}
@@ -465,14 +595,19 @@ export function HomePage() {
           }}
           onChargingPick={(id) => open({ kind: 'charger', id })}
           onStopPick={(id) => open({ kind: 'stop', id })}
-          pois={placesOpen ? poiSigns : null}
+          pois={placesOpen ? poiSigns : (viewSigns?.signs ?? null)}
+          poiGroup={placesOpen ? undefined : viewSigns?.group}
           onPoiPick={(id) => {
+            if (!placesOpen) {
+              pickSpot([id]);
+              return;
+            }
             const sign = poiSigns?.find((entry) => entry.id === id);
             if (sign !== undefined) {
               openPoi(sign, true);
             }
           }}
-          onPoiCluster={(ids) => open({ kind: 'places', view: { kind: 'list', at: ids } })}
+          onPoiCluster={(ids) => (placesOpen ? open({ kind: 'places', view: { kind: 'list', at: ids } }) : pickSpot(ids))}
           onHomePick={() => {
             const stored = loadHome();
             if (stored !== null) {
@@ -546,6 +681,7 @@ export function HomePage() {
         {undo === null ? null : (
           <div
             role="status"
+            data-block=""
             className="absolute left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-xl bg-panel py-0.5 pl-4 pr-1.5 text-panel-ink max-sm:top-[78px] sm:bottom-[150px] sm:gap-3 sm:py-1 sm:pl-[18px] sm:pr-2"
           >
             {undo.text}
@@ -566,8 +702,16 @@ export function HomePage() {
           active={place}
           carded={carded}
           onSelect={(key) => {
+            // Ein zweiter Klick auf denselben Wert schließt die Ansicht und zeigt wieder die ganze Stadt
+            if (place === key) {
+              wholeTown();
+              return;
+            }
             open({ kind: 'place', key });
-            setTarget({ ...PLACES[key] });
+            // Bahnhof und Himmel haben einen festen Blick; Ladesäulen und Dächer zeigt der Überblick (overview)
+            if (key === 'station' || key === 'sky') {
+              setTarget({ ...PLACES[key] });
+            }
           }}
         />
         <SourceLine carded={carded} osmAddress={house !== null && osmAddress(house)} />

@@ -9,6 +9,7 @@ import { HOME_KEY, saveHome, saveHomeSettings } from '../../search/house';
 import { CLEAR, skyState, type SkyInput } from '../../engine/sky';
 import { CityView, hasWebGl, viewCentre } from './CityView';
 import type { PoiSignInput } from '../../engine/poiSigns';
+import { resetPlants } from '../../api/plants';
 
 /** Wetterblock aus e2e/fixtures/live.json, auf die Felder für den Himmel gekürzt */
 const snowy: SkyInput = {
@@ -40,6 +41,10 @@ const engine = vi.hoisted(() => ({
     setHome: ReturnType<typeof vi.fn>;
     setRoute: ReturnType<typeof vi.fn>;
     setPois: ReturnType<typeof vi.fn>;
+    setBlocked: ReturnType<typeof vi.fn>;
+    setSelected: ReturnType<typeof vi.fn>;
+    setOverview: ReturnType<typeof vi.fn>;
+    pickPlant: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
   }[],
   failStart: false,
@@ -63,6 +68,10 @@ vi.mock('../../engine/webgl/Engine', () => ({
     setHome = vi.fn();
     setRoute = vi.fn();
     setPois = vi.fn();
+    setBlocked = vi.fn();
+    setSelected = vi.fn();
+    setOverview = vi.fn();
+    pickPlant = vi.fn();
     dispose = vi.fn();
     constructor() {
       engine.instances.push(this);
@@ -98,6 +107,7 @@ describe('CityView', () => {
   beforeEach(() => {
     engine.instances.length = 0;
     engine.failStart = false;
+    resetPlants();
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -280,6 +290,37 @@ describe('CityView', () => {
       saveHome(null);
     });
     expect(created?.setHome).toHaveBeenLastCalledWith(null);
+  });
+
+  it('passes panels, the chosen sign and the overview to the town and reports a chosen roof', async () => {
+    withWebGl();
+    const onRoofPick = vi.fn();
+    const props = { target: null, onRoofPick };
+    const { container, rerender } = render(<CityView {...props} />);
+    await cityReady();
+    const created = engine.instances[0];
+    // Ohne Überblick ruft die Seite die Engine gar nicht
+    expect(created?.setOverview).not.toHaveBeenCalled();
+    expect(created?.setBlocked).not.toHaveBeenCalled();
+    expect(created?.setSelected).toHaveBeenLastCalledWith(null);
+    const blocked = [{ left: 0, top: 0, right: 100, bottom: 40 }];
+    const points = [{ x: 10, z: 20 }];
+    const group = () => ({ count: '2', text: 'Dächer', label: '2 Dächer' });
+    const sign = { id: 'p1' } as PoiSignInput;
+    rerender(<CityView {...props} blocked={blocked} selected="charging:7" overview={{ points, hide: 'charging', sign: 128 }} pois={[sign]} poiGroup={group} roofPick={{ id: 'SEE1' }} />);
+    expect(created?.setBlocked).toHaveBeenLastCalledWith(blocked);
+    expect(created?.setSelected).toHaveBeenLastCalledWith('charging:7');
+    expect(created?.setOverview).toHaveBeenLastCalledWith(points, 'charging', 128);
+    expect(created?.setPois).toHaveBeenLastCalledWith([sign], group);
+    expect(created?.pickPlant).toHaveBeenLastCalledWith('SEE1');
+    const pick = { set: 'lod2', i: 1, j: 2, index: 3, height: 9, estimated: false };
+    act(() => {
+      container.querySelector('canvas')?.dispatchEvent(new CustomEvent('roofpick', { detail: pick }));
+    });
+    expect(onRoofPick).toHaveBeenLastCalledWith(pick);
+    rerender(<CityView {...props} blocked={blocked} overview={null} />);
+    expect(created?.setOverview).toHaveBeenLastCalledWith(null, null, undefined);
+    expect(created?.setOverview).toHaveBeenCalledTimes(2);
   });
 
   it('loads the plants once the city runs and passes the glow of the modules', async () => {

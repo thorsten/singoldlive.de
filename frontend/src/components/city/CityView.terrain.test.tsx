@@ -20,6 +20,9 @@ vi.mock('../../engine/webgl/Engine', () => ({
     needsAddresses = vi.fn(() => false);
     setHome = vi.fn();
     setRoute = vi.fn();
+    setBlocked = vi.fn();
+    setSelected = vi.fn();
+    setOverview = vi.fn();
     dispose = vi.fn();
     constructor(_canvas: HTMLCanvasElement, options: unknown) {
       engine.options.push(options);

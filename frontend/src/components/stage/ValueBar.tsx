@@ -18,7 +18,7 @@ export function ValueBar({
   onSelect?: (key: LiveValue['key']) => void;
 }) {
   return (
-    <dl className={`${carded ? 'max-sm:hidden [@media(max-height:520px)]:hidden ' : ''}absolute bottom-14 left-2.5 right-2.5 z-10 flex overflow-hidden rounded-[14px] bg-panel text-panel-ink group-data-[pure=true]:hidden sm:bottom-[34px] sm:left-1/2 sm:right-auto sm:grid sm:w-[min(940px,calc(100vw-2rem))] sm:-translate-x-1/2 sm:grid-cols-4`}>
+    <dl data-block="" className={`${carded ? 'max-sm:hidden [@media(max-height:520px)]:hidden ' : ''}absolute bottom-14 left-2.5 right-2.5 z-10 flex overflow-hidden rounded-[14px] bg-panel text-panel-ink group-data-[pure=true]:hidden sm:bottom-[34px] sm:left-1/2 sm:right-auto sm:grid sm:w-[min(940px,calc(100vw-2rem))] sm:-translate-x-1/2 sm:grid-cols-4`}>
       {values.map((value) => (
         <div
           key={value.key}

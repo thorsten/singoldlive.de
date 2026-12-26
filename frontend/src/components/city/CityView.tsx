@@ -3,7 +3,7 @@ import { KEY_HELP, type Insets, type Target } from '../../engine/camera';
 import { loadAddresses } from '../../search/addressIndex';
 import type { ChargingInput } from '../../engine/charging';
 import type { BuildingPick } from '../../engine/pick';
-import type { HomeRoof, PlantsCollection } from '../../engine/solar';
+import type { HomeRoof } from '../../engine/solar';
 import type { TrainDeparture } from '../../engine/trains';
 import { loadQuality, saveQuality, type QualityLevel } from '../../engine/quality';
 import { decodeRadar, type RadarResponse } from '../../engine/radar';
@@ -16,7 +16,9 @@ import type { Engine } from '../../engine/webgl/Engine';
 import type { CityStart } from '../../engine/cityStart';
 import { afterPaint } from '../../lib/afterPaint';
 import type { EngineRoute } from '../../engine/webgl/RouteLayer';
-import type { PoiSignInput } from '../../engine/poiSigns';
+import type { GroupLabel, PoiSignInput } from '../../engine/poiSigns';
+import type { Rect } from '../../engine/signLayout';
+import { loadPlants } from '../../api/plants';
 
 const QUALITY_LABELS: Record<QualityLevel, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
 
@@ -178,9 +180,26 @@ export function CityView({
   controls = null,
   route = null,
   pois = null,
+  poiGroup,
   onPoiPick,
   onPoiCluster,
+  blocked = null,
+  selected = null,
+  overview = null,
+  roofPick = null,
+  onRoofPick,
 }: {
+  /** Aufschrift der Gruppen; ohne: die Worte des Filters „Orte“ („5 offen“) */
+  poiGroup?: GroupLabel | undefined;
+  /** Rechtecke der Tafeln und Knöpfe über der Stadt in Pixeln der Bühne: Darunter steht kein Schild */
+  blocked?: readonly Rect[] | null;
+  /** Schlüssel des Schilds, dessen Karte offen ist (charging:…, stop:…, poi:…) */
+  selected?: string | null;
+  /** Überblick über Ladesäulen oder Dächer: Die Kamera zeigt alle Orte im freien Teil; null: keiner */
+  overview?: { points: readonly { x: number; z: number }[]; hide: 'charging' | null; sign?: number } | null;
+  /** Dach einer Anlage aus dem Überblick (Nummer aus /api/plants): Die Stadt meldet das Gebäude über onRoofPick */
+  roofPick?: { id: string } | null;
+  onRoofPick?: (pick: BuildingPick) => void;
   /** Schilder des Filters „Orte“; null: kein Filter, dann steht kein einziges neues Schild in der Stadt */
   pois?: readonly PoiSignInput[] | null;
   /** Tipp auf das Schild eines Orts: OSM-Nummer aus pois-osm.json */
@@ -242,6 +261,8 @@ export function CityView({
   onPoiPickRef.current = onPoiPick;
   const onPoiClusterRef = useRef(onPoiCluster);
   onPoiClusterRef.current = onPoiCluster;
+  const onRoofPickRef = useRef(onRoofPick);
+  onRoofPickRef.current = onRoofPick;
 
   useEffect(() => {
     if (state === 'off') {
@@ -274,6 +295,8 @@ export function CityView({
     element.addEventListener('poipick', poiPicked);
     const poiCluster = (event: Event) => onPoiClusterRef.current?.((event as CustomEvent<string[]>).detail);
     element.addEventListener('poicluster', poiCluster);
+    const roofPicked = (event: Event) => onRoofPickRef.current?.((event as CustomEvent<BuildingPick>).detail);
+    element.addEventListener('roofpick', roofPicked);
     // Wann das Standbild geht, entscheidet coverDone(); mit prefers-reduced-motion ohne Überblenden
     const still = { ready: false, moved: false };
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -352,6 +375,7 @@ export function CityView({
       element.removeEventListener('homepick', homePicked);
       element.removeEventListener('poipick', poiPicked);
       element.removeEventListener('poicluster', poiCluster);
+      element.removeEventListener('roofpick', roofPicked);
       element.removeEventListener('visibleready', visibleReady);
       element.removeEventListener('viewmoved', viewMoved);
       window.clearTimeout(coverTimer);
@@ -389,10 +413,12 @@ export function CityView({
       return undefined;
     }
     const controller = new AbortController();
-    fetch('/api/plants', { signal: controller.signal, headers: { Accept: 'application/json' } })
-      .then((response) => (response.ok ? (response.json() as Promise<{ plants: PlantsCollection | null }>) : null))
-      .then((body) => {
-        engine.current?.setPlants(body?.plants ?? null);
+    loadPlants()
+      .then((plants) => {
+        if (controller.signal.aborted) {
+          return null;
+        }
+        engine.current?.setPlants(plants);
         return engine.current?.needsAddresses() === true ? loadAddresses() : null;
       })
       .then((index) => {
@@ -421,8 +447,34 @@ export function CityView({
       return;
     }
     poisShown.current = pois !== null;
-    engine.current?.setPois(pois);
-  }, [pois, state]);
+    engine.current?.setPois(pois, ...(poiGroup === undefined ? [] : [poiGroup]));
+  }, [pois, poiGroup, state]);
+
+  useEffect(() => {
+    if (blocked !== null) {
+      engine.current?.setBlocked(blocked);
+    }
+  }, [blocked, state]);
+
+  useEffect(() => {
+    engine.current?.setSelected(selected);
+  }, [selected, state]);
+
+  // Ohne Überblick (null) ruft die Seite die Engine erst gar nicht: beim Start ändert sich nichts
+  const overviewShown = useRef(false);
+  useEffect(() => {
+    if (overview === null && !overviewShown.current) {
+      return;
+    }
+    overviewShown.current = overview !== null;
+    engine.current?.setOverview(overview?.points ?? null, overview?.hide ?? null, overview?.sign);
+  }, [overview, state]);
+
+  useEffect(() => {
+    if (roofPick !== null) {
+      engine.current?.pickPlant(roofPick.id);
+    }
+  }, [roofPick]);
 
   useEffect(() => {
     if (insets !== null) {
@@ -458,9 +510,9 @@ export function CityView({
 
   const toolbar = (
     <div className="absolute bottom-[124px] right-2.5 z-10 max-sm:group-data-[carded=true]:hidden flex flex-col items-end gap-2 sm:bottom-auto sm:right-4 sm:top-4">
-      <div className="flex gap-2">{controls}</div>
+      <div data-block="" className="flex gap-2">{controls}</div>
       {state === 'off' ? null : (
-        <label className="hidden items-center gap-2 rounded-full bg-panel px-4 text-sm text-panel-soft group-data-[pure=true]:hidden sm:flex">
+        <label data-block="" className="hidden items-center gap-2 rounded-full bg-panel px-4 text-sm text-panel-soft group-data-[pure=true]:hidden sm:flex">
           Bildqualität
           <select
             value={quality}

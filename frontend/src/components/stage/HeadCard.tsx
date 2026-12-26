@@ -42,6 +42,7 @@ export function HeadCard({
   return (
     <section
       aria-labelledby="schlagzeile"
+      data-block=""
       className="z-10 rounded-[14px] bg-panel text-panel-ink group-data-[pure=true]:hidden max-sm:absolute max-sm:inset-x-2 max-sm:top-2 max-sm:py-1 max-sm:pl-1 max-sm:pr-1 sm:px-4 sm:pb-3.5 sm:pt-3"
     >
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 sm:gap-x-2.5">

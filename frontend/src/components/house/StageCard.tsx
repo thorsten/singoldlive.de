@@ -86,6 +86,7 @@ export function StageCard({
       ref={cardRef}
       aria-label={label}
       data-card=""
+      data-block=""
       style={{ ...(drag > 0 ? { transform: `translateY(${drag}px)` } : {}), ...(keyboard > 0 ? { bottom: keyboard } : {}) }}
       className={`sheet z-20 overflow-y-auto overscroll-contain bg-panel text-panel-ink group-data-[pure=true]:hidden max-sm:absolute max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[45svh] max-sm:rounded-t-[18px] max-sm:px-4 max-sm:pb-[calc(12px+env(safe-area-inset-bottom))] max-sm:pt-2 ${tall ? 'sm:max-h-[calc(100svh-300px)]' : 'sm:max-h-[calc(100svh-140px)]'} sm:rounded-[14px] sm:px-4 sm:pb-4 sm:pt-3`}
       onTouchStart={(event) => {

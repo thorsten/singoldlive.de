@@ -27,6 +27,7 @@ export function SourceText({ osmAddress = false }: { osmAddress?: boolean }) {
 export function SourceLine({ carded = false, osmAddress = false }: { carded?: boolean; osmAddress?: boolean }) {
   return (
     <p
+      data-block=""
       className={`absolute bottom-1 left-1/2 z-10 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 rounded-xl bg-panel/90 px-3 pb-0.5 pt-px text-center text-xs text-panel-soft group-data-[pure=true]:hidden sm:text-[13px] ${carded ? 'max-sm:hidden' : ''}`}
     >
       <SourceText osmAddress={osmAddress} />

@@ -64,6 +64,7 @@ export function Menu({ className = '', buttonClassName = '' }: { className?: str
       <div
         id={id}
         hidden={!open}
+        data-block=""
         className="absolute right-0 top-full z-20 mt-2 max-h-[calc(100svh-9rem)] w-80 max-w-[calc(100vw-3rem)] overflow-y-auto rounded-[14px] border border-panel-line bg-panel p-4 text-left font-sans text-sm font-normal text-panel-soft shadow-xl"
       >
         <nav aria-label="Weitere Seiten">
