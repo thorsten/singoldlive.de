@@ -17,7 +17,7 @@ import type { CityStart } from '../../engine/cityStart';
 import { afterPaint } from '../../lib/afterPaint';
 import type { EngineRoute } from '../../engine/webgl/RouteLayer';
 import type { GroupLabel, PoiSignInput } from '../../engine/poiSigns';
-import type { Rect } from '../../engine/signLayout';
+import type { Panel } from '../../engine/signLayout';
 import { loadPlants } from '../../api/plants';
 
 const QUALITY_LABELS: Record<QualityLevel, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
@@ -192,7 +192,7 @@ export function CityView({
   /** Aufschrift der Gruppen; ohne: die Worte des Filters „Orte“ („5 offen“) */
   poiGroup?: GroupLabel | undefined;
   /** Rechtecke der Tafeln und Knöpfe über der Stadt in Pixeln der Bühne: Darunter steht kein Schild */
-  blocked?: readonly Rect[] | null;
+  blocked?: readonly Panel[] | null;
   /** Schlüssel des Schilds, dessen Karte offen ist (charging:…, stop:…, poi:…) */
   selected?: string | null;
   /** Überblick über Ladesäulen oder Dächer: Die Kamera zeigt alle Orte im freien Teil; null: keiner */

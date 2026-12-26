@@ -57,7 +57,7 @@ import { FLAT, groundAt, groundFromFiles, plateMesh, trackHeight, type Ground, t
 import { placeLandmarks, type PlacesFile } from '../landmarks';
 import { canZoomCloser, clusterView, replacedPlaces, type GroupLabel, type PoiSignInput } from '../poiSigns';
 import { SignBoard } from './SignBoard';
-import { largestFreeRect, type Rect } from '../signLayout';
+import { largestFreeRect, type Panel, type Rect } from '../signLayout';
 import { fitView, OVERVIEW_LOOK, OVERVIEW_MAX_DISTANCE } from '../overview';
 import type { PoiSigns } from './PoiSigns';
 import type { ChargingInput } from '../charging';
@@ -212,6 +212,8 @@ export class Engine {
   private signCamera = '';
   /** Rechtecke der Tafeln und Knöpfe in Pixeln der Bühne (setBlocked) */
   private blocked: readonly Rect[] = [];
+  /** Alle Tafeln samt der vorübergehenden, wie zuletzt gemeldet */
+  private panels: readonly Panel[] = [];
   /** Überblick über Ladesäulen oder Dächer: seine Orte; null ohne Überblick */
   private overview: readonly { x: number; z: number }[] | null = null;
   /** Seit dem Flug zum Überblick hat jemand die Kamera selbst bewegt: Dann rückt er nicht mehr nach */
@@ -771,19 +773,25 @@ export class Engine {
     }
   }
 
-  /** Rechtecke der Tafeln und Knöpfe über der Stadt (Pixel der Bühne): Darunter steht kein Schild */
-  setBlocked(rects: readonly Rect[]): void {
-    const same = rects.length === this.blocked.length && rects.every((rect, index) => {
-      const old = this.blocked[index];
-      return old !== undefined && old.left === rect.left && old.top === rect.top && old.right === rect.right && old.bottom === rect.bottom;
+  /**
+   * Rechtecke der Tafeln und Knöpfe über der Stadt (Pixel der Bühne): Darunter steht kein Schild. Eine vorübergehende
+   * Tafel (passing, das Menü) verbirgt nur die Schilder unter sich; der Überblick bleibt, wo er ist.
+   */
+  setBlocked(rects: readonly Panel[]): void {
+    const same = rects.length === this.panels.length && rects.every((rect, index) => {
+      const old = this.panels[index];
+      return old !== undefined && old.left === rect.left && old.top === rect.top && old.right === rect.right && old.bottom === rect.bottom && old.passing === rect.passing;
     });
     if (same) {
       return;
     }
-    this.blocked = rects;
+    const lasting = rects.filter((rect) => rect.passing !== true);
+    const moved = JSON.stringify(lasting) !== JSON.stringify(this.blocked);
+    this.panels = rects;
+    this.blocked = lasting;
     this.board.setBlocked(rects);
     // Die Karte erscheint erst nach dem Klick: Der Überblick rückt in den neuen freien Teil, solange niemand selbst bewegt
-    if (this.overview !== null && !this.overviewMoved) {
+    if (moved && this.overview !== null && !this.overviewMoved) {
       this.frameOverview();
     }
   }

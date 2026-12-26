@@ -216,4 +216,23 @@ describe('Überblick „Ladesäulen“ und „Dächer“', () => {
     expect(city?.blocked).toEqual([]);
     expect(document.querySelectorAll('[data-block]').length).toBeGreaterThanOrEqual(3);
   });
+
+  it('marks the open menu as a passing panel: the signs beside it stay where they are', async () => {
+    mockApi();
+    // jsdom kennt kein Layout: jedes Element 100 × 40 px, verborgene (hidden) keins
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const shown = this.closest('[hidden]') === null;
+      return new DOMRect(0, 0, shown ? 100 : 0, shown ? 40 : 0);
+    });
+    render(<HomePage />);
+    await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' });
+    await waitFor(() => expect(city?.blocked?.length).toBeGreaterThanOrEqual(3));
+    expect(city?.blocked?.some((panel) => panel.passing === true)).toBe(false);
+    const lasting = city?.blocked ?? [];
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Menü öffnen' })[0] as HTMLElement);
+    await waitFor(() => expect(city?.blocked?.filter((panel) => panel.passing === true)).toHaveLength(1));
+    expect(city?.blocked?.filter((panel) => panel.passing !== true)).toEqual(lasting);
+    rect.mockRestore();
+  });
 });

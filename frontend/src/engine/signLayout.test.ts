@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crowdLimit, largestFreeRect, layoutSigns, RANK, tooClose, type Placement, type SignRequest } from './signLayout';
+import { crowdLimit, hiddenUnder, largestFreeRect, layoutSigns, RANK, tooClose, type Placement, type SignRequest } from './signLayout';
 
 const BOX = { w: 100, h: 20, ox: -50, oy: -30 };
 const DOT = { w: 20, h: 20, ox: -10, oy: -10 };
@@ -204,5 +204,30 @@ describe('largestFreeRect', () => {
 
   it('ignores panels outside the stage', () => {
     expect(largestFreeRect({ width: 100, height: 100 }, [{ left: 200, top: 0, right: 300, bottom: 50 }])).toEqual({ left: 0, top: 0, right: 100, bottom: 100 });
+  });
+});
+
+describe('hiddenUnder', () => {
+  const box = { w: 40, h: 20, ox: -20, oy: -10 };
+  const sign = (key: string, sx: number, sy: number, pinned = false): SignRequest => ({ key, rank: RANK.stop, sx, sy, depth: 1, full: box, small: null, pinned });
+  const menu = { left: 100, top: 0, right: 340, bottom: 280 };
+
+  it('hides the signs under an open menu and leaves the others where they are', () => {
+    const signs = [sign('under', 200, 100), sign('touching', 363, 100), sign('beside', 380, 200)];
+    const before = layoutSigns(signs, []);
+    expect([...before.values()]).toEqual(['full', 'full', 'full']);
+    // Das Menü zählt nicht als gesperrte Fläche: Die Rechnung bleibt, wie sie war
+    expect(layoutSigns(signs, [], before)).toEqual(before);
+    expect([...hiddenUnder(signs, before, [menu])]).toEqual(['under', 'touching']);
+    expect(hiddenUnder(signs, before, [])).toEqual(new Set());
+  });
+
+  it('keeps a sign with the focus and ignores signs that do not stand', () => {
+    const signs = [sign('focus', 200, 100, true), sign('gone', 200, 200)];
+    const placements = new Map<string, Placement>([
+      ['focus', 'full'],
+      ['gone', null],
+    ]);
+    expect(hiddenUnder(signs, placements, [menu])).toEqual(new Set());
   });
 });

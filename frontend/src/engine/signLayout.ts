@@ -13,6 +13,15 @@ export interface Rect {
   bottom: number;
 }
 
+/**
+ * Tafel oder Knopf über der Stadt. passing: nur vorübergehend offen (das Menü). Schilder darunter stehen so lange
+ * nicht da, behalten aber ihren Platz in der Rechnung: Sonst rückten andere nach und sprängen beim Schließen zurück,
+ * und der Überblick führe die Kamera in den Rest des Bilds (hiddenUnder, Engine.setBlocked).
+ */
+export interface Panel extends Rect {
+  passing?: boolean;
+}
+
 /** Größe eines Schilds und wo sein Rechteck vom Bildpunkt aus beginnt (ox, oy: linke obere Ecke) */
 export interface SignBox {
   w: number;
@@ -164,6 +173,25 @@ export function layoutSigns(
     }
   }
   return result;
+}
+
+/**
+ * Schlüssel der gesetzten Schilder, die unter einer vorübergehenden Tafel (Panel.passing) liegen oder sie auf weniger
+ * als gap Pixel berühren: Sie stehen nicht da, solange die Tafel offen ist. Ein Schild mit Fokus (pinned) bleibt.
+ */
+export function hiddenUnder(signs: readonly SignRequest[], placements: ReadonlyMap<string, Placement>, panels: readonly Rect[], gap = SIGN_GAP): Set<string> {
+  const hidden = new Set<string>();
+  if (panels.length === 0) {
+    return hidden;
+  }
+  for (const sign of signs) {
+    const placement = placements.get(sign.key);
+    const box = placement == null ? null : sign[placement];
+    if (box != null && sign.pinned !== true && panels.some((panel) => tooClose(boxAt(sign, box), panel, gap))) {
+      hidden.add(sign.key);
+    }
+  }
+  return hidden;
 }
 
 /**

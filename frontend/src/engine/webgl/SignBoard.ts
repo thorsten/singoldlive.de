@@ -8,7 +8,7 @@
  */
 import { Vector3, type Camera, type Object3D } from 'three';
 import type { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { crowdLimit, layoutSigns, RANK, type Placement, type Rect, type SignBox, type SignRequest } from '../signLayout';
+import { crowdLimit, hiddenUnder, layoutSigns, RANK, type Panel, type Placement, type Rect, type SignBox, type SignRequest } from '../signLayout';
 
 export interface BoardSign {
   key: string;
@@ -35,6 +35,8 @@ export class SignBoard {
   private previous = new Map<string, Placement>();
   private shownElements = new Set<HTMLElement>();
   private blocked: readonly Rect[] = [];
+  /** Vorübergehend offene Tafeln (Menü): Schilder darunter stehen nicht, zählen aber weiter mit */
+  private passing: readonly Rect[] = [];
   private selected: string | null = null;
   private version = 0;
   private stamp = '';
@@ -67,8 +69,9 @@ export class SignBoard {
   };
 
   /** Rechtecke der Tafeln und Knöpfe in Pixeln der Bühne */
-  setBlocked(rects: readonly Rect[]): void {
-    this.blocked = rects;
+  setBlocked(rects: readonly Panel[]): void {
+    this.blocked = rects.filter((rect) => rect.passing !== true);
+    this.passing = rects.filter((rect) => rect.passing === true);
     this.touch();
   }
 
@@ -177,9 +180,10 @@ export class SignBoard {
       points.set(sign.key, { sx: ((this.point.x + 1) / 2) * width, sy: ((1 - this.point.y) / 2) * height });
     }
     this.previous = layoutSigns(requests, this.blocked, this.previous, { stage: { width, height }, crowd: { from: RANK.stop, max: crowdLimit(width, height), moving } });
+    const covered = hiddenUnder(requests, this.previous, this.passing);
     const shown = new Set<HTMLElement>();
     for (const [key, placement] of this.previous) {
-      const object = placement === null ? null : objects.get(key)?.[placement];
+      const object = placement === null || covered.has(key) ? null : objects.get(key)?.[placement];
       if (object != null) {
         shown.add(object.element);
         // Ein neues Schild hat seinen Platz erst mit dem nächsten gezeichneten Bild (CSS2DRenderer). Lässt das auf

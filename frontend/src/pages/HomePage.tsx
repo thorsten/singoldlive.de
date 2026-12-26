@@ -28,7 +28,7 @@ import { ValueBar } from '../components/stage/ValueBar';
 import { freeInsets, houseView, PLACES, startView, type Insets, type Target } from '../engine/camera';
 import { roofPlants, type HomeRoof, type PlantsCollection } from '../engine/solar';
 import { chargingSigns, OVERVIEW_SIGN, roofSigns, sortSites, splitSites } from '../engine/overview';
-import type { Rect } from '../engine/signLayout';
+import type { Panel } from '../engine/signLayout';
 import { loadPlants } from '../api/plants';
 import { ChargingOverview } from '../components/stage/ChargingOverview';
 import { RoofsCard } from '../components/stage/RoofsCard';
@@ -104,7 +104,7 @@ export function HomePage() {
   const cardRef = useRef<HTMLElement>(null);
   const [insets, setInsets] = useState<Insets>({ top: 0, right: 0, bottom: 0, left: 0 });
   // Echte Rechtecke der Tafeln und Knöpfe: Darunter steht kein Schild, dazwischen liegt der Überblick (signLayout.ts)
-  const [blocked, setBlocked] = useState<readonly Rect[]>([]);
+  const [blocked, setBlocked] = useState<readonly Panel[]>([]);
   // Anlagen für die Ansicht „Dächer“: erst mit dem ersten Öffnen (die Stadt lädt dieselbe Antwort für die Module)
   const [plants, setPlants] = useState<PlantsCollection | null | 'none'>(null);
   const [roofPick, setRoofPick] = useState<{ id: string } | null>(null);
@@ -182,10 +182,17 @@ export function HomePage() {
     // Gleiche Werte, gleicher Zustand: Gemessen wird nach jedem Zeichnen der Seite
     setInsets((previous) => (previous.top === next.top && previous.right === next.right && previous.bottom === next.bottom && previous.left === next.left ? previous : next));
     const round = (value: number) => Math.round(value);
-    const panels: Rect[] = [...(stage.current?.querySelectorAll<HTMLElement>('[data-block]') ?? [])]
-      .map((element) => element.getBoundingClientRect())
-      .filter((rect) => rect.width > 0 && rect.height > 0)
-      .map((rect) => ({ left: round(rect.left - box.left), top: round(rect.top - box.top), right: round(rect.right - box.left), bottom: round(rect.bottom - box.top) }));
+    // data-block="passing" (Menü): nur vorübergehend offen, die Schilder daneben bleiben stehen (engine/signLayout.ts)
+    const panels: Panel[] = [...(stage.current?.querySelectorAll<HTMLElement>('[data-block]') ?? [])]
+      .map((element) => ({ rect: element.getBoundingClientRect(), passing: element.dataset['block'] === 'passing' }))
+      .filter(({ rect }) => rect.width > 0 && rect.height > 0)
+      .map(({ rect, passing }) => ({
+        left: round(rect.left - box.left),
+        top: round(rect.top - box.top),
+        right: round(rect.right - box.left),
+        bottom: round(rect.bottom - box.top),
+        ...(passing ? { passing } : {}),
+      }));
     // Ist die Bühne höher als das Fenster (flaches Telefon quer), zählt der Teil unter dem Rand nicht zum freien Bild
     if (box.bottom > window.innerHeight + 1) {
       panels.push({ left: 0, top: round(window.innerHeight - box.top), right: round(box.width), bottom: round(box.height) });
