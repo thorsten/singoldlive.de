@@ -58,6 +58,13 @@ export function MethodologyPage() {
         OpenStreetMap oder hat dort keinen Namen. Spielplätze stehen alle im Bild, soweit sie dort eingetragen und nicht
         als privat gekennzeichnet sind; hat einer keinen Namen, steht auf seinem Schild „Spielplatz“.
       </p>
+      <p>
+        Kein Schild verdeckt ein anderes, und keins liegt unter einer Tafel. Wofür gerade kein Platz ist, das blendet die
+        Seite aus; beim Hineinzoomen kommt es wieder. Zuerst stehen „Mein Haus“, Weg und Züge, dann Bahnhof und Kirche,
+        dann die übrigen Orte, zuletzt Haltestellen, Ladesäulen und Spielplätze. Haltestellen und Ladesäulen zeigen vorher
+        noch ihr kleines Zeichen. Lange Namen sind am Schild gekürzt; der volle Name steht im Namen des Knopfs. Alle Orte
+        bleiben über die Suche erreichbar.
+      </p>
 
       <h2>Wann Daten als veraltet gelten</h2>
       <table className={TABLE}>
@@ -283,6 +290,21 @@ export function MethodologyPage() {
         Stadt trägt jede Säule aus der Nähe das Wort dazu, aus der Ferne ein Zeichen: Kreis frei, Quadrat belegt, Ring
         kein Status. Ein Klick auf Säule oder Zeichen nennt den Standort, seine Ladepunkte und dazu Leistung und Stecker, wie das
         Ladesäulenregister sie führt.
+      </p>
+      <p>
+        Ein Klick auf den Wert „Ladesäulen“ zeigt alle Standorte in der Stadt auf einmal, dazu eine Liste: zuerst freie,
+        dann belegte, dann die ohne Status. Stehen mehrere Einträge am selben Ort, tragen sie ein gemeinsames Schild;
+        nahe Orte fallen zu einer Gruppe zusammen, die ihre freien Ladepunkte nennt. Standorte, die außerhalb der
+        gebauten Stadt liegen, stehen nur in der Liste unter „Außerhalb der Karte“. Nennt die Quelle eine Lage nur auf
+        drei Nachkommastellen, also auf rund 100 Meter, steht dabei „Lage ungefähr“.
+      </p>
+
+      <h2 id="daecher">Dächer</h2>
+      <p>
+        Ein Klick auf den Wert „Dächer“ zeigt alle Dachanlagen, die Singoldstrom einzeln ausweist. Nur in dieser Ansicht
+        trägt jedes Dach ein Schild mit der installierten Leistung in Kilowatt, also nicht mit der aktuellen; mehrere
+        Anlagen auf einem Gebäude sind zusammengezählt, nahe Dächer fallen zu einer Gruppe zusammen. Namen von Anlagen
+        stehen nicht auf den Schildern. Private Dächer zeigen wir nicht einzeln. Sie stecken nur im Gesamtwert.
       </p>
 
       <h2 id="haltestellen">Bushaltestellen</h2>

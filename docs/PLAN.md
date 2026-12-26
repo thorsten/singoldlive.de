@@ -492,6 +492,17 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] `/methodik`, Plan und Entscheidungen
 - **Meilenstein:** Das Gelände ist für alle sichtbar; Tests zeigen, dass nichts unter dem Boden liegt.
 
+### Phase 8c: Schilder und Überblick (Auftrag `data/raw/schilder/AUFTRAG.md`, 26.12.2026)
+- [x] Eine Rechnung für alle Schilder (`engine/signLayout.ts`): Rang, 6 px Luft, kein Schild unter einer Tafel,
+      kleines Zeichen vor dem Weichen, kein Flackern, lange Namen gekürzt, Fokus bleibt
+- [x] Tafeln als gemessene Rechtecke (`data-block`), neu bei Größe, Karte auf oder zu; nicht bei „Nur Stadt“
+- [x] „Ladesäulen“: Überblick über alle Standorte in der Stadt, Gruppen, Liste, „Außerhalb der Karte“, „Lage ungefähr“
+- [x] „Dächer“: Überblick über alle einzeln ausgewiesenen Dachanlagen mit installierter Leistung, ohne Namen
+- [x] Feste Blicke `PLACES.charging` und `PLACES.roofs` entfernt; „Bahnhof“ und „Himmel“ unverändert
+- [x] Playwright: keine Überdeckung in sechs Zuständen und vier Fenstergrößen, kein Flackern beim Drehen, Tastatur, axe
+- [x] `/methodik`, Design, Plan und Entscheidungen
+- [ ] Mögliche doppelte Einträge bei den Ladesäulen in Singoldstrom klären (siehe „Offen für Thorsten“)
+
 ### Phase 9: Später
 - [ ] Kioskmodus unter `/kiosk` für Bildschirme: langsamer Rundflug, keine Bedienung
 - [x] Regenradar des Deutschen Wetterdienstes über der Stadt (Abschnitte 3.7 und 5.8)

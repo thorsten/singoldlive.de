@@ -46,8 +46,10 @@ Ersatzschriften mit `size-adjust` verhindern Sprünge beim Nachladen (`app.css`,
 2. Kopf oben links: Zeichen, Suchfeld und Uhrzeit in einer Zeile, darunter die Überschrift (Plan 5.5). Ein Klick auf
    das Zeichen zeigt wieder die ganze Stadt. Gewähltes Haus, Ort, Ladesäule oder Weg stehen als eigene Karte darunter
    (Abschnitt „Hauskarte“).
-3. Unten vier Werte: Bahnhof, Dächer, Ladesäulen, Himmel, mit Erklärzeile; ein Klick fliegt zum Ort. Auf dem Telefon
-   zwei mal zwei, ohne Wischen sichtbar.
+3. Unten vier Werte: Bahnhof, Dächer, Ladesäulen, Himmel, mit Erklärzeile. „Bahnhof“ und „Himmel“ fliegen zu einem
+   festen Blick; „Ladesäulen“ und „Dächer“ zeigen einen Überblick über alle Orte in der Stadt (Abschnitt „Schilder und
+   Überblick“). Ein zweiter Klick auf denselben Wert schließt die Ansicht. Auf dem Telefon zwei mal zwei, ohne Wischen
+   sichtbar.
 4. Darunter eine schmale Quellenzeile (Karte, Gebäude und Adressen); alle Quellen stehen im Menü.
 5. Oben rechts „Nur Stadt“ (blendet Tafeln und Schilder aus), „Vollbild“ (nur wo der Browser es kann), das Menü und
    die Bildqualität. Auf dem Telefon stehen „Nur Stadt“ und „Vollbild“ über den Werten, das Menü in der Tafel neben
@@ -90,6 +92,30 @@ Entwurf: https://claude.ai/artifact/6TBgYEHKKHEH84s6AHi6Fy (Quelltext `desktop.d
   und Adresse aus OSM 196 px und 255 px. Eine Adresse aus OSM nennt die Quellenzeile („Karte und Adresse ©
   OpenStreetMap-Mitwirkende“), keine eigene Zeile in der Karte.
 - **Bewegung.** Karte und Blatt blenden in 0,22 s ein; mit `prefers-reduced-motion` ohne Gleiten.
+
+
+## Schilder und Überblick
+
+- **Eine Rechnung für alle Schilder** (`engine/signLayout.ts`, `engine/webgl/SignBoard.ts`): Ortsschilder, „Mein Haus“,
+  Züge, Haltestellen, Ladesäulen, Filter „Orte“, Start und Ziel eines Wegs. Kein Schild überdeckt ein anderes, keins
+  liegt unter einer Tafel; dazwischen bleiben 6 px Luft. Wofür kein Platz ist, das ist ausgeblendet und nicht mit Tab
+  erreichbar.
+- **Rang:** 1 „Mein Haus“, Weg, gewähltes Schild; 2 Züge; 3 Schilder einer offenen Ansicht (Filter „Orte“, Überblick);
+  4 Bahnhof, St. Michael; 5 Rathaus, Wasserturm, TSV, Singold; 6 Bäder, Schulen, Sporthallen; 7 Supermärkte;
+  8 Haltestellen und Ladesäulen; 9 Spielplätze. Bei gleichem Rang gewinnt, was schon steht, dann das nähere.
+  Haltestellen und Ladesäulen zeigen ihr kleines Zeichen, bevor sie ganz weichen.
+- **Ruhe:** Ein stehendes Schild bleibt, bis es wirklich überdeckt wäre; ein ausgeblendetes kommt erst mit 14 px Luft
+  zurück. Am Rand kommt ein Schild erst, wenn es ganz im Bild ist. Schilder ab Rang 8 kommen nur dazu, solange weniger
+  als etwa 12 Schilder stehen (Telefon 6). Ein Schild mit Fokus bleibt immer. Überblenden in 0,16 s, mit
+  `prefers-reduced-motion` ohne.
+- **Lange Namen:** höchstens 200 px (Telefon 150 px), dann „…“; der volle Name im Namen des Knopfs und im `title`.
+- **Tafeln:** Alles mit `data-block` (Kopf, Karte, Werte, Knöpfe, Menü, Bildqualität, Quellenzeile) sperrt seine Fläche;
+  gemessen nach jeder Änderung der Oberfläche, nicht je Bild. Mit „Nur Stadt“ sperrt nichts.
+- **Überblick „Ladesäulen“ und „Dächer“:** Die Kamera rückt alle Orte in die Mitte des größten freien Rechtecks
+  zwischen den Tafeln (`engine/overview.ts`), mit 38° Blick, bei wenig Platz (Telefon mit offenem Blatt) 56°. Ein Ort,
+  ein Schild; nahe Orte fallen zusammen („3 frei“, „kein Status“, „6 Dächer, 1 400 kW“), ein Tipp zoomt hinein. Farbe
+  steht nie allein: Kreis frei, Quadrat belegt, Ring kein Status. Die Karte nennt oben die Summe und darunter die Liste;
+  ein Eintrag fliegt hin und öffnet die vorhandene Karte, „Zurück“ führt zum Überblick.
 
 ## Orte mit Öffnungszeiten (24.12.2026)
 

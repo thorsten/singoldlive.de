@@ -9,6 +9,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 
 | Punkt                                                                                                   | Phase |
 |---------------------------------------------------------------------------------------------------------|-------|
+| Ladesäulen: fünf Einträge mit nur drei Nachkommastellen (48.194 / 10.754), vier davon könnten andere Einträge doppeln. Die Seite führt nichts zusammen und rät nicht. In Singoldstrom klären; die Liste der Einträge ließ sich in der Sandbox nicht ziehen (kein Zugriff auf `/api/live` der echten Seite) | 8c    |
 | Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke (seit 22.12.2026), Stichprobe von zehn Zügen gegen `singoldtakt.de` | 4     |
 | PWA auf echten Telefonen: installieren (iOS, Android), Flugmodus, App öffnen; Stadt und „Keine neuen Daten“ müssen erscheinen | 8     |
 | Fixtures des Frontends (`frontend/e2e/fixtures`) aus den echten Quell-Fixtures neu erzeugen? Sie zeigen noch den selbst gebauten Schneefall (siehe unten) | 4     |
@@ -781,9 +782,9 @@ Auf Wunsch des Betreibers stehen Supermärkte, Schulen, Bäder und Sporthallen a
 - **Eigene Ebene für Schilder.** Der `CSS2DRenderer` gibt jedem Schild einen `z-index` nach Abstand (1, 2, 3 …). Mit
   16 Schildern mehr lagen einige über den Tafeln (`z-10`) und fingen Klicks auf Suchtreffer ab (vier Playwright-Tests
   rot). Die Schicht der Schilder hat jetzt `z-index: 0` und damit eine eigene Ebene unter den Tafeln.
-- **Offen.** Lange Namen stehen ungekürzt („Landwirtschaftsschule Schwabmünchen – Abteilung Hauswirtschaft“). Nahe
-  beieinander liegende Schilder können sich überdecken (Grundschule, Hans-Nebauer-Halle, Wasserturm). Das Standbild
-  ohne WebGL zeigt keine Schilder.
+- **Erledigt am 26.12.2026** („Schilder und Überblick“): Lange Namen sind am Schild gekürzt, Schilder überdecken sich
+  nicht mehr.
+- **Offen.** Das Standbild ohne WebGL zeigt keine Schilder.
 
 ## Ortsschilder für Spielplätze (22.12.2026)
 
@@ -802,8 +803,8 @@ Auf Wunsch des Betreibers bekommt jeder Spielplatz ein Ortsschild.
   Schilder mehr die Viertel nicht zuschildern.
 - **Daten.** Lokal gebaut mit denselben Rohdaten wie auf `daten-lod2`; geändert haben sich nur `places-osm.json` und
   das Manifest.
-- **Offen.** Drei namenlose Spielplätze liegen rund 90 bis 140 m auseinander; ihre Schilder „Spielplatz“ können sich
-  überdecken.
+- **Erledigt am 26.12.2026** („Schilder und Überblick“): Die Schilder der drei namenlosen Spielplätze, die rund 90 bis
+  140 m auseinander liegen, überdecken sich nicht mehr; Spielplätze haben den niedrigsten Rang.
 
 ## Startseite auf dem Telefon: weniger Tafel, mehr Stadt (22.12.2026)
 
@@ -1488,3 +1489,59 @@ Wer etwas Falsches sieht, meldet es ohne Konto; die Meldung kommt als E-Mail bei
   Die Tages- und Gesamtlimits prüft ein Test mit selbst gebauten Limitern, weil der Rate-Limiter in Echtzeit zählt.
   Die Bilder der Tests sind selbst gebaut (`tests/Support/ReportImages.php`), keine echten Fotos.
 
+
+## Schilder und Überblick (Auftrag `data/raw/schilder/AUFTRAG.md`, 26.12.2026)
+
+- **Eine reine Funktion.** `engine/signLayout.ts` bekommt je Schild Bildpunkt, Größe, Rang und Schlüssel, dazu die
+  Rechtecke der Tafeln, und liefert, was steht (ganz, als kleines Zeichen oder gar nicht). `engine/webgl/SignBoard.ts`
+  misst und schaltet; es gehört zum dünnen WebGL-Teil und ist wie `Engine.ts` von der Abdeckung ausgenommen. Geprüft
+  wird es mit Playwright (`e2e/signs.spec.ts`).
+- **Reihenfolge.** Rang, dann was schon steht, dann das nähere, dann der Schlüssel. Abweichung vom Auftrag („bei
+  Gleichstand das nähere“): Stehende Schilder gehen vor, sonst tauschen zwei gleichrangige Schilder beim Drehen den
+  Platz, sobald das eine näher rückt.
+- **Kein Flackern.** Drei Regeln über die zwei aus dem Auftrag hinaus (bleibt bis zur echten Überdeckung, kommt erst mit
+  14 px Luft zurück): (1) Der Platz eines wartenden Schilds höheren Rangs bleibt für neue Schilder niedrigeren Rangs
+  gesperrt; sonst stünde das neue nur, bis das wartende zurückkommt. (2) Am Rand der Bühne kommt ein Schild erst, wenn
+  es ganz im Bild ist, und geht erst, wenn es ganz draußen ist. (3) Die Grenze von etwa 12 Schildern (Telefon 6) für
+  Rang 8 und 9 gilt für neue Schilder; während die Kamera fährt, bleibt, was steht.
+- **Zahl der Schilder.** Der Auftrag nennt `reach` als Stellschraube. Die Entfernungen blieben, die Grenze zählt
+  stattdessen die stehenden Schilder (`crowdLimit`: Fläche der Bühne / 85 000 px², mindestens 6, höchstens 12). So
+  hängt die Zahl nicht davon ab, wie viele Haltestellen und Ladesäulen zufällig im Blick liegen.
+- **Leistung.** Größe je Schild einmal gemessen (alle neuen in einem Layout), neu bei anderem Text, geladener Schrift
+  und anderer Fenstergröße. Je Bild kein Lesen aus dem Layout. Gerechnet wird höchstens zehnmal je Sekunde und nur,
+  wenn sich Kamera, Schilder oder Tafeln geändert haben; `data-sign-runs` zählt mit, der Test prüft das ruhende Bild.
+- **Tafeln.** `HomePage` misst alle Elemente mit `data-block` relativ zur Bühne, nach jedem Zeichnen der Oberfläche,
+  bei anderer Größe und am Ende einer Animation (das Blatt am Telefon fährt 24 px ein).
+- **Überblick.** `fitView` rechnet den Blick ohne Probieren: Bei fester Richtung ist jede Kante des freien Rechtecks im
+  Achsenkreuz der Kamera eine Gerade, die Lage folgt aus den äußersten Punkten. Ein erster Ansatz in Schritten lief
+  bei weit verstreuten Orten davon. Der Überblick darf weiter weg als `LIMITS.maxDistance` (bis 18 km Abstand der
+  Kamera), weil die Stadt am Telefon hochkant sonst nicht zwischen die Tafeln passt; beim freien Zoomen gilt die
+  alte Grenze wieder, sobald die Ansicht schließt.
+- **Ein Ort, ein Schild.** Einträge, die weniger als 20 m auseinander liegen, sind ein Ort (Gottlieb-Daimler-Straße 6:
+  sechs Einträge). In der Liste bleiben sie einzeln. Gruppen bildet dieselbe Schicht wie beim Filter „Orte“
+  (`clusterSigns`), im Überblick mit dem Platz eines Schilds statt eines Kreises: Was einzeln bleibt, berührt sich
+  nicht.
+- **Ungefähre Lage und mögliche Doppelte.** Hat ein Eintrag in Länge und Breite höchstens drei Nachkommastellen, steht
+  „Lage ungefähr“ in Liste und Karte. Zusammengeführt wird nichts (siehe „Offen für Thorsten“).
+- **Dächer.** Nur `roofPlants()` aus `/api/plants`, also nie private. Am Schild steht die installierte Leistung, kein
+  Name. `/api/plants` lädt wie bisher mit der Stadt (Module) oder mit dem ersten Öffnen der Ansicht, eine Antwort für
+  beide (`api/plants.ts`).
+- **Testdaten.** Die echte Antwort mit 40 Einträgen war in der Sandbox nicht erreichbar. `e2e/signs.spec.ts` baut 40
+  Einträge selbst (als selbst gebaut gekennzeichnet): sechs am selben Punkt, fünf mit drei Nachkommastellen, sieben
+  außerhalb. Nur die Lage der Gottlieb-Daimler-Straße stammt aus der echten Stichprobe.
+- **Messung** (Chromium ohne Grafikkarte, SwiftShader, `frontend/scripts/signs-measure.mjs`, mittlerer von drei
+  Läufen, derselbe Rechner): `data-visible-ready` am Desktop 2603 ms vorher, 2304 ms nachher; am Telefon 1491 ms
+  vorher, 993 ms nachher. Bildrate beim Drehen am Desktop 2,8 vorher, 3,3 nachher; am Telefon 8,2 vorher, 9,3 nachher.
+  Die Läufe streuen (Desktop 1712 bis 3994 ms); die Zahlen zeigen nur, dass es nicht schlechter wurde. Auf echten
+  Geräten ist nicht gemessen.
+- **Gezählt werden Schilder mit Namen.** Die Grenze von etwa 12 (Telefon 6) gilt Schildern mit Namen; das kleine
+  Zeichen einer Haltestelle oder Ladesäule zählt nicht und steht, wo es Platz hat. Sonst verschwänden in der
+  Übersicht die Zeichen der Ladesäulen.
+- **Bus am Bahnhof.** Das Schild am Mast der Haltestelle „Bahnhof“ trägt nur das Zeichen und steht 64 px links vom
+  Mast (`-ml-16`), neben dem festen Schild „Bahnhof“. Vorher schob ein innerer Rand das Zeichen zur Seite; die
+  Rechnung der Schilder kennt aber nur den äußeren Kasten.
+- **Angepasste Tests.** `bus-stops.spec.ts` (Bus am Bahnhof: Schild oder Zeichen, je nach Platz), `city.spec.ts`
+  (das Zeichen der Ladesäule muss ganz im Bild sein), `places.spec.ts` (Gruppe am Telefon unter dem Blatt),
+  `cars.spec.ts` (Wert „Bahnhof“ statt des Ortsschilds, das am Telefon am Bildrand ausgeblendet ist).
+- **Am Telefon mit offenem Blatt „Orte“** liegt die Bildmitte unter dem Blatt; die Schilder dort sind jetzt
+  ausgeblendet statt verdeckt. Den Blick über das Blatt zu rücken war nicht Teil des Auftrags (offen).
