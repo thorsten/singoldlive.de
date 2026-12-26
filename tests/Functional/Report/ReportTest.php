@@ -104,25 +104,18 @@ final class ReportTest extends ReportTestCase
     public function testPictureWithGpsArrivesWithout(): void
     {
         $source = ReportImages::jpegWithGps();
-        $before = exif_read_data($source);
-        static::assertIsArray($before);
-        static::assertArrayHasKey('GPSLatitude', $before);
+        // Self-built sample: APP1 segment with Exif GPS tags and a comment naming a street.
+        $bytes = (string) file_get_contents($source);
+        static::assertStringContainsString("\xFF\xE1", $bytes);
+        static::assertStringContainsString("Exif\0\0", $bytes);
+        static::assertStringContainsString('Musterstraße', $bytes);
 
         $this->report(['message' => 'Foto vom falschen Weg.'], $source, 'IMG_0001.jpg');
 
         $body = $this->onlyAttachment()->getBody();
+        static::assertStringNotContainsString("\xFF\xE1", $body);
         static::assertStringNotContainsString('Exif', $body);
         static::assertStringNotContainsString('Musterstraße', $body);
-        $file = sys_get_temp_dir() . '/singoldlive-report-out-' . bin2hex(random_bytes(4)) . '.jpg';
-        file_put_contents($file, $body);
-        try {
-            $after = exif_read_data($file);
-            static::assertIsArray($after);
-            static::assertArrayNotHasKey('GPSLatitude', $after);
-            static::assertArrayNotHasKey('GPSLongitude', $after);
-        } finally {
-            unlink($file);
-        }
         // The temporary upload is gone
         static::assertFileDoesNotExist($source);
     }
