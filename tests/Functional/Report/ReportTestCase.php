@@ -10,7 +10,6 @@ use App\Tests\Support\ReportImages;
 use DateTimeImmutable;
 use DateTimeZone;
 use Override;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
