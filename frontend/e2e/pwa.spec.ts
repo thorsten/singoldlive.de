@@ -112,7 +112,7 @@ plain.describe('PWA mit echter Uhr', () => {
       .poll(async () => {
         const cached = await page.evaluate(async () => (await (await caches.open('assets-v1')).keys()).map((request) => new URL(request.url).pathname));
         return loaded.filter((path) => !cached.includes(path));
-      })
+      }, { timeout: 30_000 })
       .toEqual([]);
 
     await context.setOffline(true);

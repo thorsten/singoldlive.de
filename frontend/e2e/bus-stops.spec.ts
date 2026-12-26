@@ -179,13 +179,31 @@ test('zeigt am Bahnhof Zug und Bus, ohne dass das Schild der Haltestelle das Zug
     const sign = await standing();
     return sign !== null && inView(await sign.boundingBox()) && (await train.isVisible()) && inView(await train.boundingBox());
   };
+  // Erst messen, wenn Kamera und Schilder stehen: Unter Last kommt das Bild Sekunden nach dem Tastendruck
+  const canvas = page.locator('canvas');
+  const still = async () => {
+    let last = '';
+    await expect
+      .poll(
+        async () => {
+          await settle(page, 600);
+          const now = `${await canvas.getAttribute('data-distance')} ${await canvas.getAttribute('data-sign-runs')}`;
+          const same = now === last;
+          last = now;
+          return same;
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+  };
+  await still();
   for (let step = 0; step < 14 && !(await ready()); step += 1) {
     await page.locator('canvas').focus();
     await page.keyboard.press('-');
-    await settle(page, 800);
+    await still();
   }
   await page.locator('canvas').evaluate((element) => element.blur());
-  await settle(page, 800);
+  await still();
   expect(await ready()).toBe(true);
   // Der Mast trägt nur das Bus-Zeichen, nicht noch einmal den Namen
   await expect(bus).toHaveAttribute('aria-label', 'Bushaltestelle Bahnhof');
