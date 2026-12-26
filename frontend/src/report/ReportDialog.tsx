@@ -490,20 +490,21 @@ export function ReportDialog() {
             <div className="border-t border-panel-line px-4 py-3 sm:px-5" aria-live="polite">
               {status.kind === 'failed' ? <p className="mb-2 text-sm font-bold text-[#ff8a80]">{status.message}</p> : null}
               {status.kind === 'offline' ? <p className="mb-2 text-sm font-bold text-[#ff8a80]">Kein Netz: Die Meldung wurde nicht gesendet. Der Text bleibt hier stehen.</p> : null}
-              <div className="flex flex-wrap items-center gap-2">
-                {available ? (
-                  <button type="submit" className={PRIMARY} disabled={status.kind === 'sending'}>
-                    {status.kind === 'sending' ? 'Wird gesendet …' : status.kind === 'failed' || status.kind === 'offline' ? 'Erneut versuchen' : 'Senden'}
-                  </button>
-                ) : null}
+              {/* Wie üblich: Abbrechen links, die Hauptaktion ganz rechts */}
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button type="button" className={SECONDARY} onClick={ask}>
+                  Abbrechen
+                </button>
                 {!available || status.kind === 'failed' || status.kind === 'offline' ? (
                   <a className={available ? SECONDARY : PRIMARY} href={mailto}>
                     E-Mail schreiben
                   </a>
                 ) : null}
-                <button type="button" className={`${SECONDARY} ml-auto`} onClick={ask}>
-                  Abbrechen
-                </button>
+                {available ? (
+                  <button type="submit" className={PRIMARY} disabled={status.kind === 'sending'}>
+                    {status.kind === 'sending' ? 'Wird gesendet …' : status.kind === 'failed' || status.kind === 'offline' ? 'Erneut versuchen' : 'Senden'}
+                  </button>
+                ) : null}
               </div>
             </div>
           </form>
