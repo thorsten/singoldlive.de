@@ -889,6 +889,8 @@ Offen für den Betreiber:
 
 ## Menü statt Fußzeile (23.12.2026)
 
+Inhalt und Größe des Menüs sind seit dem 26.12.2026 anders, siehe „Seite ‚Über das Projekt‘ und kleines Menü“.
+
 Auf Wunsch des Betreibers gibt es keine Fußzeile mehr; unter der Stadt kam sonst eine weiße Fläche. Abweichung vom Plan
 (Phase 7, „Footer mit allen Quellen“; Abschnitte 3 und 4 nennen den Footer als Ort der Quellen) und von der bisherigen
 Regel in `CLAUDE.md`, die deshalb jetzt das Menü nennt.
@@ -1560,3 +1562,61 @@ Wer etwas Falsches sieht, meldet es ohne Konto; die Meldung kommt als E-Mail bei
   `mobile` und nacheinander. Ohne Grafikkarte zeichnen diese Tests minutenlang unter Volllast (bis 1920 × 1080, die
   ganze Stadt aus der Ferne); parallel ließen sie im Container die Wartezeiten der Nachbarn ablaufen (`pwa`, `radar`,
   `report`, `smoke` am 26.12.2026). Dieselbe Lösung wie bei der Zeitprüfung des Starts.
+
+## Seite „Über das Projekt“ und kleines Menü (26.12.2026)
+
+Auftrag des Betreibers (`data/raw/ueber/AUFTRAG.md`). Das Menü war 320 px breit und bei 1280 × 800 fast so hoch wie die
+Seite; am Telefon verdeckte es fast die ganze Stadt. Die langen Texte sind auf die neue Seite `/ueber` umgezogen.
+
+- **Regel geändert.** `CLAUDE.md` nannte das Menü als Ort aller Quellen. Neu: „Alle Quellen stehen auf
+  `/ueber#quellen`, im Menü verlinkt; Karte und Gebäude immer in der Quellenzeile, jede Karte nennt ihre Quelle.“
+  Begründung: Der Betreiber will das Menü klein; eine Liste an einer Stelle ist leichter richtig zu halten als zwei.
+  Ob ein Link im Menü statt des Textes für jede Lizenz reicht, bleibt bei den offenen Lizenzfragen (Plan Abschnitt 10).
+- **Eine Liste statt zwei** (`frontend/src/components/layout/Sources.tsx`). Grundlage ist die ausführliche Fassung von
+  `/methodik`. Vergleich vorher und nachher, Punkt für Punkt:
+
+  | Quelle | Menü (vorher) | `/methodik` (vorher) | `/ueber#quellen` (jetzt) |
+  |---|---|---|---|
+  | Züge | Quelle: DB InfraGO AG, OpenBoards | dasselbe, „gesammelt von Singoldtakt“ | wie `/methodik` |
+  | Solarstrom und Anlagen | Marktstammdatenregister | dasselbe, „geschätzt von Singoldstrom mit Wetterdaten von Open-Meteo“ | wie `/methodik` |
+  | Ladesäulen | Ladesäulenregister | dasselbe, „Status über Singoldstrom“ | wie `/methodik` |
+  | Buslinien | AVV, CC BY 4.0, bearbeitet; Lage der Haltestellen: OpenStreetMap | dasselbe mit Link zur Lizenz und was „bearbeitet“ heißt | wie `/methodik` |
+  | Wetter | Open-Meteo (Link), CC BY 4.0 | dasselbe, „Modellwerte für die Stadtmitte, keine Messstation“ | wie `/methodik` |
+  | Radar | Deutscher Wetterdienst (Link), bearbeitet, CC BY 4.0 (Link), über Bright Sky | dasselbe mit Link zu Bright Sky und was „bearbeitet“ heißt | wie `/methodik` |
+  | Karte | © OpenStreetMap-Mitwirkende (Link) | „Karte und Adressen“, ODbL, Kartendateien ebenfalls ODbL | „Karte“, sonst wie `/methodik` |
+  | Gebäude | „Gebäude und Adressen“: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (Link), CC BY 4.0, bearbeitet; Adressen nur aus OpenStreetMap nennt die Hauskarte | „Gebäude und Bodenhöhen“, CC BY 4.0, bearbeitet, Gelände daraus berechnet | „Gebäude, Adressen und Bodenhöhen“, beides zusammen |
+
+  Die beiden alten Listen widersprachen sich bei den Adressen: Das Menü nannte die Vermessungsverwaltung, `/methodik`
+  OpenStreetMap. Richtig ist das Menü (die Adressen stammen aus den amtlichen Daten; nur was dort fehlt, kommt aus
+  OpenStreetMap, und die Hauskarte sagt das dann). Die neue Liste folgt dem Menü. Kein Link und kein Wort zu Quelle,
+  Lizenz oder „bearbeitet“ ist entfallen; `AboutPage.test.tsx` prüft die acht Punkte und sieben Links wörtlich.
+  `/methodik` behält die Überschrift „Quellen und Lizenzen“ mit einem Satz und dem Link.
+- **Menü.** Vier Einträge („Über das Projekt“, Methodik, Status, „Fehler gefunden?“), darunter klein in einer Zeile
+  Quellen, Impressum, Datenschutz und der Hinweis. Die Tafel ist so breit wie die kleine Zeile, mindestens 240 und
+  höchstens 280 px: gemessen 248 × 268 px bei 1280 × 800, 390 × 844, 360 × 640 und 844 × 390 (`e2e/about.spec.ts`). Im
+  Querformat 844 × 390 hängt sie auf der Startseite unter der Bildqualität und endet 6 px über dem Rand; deshalb die
+  knappen Abstände. Ein Klick auf einen Link schließt die Tafel, sonst bliebe sie beim Sprung zu `#quellen` auf
+  `/ueber` selbst offen.
+- **Schilder springen nicht mehr.** Bisher sperrte das offene Menü seine Fläche wie jede Tafel: Schilder darunter
+  verschwanden, andere rückten nach, und in einem Überblick (Ladesäulen, Dächer, Orte) fuhr die Kamera in den Rest des
+  Bilds. Jetzt ist das Menü eine vorübergehende Tafel (`data-block="passing"`, `Panel.passing` in
+  `engine/signLayout.ts`): Die Schilder darunter stehen nicht da, zählen in der Rechnung aber weiter; der Überblick
+  bleibt. Die Bildqualität daneben ist unverändert eine gewöhnliche Tafel.
+- **„Mein Haus“.** Der Absatz im Menü entfällt. Vollständig steht er unter `/datenschutz` („Lokaler Speicher im
+  Browser“); dort fehlte nur die Ausnahme aus dem Menü („außer Sie schicken uns eine Meldung mit Adresse“), sie ist
+  ergänzt und verweist auf „Fehler melden“. In der Hauskarte steht kurz „☆ nur in diesem Browser“ rechts in der Zeile
+  der Höhe, unter dem Stern, und als Beschreibung des Sterns für Screenreader.
+  **Abweichung, offen für den Betreiber:** Eine eigene Zeile hätte die Karte um 14 bis 16 px höher gemacht (196 auf
+  rund 212 px am Desktop bei Grenze 210, 255 auf rund 270 px am Telefon bei Grenze 260). Der Hinweis teilt sich
+  deshalb die Zeile mit der Höhe. Neben „Mein Haus · etwa 5,7 m hoch (geschätzt)“ hat er keinen Platz und ist dann
+  nicht zu sehen, also bei einem schon gemerkten Haus mit geschätzter Höhe. Vor dem Merken ist er in allen vier Größen
+  ganz zu sehen (`e2e/house-card.spec.ts`). Soll er immer sichtbar sein, muss die Karte höher werden dürfen.
+- **Seite `/ueber`.** Text wie im Auftrag, nichts über den Betreiber ergänzt. Sie lädt als eigenes Stück
+  (`AboutPage-….js`, 4,6 kB, und das Bild mit 26,6 kB): Die Startseite lädt beides nicht (`e2e/about.spec.ts`). Weil
+  das Stück erst nach dem ersten Bild kommt, springt die Seite selbst zu `#quellen`. Ein dunkles Design gibt es
+  nicht (`color-scheme: light`), die Bilder sind deshalb nur hell angesehen; das Menü ist auf jeder Seite dunkel.
+- **Bündel der Startseite** (Vite-Build, Bytes): `app-….js` 397 163 vorher, 395 331 nachher; `app-….css` 42 921 vorher,
+  43 357 nachher (neue Klassen für Seite und Menü); zusammen 440 084 vorher, 438 688 nachher.
+- **Quellen in den Karten** geprüft: Züge und Wetter (`PlaceCard`, Quelle aus `/api/live`), Radar (`RadarMap`), Solar
+  (`RoofsCard`, Hauskarte), Ladesäulen (`ChargingCard`, `ChargingOverview`), Busse (`BusStopCard`). Nichts fehlte.
+- **Lighthouse** misst `/ueber` mit (`frontend/lighthouserc.json`, `.github/workflows/ci.yml`).

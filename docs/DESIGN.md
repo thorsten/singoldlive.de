@@ -50,10 +50,14 @@ Ersatzschriften mit `size-adjust` verhindern Sprünge beim Nachladen (`app.css`,
    festen Blick; „Ladesäulen“ und „Dächer“ zeigen einen Überblick über alle Orte in der Stadt (Abschnitt „Schilder und
    Überblick“). Ein zweiter Klick auf denselben Wert schließt die Ansicht. Auf dem Telefon zwei mal zwei, ohne Wischen
    sichtbar.
-4. Darunter eine schmale Quellenzeile (Karte, Gebäude und Adressen); alle Quellen stehen im Menü.
+4. Darunter eine schmale Quellenzeile (Karte, Gebäude und Adressen); alle Quellen stehen auf `/ueber#quellen`, im Menü
+   verlinkt, und jede Karte nennt ihre eigene.
 5. Oben rechts „Nur Stadt“ (blendet Tafeln und Schilder aus), „Vollbild“ (nur wo der Browser es kann), das Menü und
    die Bildqualität. Auf dem Telefon stehen „Nur Stadt“ und „Vollbild“ über den Werten, das Menü in der Tafel neben
-   der Uhr. Im Menü: Methodik, Status, Impressum, Datenschutz, alle Quellen und der Hinweis, wer das macht.
+   der Uhr. Im Menü (rund 240 px breit, höchstens 280 × 300 px, ohne Scrollen; gemessen 248 × 268 px): „Über das
+   Projekt“, Methodik, Status, „Fehler gefunden?“; unter einem Strich klein in einer Zeile Quellen (`/ueber#quellen`),
+   Impressum, Datenschutz und der Hinweis „Privates Projekt, kein Angebot der Bahn, der BRB oder der Stadt.“ Jedes
+   Ziel ist 44 px hoch, die aktuelle Seite trägt `aria-current="page"`.
 6. Unter der Stadt Züge, Ladesäulen und Ereignisse als Text. Eine Fußzeile gibt es nicht.
 7. Die Umschalter für Tageszeit und Winter aus dem Entwurf gibt es nicht.
 
@@ -91,6 +95,9 @@ Entwurf: https://claude.ai/artifact/6TBgYEHKKHEH84s6AHi6Fy (Quelltext `desktop.d
   Blatt bei 390 × 844 239 px (Grenze 260), bei 360 × 640 255 px, im Querformat 844 × 390 196 px; mit geschätzter Höhe
   und Adresse aus OSM 196 px und 255 px. Eine Adresse aus OSM nennt die Quellenzeile („Karte und Adresse ©
   OpenStreetMap-Mitwirkende“), keine eigene Zeile in der Karte.
+- **Hinweis zum Merken.** Rechts in der Zeile der Höhe, unter dem Stern: „☆ nur in diesem Browser“ (12 px, am Desktop
+  13 px), für Screenreader die Beschreibung des Sterns. Die Zeile bleibt eine Zeile, die Karte wird nicht höher. Passt
+  der Hinweis nicht neben die Höhe („Mein Haus · etwa 5,7 m hoch (geschätzt)“), ist er nicht zu sehen (`docs/DECISIONS.md`).
 - **Bewegung.** Karte und Blatt blenden in 0,22 s ein; mit `prefers-reduced-motion` ohne Gleiten.
 
 
@@ -110,7 +117,9 @@ Entwurf: https://claude.ai/artifact/6TBgYEHKKHEH84s6AHi6Fy (Quelltext `desktop.d
   `prefers-reduced-motion` ohne.
 - **Lange Namen:** höchstens 200 px (Telefon 150 px), dann „…“; der volle Name im Namen des Knopfs und im `title`.
 - **Tafeln:** Alles mit `data-block` (Kopf, Karte, Werte, Knöpfe, Menü, Bildqualität, Quellenzeile) sperrt seine Fläche;
-  gemessen nach jeder Änderung der Oberfläche, nicht je Bild. Mit „Nur Stadt“ sperrt nichts.
+  gemessen nach jeder Änderung der Oberfläche, nicht je Bild. Mit „Nur Stadt“ sperrt nichts. Das Menü ist nur
+  vorübergehend offen (`data-block="passing"`): Schilder darunter stehen so lange nicht da, behalten aber ihren Platz
+  in der Rechnung. Die anderen Schilder bleiben stehen, und der Überblick rückt die Kamera nicht.
 - **Überblick „Ladesäulen“ und „Dächer“:** Die Kamera rückt alle Orte in die Mitte des größten freien Rechtecks
   zwischen den Tafeln (`engine/overview.ts`), mit 38° Blick, bei wenig Platz (Telefon mit offenem Blatt) 56°. Ein Ort,
   ein Schild; nahe Orte fallen zusammen („3 frei“, „kein Status“, „6 Dächer, 1 400 kW“), ein Tipp zoomt hinein. Farbe

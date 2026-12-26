@@ -86,4 +86,4 @@ abgelaufen, zeigt die Karte einer Haltestelle „Fahrplan abgelaufen“ statt de
   Gruppe, weggelassene Orte mit Grund und Arten, die nicht in der Tabelle stehen. Neue Arten nicht raten, sondern
   entscheiden und in `scripts/city/pois.py` eintragen. Die nicht verstandenen Zeiten nennt `frontend/src/hours/crossCheck.test.ts`
   (Fixture `frontend/src/hours/fixtures/osm-opening-hours.json` aus dem neuen Auszug erneuern).
-- Quellenangaben im Menü und auf `/methodik`: Hat eine Quelle Wortlaut oder Lizenz geändert, dort nachziehen.
+- Quellenangaben auf `/ueber#quellen` (`frontend/src/components/layout/Sources.tsx`), in `/api/meta` und in den Karten: Hat eine Quelle Wortlaut oder Lizenz geändert, dort nachziehen.

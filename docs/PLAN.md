@@ -159,7 +159,7 @@ Das ändert sich erst mit einer Zustimmung des Landesamts für Umwelt.
   Gültigkeit. Lage und Name der Haltestellen kommen aus OpenStreetMap (`stops-osm.json`); beide Dateien bleiben
   getrennt, der Browser verbindet sie über die Haltestellennummer (Format in `scripts/city/FORMAT.md`).
 - Abfahrtszeiten liest das Skript mit ein, die Seite zeigt sie noch nicht (Phase 9).
-- Namensnennung im Menü, in `/api/meta` und auf `/methodik`: „Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY
+- Namensnennung auf `/ueber#quellen`, in `/api/meta` und in der Karte der Haltestelle: „Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY
   4.0, bearbeitet“. Nach jedem Fahrplanwechsel neu einlesen (`docs/CITY-DATA.md`); ein abgelaufener Fahrplan ist ein
   Hinweis in `/api/status`, kein 503.
 - Rufbus AktiVVo: Angaben samt Prüfdatum in `config/packages/singoldlive.yaml` (`app.rufbus`), nicht im Code.
@@ -529,6 +529,9 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] „Fehler gefunden?“ mit Formular (Auftrag `data/raw/fehler/AUFTRAG.md`, 25.12.2026): Menüpunkt und „Stimmt etwas
       nicht?“ in den Karten, natives `<dialog>`, Bild der Stadt aus der Zeichenfläche, `POST /api/report` als E-Mail ohne
       Speicherung, Bild neu als JPEG ohne Metadaten, Falle, Stempel, Herkunft, Limits; `/datenschutz`
+- [x] Seite „Über das Projekt“ (`/ueber`) und kleines Menü (Auftrag `data/raw/ueber/AUFTRAG.md`, 26.12.2026): alle
+      Quellen einmal unter `/ueber#quellen`, Menü mit vier Einträgen und einer kleinen Zeile (248 × 268 px), Hinweis
+      zum Merken am Stern der Hauskarte, `docs/DECISIONS.md`
 - [ ] „Fehler gefunden?“ einrichten: Postfach, drei Zeilen in `.env.local`, Probemeldung (Betreiber, `docs/DEPLOYMENT.md`)
 - [ ] Löschfrist der Meldungen festlegen (Betreiber, Vorschlag in `docs/DECISIONS.md`)
 

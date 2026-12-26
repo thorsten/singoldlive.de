@@ -59,7 +59,8 @@ Referenz-Entwurf: https://claude.ai/artifact/5SJUYxJb6vcp64WuFeQE1d, Code des En
 - Interne Endpoints (`/api/internal/*`) nur mit Token; Tokenvergleich mit `hash_equals`.
 - Zugangsdaten, API-Schlüssel und Tokens nur in `.env.local` und in den Secrets von GitHub. Nie auslesen, nie ausgeben,
   nie in Dateien schreiben, die ins Repository gehen.
-- Quellenangaben immer im Menü oben rechts (eine Fußzeile gibt es nicht): „Quelle: DB InfraGO AG, OpenBoards“, Marktstammdatenregister, Ladesäulenregister,
+- Alle Quellen stehen auf `/ueber#quellen`, im Menü verlinkt (eine Fußzeile gibt es nicht); Karte und Gebäude immer in der
+  Quellenzeile, jede Karte nennt ihre Quelle: „Quelle: DB InfraGO AG, OpenBoards“, Marktstammdatenregister, Ladesäulenregister,
   Open-Meteo (CC BY 4.0), „Radardaten: Deutscher Wetterdienst, bearbeitet“ (CC BY 4.0, über Bright Sky),
   „© OpenStreetMap-Mitwirkende“ (ODbL), „Bayerische Vermessungsverwaltung – www.geodaten.bayern.de“ (bearbeitet).
 - Rohdaten (LoD2) liegen auf dem Branch `daten-lod2` und kommen nicht nach `main`. Lokal liegen sie in `data/raw/` (nicht versioniert).

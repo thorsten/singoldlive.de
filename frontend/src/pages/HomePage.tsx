@@ -69,7 +69,7 @@ interface Undo {
 
 /**
  * Startseite wie die Vorlage aus Claude Design (docs/PLAN.md Abschnitt 7): die Stadt füllt den ersten Bildschirm, oben
- * links Überschrift und Suche, oben rechts „Nur Stadt“, „Vollbild“ und das Menü (Seiten, alle Quellen), unten die vier Werte und die Quellenzeile.
+ * links Überschrift und Suche, oben rechts „Nur Stadt“, „Vollbild“ und das Menü (Seiten, Link zu allen Quellen), unten die vier Werte und die Quellenzeile.
  * Auf dem Telefon bleibt die Stadt frei: Suche hinter der Lupe, Werte in einer Zeile, keine Auswahl der Bildqualität.
  * Überschrift und Werte schreibt der Server ins erste HTML. Darunter Züge, Ladesäulen und Ereignisse als Text: Sie
  * stehen immer im HTML (docs/PLAN.md Abschnitt 7), sichtbar aber nur ohne 3D-Stadt oder wenn die Live-Daten fehlen.

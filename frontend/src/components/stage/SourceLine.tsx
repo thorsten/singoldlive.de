@@ -21,7 +21,8 @@ export function SourceText({ osmAddress = false }: { osmAddress?: boolean }) {
 }
 
 /**
- * Schmale Quellenzeile unter den Werten wie in der Vorlage; alle Quellen stehen zusätzlich im Menü. Am Telefon steht
+ * Schmale Quellenzeile unter den Werten wie in der Vorlage: Karte, Gebäude und Adressen stehen immer da, ohne Klick
+ * (CLAUDE.md). Alle Quellen stehen auf /ueber#quellen, im Menü verlinkt; jede Karte nennt ihre eigene. Am Telefon steht
  * sie bei offener Karte im Blatt (carded). osmAddress: Die Adresse des gewählten Hauses stammt aus OpenStreetMap.
  */
 export function SourceLine({ carded = false, osmAddress = false }: { carded?: boolean; osmAddress?: boolean }) {

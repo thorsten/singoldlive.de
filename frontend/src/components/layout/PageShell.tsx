@@ -3,8 +3,8 @@ import { ReportDialog } from '../../report/ReportDialog';
 import { Header } from './Header';
 
 /**
- * bare: ohne Kopfzeile (Startseite, dort stehen Zeichen und Menü über der Stadt). Eine Fußzeile gibt es nicht: Seiten,
- * Quellen und Hinweis stehen im Menü (Menu.tsx). Das Formular „Fehler gefunden?“ gibt es einmal je Seite.
+ * bare: ohne Kopfzeile (Startseite, dort stehen Zeichen und Menü über der Stadt). Eine Fußzeile gibt es nicht: Das
+ * Menü (Menu.tsx) nennt die Seiten und den Hinweis, alle Quellen stehen auf /ueber#quellen (Sources.tsx). Das Formular „Fehler gefunden?“ gibt es einmal je Seite.
  */
 export function PageShell({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
   return (
