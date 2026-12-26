@@ -6,17 +6,17 @@ import { fixture } from '../../test/api';
 import { PLACE_TEXTS, PlaceCard } from './PlaceCard';
 
 const live = fixture<LiveResponse>('/api/live');
-const charging = live.values.find((value) => value.key === 'charging') as LiveResponse['values'][number];
+const station = { ...(live.values.find((value) => value.key === 'station') as LiveResponse['values'][number]), key: 'station' as const };
 
 describe('PlaceCard', () => {
   it('explains the view and names source and time of the data', async () => {
     const onClose = vi.fn();
-    render(<PlaceCard value={charging} block={live.charging} onClose={onClose} />);
+    render(<PlaceCard value={station} block={live.trains} onClose={onClose} />);
 
-    const card = screen.getByRole('region', { name: 'Ansicht Ladesäulen' });
-    expect(card).toHaveTextContent('Ladesäulen: 1 von 4 frei');
-    expect(card).toHaveTextContent(PLACE_TEXTS.charging);
-    expect(card).toHaveTextContent('Quelle: Singoldstrom (Ladesäulenregister). Stand 19:15 Uhr.');
+    const card = screen.getByRole('region', { name: 'Ansicht Bahnhof' });
+    expect(card).toHaveTextContent('Bahnhof: 19:26');
+    expect(card).toHaveTextContent(PLACE_TEXTS.station);
+    expect(card).toHaveTextContent('Quelle: Singoldtakt (DB InfraGO AG, OpenBoards). Stand 19:13 Uhr.');
     expect(screen.getByRole('link', { name: 'Was ist echt?' })).toHaveAttribute('href', '/methodik');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ansicht schließen, ganze Stadt zeigen' }));
@@ -24,10 +24,10 @@ describe('PlaceCard', () => {
   });
 
   it('says when the data is stale or missing', () => {
-    const { rerender } = render(<PlaceCard value={charging} block={{ ...live.charging, stale: true }} onClose={() => undefined} />);
-    expect(screen.getByRole('region')).toHaveTextContent('Veraltet, letzter Stand 19:15 Uhr.');
+    const { rerender } = render(<PlaceCard value={station} block={{ ...live.trains, stale: true }} onClose={() => undefined} />);
+    expect(screen.getByRole('region')).toHaveTextContent('Veraltet, letzter Stand 19:13 Uhr.');
 
-    rerender(<PlaceCard value={charging} block={{ ...live.charging, stale: true, updatedAt: null }} onClose={() => undefined} />);
+    rerender(<PlaceCard value={station} block={{ ...live.trains, stale: true, updatedAt: null }} onClose={() => undefined} />);
     expect(screen.getByRole('region')).toHaveTextContent('Keine aktuellen Daten.');
   });
 });

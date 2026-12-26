@@ -39,7 +39,21 @@ export function pointsText(site: ChargingSite): string | null {
  * aus dem Register, Quelle und Stand.
  * Der Status gilt je Standort, wie ihn Singoldstrom liefert; fehlt eine Zahl, fehlt sie auch hier.
  */
-export function ChargingCard({ site, block, onClose }: { site: ChargingSite; block: Block; onClose: () => void }) {
+export function ChargingCard({
+  site,
+  block,
+  onClose,
+  onBack = null,
+  rough = false,
+}: {
+  site: ChargingSite;
+  block: Block;
+  onClose: () => void;
+  /** Zurück zum Überblick aller Ladesäulen; null, wenn die Karte nicht von dort kam */
+  onBack?: (() => void) | null;
+  /** Die Lage ist nur auf rund 100 m genau (drei Nachkommastellen in der Quelle) */
+  rough?: boolean;
+}) {
   const points = pointsText(site);
   const register = registerText(site);
   return (
@@ -47,11 +61,20 @@ export function ChargingCard({ site, block, onClose }: { site: ChargingSite; blo
       label="Gewählte Ladesäule"
       closeLabel="Auswahl schließen"
       onClose={onClose}
+      onEscape={onBack ?? onClose}
+      onBack={onBack}
+      backLabel="Zurück zu allen Ladesäulen"
       title={site.name ?? 'Ladesäule'}
       subtitle={`Ladesäule: ${CHARGING_LOOK[site.state].word}${points === null ? '' : `. ${points}`}`}
       footer={<SourceText />}
     >
+      {onBack === null ? null : (
+        <button type="button" className="min-h-11 text-sm font-bold text-lime max-sm:hidden" onClick={onBack}>
+          Zurück zu allen Ladesäulen
+        </button>
+      )}
       {register === null ? null : <p className="text-sm">{register}</p>}
+      {rough ? <p className="mt-1 text-sm">Lage ungefähr: Die Quelle nennt sie nur auf rund 100 Meter genau.</p> : null}
       <p className="mt-1.5 text-xs text-panel-soft">
         Quelle: {block.source}.{' '}
         {block.updatedAt === null ? 'Keine aktuellen Daten.' : block.stale ? `Veraltet, letzter Stand ${clock(block.updatedAt)} Uhr.` : `Stand ${clock(block.updatedAt)} Uhr.`}{' '}
