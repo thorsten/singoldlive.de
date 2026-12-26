@@ -93,6 +93,8 @@ export class BusStops {
     // Am Bahnhof steht der Name schon auf dem festen Schild: nur das Zeichen
     if (nameShownElsewhere(stop, LANDMARKS)) {
       visible.className = `${LABEL} !px-1`;
+      // Seitlich versetzt (der Rand zählt in der Rechnung der Schilder mit): Sonst läge es unter dem festen Schild
+      button.className = `${LABEL_BUTTON} -ml-16`;
       visible.append(chip);
     } else {
       const text = document.createElement('span');
