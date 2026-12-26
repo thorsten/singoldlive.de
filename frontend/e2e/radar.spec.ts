@@ -139,7 +139,22 @@ test('zeigt in der Ansicht Himmel die Radarkarte mit Schieber, Legende und Satz'
   await expect(view.getByText('Regen in etwa 15 Minuten, laut Radar auch noch um 14:15 Uhr.')).toBeVisible();
   // Der Schieber ändert nur die Karte: mit der Tastatur eine halbe Stunde voraus, das ist Vorhersage
   const slider = view.getByRole('slider', { name: /Zeit der Radarkarte/ });
-  const before = await page.locator('canvas').getAttribute('data-radar');
+  // Erst wenn die Stadt den Regen gestellt hat: Unter Last kommt data-radar später als die Karte der Ansicht
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-radar', /./, { timeout: 60_000 });
+  let before = await canvas.getAttribute('data-radar');
+  await expect
+    .poll(
+      async () => {
+        await page.waitForTimeout(1500);
+        const now = await canvas.getAttribute('data-radar');
+        const same = now === before;
+        before = now;
+        return same;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
   await slider.focus();
   for (let step = 0; step < 6; step++) {
     await page.keyboard.press('ArrowRight');
