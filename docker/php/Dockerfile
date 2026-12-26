@@ -5,6 +5,7 @@ COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensio
 RUN install-php-extensions \
       pdo_mysql \
       intl \
+      gd \
       zip \
       opcache \
       apcu \
