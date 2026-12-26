@@ -167,6 +167,11 @@ describe('crowd limit', () => {
     expect(layoutSigns(signs, [], result, { crowd: { from: RANK.stop, max: 2 } }).get('stand')).toBeNull();
   });
 
+  it('still shows the small sign of a low rank when the overview is full', () => {
+    const signs = [...row(RANK.town, 2, 100), sign('stop', 100, 300, { rank: RANK.stop, small: DOT })];
+    expect(layoutSigns(signs, [], new Map(), { crowd: { from: RANK.stop, max: 2 } }).get('stop')).toBe('small');
+  });
+
   it('allows about twelve signs on a desktop and six on a phone', () => {
     expect(crowdLimit(1280, 800)).toBe(12);
     expect(crowdLimit(1920, 1080)).toBe(12);

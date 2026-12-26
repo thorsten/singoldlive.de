@@ -70,8 +70,8 @@ export interface LayoutOptions {
   /** Größe der Bühne: Schilder ganz außerhalb zählen nicht */
   stage?: { width: number; height: number };
   /**
-   * Übersicht frei halten: Schilder ab Rang from (Haltestellen, Ladesäulen, Spielplätze) kommen nur dazu, solange
-   * weniger als max Schilder stehen. Höhere Ränge und das Schild mit Fokus zählen mit, werden aber nie begrenzt.
+   * Übersicht frei halten: Schilder ab Rang from (Haltestellen, Ladesäulen, Spielplätze) kommen mit Namen nur dazu,
+   * solange weniger als max Schilder mit Namen stehen; ihr kleines Zeichen zählt nicht und darf bleiben. Höhere Ränge und das Schild mit Fokus zählen mit, werden aber nie begrenzt.
    * moving: Die Kamera bewegt sich. Dann bleibt, wer schon steht: Sonst käme und ginge ein Schild, sobald irgendwo
    * ein anderes den Rand der Bühne quert. Ruht die Kamera, gilt die Grenze wieder für alle.
    */
@@ -116,6 +116,8 @@ export function layoutSigns(
     (a, b) => Number(b.pinned === true) - Number(a.pinned === true) || a.rank - b.rank || standing(a) - standing(b) || a.depth - b.depth || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
   );
   const placed: Rect[] = [];
+  // Schilder mit Namen, für die Grenze der Übersicht
+  let named = 0;
   // Plätze wartender Schilder höheren Rangs: Ein neues Schild niedrigeren Rangs nimmt sie nicht. Sonst stünde es nur,
   // bis das wartende zurückkommt (es braucht 14 px Luft, das neue nur 6), und ginge gleich wieder: Flackern.
   const reserved: Rect[] = [];
@@ -124,7 +126,7 @@ export function layoutSigns(
     const before = previous.get(sign.key);
     let chosen: Placement = null;
     let outside = true;
-    const full = crowd !== undefined && sign.pinned !== true && !(crowd.moving === true && before != null) && sign.rank >= crowd.from && placed.length >= crowd.max;
+    const full = crowd !== undefined && sign.pinned !== true && !(crowd.moving === true && before != null) && sign.rank >= crowd.from && named >= crowd.max;
     for (const form of ['full', 'small'] as const) {
       const box = sign[form];
       if (box == null) {
@@ -141,13 +143,15 @@ export function layoutSigns(
         continue;
       }
       const air = before === form ? keep : before === undefined ? gap : back;
-      if (full) {
+      // Die Grenze gilt dem Schild mit Namen; das kleine Zeichen darf bleiben, wenn es Platz hat
+      if (full && form === 'full') {
         continue;
       }
       const free = !blocked.some((other) => tooClose(rect, other, air)) && !placed.some((other) => tooClose(rect, other, air));
       if (sign.pinned === true || (free && !(before == null && reserved.some((other) => tooClose(rect, other, gap))))) {
         chosen = form;
         placed.push(rect);
+        named += form === 'full' ? 1 : 0;
         break;
       }
     }
