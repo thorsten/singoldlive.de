@@ -175,6 +175,8 @@ test('zeigt Ladesäulen mit Farbe und Wort', async ({ page }, testInfo) => {
   await page.waitForTimeout(3000);
   const free = page.locator('[data-charging="free"]');
   await expect(free).toHaveText('Ladesäule: frei');
+  // Das Wort steht erst, wenn der Flug nah genug ist; unter Last dauert das länger als die drei Sekunden
+  await expect(free).toBeVisible({ timeout: 30_000 });
   const label = await free.boundingBox();
   const frame = await canvas.boundingBox();
   expect(label).not.toBeNull();
