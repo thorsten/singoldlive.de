@@ -304,6 +304,7 @@ describe('TrafficModel', () => {
     expect(model.cars.length).toBe(0);
   });
 
+  // 3000 Schritte mit rund einer halben Million Prüfungen: mit Abdeckung im Container länger als die üblichen 5 s
   it('drives within the limit, keeps its distance and never against a one-way street', () => {
     const model = new TrafficModel(grid, seeded(6));
     const clock = MONDAY(435);
@@ -328,7 +329,7 @@ describe('TrafficModel', () => {
         }
       }
     }
-  });
+  }, 30_000);
 
   it('brakes before a slower road and before turning at a dead end', () => {
     // 0–1 mit 50 km/h, dann 1–2 Spielstraße, 2 ist ein Ende
