@@ -25,11 +25,12 @@ export function startView(aspect: number): View {
     : { x: 10, y: 0, z: 5, distance: 1010, azimuth: 14, elevation: 34 };
 }
 
-/** Feste Ziele der vier Werte (docs/PLAN.md Abschnitt 1), Blicke aus dem Entwurf */
-export const PLACES: Record<'station' | 'roofs' | 'charging' | 'sky', View> = {
+/**
+ * Feste Blicke aus dem Entwurf für „Bahnhof“ und „Himmel“ (docs/PLAN.md Abschnitt 1). „Dächer“ und „Ladesäulen“ haben
+ * keinen festen Blick mehr: Sie zeigen alle Dächer und alle Standorte (overview.ts).
+ */
+export const PLACES: Record<'station' | 'sky', View> = {
   station: { x: 440, y: 4, z: -48, distance: 215, azimuth: 40, elevation: 31 },
-  roofs: { x: -385, y: 6, z: 1080, distance: 330, azimuth: 20, elevation: 40 },
-  charging: { x: -172, y: 6, z: -110, distance: 125, azimuth: 20, elevation: 32 },
   sky: { x: -250, y: 45, z: -10, distance: 560, azimuth: 62, elevation: 9 },
 };
 

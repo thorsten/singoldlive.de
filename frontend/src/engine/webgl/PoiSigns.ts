@@ -8,7 +8,9 @@
  */
 import type { Scene } from 'three';
 import type { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { clusterKey, clusterLabel, clusterSigns, isBright, type Cluster, type PoiSignInput, type ScreenPoint } from '../poiSigns';
+import { clusterKey, clusterSigns, isBright, placesGroup, type Cluster, type GroupLabel, type PoiSignInput, type ScreenPoint } from '../poiSigns';
+import { RANK } from '../signLayout';
+import type { BoardSign } from './SignBoard';
 import type { HeightAt } from '../route/draw';
 import { CLUSTER_PX, MAX_SIGNS } from '../../places/config';
 
@@ -41,8 +43,13 @@ export interface PoiSignsHost {
   onCluster: (members: readonly PoiSignInput[]) => void;
 }
 
+/** Lange Namen: am Schild höchstens 200 px (Telefon 150 px), dann „…“ (wie webgl/Landmarks.ts) */
+const TEXT = 'block max-w-[200px] truncate max-sm:max-w-[150px]';
+
 interface Shown {
   key: string;
+  /** Schlüssel für die gemeinsame Rechnung (SignBoard): ein einzelner Ort trägt seine Nummer */
+  board: string;
   object: CSS2DObject;
 }
 
@@ -51,6 +58,9 @@ export class PoiSigns {
   private height: HeightAt = () => 0;
   private shown = new Map<string, Shown>();
   private lastCamera = '';
+  private group: GroupLabel = placesGroup;
+  /** Überblick: Platz eines Schilds statt des Kreises (clusterSigns) */
+  private box: { x: number; y: number } | undefined;
 
   constructor(
     private readonly scene: Scene,
@@ -58,8 +68,10 @@ export class PoiSigns {
   ) {}
 
   /** Neue Schilder (leer: keine); stellt sie beim nächsten update() */
-  set(signs: readonly PoiSignInput[], height: HeightAt): void {
+  set(signs: readonly PoiSignInput[], height: HeightAt, group: GroupLabel = placesGroup, box?: { x: number; y: number }): void {
     this.input = signs;
+    this.box = box;
+    this.group = group;
     this.height = height;
     this.lastCamera = '';
   }
@@ -80,18 +92,18 @@ export class PoiSigns {
         points.push({ sign, ...at });
       }
     }
-    const clusters = clusterSigns(points, CLUSTER_PX, MAX_SIGNS);
+    const clusters = clusterSigns(points, CLUSTER_PX, MAX_SIGNS, this.box);
     const next = new Map<string, Shown>();
     let changed = false;
     for (const cluster of clusters) {
-      const key = clusterKey(cluster);
+      const key = clusterKey(cluster, this.group);
       const existing = this.shown.get(key);
       if (existing !== undefined) {
         next.set(key, existing);
         this.shown.delete(key);
         continue;
       }
-      next.set(key, { key, object: this.create(cluster) });
+      next.set(key, { key, board: cluster.members.length === 1 ? `poi:${cluster.anchor.id}` : `poi:${key}`, object: this.create(cluster) });
       changed = true;
     }
     for (const old of this.shown.values()) {
@@ -119,7 +131,9 @@ export class PoiSigns {
       chip.className = isBright(anchor.tone) ? CHIP_BRIGHT : CHIP_DARK;
       // Fester SVG-Text aus places/glyphs.ts, nie Daten aus OpenStreetMap
       chip.innerHTML = anchor.glyph;
+      text.className = TEXT;
       text.textContent = anchor.name;
+      button.title = anchor.name;
       visible.append(chip, ' ', text);
       if (anchor.suffix !== null) {
         const suffix = document.createElement('span');
@@ -130,14 +144,22 @@ export class PoiSigns {
       }
       button.addEventListener('click', () => this.host.onPick(anchor));
     } else {
-      const label = clusterLabel(members);
+      const label = this.group(members);
       button.dataset['poiCluster'] = String(members.length);
-      button.setAttribute('aria-label', `${label}: hineinzoomen`);
+      // Für Tests: welche Orte in der Gruppe stecken
+      button.dataset['members'] = members.map((member) => member.id).join(' ');
+      button.setAttribute('aria-label', label.label);
       const bright = members.some((member) => isBright(member.tone));
       visible.className = bright ? BRIGHT : MUTED;
-      chip.className = COUNT;
-      chip.textContent = String(members.length);
-      text.textContent = label.replace(/^\d+ /, '');
+      if (label.count === null) {
+        chip.className = bright ? CHIP_BRIGHT : CHIP_DARK;
+        // Fester SVG-Text aus engine/overview.ts
+        chip.innerHTML = label.glyph ?? '';
+      } else {
+        chip.className = COUNT;
+        chip.textContent = label.count;
+      }
+      text.textContent = label.text;
       visible.append(chip, ' ', text);
       button.addEventListener('click', () => this.host.onCluster(members));
     }
@@ -151,6 +173,11 @@ export class PoiSigns {
   private remove(shown: Shown): void {
     shown.object.element.remove();
     this.scene.remove(shown.object);
+  }
+
+  /** Schilder für die gemeinsame Rechnung (SignBoard): Rang der offenen Ansicht */
+  boardSigns(): BoardSign[] {
+    return [...this.shown.values()].map((shown) => ({ key: shown.board, rank: RANK.view, full: shown.object }));
   }
 
   /** Zahl der Schilder, für Tests (data-poi-signs) */

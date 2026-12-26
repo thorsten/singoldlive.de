@@ -1,4 +1,5 @@
 import { houseView, PLACES, type View } from './camera';
+import { RANK } from './signLayout';
 
 /**
  * Ortsschilder in der Stadt wie im Entwurf (starter/stadt.js): Name, Punkt über dem Ort, Flugziel und bis zu welchem
@@ -14,17 +15,19 @@ export interface Landmark {
   view: View;
   /** Bis zu diesem Abstand der Kamera (Meter) ist das Schild zu sehen */
   reach: number;
+  /** Rang beim Setzen der Schilder (signLayout.ts, RANK): Was keinen Platz hat, weicht dem höheren Rang */
+  rank: number;
   /** Nur Orte aus places-osm.json: Nummer des Eintrags (ab 0), auf die pois-osm.json im Feld place zeigt */
   place?: number;
 }
 
 export const LANDMARKS: readonly Landmark[] = [
-  { name: 'St. Michael', x: -326.5, y: 72, z: -13, view: PLACES.sky, reach: 9000 },
-  { name: 'Bahnhof', x: 401, y: 17, z: 4, view: PLACES.station, reach: 9000 },
-  { name: 'Wasserturm', x: -154, y: 47, z: -175, view: { x: -154, y: 14, z: -175, distance: 190, azimuth: 40, elevation: 24 }, reach: 3200 },
-  { name: 'Rathaus', x: -337, y: 18, z: -637, view: { x: -337, y: 5, z: -637, distance: 190, azimuth: 20, elevation: 30 }, reach: 3200 },
-  { name: 'TSV-Sportgelände', x: -1227, y: 10, z: -328, view: { x: -1235, y: 0, z: -380, distance: 430, azimuth: 15, elevation: 36 }, reach: 3200 },
-  { name: 'Singold', x: -540, y: 4, z: -8, view: { x: -575, y: 0, z: 10, distance: 290, azimuth: -38, elevation: 32 }, reach: 3200 },
+  { name: 'St. Michael', x: -326.5, y: 72, z: -13, view: PLACES.sky, reach: 9000, rank: RANK.centre },
+  { name: 'Bahnhof', x: 401, y: 17, z: 4, view: PLACES.station, reach: 9000, rank: RANK.centre },
+  { name: 'Wasserturm', x: -154, y: 47, z: -175, view: { x: -154, y: 14, z: -175, distance: 190, azimuth: 40, elevation: 24 }, reach: 3200, rank: RANK.town },
+  { name: 'Rathaus', x: -337, y: 18, z: -637, view: { x: -337, y: 5, z: -637, distance: 190, azimuth: 20, elevation: 30 }, reach: 3200, rank: RANK.town },
+  { name: 'TSV-Sportgelände', x: -1227, y: 10, z: -328, view: { x: -1235, y: 0, z: -380, distance: 430, azimuth: 15, elevation: 36 }, reach: 3200, rank: RANK.town },
+  { name: 'Singold', x: -540, y: 4, z: -8, view: { x: -575, y: 0, z: 10, distance: 290, azimuth: -38, elevation: 32 }, reach: 3200, rank: RANK.town },
 ];
 
 /** Höhe des Schilds „Mein Haus“ über dem Boden */
@@ -82,6 +85,7 @@ export function placeLandmarks(file: PlacesFile | null | undefined): Landmark[] 
       z: z / 10,
       view: pool ? { ...view, distance: POOL.distance } : view,
       reach: playground ? PLAYGROUND.reach : PLACE_REACH,
+      rank: playground ? RANK.playground : kind === 'supermarket' ? RANK.supermarket : RANK.public,
       place: index,
     });
   }

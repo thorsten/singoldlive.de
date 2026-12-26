@@ -177,6 +177,32 @@
 }
 
 /*
+ * Schilder über der Stadt (engine/webgl/SignBoard.ts): Es steht nur, was die gemeinsame Rechnung freigibt
+ * (data-sign="shown"). Alles andere ist verborgen und damit auch nicht mit Tab erreichbar. Wechsel blenden kurz über,
+ * bei prefers-reduced-motion ohne Überblenden.
+ */
+[data-labels] > * {
+  opacity: 0;
+  visibility: hidden;
+}
+[data-labels] > [data-sign='shown'] {
+  opacity: 1;
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-labels] > * {
+    transition:
+      opacity 0.16s ease-out,
+      visibility 0s linear 0.16s;
+  }
+  [data-labels] > [data-sign='shown'] {
+    transition:
+      opacity 0.16s ease-out,
+      visibility 0s;
+  }
+}
+
+/*
  * Fläche der Stadt, bevor Programm und Standbild da sind (docs/DECISIONS.md, „Die Stadt ist sofort da“): die Standbilder
  * auf 48 × 20 und 24 × 36 Punkte verkleinert und zu 70 % ins Dunkelblau der Tafeln gemischt, damit die Fläche auch auf
  * langsamer Leitung nie leer ist und nachts nicht blendet. Im Stylesheet, also ohne eigenen Abruf; je rund 0,5 kB.

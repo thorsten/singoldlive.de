@@ -9,6 +9,8 @@ import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Object3D, type Sce
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { chargingMarkers, chargingSign, DOT_LIFT, LABEL_LIFT, type ChargingInput, type ChargingMarker, type ChargingShape } from '../charging';
 import { FLAT, type HeightAt } from '../groundModel';
+import { RANK } from '../signLayout';
+import type { BoardSign } from './SignBoard';
 
 const LABEL =
   'pointer-events-auto relative -mt-[18px] whitespace-nowrap rounded-lg bg-panel px-2 py-0.5 text-xs font-bold text-panel-ink shadow after:absolute after:left-1/2 after:top-full after:-ml-[4px] after:border-4 after:border-transparent after:border-t-panel after:content-[""]';
@@ -38,6 +40,8 @@ export class Charging {
   private sites: Site[] = [];
   private input: { sites: readonly ChargingInput[]; stale: boolean } = { sites: [], stale: true };
   private height: HeightAt = FLAT;
+  /** Der Überblick „Ladesäulen“ ist offen: Dann stehen dessen Schilder, die eigenen weichen */
+  private overview = false;
 
   /** onPick: Standort angeklickt; far heißt über das Zeichen der Übersicht (dann fliegt die Stadt hin) */
   constructor(
@@ -113,14 +117,25 @@ export class Charging {
     });
   }
 
-  /** Wörter nur in der Nähe der Kamera, Zeichen nur aus der Ferne; true, wenn sich am Bild etwas ändert */
+  /** Schilder des Überblicks ersetzen die eigenen (true) oder nicht mehr (false) */
+  setOverview(overview: boolean): void {
+    this.overview = overview;
+  }
+
+  /** Schilder für die gemeinsame Rechnung (SignBoard): Wort, ersatzweise das Zeichen */
+  boardSigns(): BoardSign[] {
+    return this.sites.map((site) => ({ key: `charging:${site.marker.id}`, rank: RANK.stop, full: site.label, small: site.dot }));
+  }
+
+  /** Wörter nur in der Nähe der Kamera zur Wahl, das Zeichen immer; true, wenn sich etwas ändert */
   showLabels(camera: Vector3): boolean {
     let changed = false;
     for (const site of this.sites) {
-      const near = chargingSign(Math.hypot(camera.x - site.marker.x, camera.y - site.marker.y, camera.z - site.marker.z)) === 'label';
-      if (site.label.visible !== near || site.dot.visible === near) {
+      const near = !this.overview && chargingSign(Math.hypot(camera.x - site.marker.x, camera.y - site.marker.y, camera.z - site.marker.z)) === 'label';
+      // Das Zeichen bleibt zur Wahl: Hat das Wort keinen Platz, steht es an seiner Stelle (SignBoard)
+      if (site.label.visible !== near || site.dot.visible === this.overview) {
         site.label.visible = near;
-        site.dot.visible = !near;
+        site.dot.visible = !this.overview;
         changed = true;
       }
     }

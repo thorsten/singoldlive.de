@@ -8,10 +8,14 @@ import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { houseView, type View } from '../camera';
 import { HOME_HEIGHT, LANDMARKS, landmarkVisible, signPosition, type Landmark } from '../landmarks';
 import { FLAT, type HeightAt } from '../groundModel';
+import { RANK } from '../signLayout';
+import type { BoardSign } from './SignBoard';
 
 /** Etikett mit Spitze nach unten; die Spitze zeigt auf den Punkt (margin hebt das Etikett über ihn) */
 const SIGN =
   'pointer-events-auto relative -mt-[22px] whitespace-nowrap rounded-lg px-2.5 py-1 text-sm font-bold shadow after:absolute after:left-1/2 after:top-full after:-ml-[5px] after:border-[5px] after:border-transparent after:content-[""]';
+/** Lange Namen: am Schild höchstens 200 px (Telefon 150 px), dann „…“; der volle Name steht im Namen des Knopfs und als title */
+export const SIGN_TEXT = 'block max-w-[200px] truncate max-sm:max-w-[150px]';
 const DARK = `${SIGN} bg-panel text-panel-ink after:border-t-panel`;
 const LIME = `${SIGN} bg-lime text-panel after:border-t-lime`;
 
@@ -41,7 +45,11 @@ export class Landmarks {
     const element = document.createElement('button');
     element.type = 'button';
     element.className = className;
-    element.textContent = text;
+    const label = document.createElement('span');
+    label.className = SIGN_TEXT;
+    label.textContent = text;
+    element.append(label);
+    element.title = text;
     element.dataset['landmark'] = text;
     element.addEventListener('click', () => (text === 'Mein Haus' && this.onHome !== null ? this.onHome() : this.fly(landmark.view)));
     const object = new CSS2DObject(element);
@@ -86,7 +94,7 @@ export class Landmarks {
       this.home = null;
     }
     if (home !== null) {
-      const landmark = { name: 'Mein Haus', x: home.x, y: HOME_HEIGHT, z: home.z, view: houseView(home.x, home.z), reach: 9000 };
+      const landmark = { name: 'Mein Haus', x: home.x, y: HOME_HEIGHT, z: home.z, view: houseView(home.x, home.z), reach: 9000, rank: RANK.own };
       this.home = this.sign(landmark, 'Mein Haus', LIME);
     }
   }
@@ -103,6 +111,15 @@ export class Landmarks {
       }
     }
     return changed;
+  }
+
+  /** Alle Schilder für die gemeinsame Rechnung (SignBoard) */
+  boardSigns(): BoardSign[] {
+    return this.all().map((sign) => ({
+      key: sign === this.home ? 'home' : `landmark:${sign.landmark.place ?? sign.landmark.name}`,
+      rank: sign.landmark.rank,
+      full: sign.object,
+    }));
   }
 
   dispose(): void {

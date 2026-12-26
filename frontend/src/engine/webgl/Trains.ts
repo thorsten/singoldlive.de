@@ -6,6 +6,8 @@
  */
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Scene } from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RANK } from '../signLayout';
+import type { BoardSign } from './SignBoard';
 import { CAR, CARS, carPlacement, LABEL_LIFT, SIGN_LIFT, STATION, trainLabel, trainPosition, trainStates, type Route, type Track, type TrainDeparture, type TrainState } from '../trains';
 import { FLAT, type HeightAt } from '../groundModel';
 
@@ -155,6 +157,17 @@ export class Trains {
       parts.label.element.textContent = text;
     }
     return state.phase !== 'standing' && !this.reducedMotion;
+  }
+
+  /** Schilder für die gemeinsame Rechnung (SignBoard); die Aufschrift ändert sich, also wird neu gemessen */
+  boardSigns(): BoardSign[] {
+    return (['east', 'west'] as const).flatMap((track) => {
+      const parts = this.tracks[track];
+      return [
+        { key: `train:${track}`, rank: RANK.train, full: parts.label, version: parts.label.element.textContent ?? '' },
+        { key: `cancel:${track}`, rank: RANK.train, full: parts.sign, version: parts.sign.element.textContent ?? '' },
+      ];
+    });
   }
 
   dispose(): void {

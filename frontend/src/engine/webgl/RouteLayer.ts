@@ -6,6 +6,8 @@
  */
 import { BufferAttribute, BufferGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, type Scene } from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RANK } from '../signLayout';
+import type { BoardSign } from './SignBoard';
 import { routeBand, walkerAt, type HeightAt } from '../route/draw';
 import type { RoutePoint } from '../route/router';
 
@@ -83,7 +85,11 @@ export class RouteLayer {
       }
       const element = document.createElement('div');
       element.className = SIGN;
-      element.textContent = text;
+      const label = document.createElement('span');
+      label.className = 'block max-w-[200px] truncate max-sm:max-w-[150px]';
+      label.textContent = text;
+      element.append(label);
+      element.title = text;
       element.dataset['route'] = kind;
       const sign = new CSS2DObject(element);
       sign.position.set(point.x, height(point.x, point.z) + 6, point.z);
@@ -107,6 +113,11 @@ export class RouteLayer {
     this.walker.position.set(at.x, at.y + 0.4, at.z);
     this.walker.rotation.y = -at.angle;
     return true;
+  }
+
+  /** Start und Ziel für die gemeinsame Rechnung (SignBoard) */
+  boardSigns(): BoardSign[] {
+    return this.signs.map((sign) => ({ key: `route:${sign.element.dataset['route'] ?? ''}`, rank: RANK.own, full: sign, version: sign.element.textContent ?? '' }));
   }
 
   private clear(): void {

@@ -12,6 +12,9 @@ import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { MAST, nameShownElsewhere, stopSign, type BusStop } from '../busStops';
 import { LANDMARKS } from '../landmarks';
 import type { HeightAt } from '../route/draw';
+import { RANK } from '../signLayout';
+import type { BoardSign } from './SignBoard';
+import { SIGN_TEXT } from './Landmarks';
 
 const TRAIN = '#FFC94D';
 /** Neutrales Bus-Zeichen (Vorderansicht), Körper in der Schriftfarbe, Scheibe und Lampen in der Farbe des Chips */
@@ -89,12 +92,13 @@ export class BusStops {
     chip.innerHTML = BUS_ICON;
     // Am Bahnhof steht der Name schon auf dem festen Schild: nur das Zeichen
     if (nameShownElsewhere(stop, LANDMARKS)) {
-      // Seitlich versetzt, damit das feste Schild darüber den Chip nicht verdeckt
-      visible.className = `${LABEL} !px-1 mr-28`;
+      visible.className = `${LABEL} !px-1`;
       visible.append(chip);
     } else {
       const text = document.createElement('span');
+      text.className = SIGN_TEXT;
       text.textContent = stop.name;
+      button.title = `Bushaltestelle ${stop.name}`;
       visible.append(chip, text);
     }
     button.append(visible);
@@ -120,19 +124,23 @@ export class BusStops {
     return { stop, label, icon };
   }
 
-  /** Namen in der Nähe, Zeichen aus der Ferne; true, wenn sich am Bild etwas ändert */
+  /** Namen nur in der Nähe zur Wahl, das Zeichen immer; true, wenn sich etwas ändert */
   show(camera: Vector3): boolean {
     let changed = false;
     for (const sign of this.signs) {
-      const shown = sign.label.visible && !sign.icon.visible ? 'label' : sign.icon.visible && !sign.label.visible ? 'icon' : null;
-      const near = stopSign(Math.hypot(camera.x - sign.stop.x, camera.y, camera.z - sign.stop.z), shown) === 'label';
-      if (sign.label.visible !== near || sign.icon.visible === near) {
+      const near = stopSign(Math.hypot(camera.x - sign.stop.x, camera.y, camera.z - sign.stop.z), sign.label.visible ? 'label' : 'icon') === 'label';
+      // Das Zeichen bleibt zur Wahl: Hat der Name keinen Platz, steht es an seiner Stelle (SignBoard)
+      if (sign.label.visible !== near) {
         sign.label.visible = near;
-        sign.icon.visible = !near;
         changed = true;
       }
     }
     return changed;
+  }
+
+  /** Schilder für die gemeinsame Rechnung (SignBoard): Name, ersatzweise das Zeichen */
+  boardSigns(): BoardSign[] {
+    return this.signs.map((sign) => ({ key: `stop:${sign.stop.id}`, rank: RANK.stop, full: sign.label, small: sign.icon }));
   }
 
   /** Masten und Schilder für den Klick im Bild (Engine.pickAt) */

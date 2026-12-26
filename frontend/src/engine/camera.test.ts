@@ -65,7 +65,7 @@ describe('camera', () => {
   });
 
   it('loads more tiles the farther the camera is', () => {
-    expect(tileRadius(PLACES.charging)).toBe(800);
+    expect(tileRadius({ ...PLACES.station, distance: 125 })).toBe(800);
     expect(tileRadius({ ...PLACES.sky, distance: 7500 })).toBe(5000);
   });
 

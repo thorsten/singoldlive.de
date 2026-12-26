@@ -55,7 +55,10 @@ import { RouteLayer, type EngineRoute } from './RouteLayer';
 import { routeView } from '../route/draw';
 import { FLAT, groundAt, groundFromFiles, plateMesh, trackHeight, type Ground, type HeightAt } from '../groundModel';
 import { placeLandmarks, type PlacesFile } from '../landmarks';
-import { canZoomCloser, clusterView, replacedPlaces, type PoiSignInput } from '../poiSigns';
+import { canZoomCloser, clusterView, replacedPlaces, type GroupLabel, type PoiSignInput } from '../poiSigns';
+import { SignBoard } from './SignBoard';
+import { largestFreeRect, type Rect } from '../signLayout';
+import { fitView, OVERVIEW_LOOK, OVERVIEW_MAX_DISTANCE } from '../overview';
 import type { PoiSigns } from './PoiSigns';
 import type { ChargingInput } from '../charging';
 import { MeshBuilder, OSM_TAG } from '../geometry/meshBuilder';
@@ -198,8 +201,21 @@ export class Engine {
   );
   /** Schilder des Filters „Orte“: erst mit dem ersten Filter geladen (eigenes Paket); ohne Filter null */
   private poiSigns: PoiSigns | null = null;
+  /** Platz eines Schilds im Überblick in Pixeln (overview.ts, OVERVIEW_SIGN) */
+  private overviewSign = 128;
   private poiInput: readonly PoiSignInput[] | null = null;
   private poiLoading = false;
+  private poiGroup: GroupLabel | undefined;
+  /** Alle Schilder gemeinsam: Was sich überdeckt oder unter einer Tafel läge, steht nicht (SignBoard) */
+  private readonly board: SignBoard;
+  private lastSigns = 0;
+  private signCamera = '';
+  /** Rechtecke der Tafeln und Knöpfe in Pixeln der Bühne (setBlocked) */
+  private blocked: readonly Rect[] = [];
+  /** Überblick über Ladesäulen oder Dächer: seine Orte; null ohne Überblick */
+  private overview: readonly { x: number; z: number }[] | null = null;
+  /** Seit dem Flug zum Überblick hat jemand die Kamera selbst bewegt: Dann rückt er nicht mehr nach */
+  private overviewMoved = false;
   private readonly projected = new Vector3();
   private readonly routeLayer: RouteLayer;
   private routeMoving = false;
@@ -255,6 +271,7 @@ export class Engine {
     // „Nur Stadt“ blendet auch die Schilder aus (Vorlage); die Seite setzt data-pure an der Bühne
     this.labels.domElement.className = 'group-data-[pure=true]:hidden';
     canvas.parentElement?.appendChild(this.labels.domElement);
+    this.board = new SignBoard(this.labels.domElement, this.camera);
 
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, {
@@ -281,6 +298,7 @@ export class Engine {
     });
     this.controls.addEventListener('start', () => {
       this.flightState = null;
+      this.overviewMoved = true;
       this.noteMove();
     });
 
@@ -342,6 +360,7 @@ export class Engine {
       if (response.ok) {
         this.landmarks.setPlaces(placeLandmarks((await response.json()) as PlacesFile));
         this.landmarks.show(this.camera.position);
+        this.board.touch();
         this.invalidate();
       }
     } catch {
@@ -362,6 +381,7 @@ export class Engine {
     this.busStops.show(this.camera.position);
     this.canvas.dataset['busStops'] = String(list.length);
     this.canvas.dataset['busStopCalls'] = String(this.busStops.drawCalls());
+    this.board.touch();
     this.invalidate();
   }
 
@@ -388,6 +408,7 @@ export class Engine {
     this.charging.setGround(this.height);
     this.traffic.setGround(this.height);
     this.addGroundPlate();
+    this.board.touch();
     // Der Startblick lag auf 0; jetzt auf dem Boden am Ziel
     const view = this.currentView();
     this.setView({ ...view, y: view.y + this.height(view.x, view.z) });
@@ -435,6 +456,7 @@ export class Engine {
     this.home = home;
     this.landmarks.setHome(home);
     this.landmarks.show(this.camera.position);
+    this.board.touch();
     this.solarDirty = true;
     this.lastSolar = 0;
     this.lastPlan = 0;
@@ -558,6 +580,9 @@ export class Engine {
       this.scene.add(this.solar);
     }
     this.canvas.dataset['modules'] = String((data?.position.length ?? 0) / 18);
+    if (this.pendingPlant !== null && (this.dispatchPlant(this.pendingPlant.id) || time > this.pendingPlant.until)) {
+      this.pendingPlant = null;
+    }
     this.invalidate();
   }
 
@@ -565,6 +590,7 @@ export class Engine {
   setCharging(sites: readonly ChargingInput[], stale: boolean): void {
     this.charging.set(sites, stale);
     this.charging.showLabels(this.camera.position);
+    this.board.touch();
     this.invalidate();
   }
 
@@ -581,6 +607,7 @@ export class Engine {
   setTrains(departures: TrainDeparture[], stale: boolean): void {
     this.departures = { list: departures, stale };
     this.trains?.set(departures, stale);
+    this.board.touch();
     this.invalidate();
   }
 
@@ -650,8 +677,9 @@ export class Engine {
    * Schilder des Filters „Orte“ (engine/poiSigns.ts); null: kein Filter, kein Schild. Beim ersten Filter lädt
    * webgl/PoiSigns.ts nach; ohne Filter kostet das weder Code beim Start noch Arbeit je Bild.
    */
-  setPois(signs: readonly PoiSignInput[] | null): void {
+  setPois(signs: readonly PoiSignInput[] | null, group?: GroupLabel): void {
     this.poiInput = signs;
+    this.poiGroup = group;
     if (this.poiSigns === null) {
       if (signs !== null && !this.poiLoading) {
         this.poiLoading = true;
@@ -679,11 +707,20 @@ export class Engine {
 
   private applyPois(): void {
     const signs = this.poiInput ?? [];
-    this.poiSigns?.set(signs, this.height);
+    // Im Überblick zählt der Platz eines Schilds; am Telefon sind die Knöpfe höher (44 px)
+    const box = this.overview === null ? undefined : { x: this.overviewSign, y: this.canvas.clientWidth < 640 ? 56 : 36 };
+    this.poiSigns?.set(signs, this.height, this.poiGroup, box);
     this.landmarks.replacePlaces(replacedPlaces(signs));
     this.landmarks.show(this.camera.position);
     this.updatePois();
+    this.board.touch();
     this.invalidate();
+  }
+
+  /** Lage der Kamera als Schlüssel: Ändert er sich nicht, rechnen Schilder und Gruppen nicht neu */
+  private cameraKey(): string {
+    const p = this.camera.position;
+    return `${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)} ${this.controls.target.x.toFixed(1)} ${this.controls.target.z.toFixed(1)} ${this.canvas.clientWidth}x${this.canvas.clientHeight}`;
   }
 
   /** Gruppen nach dem Blick neu bilden; ohne Filter nichts */
@@ -691,13 +728,169 @@ export class Engine {
     if (this.poiSigns === null) {
       return;
     }
-    const p = this.camera.position;
-    const key = `${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)} ${this.controls.target.x.toFixed(1)} ${this.controls.target.z.toFixed(1)} ${this.canvas.clientWidth}x${this.canvas.clientHeight}`;
     this.camera.updateMatrixWorld();
-    if (this.poiSigns.update(key)) {
+    if (this.poiSigns.update(this.cameraKey())) {
+      this.board.touch();
       this.invalidate();
     }
     this.canvas.dataset['poiSigns'] = String(this.poiSigns.count());
+  }
+
+  /**
+   * Schilder: höchstens zehnmal je Sekunde (Aufruf aus der Schleife) und nur, wenn sich Kamera, Schilder oder Tafeln
+   * geändert haben. Erst stellen die Arten nach Abstand zur Wahl, was sie zeigen wollen, dann setzt die Tafel sie
+   * gemeinsam (SignBoard). Das ruhende Bild bleibt ruhig: Ohne Änderung wird weder gerechnet noch gezeichnet.
+   */
+  private updateSigns(): void {
+    const key = this.cameraKey();
+    if (key !== this.signCamera) {
+      this.signCamera = key;
+      const stops = this.busStops.show(this.camera.position);
+      const charging = this.charging.showLabels(this.camera.position);
+      if (this.landmarks.show(this.camera.position) || stops || charging) {
+        this.board.touch();
+        this.invalidate();
+      }
+      this.updatePois();
+    }
+    if (this.trainsMoving || this.routeMoving) {
+      this.board.touch();
+    }
+    const ran = this.board.update(key, this.canvas.clientWidth || 1, this.canvas.clientHeight || 1, [
+      ...this.landmarks.boardSigns(),
+      ...this.busStops.boardSigns(),
+      ...this.charging.boardSigns(),
+      ...(this.poiSigns?.boardSigns() ?? []),
+      ...(this.trains?.boardSigns() ?? []),
+      ...this.routeLayer.boardSigns(),
+    ]);
+    if (ran) {
+      // Für Tests: wie viele Schilder stehen und wie oft gerechnet wurde
+      this.canvas.dataset['signs'] = String(this.board.shown);
+      this.canvas.dataset['signRuns'] = String(this.board.runs);
+    }
+  }
+
+  /** Rechtecke der Tafeln und Knöpfe über der Stadt (Pixel der Bühne): Darunter steht kein Schild */
+  setBlocked(rects: readonly Rect[]): void {
+    const same = rects.length === this.blocked.length && rects.every((rect, index) => {
+      const old = this.blocked[index];
+      return old !== undefined && old.left === rect.left && old.top === rect.top && old.right === rect.right && old.bottom === rect.bottom;
+    });
+    if (same) {
+      return;
+    }
+    this.blocked = rects;
+    this.board.setBlocked(rects);
+    // Die Karte erscheint erst nach dem Klick: Der Überblick rückt in den neuen freien Teil, solange niemand selbst bewegt
+    if (this.overview !== null && !this.overviewMoved) {
+      this.frameOverview();
+    }
+  }
+
+  /** Schlüssel des Schilds, dessen Karte offen ist (charging:…, stop:…, poi:…): Es weicht keinem anderen */
+  setSelected(key: string | null): void {
+    this.board.setSelected(key);
+  }
+
+  /**
+   * Überblick über Ladesäulen oder Dächer: Die Kamera zeigt alle Orte in der Mitte des freien Teils zwischen den Tafeln
+   * (overview.ts, fitView). Leer: Startansicht. null beendet ihn; die eigenen Zeichen der Ladesäulen weichen nur, solange
+   * hide gesetzt ist (dann stehen die Schilder des Überblicks an ihrer Stelle).
+   */
+  setOverview(points: readonly { x: number; z: number }[] | null, hide: 'charging' | null = null, sign = 128): void {
+    this.overview = points;
+    this.overviewSign = sign;
+    if (this.poiSigns !== null) {
+      this.applyPois();
+    }
+    this.overviewMoved = false;
+    this.charging.setOverview(points !== null && hide === 'charging');
+    this.charging.showLabels(this.camera.position);
+    this.controls.maxDistance = points === null ? LIMITS.maxDistance : OVERVIEW_MAX_DISTANCE;
+    this.board.touch();
+    this.invalidate();
+    if (points !== null) {
+      this.frameOverview();
+    }
+  }
+
+  private frameOverview(): void {
+    const points = this.overview;
+    if (points === null) {
+      return;
+    }
+    const width = this.canvas.clientWidth || 1;
+    const height = this.canvas.clientHeight || 1;
+    const free = largestFreeRect({ width, height }, this.blocked);
+    // Platz für die Schilder selbst: Sie hängen über ihrem Punkt und sind breiter als er
+    const side = this.overviewSign / 2 + 8;
+    const inner = { left: free.left + side, top: free.top + 60, right: free.right - side, bottom: free.bottom - 20 };
+    const steep = Math.min(free.right - free.left, free.bottom - free.top) < 420;
+    const view =
+      inner.right - inner.left < 40 || inner.bottom - inner.top < 40
+        ? null
+        : fitView(
+            points.map((point) => ({ x: point.x, y: this.height(point.x, point.z) + 9, z: point.z })),
+            { width, height, fov: this.camera.fov },
+            inner,
+            { azimuth: OVERVIEW_LOOK.azimuth, elevation: steep ? OVERVIEW_LOOK.steep : OVERVIEW_LOOK.elevation },
+          );
+    this.canvas.dataset['overview'] = String(points.length);
+    if (view === null) {
+      this.flyTo(startView(this.aspect()));
+      this.overviewMoved = false;
+      return;
+    }
+    // Wörtlich nehmen: fitDistance und die Grenze beim freien Zoomen gelten hier nicht
+    this.noteMove();
+    this.framed = null;
+    const target = { ...clampView(view, this.height(view.x, view.z)), distance: view.distance };
+    if (this.reducedMotion) {
+      this.setView(target);
+      return;
+    }
+    this.flightState = { flight: flight(this.currentView(), target), started: performance.now() };
+    this.invalidate();
+  }
+
+  /**
+   * Dach einer Anlage aus dem Überblick wählen: Ereignis roofpick am Canvas mit dem Gebäude, auf dem ihre Module liegen
+   * (wie buildingpick). Ist seine Kachel noch nicht da, fliegt die Kamera hin und meldet es, sobald die Module liegen.
+   */
+  pickPlant(id: string): void {
+    if (!this.dispatchPlant(id)) {
+      const plant = this.plants.find((entry) => entry.id === id);
+      if (plant !== undefined) {
+        this.pendingPlant = { id, until: performance.now() + 8000 };
+        this.flyTo({ ...houseView(plant.x, plant.z), framed: 'house' });
+      }
+    }
+  }
+
+  private pendingPlant: { id: string; until: number } | null = null;
+
+  private dispatchPlant(id: string): boolean {
+    for (const [building, plants] of this.registered) {
+      if (!plants.some((plant) => plant.id === id)) {
+        continue;
+      }
+      const [key = '', tag = ''] = building.split('|');
+      const [i, j] = key.split(',').map(Number);
+      const heights = this.tiles.get(key)?.pickable[0]?.heights;
+      const detail = heights === undefined || i === undefined || j === undefined ? null : pickBuilding(Number(tag), { i, j }, heights);
+      const plant = plants.find((entry) => entry.id === id);
+      if (detail === null || plant === undefined) {
+        return false;
+      }
+      detail.x = plant.x;
+      detail.z = plant.z;
+      detail.plants = plants.map(({ id: plantId, kw, name, commissioned }) => ({ id: plantId, kw, name: name ?? null, commissioned: commissioned ?? null }));
+      this.pendingPlant = null;
+      this.canvas.dispatchEvent(new CustomEvent('roofpick', { detail }));
+      return true;
+    }
+    return false;
   }
 
   /** Bildpunkt eines Punkts der Szene; null hinter der Kamera oder deutlich außerhalb des Bilds */
@@ -731,6 +924,7 @@ export class Engine {
     this.routeLayer.set(route, this.height, performance.now());
     this.routeMoving = route !== null;
     this.canvas.dataset['route'] = route === null ? '' : String(route.points.length);
+    this.board.touch();
     if (route !== null) {
       // Kopf und Karte verdecken einen Teil: Die Route liegt in der Mitte des freien Teils
       const { width, height } = this.canvas.getBoundingClientRect();
@@ -759,6 +953,8 @@ export class Engine {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.labels.setSize(width, height);
+    // Am Telefon sind Schilder schmaler und Knöpfe höher: neu messen
+    this.board.resetSizes();
     this.invalidate();
   }
 
@@ -789,6 +985,7 @@ export class Engine {
     this.charging.dispose();
     this.busStops.dispose();
     this.poiSigns?.dispose();
+    this.board.dispose();
     this.landmarks.dispose();
     this.routeLayer.dispose();
     this.weather.dispose();
@@ -811,6 +1008,7 @@ export class Engine {
    */
   private readonly onWheel = (event: WheelEvent) => {
     this.noteMove();
+    this.overviewMoved = true;
     if (event.deltaY >= 0) {
       return;
     }
@@ -900,6 +1098,7 @@ export class Engine {
       return;
     }
     this.noteMove();
+    this.overviewMoved = true;
     event.preventDefault();
     if (command.type === 'pick') {
       // Gehaltene Taste wählt nur einmal
@@ -1129,12 +1328,11 @@ export class Engine {
       this.lastPlan = time;
       this.planTiles();
       this.showWindows();
-      const busSigns = this.busStops.show(this.camera.position);
-      if (this.charging.showLabels(this.camera.position) || this.landmarks.show(this.camera.position) || busSigns) {
-        this.invalidate();
-      }
-      this.updatePois();
       this.updateSolar(time);
+    }
+    if (time - this.lastSigns >= 100) {
+      this.lastSigns = time;
+      this.updateSigns();
     }
     // Sonne und Fenster folgen der Uhr, einmal je Minute
     // Züge stellen; solange einer fährt, wird jedes Bild gezeichnet. Ein- und Aussteigen der Züge (Erscheinen,
@@ -1144,6 +1342,7 @@ export class Engine {
       const { moving, changed } = this.trains.update(this.now());
       if (moving || changed || this.trainsMoving) {
         this.dirty = true;
+        this.board.touch();
       }
       this.trainsMoving = moving;
     }
