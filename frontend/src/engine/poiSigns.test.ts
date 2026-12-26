@@ -15,6 +15,16 @@ const sign = (id: string, tone: PoiSignInput['tone'] = 'open', x = 0, z = 0): Po
   place: null,
 });
 
+describe('clusters by the place of a sign', () => {
+  it('groups what would touch side by side and keeps apart what stands above', () => {
+    const at = (id: string, sx: number, sy: number) => ({ sign: { id, x: 0, z: 0, name: id, kind: '', state: '', tone: 'open' as const, suffix: null, glyph: '', place: null }, sx, sy });
+    const box = { x: 120, y: 36 };
+    expect(clusterSigns([at('a', 100, 100), at('b', 200, 110)], 28, 40, box).map((c) => c.members.length)).toEqual([2]);
+    expect(clusterSigns([at('a', 100, 100), at('b', 110, 140)], 28, 40, box).map((c) => c.members.length)).toEqual([1, 1]);
+    expect(clusterSigns([at('a', 100, 100), at('b', 110, 140)], 28, 40).map((c) => c.members.length)).toEqual([1, 1]);
+  });
+});
+
 describe('clusters of signs', () => {
   it('joins signs closer than the radius, open ones as anchor', () => {
     const clusters = clusterSigns(
@@ -51,7 +61,7 @@ describe('clusters of signs', () => {
     const one = { anchor: sign('a'), members: [sign('a')] };
     expect(clusterKey(one)).toBe(clusterKey({ anchor: sign('a'), members: [sign('a')] }));
     expect(clusterKey(one)).not.toBe(clusterKey({ anchor: sign('a', 'closed'), members: [sign('a', 'closed')] }));
-    expect(clusterKey({ anchor: sign('a'), members: [sign('a'), sign('b')] })).toBe('2|a|2 offen');
+    expect(clusterKey({ anchor: sign('a'), members: [sign('a'), sign('b')] })).toBe('2|a|2 offen: hineinzoomen');
   });
 
   it('zooms into the middle of a cluster, closer than before', () => {

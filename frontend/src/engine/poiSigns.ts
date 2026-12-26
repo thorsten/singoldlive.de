@@ -48,14 +48,16 @@ export interface Cluster {
  * Reihenfolge der Eingabe (die Seite sortiert nach Entfernung), damit ein offener Ort nie unter einem geschlossenen
  * verschwindet. Höchstens max Gruppen; was danach kommt, fällt der nächsten Gruppe zu.
  */
-export function clusterSigns(points: readonly ScreenPoint[], radius: number, max: number): Cluster[] {
+export function clusterSigns(points: readonly ScreenPoint[], radius: number, max: number, box?: { x: number; y: number }): Cluster[] {
   const ranked = points.map((point, index) => ({ point, index })).sort((a, b) => Number(isBright(b.point.sign.tone)) - Number(isBright(a.point.sign.tone)) || a.index - b.index);
   const clusters: { sx: number; sy: number; cluster: Cluster }[] = [];
   for (const { point } of ranked) {
     let nearest: (typeof clusters)[number] | null = null;
     let best = Infinity;
     for (const candidate of clusters) {
-      const distance = Math.hypot(candidate.sx - point.sx, candidate.sy - point.sy);
+      // Mit box zählt der Platz eines Schilds (breiter als hoch) statt des Kreises: Was dann einzeln bleibt, steht
+      // nebeneinander, ohne sich zu berühren
+      const distance = box === undefined ? Math.hypot(candidate.sx - point.sx, candidate.sy - point.sy) : radius * Math.max(Math.abs(candidate.sx - point.sx) / box.x, Math.abs(candidate.sy - point.sy) / box.y);
       if (distance < best) {
         best = distance;
         nearest = candidate;
@@ -79,11 +81,28 @@ export function clusterLabel(members: readonly Pick<PoiSignInput, 'tone'>[]): st
   return open === 0 ? `${members.length} Orte` : `${members.length} Orte, ${open} offen`;
 }
 
+/** Was auf dem Schild einer Gruppe steht: Zahl im Kästchen, Wort daneben und der Name des Knopfs */
+export interface GroupText {
+  /** Zahl der Orte im Kästchen; null: stattdessen das Zeichen (glyph, fester SVG-Text) */
+  count: string | null;
+  glyph?: string;
+  text: string;
+  label: string;
+}
+
+/** Aufschrift einer Gruppe; der Filter „Orte“ spricht von „offen“, die Überblicke haben eigene Worte (overview.ts) */
+export type GroupLabel = (members: readonly PoiSignInput[]) => GroupText;
+
+export const placesGroup: GroupLabel = (members) => {
+  const label = clusterLabel(members);
+  return { count: String(members.length), text: label.replace(/^\d+ /, ''), label: `${label}: hineinzoomen` };
+};
+
 /** Schlüssel einer Gruppe: gleicher Schlüssel, gleiches Schild (kein neues Element bei jedem Takt) */
-export function clusterKey(cluster: Cluster): string {
+export function clusterKey(cluster: Cluster, group: GroupLabel = placesGroup): string {
   return cluster.members.length === 1
     ? `1|${cluster.anchor.id}|${cluster.anchor.tone}|${cluster.anchor.suffix ?? ''}|${cluster.anchor.name}`
-    : `${cluster.members.length}|${cluster.anchor.id}|${clusterLabel(cluster.members)}`;
+    : `${cluster.members.length}|${cluster.anchor.id}|${group(cluster.members).label}`;
 }
 
 /** Näher als so nah zoomt ein Tipp auf eine Gruppe nicht (Meter) */
