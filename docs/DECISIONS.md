@@ -9,7 +9,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 
 | Punkt                                                                                                   | Phase |
 |---------------------------------------------------------------------------------------------------------|-------|
-| Ladesäulen: fünf Einträge mit nur drei Nachkommastellen (48.194 / 10.754), vier davon könnten andere Einträge doppeln. Die Seite führt nichts zusammen und rät nicht. In Singoldstrom klären; die Liste der Einträge ließ sich in der Sandbox nicht ziehen (kein Zugriff auf `/api/live` der echten Seite) | 8c    |
+| Ladesäulen: fünf Einträge mit nur drei Nachkommastellen, vier davon könnten andere Einträge doppeln (Liste im Abschnitt „Schilder und Überblick“). Die Seite führt nichts zusammen und rät nicht. In Singoldstrom klären | 8c    |
 | Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke (seit 22.12.2026), Stichprobe von zehn Zügen gegen `singoldtakt.de` | 4     |
 | PWA auf echten Telefonen: installieren (iOS, Android), Flugmodus, App öffnen; Stadt und „Keine neuen Daten“ müssen erscheinen | 8     |
 | Fixtures des Frontends (`frontend/e2e/fixtures`) aus den echten Quell-Fixtures neu erzeugen? Sie zeigen noch den selbst gebauten Schneefall (siehe unten) | 4     |
@@ -1545,3 +1545,14 @@ Wer etwas Falsches sieht, meldet es ohne Konto; die Meldung kommt als E-Mail bei
   `cars.spec.ts` (Wert „Bahnhof“ statt des Ortsschilds, das am Telefon am Bildrand ausgeblendet ist).
 - **Am Telefon mit offenem Blatt „Orte“** liegt die Bildmitte unter dem Blatt; die Schilder dort sind jetzt
   ausgeblendet statt verdeckt. Den Blick über das Blatt zu rücken war nicht Teil des Auftrags (offen).
+- **Mögliche Doppelte bei den Ladesäulen** (Antwort von `/api/live` vom 26.12.2026, 11:15 UTC, 40 Einträge). Fünf
+  Einträge haben nur drei Nachkommastellen, alle mit einer Kennung `live-…` und einem Straßennamen ohne Hausnummer:
+  - `live-323310` und `live-343051`, beide „Augsburger Str.“, 48.194 / 10.754, 11 kW, je 3 frei: in allem gleich,
+    vermutlich derselbe Standort zweimal.
+  - `live-318621` „Augsburgerstr.“, 48.194 / 10.754, 22 kW, 1 frei: 104 m von `1036124` „Augsburger Straße 64“
+    (22 kW, 1 Ladepunkt ohne Status). Könnte derselbe Ladepunkt sein, einmal mit Status, einmal ohne.
+  - `live-329552` „Am Römergut“, 48.164 / 10.759, 22 kW, 1 frei: 140 m von `1074997` „Am Römergut 8“ (11 kW,
+    1 ohne Status). Die Leistung weicht ab, unsicher.
+  - `live-392407` „Landsberger Straße“, 48.174 / 10.767, 22 kW, 4 frei: kein Eintrag näher als 895 m, wohl eigenständig.
+
+  Das ist eine Vermutung aus Name, Lage und Leistung. Trifft sie zu, zählt die Summe bis zu 8 freie Ladepunkte zu viel.
