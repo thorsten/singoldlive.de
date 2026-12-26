@@ -16,10 +16,12 @@ describe('App', () => {
     ['/methodik', 'Methodik – SingoldLive', 'Methodik'],
     ['/status', 'Status – SingoldLive', 'Status'],
     ['/gibt-es-nicht', 'Seite nicht gefunden – SingoldLive', 'Seite nicht gefunden'],
-  ])('renders %s', (path, title, heading) => {
+    // Eigenes Stück (lazy): Die Überschrift kommt einen Takt später
+    ['/ueber', 'Über das Projekt – SingoldLive', 'Über das Projekt'],
+  ])('renders %s', async (path, title, heading) => {
     render(<App path={path} />);
     expect(document.title).toBe(title);
-    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
   });
 
   it('renders the start page from the API', async () => {
@@ -28,13 +30,13 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
   });
 
-  it('has no footer: pages, sources and the disclaimer are in the menu of the header', async () => {
+  it('has no footer: pages, the link to the sources and the disclaimer are in the menu of the header', async () => {
     render(<App path="/impressum" />);
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
     await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Menü öffnen' }));
     const pages = screen.getByRole('navigation', { name: 'Weitere Seiten' });
     expect(within(pages).getByRole('link', { name: 'Methodik' })).toHaveAttribute('href', '/methodik');
-    expect(pages.parentElement).toHaveTextContent('Quelle: DB InfraGO AG, OpenBoards');
+    expect(within(pages).getByRole('link', { name: 'Quellen' })).toHaveAttribute('href', '/ueber#quellen');
     expect(pages.parentElement).toHaveTextContent(/kein Angebot der Bahn, der BRB oder der Stadt/i);
   });
 

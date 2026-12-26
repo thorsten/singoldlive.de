@@ -34,7 +34,7 @@ export const test = base.extend<{ problems: string[] }>({
 export { expect };
 export type { Page } from '@playwright/test';
 
-/** Öffnet das Menü oben rechts (Seiten, Quellen, Hinweis) und gibt seine Tafel zurück; eine Fußzeile gibt es nicht */
+/** Öffnet das Menü oben rechts (Seiten, Link zu den Quellen, Hinweis) und gibt seine Tafel zurück; eine Fußzeile gibt es nicht */
 export async function openMenu(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Menü öffnen' }).click();
   return page.getByRole('navigation', { name: 'Weitere Seiten' }).locator('..');

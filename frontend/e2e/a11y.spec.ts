@@ -2,14 +2,14 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, openMenu, searchField, test } from './support';
 
 /** axe nach WCAG 2.1 A und AA (docs/PLAN.md Phase 7). Eine Prüfung mit echtem Screenreader ersetzt das nicht. */
-for (const path of ['/', '/methodik', '/status', '/impressum', '/datenschutz']) {
+for (const path of ['/', '/ueber', '/methodik', '/status', '/impressum', '/datenschutz']) {
   test(`axe findet nichts auf ${path}`, async ({ page }) => {
     // Auf / rendert die Stadt bildschirmfüllend; ohne Grafikkarte (Docker, CI) teilt sie sich die CPU mit axe. Gemessen
     // in Docker: Laden 7 s, axe 11 s, zusammen über 30 s (docs/DECISIONS.md)
     test.setTimeout(path === '/' ? 60_000 : 30_000);
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    // Mit offenem Menü, damit axe auch Seiten, Quellen und Hinweis darin prüft
+    // Mit offenem Menü, damit axe auch die Einträge und den Hinweis darin prüft
     await expect(await openMenu(page)).toBeVisible();
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);

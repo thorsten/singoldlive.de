@@ -11,7 +11,10 @@ test.describe('Startseite', () => {
     await expect(page.getByRole('region', { name: 'Ladesäulen' })).toContainText('Musterstraße 1');
     await expect(page.getByRole('region', { name: 'Gerade passiert' })).toContainText('sieben Minuten zu spät');
     await expect(page.getByRole('contentinfo')).toHaveCount(0);
-    await expect(await openMenu(page)).toContainText('Quelle: DB InfraGO AG, OpenBoards');
+    // Alle Quellen stehen auf /ueber#quellen (e2e/about.spec.ts); das Menü verlinkt sie und nennt den Hinweis
+    const menu = await openMenu(page);
+    await expect(menu.getByRole('link', { name: 'Quellen' })).toHaveAttribute('href', '/ueber#quellen');
+    await expect(menu).toContainText('kein Angebot der Bahn, der BRB oder der Stadt');
   });
 
   test('zeigt alle vier Werte ohne Wischen und ohne waagerechtes Scrollen', async ({ page }) => {
