@@ -1,11 +1,11 @@
-import { expect, freeCentre, searchField, test } from './support';
+import { atRest, expect, freeCentre, PHONE, searchField, test } from './support';
 
 /**
  * Wege durch die Stadt (docs/PLAN.md, Wege): Haus wählen, „Zum Bahnhof“, Band in der Stadt, Länge, Dauer und
  * Wegbeschreibung. Gerechnet wird im Browser; im Netzwerkprotokoll darf keine Adresse und keine Koordinate stehen.
  * Bildschirmfotos für Desktop und Telefon landen in e2e/.results (route.png).
  */
-test('plant den Weg von einem Haus zum Bahnsteig, ohne die Adresse zu senden', async ({ page }, testInfo) => {
+test('plant den Weg von einem Haus zum Bahnsteig, ohne die Adresse zu senden', PHONE, async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
@@ -15,7 +15,7 @@ test('plant den Weg von einem Haus zum Bahnsteig, ohne die Adresse zu senden', a
   // Haus wählen: über die Suche hinfliegen, dann das Haus in der Bildmitte anklicken
   await (await searchField(page)).fill('augsburger strase 1');
   await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
-  await page.waitForTimeout(5000);
+  await atRest(page);
   const centre = await freeCentre(page);
   await page.mouse.click(centre.x, centre.y);
   const house = page.getByRole('region', { name: 'Gewähltes Haus' });
@@ -31,7 +31,8 @@ test('plant den Weg von einem Haus zum Bahnsteig, ohne die Adresse zu senden', a
   await expect(page.locator('[data-route="start"]')).toHaveText('Start');
   await expect(page.locator('[data-route="end"]')).toHaveText('Bahnsteig');
   // Kamerafahrt und Figur abwarten, dann ruht das Bild
-  await page.waitForTimeout(12_000);
+  // Blick auf die Route: am Telefon ohne Ruhe (support.ts, atRest)
+  await atRest(page, { turning: true });
   await page.screenshot({ path: testInfo.outputPath('route.png') });
   testInfo.annotations.push({ type: 'route', description: (await planner.innerText()).replace(/\s+/g, ' ') });
 

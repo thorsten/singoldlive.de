@@ -31,6 +31,14 @@ export const test = base.extend<{ problems: string[] }>({
   ],
 });
 
+/**
+ * Jeder Test läuft im Projekt desktop. Mit PHONE läuft er auch im Projekt mobile (Pixel 7): für Aussagen, bei denen die
+ * Breite etwas ändert (Kopf, Suche hinter der Lupe, Blatt statt Karte, Tippflächen, Platz für Schilder). Was nur die
+ * Engine, Daten oder das Netz prüft, läuft einmal. PHONE_ONLY läuft nur am Telefon.
+ */
+export const PHONE = { tag: '@phone' };
+export const PHONE_ONLY = { tag: ['@phone', '@phone-only'] };
+
 export { expect };
 export type { Page } from '@playwright/test';
 
@@ -86,4 +94,52 @@ export async function settle(page: import('@playwright/test').Page, ms: number):
       }),
     ms,
   );
+}
+
+/**
+ * Wartet auf einen Zustand statt auf die Uhr: Die Engine schreibt data-rest="1" ans Canvas, sobald die Kamera steht
+ * (kein Flug, kein Nachlauf) und keine Kachel mehr lädt oder aufs Einfügen wartet. Fertig ist das Bild, wenn das `hold`
+ * Millisekunden und mindestens drei Bilder lang so bleibt: Ein Flug beginnt erst im Bild nach dem Klick, und die
+ * Schilder setzen sich alle 100 ms neu und blenden 160 ms über.
+ * Vorher standen hier feste Wartezeiten (1,5 bis 12 s). Sie waren allein zu lang und unter Last zu kurz: Ohne
+ * Grafikkarte dauert derselbe Flug neben anderen Tests ein Mehrfaches.
+ *
+ * turning: true lässt auch data-rest="turning" gelten (Flug zu Ende, Kacheln da, die Steuerung meldet aber weiter
+ * Bewegung). Nur für den Blick auf eine Route in schmalen Fenstern: Dort steht die Kamera an der Obergrenze von
+ * 7 500 m und kommt nie zur Ruhe (offener Punkt in docs/DECISIONS.md, „Prüfen schneller“). Die festen Wartezeiten
+ * hatten das verdeckt.
+ */
+export async function atRest(page: import('@playwright/test').Page, options: { hold?: number; timeout?: number; turning?: boolean } = {}): Promise<void> {
+  const { hold = 500, timeout = 45_000, turning = false } = options;
+  const state = await page.evaluate(
+    ([wait, limit, alsoTurning]) =>
+      new Promise<string>((resolve) => {
+        const canvas = document.querySelector('canvas');
+        const begun = performance.now();
+        let since: number | null = null;
+        let frames = 0;
+        const tick = (time: number) => {
+          const rest = canvas?.dataset['rest'];
+          if (rest === '1' || (alsoTurning && rest === 'turning')) {
+            since ??= time;
+            frames += 1;
+            if (frames >= 3 && time - since >= wait) {
+              resolve('rest');
+              return;
+            }
+          } else {
+            since = null;
+            frames = 0;
+          }
+          if (time - begun > limit) {
+            resolve(`data-rest="${rest ?? 'kein Canvas'}", data-tiles="${canvas?.dataset['tiles'] ?? ''}", data-distance="${canvas?.dataset['distance'] ?? ''}"`);
+            return;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    [hold, timeout, turning] as const,
+  );
+  expect(state, `Das Bild kommt in ${timeout / 1000} s nicht zur Ruhe`).toBe('rest');
 }

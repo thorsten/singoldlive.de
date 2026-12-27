@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, searchField, test, type Page } from './support';
+import { atRest, expect, searchField, test, type Page } from './support';
 
 /**
  * Hauskarte in den vier Größen aus dem Auftrag (docs/DESIGN.md, Hauskarte): Höhe der Startansicht, axe mit offener
@@ -28,13 +28,13 @@ for (const size of SIZES) {
     test.use({ viewport: { width: size.width, height: size.height }, hasTouch: size.touch });
 
     test(`Hauskarte ${size.name}: Höhe, axe und vier Ansichten`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop');
       test.setTimeout(180_000);
       await page.goto('/');
       const canvas = page.locator('canvas');
       await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
       const shot = async (view: string) => {
-        await page.waitForTimeout(2500);
+        // Die Ansichten „Zum Bahnhof“ und „Weg“ zeigen eine Route: in schmalen Fenstern ohne Ruhe (support.ts, atRest)
+        await atRest(page, { turning: true });
         await page.screenshot({ path: testInfo.outputPath(`house-${size.name}-${view}.png`) });
       };
 

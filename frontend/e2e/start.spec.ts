@@ -1,4 +1,4 @@
-import { expect, test } from './support';
+import { expect, PHONE, test } from './support';
 
 /**
  * Wie viele Kacheln in der Szene waren, als der Worker alle Kacheln im Bild geliefert hatte, und ob das Standbild davor
@@ -21,7 +21,7 @@ const AHEAD = 24;
  * mit der 70. von 88). Wie lange das dauern darf, prüft e2e/start-timing.spec.ts in einem eigenen Lauf: Neben anderen
  * Tests schwankt die Zeit ohne Grafikkarte um das Mehrfache.
  */
-test('hat die Kacheln im Bild zuerst da und zeigt bis dahin das Standbild', async ({ page }, testInfo) => {
+test('hat die Kacheln im Bild zuerst da und zeigt bis dahin das Standbild', PHONE, async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await page.addInitScript(() => {
     const log: StartLog = { tilesAtLoaded: null, still: [] };
@@ -37,7 +37,20 @@ test('hat die Kacheln im Bild zuerst da und zeigt bis dahin das Standbild', asyn
       }
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-start-still', 'data-visible-loaded', 'data-tiles'] });
   });
+  // Die Kacheln kommen erst, wenn das Standbild steht. Sonst entscheidet unter Last der Zufall, wer zuerst da ist:
+  // Am 27.12.2026 war die Stadt im überlasteten Container vor dem Bild gezeichnet, das Standbild ging von „loading“
+  // gleich zu „fading“, und „shown“ fehlte. Die Reihenfolge der Kacheln untereinander bleibt, wie die Engine sie anfragt.
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/city\/(lod2|osm)\/x-?\d+z-?\d+\.bin$/, async (route) => {
+    await held;
+    await route.continue();
+  });
   await page.goto('/');
+  await expect(page.locator('[data-start-still]')).toHaveAttribute('data-start-still', 'shown', { timeout: 60_000 });
+  release();
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-visible-ready', /^\d+$/, { timeout: 60_000 });
 

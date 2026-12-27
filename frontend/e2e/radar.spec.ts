@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { LiveResponse } from '../src/api/types';
 import type { RadarResponse } from '../src/engine/radar';
-import { expect, test, type Page } from './support';
+import { atRest, expect, PHONE, test, type Page } from './support';
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const live = JSON.parse(readFileSync(join(fixtures, 'live.json'), 'utf8')) as LiveResponse;
@@ -98,7 +98,7 @@ async function overview(page: Page) {
   for (let step = 0; step < 12; step++) {
     await page.keyboard.press('Minus');
   }
-  await page.waitForTimeout(3000);
+  await atRest(page);
 }
 
 /**
@@ -126,7 +126,7 @@ test('lässt es über der ganzen Stadt regnen, wenn die Front durch ist', async 
   await page.screenshot({ path: testInfo.outputPath('front-stadt-nass.png') });
 });
 
-test('zeigt in der Ansicht Himmel die Radarkarte mit Schieber, Legende und Satz', async ({ page }, testInfo) => {
+test('zeigt in der Ansicht Himmel die Radarkarte mit Schieber, Legende und Satz', PHONE, async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await serveFront(page, at(0), COMING);
   await page.goto('/');
@@ -146,13 +146,12 @@ test('zeigt in der Ansicht Himmel die Radarkarte mit Schieber, Legende und Satz'
   await expect
     .poll(
       async () => {
-        await page.waitForTimeout(1500);
         const now = await canvas.getAttribute('data-radar');
         const same = now === before;
         before = now;
         return same;
       },
-      { timeout: 30_000 },
+      { timeout: 30_000, intervals: [1500] },
     )
     .toBe(true);
   await slider.focus();

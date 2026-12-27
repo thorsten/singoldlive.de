@@ -1,10 +1,17 @@
 import { VISIBLE_DISTANCE } from '../src/engine/traffic';
-import { expect, test, type Page } from './support';
+import { atRest, expect, test, type Page } from './support';
 
+/**
+ * Die Stadt mit geladenem Straßennetz und ruhendem Bild: Die Autos kommen erst mit osm/roads.bin, das die Seite nach
+ * dem ersten vollständigen Bild holt. Vorher stünde data-cars auch ohne jedes Auto auf 0.
+ */
 async function city(page: Page) {
+  const roads = page.waitForResponse((response) => response.url().endsWith('/city/osm/roads.bin'), { timeout: 60_000 });
   await page.goto('/');
   const canvas = page.locator('canvas');
   await expect.poll(async () => canvas.getAttribute('data-visible-ready'), { timeout: 60_000 }).not.toBeNull();
+  await roads;
+  await atRest(page);
   return canvas;
 }
 
@@ -17,7 +24,6 @@ test('lässt Autos erst nah fahren und nimmt sie von weit oben wieder weg', asyn
   const canvas = await city(page);
   // Im Startblick am Desktop (rund 1 000 m) fahren keine: Die Seite zeichnet nach dem Laden nicht ständig neu. Am
   // Telefon liegt der Startblick näher, dort fahren sie gleich
-  await page.waitForTimeout(2000);
   if (Number((await canvas.getAttribute('data-distance')) ?? 0) > VISIBLE_DISTANCE) {
     await expect(canvas).toHaveAttribute('data-cars', '0');
   }
@@ -45,6 +51,5 @@ test('kommt mit kaputtem Straßennetz ohne Autos und ohne Fehler aus', async ({ 
   // Selbst gebaut: eine Datei, die nicht mit dem Kopf der Stadtdaten beginnt
   await page.route('**/city/osm/roads.bin', (route) => route.fulfill({ contentType: 'application/octet-stream', body: Buffer.from('kaputt') }));
   const canvas = await city(page);
-  await page.waitForTimeout(3000);
   await expect(canvas).toHaveAttribute('data-cars', '0');
 });

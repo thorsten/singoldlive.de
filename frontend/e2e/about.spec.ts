@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, openMenu, test, type Page } from './support';
+import { atRest, expect, openMenu, test, type Page } from './support';
 
 /**
  * Seite „Über das Projekt“ und das kleine Menü (Auftrag vom 26.12.2026, docs/DECISIONS.md): Maße des offenen Menüs in
  * den vier Größen des Auftrags, Tastatur, axe, der Sprung zu #quellen und dass Text und Bild der Seite nicht mit der
  * Startseite laden. Bilder von Menü und Seite liegen in e2e/.results (menu-<Größe>-<Seite>.png, ueber-<Größe>.png).
- * Läuft nur im Projekt desktop; die Größe setzt jeder Block selbst.
+ * Läuft nur im Projekt desktop (kein Zeichen PHONE); die Größe setzt jeder Block selbst.
  */
 const SIZES = [
   { name: '1280x800', width: 1280, height: 800, touch: false },
@@ -54,7 +54,6 @@ for (const size of SIZES) {
 
     for (const path of ['/', '/ueber']) {
       test(`Menü ${size.name} auf ${path}: höchstens 280 × 300 px, ohne Scrollen, nichts abgeschnitten`, async ({ page }, testInfo) => {
-        test.skip(testInfo.project.name !== 'desktop');
         test.setTimeout(60_000);
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -94,7 +93,6 @@ for (const size of SIZES) {
     }
 
     test(`Seite /ueber ${size.name}: Bild, kein waagerechtes Scrollen, Sprung zu den Quellen`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop');
       await page.goto('/ueber');
       await expect(page).toHaveTitle('Über das Projekt – SingoldLive');
       await expect(page.getByRole('heading', { level: 1, name: 'Über das Projekt' })).toBeVisible();
@@ -121,8 +119,8 @@ for (const size of SIZES) {
   });
 }
 
-test('Menü mit der Tastatur: Reihenfolge, Escape gibt den Fokus zurück, „Quellen“ springt auf /ueber', async ({ page, browserName }, testInfo) => {
-  test.skip(browserName !== 'chromium' || testInfo.project.name !== 'desktop');
+test('Menü mit der Tastatur: Reihenfolge, Escape gibt den Fokus zurück, „Quellen“ springt auf /ueber', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium');
   await page.goto('/ueber');
   const button = page.getByRole('button', { name: 'Menü öffnen' });
   await button.focus();
@@ -166,8 +164,7 @@ test('Menü mit der Tastatur: Reihenfolge, Escape gibt den Fokus zurück, „Que
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
-test('die Startseite lädt weder Text noch Bild von /ueber', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop');
+test('die Startseite lädt weder Text noch Bild von /ueber', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
   await page.goto('/');
@@ -181,8 +178,7 @@ test('die Startseite lädt weder Text noch Bild von /ueber', async ({ page }, te
   expect(requests.filter((path) => /AboutPage/.test(path))).toHaveLength(1);
 });
 
-test('das offene Menü verbirgt nur die Schilder unter sich, die anderen bleiben stehen', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop');
+test('das offene Menü verbirgt nur die Schilder unter sich, die anderen bleiben stehen', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
@@ -200,7 +196,7 @@ test('das offene Menü verbirgt nur die Schilder unter sich, die anderen bleiben
         .filter((sign) => !/RE|RB|BRB|Zug/.test(sign.text)),
     );
   const key = (sign: { text: string; left: number; top: number }) => `${sign.text}@${Math.round(sign.left)},${Math.round(sign.top)}`;
-  await page.waitForTimeout(3000);
+  await atRest(page);
   const before = await signs();
   expect(before.length).toBeGreaterThan(3);
 
@@ -209,7 +205,7 @@ test('das offene Menü verbirgt nur die Schilder unter sich, die anderen bleiben
   if (box === null) {
     throw new Error('menu without box');
   }
-  await page.waitForTimeout(1500);
+  await atRest(page);
   const open = await signs();
   const gap = 6;
   const under = (sign: { left: number; right: number; top: number; bottom: number }) =>
@@ -220,6 +216,6 @@ test('das offene Menü verbirgt nur die Schilder unter sich, die anderen bleiben
   console.log(`Schilder: ${before.length} vorher, ${before.filter(under).length} unter dem Menü, ${open.length} bei offenem Menü`);
 
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(1500);
+  await atRest(page);
   expect((await signs()).map(key).sort()).toEqual(before.map(key).sort());
 });

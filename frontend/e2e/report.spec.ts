@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
-import { expect, openMenu, test, type Page } from './support';
+import { expect, openMenu, PHONE, test, type Page } from './support';
 
 /**
  * „Fehler gefunden?“: Tastatur, Fokus im Dialog, Escape, axe, Senden ohne Adresse und Bildschirmfotos. /api/meta ist
@@ -41,7 +41,7 @@ const axe = async (page: Page) =>
     (violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
   );
 
-test('Fehler melden: Tastatur, Fokus im Dialog, Escape und axe', async ({ page }) => {
+test('Fehler melden: Tastatur, Fokus im Dialog, Escape und axe', PHONE, async ({ page }) => {
   test.setTimeout(60_000);
   await routes(page);
   await page.goto('/methodik');
@@ -118,7 +118,7 @@ test('mit gemerktem Haus gehen weder Adresse noch genaue Lage mit', async ({ pag
   expect(body).not.toContain('Musterstraße');
 });
 
-test('Bildschirmfotos des Formulars', async ({ page }, testInfo) => {
+test('Bildschirmfotos des Formulars', PHONE, async ({ page }, testInfo) => {
   test.setTimeout(60_000);
   await routes(page);
   await page.goto('/');

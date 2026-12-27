@@ -187,7 +187,8 @@ async function quiet(page: Page): Promise<Awaited<ReturnType<typeof measure>>> {
   await calm(page);
   let measured = await measure(page);
   for (let again = 0; again < 4 && overlaps(measured).length > 0; again += 1) {
-    await page.waitForTimeout(1000);
+    // Länger als das Ausblenden (0,16 s), in gezeichneten Bildern gemessen; calm wartet danach, bis alles steht
+    await settle(page, 300);
     await calm(page);
     measured = await measure(page);
   }
@@ -216,7 +217,6 @@ async function allShown(page: Page, ids: string[]): Promise<void> {
 
 const SIZES = [
   { width: 1280, height: 800, phone: false, most: 12 },
-  { width: 1920, height: 1080, phone: false, most: 12 },
   { width: 390, height: 844, phone: true, most: 6 },
   { width: 844, height: 390, phone: true, most: 6 },
 ];
@@ -226,7 +226,7 @@ for (const size of SIZES) {
     test.use({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1, isMobile: size.phone, hasTouch: size.phone });
 
     test('kein Schild überdeckt ein anderes oder liegt unter einer Tafel', async ({ page }, testInfo) => {
-      // Vier Fenstergrößen stellt der Test selbst (eigenes Projekt „signs“ in playwright.config.ts)
+      // Die Fenstergrößen stellt der Test selbst (eigenes Projekt „signs“ in playwright.config.ts)
       test.setTimeout(420_000);
       const sites = builtSites();
       await withSites(page, sites);
@@ -323,6 +323,47 @@ for (const size of SIZES) {
     });
   });
 }
+
+// 1920 × 1080: dieselbe Anordnung wie 1280 × 800, nur mit mehr Platz. Die Regeln (Abstand, Tafeln, Rang, Obergrenze von
+// zwölf Schildern auch für 1920 × 1080) beweist src/engine/signLayout.test.ts ohne Browser. Im Browser bleibt, was nur
+// er zeigen kann: Mit den echten Schildern und Tafeln dieser Größe überdeckt sich nichts, und jede Ladesäule und jedes
+// Dach steht im freien Teil. Zoom, Hauskarte, Filter „Orte“, axe und die Firmennamen misst der Test bei 1280 × 800.
+test.describe('1920 × 1080', () => {
+  test.use({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false });
+
+  test('kein Schild überdeckt ein anderes oder liegt unter einer Tafel: Start, Ladesäulen, Dächer', async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    const sites = builtSites();
+    await withSites(page, sites);
+    await open(page);
+    const check = async (state: string) => {
+      const measured = await quiet(page);
+      expect(overlaps(measured), state).toEqual([]);
+      await page.screenshot({ path: testInfo.outputPath(`${state}.png`) });
+      return measured;
+    };
+
+    const start = await check('start');
+    expect(start.signs.length, 'Schilder in der Startansicht').toBeGreaterThan(0);
+    expect(start.signs.filter((sign) => !sign.small).length, 'Schilder in der Startansicht').toBeLessThanOrEqual(12);
+
+    const spots = chargingSigns(splitSites(sites, false).inside).signs.map((sign) => sign.id);
+    await page.getByRole('button', { name: 'Ladesäulen zeigen' }).click();
+    await expect(page.getByRole('region', { name: 'Ansicht Ladesäulen' })).toBeVisible();
+    await calm(page);
+    await allShown(page, spots);
+    expectAllShown(await check('ladesaeulen'), spots);
+    await page.getByRole('button', { name: 'Ansicht schließen, ganze Stadt zeigen' }).click();
+    await expect(page.locator('canvas')).toHaveAttribute('data-poi-signs', '0');
+
+    const roofs = roofSigns(roofPlants(plants)).signs.map((sign) => sign.id);
+    await page.getByRole('button', { name: 'Dächer zeigen' }).click();
+    await expect(page.getByTestId('dach-zahl')).toContainText(`${roofs.length} Dächer`);
+    await calm(page);
+    await allShown(page, roofs);
+    expectAllShown(await check('daecher'), roofs);
+  });
+});
 
 for (const size of SIZES.filter((entry) => entry.width === 1280 || entry.width === 390)) {
   test.describe(`Überblick ${size.width} × ${size.height}`, () => {
@@ -435,7 +476,8 @@ test.describe('Schilder beim Drehen und mit der Tastatur', () => {
 
     // Das ruhende Bild bleibt ruhig: Ohne Bewegung rechnet nichts neu
     const runs = await canvas.getAttribute('data-sign-runs');
-    await page.waitForTimeout(1500);
+    // Die eine Stelle, die Zeit braucht: „es passiert nichts“ lässt sich nur über eine Spanne zeigen (1,5 s und Bilder)
+    await settle(page, 1500);
     expect(await canvas.getAttribute('data-sign-runs')).toBe(runs);
   });
 

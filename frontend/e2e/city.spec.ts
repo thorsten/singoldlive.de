@@ -1,4 +1,4 @@
-import { expect, freeCentre, searchField, settle, test, type Page } from './support';
+import { atRest, expect, freeCentre, PHONE, searchField, settle, test, type Page } from './support';
 
 /** Ohne WebGL zeigt die Seite keine Stadt; dann soll der Test das klar sagen statt nur das Canvas zu vermissen */
 async function expectWebGl(page: Page) {
@@ -26,13 +26,13 @@ async function shot(page: Page, path: string) {
  * Bildschirmfotos landen in e2e/.results: Start und Bahnhof bei Nacht (Uhr der Fixtures, 19:15 Uhr), Mittag, und alles
  * auch im Projekt „mobile“ (Telefon). Verglichen wird noch nicht pixelgenau.
  */
-test('zeichnet die Stadt und fliegt zum Bahnhof', async ({ page }, testInfo) => {
+test('zeichnet die Stadt und fliegt zum Bahnhof', PHONE, async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await page.goto('/');
   await expectWebGl(page);
   await expect(page.locator('canvas')).toBeVisible();
   await expect.poll(async () => Number((await page.locator('canvas').getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
-  await page.waitForTimeout(1500);
+  await atRest(page);
   await shot(page, testInfo.outputPath('start.png'));
   // Läuft die Stadt, steht die Textfassung nur noch für Screenreader da: Nach der Karte kommt nichts Sichtbares mehr
   const text = await page.getByTestId('textfassung').boundingBox();
@@ -40,7 +40,7 @@ test('zeichnet die Stadt und fliegt zum Bahnhof', async ({ page }, testInfo) => 
   await expect(page.getByRole('region', { name: 'Nächste Züge' }).getByRole('row')).toHaveCount(5);
 
   await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
-  await page.waitForTimeout(3000);
+  await atRest(page);
   await shot(page, testInfo.outputPath('bahnhof.png'));
 });
 
@@ -50,11 +50,11 @@ test('stellt die Sonne nach der Uhrzeit', async ({ page }, testInfo) => {
   await page.goto('/');
   await expectWebGl(page);
   await expect.poll(async () => Number((await page.locator('canvas').getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
-  await page.waitForTimeout(1500);
+  await atRest(page);
   await shot(page, testInfo.outputPath('mittag.png'));
 });
 
-test('zeigt Adresse und Höhe eines angeklickten Hauses', async ({ page }) => {
+test('zeigt Adresse und Höhe eines angeklickten Hauses', PHONE, async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/');
   await expectWebGl(page);
@@ -63,7 +63,7 @@ test('zeigt Adresse und Höhe eines angeklickten Hauses', async ({ page }) => {
   // Die Suche fliegt zum Haus; danach steht es in der Mitte des freien Teils neben Karte oder Blatt
   await (await searchField(page)).fill('augsburger strase 1');
   await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
-  await page.waitForTimeout(5000);
+  await atRest(page);
   await canvas.scrollIntoViewIfNeeded();
   const centre = await freeCentre(page);
   await page.mouse.click(centre.x, centre.y);
@@ -106,11 +106,11 @@ test('lässt den Zug am Bahnsteig stehen, mit Zugart, Ziel und Verspätung', asy
   await expect(labels).toContainText('RE Augsburg Hbf · +1 min');
   // Der Zug nach Kempten fährt erst um 18:33 ab und ist noch nicht im Bild
   await expect(labels).not.toContainText('Kempten');
-  await page.waitForTimeout(3000);
+  await atRest(page);
   await shot(page, testInfo.outputPath('zug.png'));
 });
 
-test('zeigt Ladesäulen in der Übersicht als kleines Zeichen und nennt nach dem Klick die Ladepunkte', async ({ page }, testInfo) => {
+test('zeigt Ladesäulen in der Übersicht als kleines Zeichen und nennt nach dem Klick die Ladepunkte', PHONE, async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   // Selbst gebaut: Die Fixture live.json nennt noch keine Ladepunkte, Leistung und Stecker je Standort
   // (e2e/fixtures/README.md)
@@ -127,7 +127,7 @@ test('zeigt Ladesäulen in der Übersicht als kleines Zeichen und nennt nach dem
   const canvas = page.locator('canvas');
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   await page.getByRole('button', { name: 'SingoldLive: ganze Stadt zeigen' }).click();
-  await page.waitForTimeout(3000);
+  await atRest(page);
   // Musterstraße 1 liegt am rechten Rand der ganzen Stadt; ein Zeichen steht erst, wenn es ganz im Bild ist
   const charger = page.getByRole('button', { name: 'Ladesäule Musterstraße 1: frei' });
   if (!(await charger.isVisible())) {
@@ -135,7 +135,7 @@ test('zeigt Ladesäulen in der Übersicht als kleines Zeichen und nennt nach dem
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await canvas.evaluate((element) => element.blur());
-    await page.waitForTimeout(2500);
+    await atRest(page);
   }
 
   // Musterstraße 1 (frei) liegt neben dem Bahnhof. Das Zeichen ist ein Knopf fester Größe, keine Stecknadel im Bild
@@ -158,13 +158,13 @@ test('zeigt Ladesäulen in der Übersicht als kleines Zeichen und nennt nach dem
   await expect(dot).toBeHidden();
   await card.getByRole('button', { name: 'Auswahl schließen' }).click();
   await expect(card).toHaveCount(0);
-  await page.waitForTimeout(2500);
+  await atRest(page);
   await label.click();
   await expect(card).toContainText('Musterstraße 1');
   await shot(page, testInfo.outputPath('ladesaeule-gewaehlt.png'));
 });
 
-test('zeigt Ladesäulen mit Farbe und Wort', async ({ page }, testInfo) => {
+test('zeigt Ladesäulen mit Farbe und Wort', PHONE, async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await page.goto('/');
   await expectWebGl(page);
@@ -172,7 +172,7 @@ test('zeigt Ladesäulen mit Farbe und Wort', async ({ page }, testInfo) => {
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   // Fixture: Musterstraße 1 (frei) liegt wenige Meter neben dem Bahnhof
   await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
-  await page.waitForTimeout(3000);
+  await atRest(page);
   const free = page.locator('[data-charging="free"]');
   await expect(free).toHaveText('Ladesäule: frei');
   // Das Wort steht erst, wenn der Flug nah genug ist; unter Last dauert das länger als die drei Sekunden
@@ -201,12 +201,12 @@ test('legt Solarmodule der Dachanlagen auf die Dächer', async ({ page }, testIn
   // Fixture plants.json: 9,6 kW auf einem Haus westlich des Bahnhofs, 24 Module; die anderen Anlagen liegen fern
   // jedes Gebäudes oder sind keine Dachanlagen
   await expect.poll(async () => Number((await canvas.getAttribute('data-modules')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(0);
-  await page.waitForTimeout(3000);
+  await atRest(page);
   await shot(page, testInfo.outputPath('solar.png'));
 });
 
-test('zoomt mit dem Mausrad bis nah an die Häuser unter dem Zeiger', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Mausrad nur am Desktop');
+test('zoomt mit dem Mausrad bis nah an die Häuser unter dem Zeiger', async ({ page }) => {
+  // Mausrad nur am Desktop: ohne PHONE
   test.setTimeout(90_000);
   await page.goto('/');
   await expectWebGl(page);
@@ -221,15 +221,16 @@ test('zoomt mit dem Mausrad bis nah an die Häuser unter dem Zeiger', async ({ p
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.8);
   for (let k = 0; k < 40; k++) {
     await page.mouse.wheel(0, -300);
-    await page.waitForTimeout(80);
+    // Drei gezeichnete Bilder je Schritt statt 80 ms: Unter Last käme der nächste Schritt sonst vor dem Bild
+    await settle(page, 0);
   }
   // Bis zur Grenze von 20 m an die Fläche heran, nicht in der Luft stehen geblieben
   await expect.poll(async () => Number(await canvas.getAttribute('data-distance')), { timeout: 10_000 }).toBeLessThan(21);
   expect(Number(await canvas.getAttribute('data-height'))).toBeLessThan(40);
 });
 
-test('zieht die Stadt mit der linken Maustaste, ohne sie zu drehen; die rechte dreht', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Maustasten nur am Desktop');
+test('zieht die Stadt mit der linken Maustaste, ohne sie zu drehen; die rechte dreht', async ({ page }) => {
+  // Maustasten nur am Desktop: ohne PHONE
   test.setTimeout(90_000);
   await page.goto('/');
   await expectWebGl(page);
@@ -262,7 +263,7 @@ test('zieht die Stadt mit der linken Maustaste, ohne sie zu drehen; die rechte d
   expect(Math.abs((await azimuth()) - startAzimuth)).toBeGreaterThan(5);
 });
 
-test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', async ({ page, isMobile }, testInfo) => {
+test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', PHONE, async ({ page, isMobile }, testInfo) => {
   test.setTimeout(120_000);
   // Mittags, damit die Module im Bild zu erkennen sind
   await page.clock.setFixedTime(new Date('2026-12-21T12:30:00+01:00'));
@@ -285,13 +286,13 @@ test('setzt eigene Module auf „Mein Haus“ und dreht ein geschätztes Dach', 
   const sides = page.getByRole('group', { name: 'Seite des Dachs' });
   await sides.getByRole('button', { name: 'Sonnenseite' }).click();
   await expect.poll(async () => Number((await canvas.getAttribute('data-home-modules')) ?? 0), { timeout: 20_000 }).toBeGreaterThan(0);
-  await page.waitForTimeout(3000);
+  await atRest(page);
   await shot(page, testInfo.outputPath('mein-haus-module.png'));
 
   await page.getByRole('button', { name: 'Dach drehen' }).click();
   await expect.poll(() => canvas.getAttribute('data-turned'), { timeout: 20_000 }).toBe('-3,2');
   await expect.poll(async () => Number((await canvas.getAttribute('data-home-modules')) ?? 0), { timeout: 20_000 }).toBeGreaterThan(0);
-  await page.waitForTimeout(3000);
+  await atRest(page);
   await shot(page, testInfo.outputPath('mein-haus-gedreht.png'));
 
   // Nur im localStorage, unter dem einen Schlüssel; nach dem Neuladen steht alles wieder da

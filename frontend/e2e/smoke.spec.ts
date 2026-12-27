@@ -1,7 +1,7 @@
-import { expect, openMenu, searchField, test } from './support';
+import { expect, openMenu, PHONE, searchField, test } from './support';
 
 test.describe('Startseite', () => {
-  test('zeigt Überschrift, vier Werte, Züge, Ladesäulen und Ereignisse', async ({ page }) => {
+  test('zeigt Überschrift, vier Werte, Züge, Ladesäulen und Ereignisse', PHONE, async ({ page }) => {
     await page.goto('/');
 
     await expect(page).toHaveTitle('SingoldLive – Schwabmünchen live in 3D');
@@ -17,7 +17,7 @@ test.describe('Startseite', () => {
     await expect(menu).toContainText('kein Angebot der Bahn, der BRB oder der Stadt');
   });
 
-  test('zeigt alle vier Werte ohne Wischen und ohne waagerechtes Scrollen', async ({ page }) => {
+  test('zeigt alle vier Werte ohne Wischen und ohne waagerechtes Scrollen', PHONE, async ({ page }) => {
     await page.goto('/');
     const values = page.getByRole('definition').filter({ hasText: /^(19:26|0 kW|1 von 4 frei|−1,4 °C)$/ });
     await expect(values).toHaveCount(4);
@@ -34,7 +34,7 @@ test.describe('Startseite', () => {
 });
 
 test.describe('Mein Haus', () => {
-  test('sucht eine Adresse mit Tippfehler und merkt sie über das Neuladen hinweg', async ({ page }) => {
+  test('sucht eine Adresse mit Tippfehler und merkt sie über das Neuladen hinweg', PHONE, async ({ page }) => {
     await page.goto('/');
     await (await searchField(page)).fill('augsburger strase 1');
     await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
@@ -53,7 +53,7 @@ test.describe('Mein Haus', () => {
 });
 
 test.describe('Weitere Seiten', () => {
-  test('Methodik erklärt, was echt ist', async ({ page }) => {
+  test('Methodik erklärt, was echt ist', PHONE, async ({ page }) => {
     await page.goto('/');
     await (await openMenu(page)).getByRole('link', { name: 'Methodik' }).click();
 
@@ -62,13 +62,13 @@ test.describe('Weitere Seiten', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Die Überschrift' })).toBeVisible();
   });
 
-  test('Status nennt jede Quelle', async ({ page }) => {
+  test('Status nennt jede Quelle', PHONE, async ({ page }) => {
     await page.goto('/status');
     await expect(page.getByText(/Alle Pflichtquellen sind aktuell/)).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Open-Meteo', exact: true })).toBeVisible();
   });
 
-  test('Impressum und Datenschutz über das Menü', async ({ page }) => {
+  test('Impressum und Datenschutz über das Menü', PHONE, async ({ page }) => {
     await page.goto('/methodik');
     await (await openMenu(page)).getByRole('link', { name: 'Impressum' }).click();
     await expect(page).toHaveTitle('Impressum – SingoldLive');
@@ -77,7 +77,7 @@ test.describe('Weitere Seiten', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Datenschutz');
   });
 
-  test('unbekannte Seiten sagen es', async ({ page }) => {
+  test('unbekannte Seiten sagen es', PHONE, async ({ page }) => {
     await page.goto('/gibt-es-nicht');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Seite nicht gefunden');
   });

@@ -41,12 +41,16 @@ export default defineConfig({
         { name: 'start-phone', testMatch: /start-timing\.spec\.ts/, use: { ...devices['Pixel 7'], launchOptions } },
       ]
     : [
-        { name: 'desktop', testIgnore: [/start-timing\.spec\.ts/, /signs\.spec\.ts/], use: { ...devices['Desktop Chrome'], launchOptions } },
-        { name: 'mobile', testIgnore: [/start-timing\.spec\.ts/, /signs\.spec\.ts/], use: { ...devices['Pixel 7'], launchOptions } },
-        // Die Schilder (e2e/signs.spec.ts) zeichnen bis 1920 × 1080 und die ganze Stadt aus der Ferne, ohne Grafikkarte
-        // minutenlang unter Volllast. Neben anderen Tests ließen sie deren Wartezeiten ablaufen (26.12.2026: report,
-        // smoke, radar und pwa im Container rot). Deshalb erst nach allen anderen und nacheinander.
-        { name: 'signs', testMatch: /signs\.spec\.ts/, dependencies: ['desktop', 'mobile'], fullyParallel: false, use: { ...devices['Desktop Chrome'], launchOptions } },
+        // Jeder Test läuft am Desktop; am Telefon nur, was PHONE trägt (e2e/support.ts): Aussagen, bei denen die Breite
+        // etwas ändert. Was nur Engine, Daten oder Netz prüft, lief vorher doppelt (var/speed-report.md, 27.12.2026).
+        { name: 'desktop', testIgnore: [/start-timing\.spec\.ts/, /signs.*\.spec\.ts/], grepInvert: /@phone-only/, use: { ...devices['Desktop Chrome'], launchOptions } },
+        { name: 'mobile', testIgnore: [/start-timing\.spec\.ts/, /signs.*\.spec\.ts/], grep: /@phone/, use: { ...devices['Pixel 7'], launchOptions } },
+        // Die Schilder (e2e/signs*.spec.ts) stellen ihre Fenstergröße selbst und zeichnen die ganze Stadt aus der Ferne,
+        // ohne Grafikkarte unter Volllast. Neben anderen Tests ließen sie deren Wartezeiten ablaufen (26.12.2026: report,
+        // smoke, radar und pwa im Container rot). Deshalb ein eigener Aufruf nach den anderen (npm run e2e, make
+        // check-browser) und in der CI ein eigener Job. Kein abhängiges Projekt mehr: Mit „dependencies“ legte
+        // --shard alle 180 Tests in den ersten Teil, die anderen Teile liefen leer (CI #42 und #43).
+        { name: 'signs', testMatch: /signs.*\.spec\.ts/, use: { ...devices['Desktop Chrome'], launchOptions } },
       ],
   webServer: {
     command: 'node e2e/server.mjs',

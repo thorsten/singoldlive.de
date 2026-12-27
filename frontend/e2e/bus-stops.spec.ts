@@ -1,4 +1,4 @@
-import { expect, settle, test, type Page } from './support';
+import { expect, PHONE, settle, test, type Page } from './support';
 
 /**
  * Bushaltestellen in der Stadt (data/raw/avv/AUFTRAG.md): Masten mit Bus-Zeichen, Namen aus der Nähe, Karte mit Linien
@@ -22,8 +22,15 @@ async function overview(page: Page) {
   const canvas = page.locator('canvas');
   const icon = page.locator('[data-bus-stop-icon="de:09772:7203"]');
   const size = page.viewportSize() ?? { width: 0, height: 0 };
+  // Rechteck in einem Zug lesen: Zwischen „gibt es das Zeichen?“ und boundingBox nahm die Schicht es unter Last wieder
+  // aus dem Dokument, und boundingBox wartete dann bis zum Ende des Tests (27.12.2026, Projekt mobile)
+  const boxOf = () =>
+    icon.evaluateAll((elements) => {
+      const rect = elements[0]?.getBoundingClientRect();
+      return rect === undefined ? null : { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    });
   for (let step = 0; step < 40; step += 1) {
-    const box = (await icon.count()) > 0 ? await icon.boundingBox() : null;
+    const box = await boxOf();
     const inside = box !== null && box.x > 0 && box.y > 80 && box.x + box.width < size.width && box.y + box.height < size.height - 140;
     // Im Bild und weit genug weg, dass das Zeichen (nicht der Name) steht: auch nach einem Takt der Engine noch so
     if (inside && (await icon.isVisible())) {
@@ -31,7 +38,7 @@ async function overview(page: Page) {
       await canvas.focus();
       await page.keyboard.press('-');
       await settle(page, 900);
-      const again = await icon.boundingBox();
+      const again = await boxOf();
       if ((await icon.isVisible()) && again !== null && again.x > 0 && again.y > 80 && again.x + again.width < size.width && again.y + again.height < size.height - 140) {
         return;
       }
@@ -78,7 +85,7 @@ function overlap(a: { x: number; y: number; width: number; height: number }, b: 
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
-test('zeigt jede Haltestelle mit Schild in zwei Zeichenaufrufen, aus der Ferne als Zeichen', async ({ page, isMobile }, testInfo) => {
+test('zeigt jede Haltestelle mit Schild in zwei Zeichenaufrufen, aus der Ferne als Zeichen', PHONE, async ({ page, isMobile }, testInfo) => {
   test.setTimeout(90_000);
   await cityReady(page);
   const canvas = page.locator('canvas');
@@ -109,7 +116,7 @@ test('zeigt die Haltestellen am Tag', async ({ page }, testInfo) => {
   await page.screenshot({ path: testInfo.outputPath('haltestellen-uebersicht-tag.png') });
 });
 
-test('öffnet das Krankenhaus mit Linien, Rufbus und „Hierher laufen“', async ({ page, isMobile }, testInfo) => {
+test('öffnet das Krankenhaus mit Linien, Rufbus und „Hierher laufen“', PHONE, async ({ page, isMobile }, testInfo) => {
   test.setTimeout(90_000);
   await validTimetable(page);
   await cityReady(page);
@@ -153,7 +160,7 @@ test('sagt beim echten, abgelaufenen Fahrplan „Fahrplan abgelaufen“', async 
   await expect(card).toContainText('Gültig vom 15.12.2024 bis 31.12.2025.');
 });
 
-test('zeigt am Bahnhof Zug und Bus, ohne dass das Schild der Haltestelle das Zugschild verdeckt', async ({ page }, testInfo) => {
+test('zeigt am Bahnhof Zug und Bus, ohne dass das Schild der Haltestelle das Zugschild verdeckt', PHONE, async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   // 20 Sekunden vor der Abfahrt des RE nach Augsburg (wie in city.spec.ts)
   await page.clock.setFixedTime(new Date('2026-12-21T18:29:40Z'));

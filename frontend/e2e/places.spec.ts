@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, searchField, test, type Page } from './support';
+import { atRest, expect, PHONE, PHONE_ONLY, searchField, settle, test, type Page } from './support';
 
 /**
  * Filter „Orte“ (data/raw/offen/AUFTRAG.md): ohne Filter kein Schild, kein Paket und keine Datei mehr; mit Filter
@@ -23,10 +23,10 @@ async function overTown(page: Page, isMobile: boolean) {
   await canvas.focus();
   for (const key of ['-', '-', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']) {
     await page.keyboard.press(key);
-    await page.waitForTimeout(300);
+    await settle(page, 0);
   }
   await canvas.evaluate((element) => element.blur());
-  await page.waitForTimeout(1000);
+  await atRest(page);
 }
 
 async function openPlaces(page: Page) {
@@ -49,14 +49,16 @@ test('ohne Filter: kein Schild, kein Paket und keine Datei der Orte', async ({ p
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
   await cityReady(page);
-  await page.waitForTimeout(3000);
+  // Bis nichts mehr lädt und das Bild ruht: Käme ein Paket der Orte, wäre es bis dahin angefragt
+  await page.waitForLoadState('networkidle');
+  await atRest(page);
   await expect(page.locator('[data-poi], [data-poi-cluster]')).toHaveCount(0);
   await expect(page.locator('canvas')).not.toHaveAttribute('data-poi-signs');
   expect(requests.filter((url) => /pois-osm|PoiSigns|PlacesFeature|status-|search-/.test(url))).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('start-ohne-filter.png') });
 });
 
-test('zeigt abends nur offene Orte zum Essen und Trinken, gleich viele Zeichenaufrufe', async ({ page, isMobile }, testInfo) => {
+test('zeigt abends nur offene Orte zum Essen und Trinken, gleich viele Zeichenaufrufe', PHONE, async ({ page, isMobile }, testInfo) => {
   test.setTimeout(120_000);
   await cityReady(page);
   await overTown(page, isMobile);
@@ -77,7 +79,7 @@ test('zeigt abends nur offene Orte zum Essen und Trinken, gleich viele Zeichenau
   for (const text of await rows.allInnerTexts()) {
     expect(text).toMatch(/offen|schließt bald/);
   }
-  await page.waitForTimeout(2500);
+  await atRest(page);
   await page.screenshot({ path: testInfo.outputPath('essen-abends-nur-offene.png') });
   expect(await axe(page)).toEqual([]);
 
@@ -113,7 +115,7 @@ test('zeigt abends nur offene Orte zum Essen und Trinken, gleich viele Zeichenau
   await expect(page.locator('[data-poi], [data-poi-cluster]')).toHaveCount(0);
 });
 
-test('Liste und Karte eines Orts, mit Woche, Links und „Hierher laufen“', async ({ page, isMobile }, testInfo) => {
+test('Liste und Karte eines Orts, mit Woche, Links und „Hierher laufen“', PHONE, async ({ page, isMobile }, testInfo) => {
   test.setTimeout(90_000);
   await cityReady(page);
   const card = await openPlaces(page);
@@ -126,7 +128,7 @@ test('Liste und Karte eines Orts, mit Woche, Links und „Hierher laufen“', as
       expect(Math.round((await button.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
     }
   }
-  await page.waitForTimeout(1500);
+  await atRest(page);
   await page.screenshot({ path: testInfo.outputPath('liste.png') });
 
   // Bäckerei Müller: Zeiten, Telefon und Website
@@ -145,7 +147,7 @@ test('Liste und Karte eines Orts, mit Woche, Links und „Hierher laufen“', as
   await expect(place).toContainText('Zeiten laut OpenStreetMap, ohne Gewähr, geprüft im Juli 2022.');
   await expect(place.getByRole('link', { name: 'Stimmt nicht? In OpenStreetMap melden' })).toHaveAttribute('href', /^https:\/\/www\.openstreetmap\.org\/note\/new#map=19\/48\.17\d+\/10\.75\d+$/);
   await expect(place).not.toContainText('Rollstuhlgerecht');
-  await page.waitForTimeout(3000);
+  await atRest(page);
   await page.screenshot({ path: testInfo.outputPath('karte-eines-orts.png') });
   expect(await axe(page)).toEqual([]);
 
@@ -157,7 +159,7 @@ test('Liste und Karte eines Orts, mit Woche, Links und „Hierher laufen“', as
   await expect(page.getByRole('region', { name: 'Weg' }).getByRole('combobox').last()).toHaveValue('Bäckerei Müller');
 });
 
-test('ein Supermarkt trägt mit Filter nur ein Schild', async ({ page }) => {
+test('ein Supermarkt trägt mit Filter nur ein Schild', PHONE, async ({ page }) => {
   test.setTimeout(90_000);
   await cityReady(page);
   const card = await openPlaces(page);
@@ -175,7 +177,7 @@ test('ein Supermarkt trägt mit Filter nur ein Schild', async ({ page }) => {
   await expect(landmark).toBeVisible({ timeout: 5000 });
 });
 
-test('Tipp auf eine Gruppe zoomt hinein', async ({ page, isMobile }) => {
+test('Tipp auf eine Gruppe zoomt hinein', PHONE, async ({ page, isMobile }) => {
   test.setTimeout(90_000);
   await cityReady(page);
   const canvas = page.locator('canvas');
@@ -192,13 +194,13 @@ test('Tipp auf eine Gruppe zoomt hinein', async ({ page, isMobile }) => {
     await expect(cluster).toBeVisible({ timeout: 15_000 });
   }
   await expect(cluster).toHaveAttribute('aria-label', /^\d+ (offen|Orte(, \d+ offen)?): hineinzoomen$/);
-  await page.waitForTimeout(1500);
+  await atRest(page);
   const distance = Number(await canvas.getAttribute('data-distance'));
   await cluster.dispatchEvent('click');
   await expect.poll(async () => Number(await canvas.getAttribute('data-distance')), { timeout: 15_000 }).toBeLessThan(distance * 0.85);
 });
 
-test('Notfall: 112 zuerst, kein Defibrillator, Hinweis zum Notdienst', async ({ page }) => {
+test('Notfall: 112 zuerst, kein Defibrillator, Hinweis zum Notdienst', PHONE, async ({ page }) => {
   test.setTimeout(90_000);
   await cityReady(page);
   const card = await openPlaces(page);
@@ -216,7 +218,7 @@ test('Notfall: 112 zuerst, kein Defibrillator, Hinweis zum Notdienst', async ({ 
   await expect(page.getByRole('listbox', { name: 'Treffer' })).toHaveCount(0);
 });
 
-test('Suche versteht Art, Name und „offen“', async ({ page }) => {
+test('Suche versteht Art, Name und „offen“', PHONE, async ({ page }) => {
   test.setTimeout(60_000);
   // Vormittags: alle vier Apotheken offen
   await page.clock.setFixedTime(new Date('2026-12-21T10:00:00+01:00'));
@@ -240,6 +242,9 @@ test('abends ist keine Apotheke offen', async ({ page }) => {
   await page.goto('/');
   const field = await searchField(page);
   await field.fill('Apotheke offen');
+  // Die Suche lädt Adressen und Orte erst mit dem ersten Tippen. Erst wenn sie geantwortet hat (Treffer oder keiner),
+  // gilt die Aussage; unter Last dauert das Laden länger als die 5 s einer einzelnen Erwartung (27.12.2026)
+  await expect(page.getByRole('listbox', { name: 'Treffer' }).or(page.getByText('Keine Adresse gefunden.'))).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Keine Adresse gefunden.')).toBeVisible();
 });
 
@@ -249,8 +254,7 @@ for (const size of [
 ]) {
   test.describe(`${size.width}x${size.height}`, () => {
     test.use({ viewport: size, hasTouch: true, isMobile: true });
-    test(`„Orte“ passt ohne Zeilenumbruch in die Kopfleiste (${size.width}x${size.height})`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'mobile');
+    test(`„Orte“ passt ohne Zeilenumbruch in die Kopfleiste (${size.width}x${size.height})`, PHONE_ONLY, async ({ page }, testInfo) => {
       await page.goto('/');
       const button = page.getByRole('button', { name: 'Orte', exact: true });
       const box = await button.boundingBox();

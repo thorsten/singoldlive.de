@@ -1,9 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, openMenu, searchField, test } from './support';
+import { atRest, expect, openMenu, PHONE, searchField, test } from './support';
 
 /** axe nach WCAG 2.1 A und AA (docs/PLAN.md Phase 7). Eine Prüfung mit echtem Screenreader ersetzt das nicht. */
 for (const path of ['/', '/ueber', '/methodik', '/status', '/impressum', '/datenschutz']) {
-  test(`axe findet nichts auf ${path}`, async ({ page }) => {
+  test(`axe findet nichts auf ${path}`, PHONE, async ({ page }) => {
     // Auf / rendert die Stadt bildschirmfüllend; ohne Grafikkarte (Docker, CI) teilt sie sich die CPU mit axe. Gemessen
     // in Docker: Laden 7 s, axe 11 s, zusammen über 30 s (docs/DECISIONS.md)
     test.setTimeout(path === '/' ? 60_000 : 30_000);
@@ -16,7 +16,7 @@ for (const path of ['/', '/ueber', '/methodik', '/status', '/impressum', '/daten
   });
 }
 
-test('bedienbar nur mit der Tastatur', async ({ page, browserName }) => {
+test('bedienbar nur mit der Tastatur', PHONE, async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium');
   await page.goto('/');
 
@@ -66,7 +66,7 @@ test('die 3D-Stadt ist nur mit der Tastatur bedienbar', async ({ page, browserNa
   await (await searchField(page)).fill('augsburger strase 1');
   await page.getByRole('listbox', { name: 'Treffer' }).getByRole('option').first().click();
   await expect.poll(() => number('data-distance'), { timeout: 20_000 }).toBeLessThan(250);
-  await page.waitForTimeout(3000);
+  await atRest(page);
 
   await canvas.focus();
   await page.keyboard.press('Enter');
@@ -88,7 +88,7 @@ test('die 3D-Stadt ist nur mit der Tastatur bedienbar', async ({ page, browserNa
   for (let k = 0; k < 6; k++) {
     await page.keyboard.press('ArrowRight');
   }
-  await page.waitForTimeout(1500);
+  await atRest(page);
   await page.keyboard.press('Enter');
   // Dort steht ein anderes Haus oder keines
   await expect(page.getByRole('region', { name: 'Gewähltes Haus' }).filter({ hasText: 'Augsburger Straße 1' })).toHaveCount(0);
@@ -100,7 +100,7 @@ test('die 3D-Stadt ist nur mit der Tastatur bedienbar', async ({ page, browserNa
   await expect(canvas).not.toBeFocused();
 });
 
-test('axe findet nichts im Filter „Orte“ und auf der Karte eines Orts', async ({ page }) => {
+test('axe findet nichts im Filter „Orte“ und auf der Karte eines Orts', PHONE, async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/');
   const canvas = page.locator('canvas');

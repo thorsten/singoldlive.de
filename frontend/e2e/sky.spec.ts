@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { LiveResponse } from '../src/api/types';
 import { CLOUDS } from '../src/engine/sky';
-import { expect, test, type Page } from './support';
+import { atRest, expect, test, type Page } from './support';
 
 const live = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'live.json'), 'utf8')) as LiveResponse;
 
@@ -37,7 +37,7 @@ test('zeichnet Wolken, Schneefall, Nebel und Schneedecke nach dem Wetter', async
   // Fixture: Schneefall, bedeckt, 4 cm Schnee, 4200 m Sicht
   const canvas = await city(page);
   await expect(canvas).toHaveAttribute('data-sky', `clouds:${CLOUDS} snow fog:4200 cover`);
-  await page.waitForTimeout(2000);
+  await atRest(page);
   await page.screenshot({ path: testInfo.outputPath('schnee.png') });
 });
 
@@ -51,7 +51,7 @@ test('zeichnet Regen ohne Schneedecke', async ({ page }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-12-21T12:30:00+01:00'));
   const canvas = await city(page);
   await expect(canvas).toHaveAttribute('data-sky', `clouds:${CLOUDS / 2} rain`);
-  await page.waitForTimeout(2000);
+  await atRest(page);
   await page.screenshot({ path: testInfo.outputPath('regen.png') });
 });
 
@@ -94,7 +94,7 @@ test('zeigt bei veralteten Daten keinen Zug, graue Säulen, neutrale Module und 
   await page.clock.setFixedTime(new Date('2026-12-21T18:29:40Z'));
   const canvas = await city(page);
   await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
-  await page.waitForTimeout(3000);
+  await atRest(page);
 
   // Wetter: klarer Himmel nach Sonnenstand
   await expect(canvas).toHaveAttribute('data-sky', 'clear');
