@@ -1695,15 +1695,22 @@ standen 23 323 Bäume im Bild, davon 24 gemessene aus OpenStreetMap, der Rest ge
   innerhalb von `detailDistance` (wie die Fenster). Gebaut wird beim Einfügen nur die Art, die der Abstand gerade
   verlangt, die andere erst beim Überschreiten der Grenze: Das Telefon startet nah am Bahnhof und baute sonst beide.
   Ausgedünnt wird nichts.
-- **Messung** (Chromium ohne Grafikkarte, SwiftShader, `frontend/scripts/signs-measure.mjs`, vorher `main` und nachher
-  abwechselnd auf demselben Rechner, jeweils mit den eigenen Kacheln, Median): Desktop je 32 Läufe,
-  `data-visible-ready` 2 317 ms vorher, 2 373 ms nachher, Bildrate beim Drehen 2,9 vorher, 3,15 nachher. Telefon je
-  30 Läufe mit dem letzten Stand: 1 542 ms vorher, 1 560 ms nachher, Bildrate 7,8 vorher, 8,5 nachher. Die Läufe
-  streuen von 600 bis 5 700 ms; die Unterschiede der Startzeit liegen darin (Mann-Whitney z = −1,03 bzw. −0,38, 95 %-
-  Intervall der Differenz der Mediane −420 bis +600 ms bzw. −175 bis +283 ms). Unabhängig von der Uhr gemessen: Bis
-  `data-visible-ready` zeichnet die Engine vorher wie nachher 2 bis 3 Bilder, der längste Einfügeschritt ist gleich
-  groß (`data-insert-longest`), eine Baumkachel kostet im Worker 0,05 ms (eine OSM-Kachel 3,2 ms). Auf echten Geräten
-  nicht gemessen.
+- **Matrizen im Worker.** Am Bahnhof stehen mehr amtliche Bäume als vorher gezeichnete; Lage und Maßstab jeder Krone
+  und jedes Stamms rechnete der Hauptthread beim Einfügen, gepaart gemessen startete das Telefon damit rund 100 ms
+  später (6 von 20 Paaren schneller, Hauptthread +87 ms). Jetzt rechnet der Worker die Matrizen (`treeInstances` in
+  `engine/trees.ts`, getestet gegen `Matrix4.compose`), der Hauptthread kopiert sie nur.
+- **Messung** (Chromium ohne Grafikkarte, SwiftShader, derselbe Rechner). Start mit `frontend/scripts/start-paired.mjs`:
+  `main` und dieser Stand mit je eigenen Kacheln auf zwei Testservern, Lauf für Lauf abwechselnd, sodass wechselnde
+  Last beide trifft; gewertet wird je Paar die Differenz. Ungepaarte Blöcke streuten zu stark (600 bis 5 700 ms).
+
+  | | Paare | `data-visible-ready` vorher → nachher (Median) | Median der Paardifferenz | nachher schneller | Hauptthread bis dahin |
+  |---|---:|---|---:|---:|---:|
+  | Desktop 1280 × 800 | 60 | 1 833 → 1 842 ms | −32 ms (95 %: −121 bis +177) | 32 von 60 | −44 ms |
+  | Telefon 390 × 844 | 20 | 1 361 → 1 363 ms | −11 ms (95 %: −71 bis +103) | 10 von 20 | −20 ms |
+
+  Bildrate beim Drehen (`frontend/scripts/signs-measure.mjs`, je 8 Läufe abwechselnd): Desktop 3,0 vorher, 3,2
+  nachher; Telefon 8,6 vorher, 8,85 nachher. Bis `data-visible-ready` zeichnet die Engine vorher wie nachher 2 bis 3
+  Bilder; eine Baumkachel kostet im Worker 0,05 ms (eine OSM-Kachel 3,2 ms). Auf echten Geräten nicht gemessen.
 - **Download.** Alle Stadtdateien nach gzip 1 197 937 Byte vorher, 1 247 278 nachher (+49 kB, +4 %): Baumkacheln
   131,7 kB, die OSM-Kacheln ohne die gezeichneten Bäume 82 kB kleiner (304,8 auf 222,4 kB). Startblick 495 482 auf
   513 570 Byte (Budget 700 kB). Den Kronenradius wegzulassen, wo er gleich der Schätzung ist, spart im Startblick nur
