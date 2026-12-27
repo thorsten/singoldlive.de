@@ -1,6 +1,6 @@
 {
  "format": 1,
- "dataVersion": "dba72b3659789869",
+ "dataVersion": "ce582ecf7e9a1bf5",
  "dataDate": "2026-12-22",
  "origin": {
   "lat": 48.1785,
@@ -63,6 +63,19 @@
      "name": "map.osm",
      "sha256": "6d7bdaa23cf7a41497f865b358239cba44b88beca0ff2ef82b2dc1b51792cca4",
      "latestTimestamp": "2026-12-22T05:39:19Z"
+    }
+   ]
+  },
+  "trees": {
+   "source": "Einzelbäume der Bayerischen Vermessungsverwaltung",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de",
+   "modified": "bearbeitet: umgerechnet in lokale Meter, auf Dezimeter gerundet, in Kacheln geteilt; Bäume im Grundriss eines Gebäudes weggelassen; Kronenradius aus der Höhe geschätzt, neben Häusern schmaler; Bodenhöhe aus dem Gelände",
+   "inputs": [
+    {
+     "name": "schwabmuenchen-baeume.gpkg",
+     "sha256": "1d2a9538493f5a5feb45bb81e2af18e57e02c30026044df94371bbafc4cb942d"
     }
    ]
   },
@@ -595,170 +608,170 @@
   {
    "path": "osm/x-1z-1.bin",
    "set": "osm",
-   "bytes": 3914,
-   "sha256": "060ec2352e58d17beedfa32bf6dcfbc1bdd6a81d642f5bc6237b03a8eb4c8762"
+   "bytes": 3051,
+   "sha256": "bf07f0bdd1ed11795fb5ccd2c40098c3ffa1caed41d0b2c1088ceb415930fa1d"
   },
   {
    "path": "osm/x-1z-2.bin",
    "set": "osm",
-   "bytes": 2617,
-   "sha256": "2c439ce64de2255f19a79453101219527bdb79554ba9066dafe1abde44d7533d"
+   "bytes": 1787,
+   "sha256": "4cc631e7ff607c336f2e5441a804d53e809809ab99f4f644866457ed14ac980b"
   },
   {
    "path": "osm/x-1z-3.bin",
    "set": "osm",
-   "bytes": 2812,
-   "sha256": "9f5063e7556aaeb427987b7a4596ed24cefa4291a6c9a3d9b1df11537b2d36f8"
+   "bytes": 1959,
+   "sha256": "a25e01a346e3a53b567d21de44852b8678d4aeb196c5518c3a6d6b329f74f506"
   },
   {
    "path": "osm/x-1z-4.bin",
    "set": "osm",
-   "bytes": 2390,
-   "sha256": "20c2d6cece5bafd93af7f84f84204e1c6a7d617c9179acf334f042b4a3c7d066"
+   "bytes": 1589,
+   "sha256": "afb5f7c71eb29668c5d3e526d6e4e48ffd97d80285869cd0fa019a3e9380be19"
   },
   {
    "path": "osm/x-1z-5.bin",
    "set": "osm",
-   "bytes": 1877,
-   "sha256": "f08d80348810fc7ffad46744ab6769f7d22d26fe1c4fa485607427d3004abcaf"
+   "bytes": 1246,
+   "sha256": "088755f8e4919bb1590d590c6d3e9cedcebca46c5ede0f67c9853b0c5cc981d7"
   },
   {
    "path": "osm/x-1z-6.bin",
    "set": "osm",
-   "bytes": 4194,
-   "sha256": "20072d9c8bfcf8678677c3e2935f5472e68e2c6f7f805f30d5f01f5604ee740a"
+   "bytes": 1887,
+   "sha256": "20a5105d3cc623cd75865df121416c18bd14eac8cd2b11cbdf78d0bb34bf16b0"
   },
   {
    "path": "osm/x-1z0.bin",
    "set": "osm",
-   "bytes": 3123,
-   "sha256": "e9ccc18811d009c8beaecef557633164d15a3f6969ce8a917886e44e844b73eb"
+   "bytes": 2275,
+   "sha256": "2128efe2540637d8ebaa37d73c29def82d8c65218a5a6bebe31277858e93a548"
   },
   {
    "path": "osm/x-1z1.bin",
    "set": "osm",
-   "bytes": 3741,
-   "sha256": "5deb5a5198f05914c324d43b99ad84d485bee0eb8326befb7ed9d0f5051df36d"
+   "bytes": 2592,
+   "sha256": "590257bc02f0a2ced82777b86b9494262c4f981317b382ec40d849d34fa0d017"
   },
   {
    "path": "osm/x-1z2.bin",
    "set": "osm",
-   "bytes": 1577,
-   "sha256": "7e677399c447fc8b72532b7137b4eb47064afefcfcebb5ef6ee768311a9675cf"
+   "bytes": 766,
+   "sha256": "5e93f3288738f5447a0e82246b7cedc96405abbae716f42f6911cf19ff10e257"
   },
   {
    "path": "osm/x-1z3.bin",
    "set": "osm",
-   "bytes": 2196,
-   "sha256": "c8d0dffdeaaa9a55fb47a8707c7681f973183423e3196027576e6c42b7d040d6"
+   "bytes": 1130,
+   "sha256": "6f480fb5bfc53dec7a4793ed98b0457cbbc76f89113fa86d7557d3ffa0bdbf1b"
   },
   {
    "path": "osm/x-1z4.bin",
    "set": "osm",
-   "bytes": 1080,
-   "sha256": "16425e013d71502308ef22922f32a260550e5aa62c642529e46cbad3fb09ba06"
+   "bytes": 602,
+   "sha256": "4e858a5fa39fd20c1d6ca9e691e5900705347e492abcd711186e64848165131d"
   },
   {
    "path": "osm/x-1z5.bin",
    "set": "osm",
-   "bytes": 478,
-   "sha256": "656bea854376ed557ad6ec99e753f76497ea2a24d4d6da1c51bf79f8b24c99c6"
+   "bytes": 330,
+   "sha256": "e7be268685901b6ec697a8a026d89b0adbf20a64d8ce22580d74449898c3f1c6"
   },
   {
    "path": "osm/x-2z-1.bin",
    "set": "osm",
-   "bytes": 3839,
-   "sha256": "b7bd6c1727f1b44f080149c01fc35ff6e4cd86f66be3ee66eb29059d3d49188d"
+   "bytes": 2916,
+   "sha256": "89868e10c473fd9797968cc4110d7be7996e64c22291bff2a911b4d0ffbb892b"
   },
   {
    "path": "osm/x-2z-2.bin",
    "set": "osm",
-   "bytes": 3142,
-   "sha256": "e842e8e834e88d446b6f158d373f549a22011fe6fff5f831b37153d0afd730fd"
+   "bytes": 2285,
+   "sha256": "04c0a90f8b2b36b94b7bb1b46a3c6a636bb6acf51afbb3e770c8b216e5e454c9"
   },
   {
    "path": "osm/x-2z-3.bin",
    "set": "osm",
-   "bytes": 2995,
-   "sha256": "5d19df0ea37d36e8506a71cddc0cbfd60b1ace20cb89a0e9ef7777bfe0bac998"
+   "bytes": 2243,
+   "sha256": "57c368228fd6a89625f06952d95e7a3a11cdc4779e83c0493a75bd2adabea7a6"
   },
   {
    "path": "osm/x-2z-4.bin",
    "set": "osm",
-   "bytes": 2591,
-   "sha256": "6b998317f15ee01890710445e24286393732d462135591bd154272f84e881539"
+   "bytes": 1759,
+   "sha256": "355f743761f9a60f8229f3088370593f7f19ff1c0637da50c3633cf489eac98f"
   },
   {
    "path": "osm/x-2z-5.bin",
    "set": "osm",
-   "bytes": 1921,
-   "sha256": "7be1335fb77c3ce29411738c7efe6326a9c936e4b860bc7a3373d25b96c52f9b"
+   "bytes": 1169,
+   "sha256": "61b0d274b362776c8e1462220a86890bc44c1c36e172b318ca63b4998b1be6b6"
   },
   {
    "path": "osm/x-2z-6.bin",
    "set": "osm",
-   "bytes": 1722,
-   "sha256": "580fdc33ee2f346c74810f054aeb783661d4ebb9b5a091d3445cf980ce83d53c"
+   "bytes": 741,
+   "sha256": "7647b9a1dbb4b31c01c8c2ca72a9fc7b263caa1da8aab4d0e04d8aa7cfc79a3b"
   },
   {
    "path": "osm/x-2z0.bin",
    "set": "osm",
-   "bytes": 3301,
-   "sha256": "09744e2649ec1b96cbb6f3502c0edf26c218bff24ceae299f0e7de3a92229db2"
+   "bytes": 2584,
+   "sha256": "2607341622c2fe8a93786d02eaf8c1ff64f365b998be48c7017145b29c45c772"
   },
   {
    "path": "osm/x-2z1.bin",
    "set": "osm",
-   "bytes": 3031,
-   "sha256": "f2e857c4a777fae4ebecc135f6d54e749239751d2b7dcddbfbcf79678c09c2f1"
+   "bytes": 1933,
+   "sha256": "51987eeaefd3e084669b5dc86e97f94ca5989de26e2ae0d61a05c135a3e3749b"
   },
   {
    "path": "osm/x-2z2.bin",
    "set": "osm",
-   "bytes": 2230,
-   "sha256": "26c449c9396f2f123b4ffbfa825375259c7a64683bfbb6749b5478164b47d201"
+   "bytes": 1459,
+   "sha256": "7ee5fd893a84576daa3b850e89cb8b76c0dbf3258be2fe5d2c5626cd9b14b688"
   },
   {
    "path": "osm/x-2z3.bin",
    "set": "osm",
-   "bytes": 2285,
-   "sha256": "fa079d6a16ac7e4ae7bedc6e5c3e68fccd17871f135b3b333059aa903b6afc64"
+   "bytes": 1154,
+   "sha256": "df5f2507a364444d806747edf5e0637b2c6fa171eeac6191f7cf46b68dd698d9"
   },
   {
    "path": "osm/x-2z4.bin",
    "set": "osm",
-   "bytes": 1401,
-   "sha256": "8fe7feaffdc5765829ca5e2ce585cbcff71f82219157dfc215cf7d81dc50af99"
+   "bytes": 791,
+   "sha256": "072cd35c4023e793d1cdeaf6d7579fb0dbf1b4c7063c75cb615873bd5229d143"
   },
   {
    "path": "osm/x-2z5.bin",
    "set": "osm",
-   "bytes": 252,
-   "sha256": "5f3b66105d259f700f73a6297964632a0b3c791f81e7b792a91406f51fc3fad2"
+   "bytes": 223,
+   "sha256": "7131c27c8de38cd9d259522405004c02a6e509293cdab50a20bf3a8ae73af834"
   },
   {
    "path": "osm/x-3z-1.bin",
    "set": "osm",
-   "bytes": 3336,
-   "sha256": "abfc31ab1e17e4bdc20fea10ebcd8fdc32ca22c9dc5618fc0701e9a9546b9f72"
+   "bytes": 2332,
+   "sha256": "a5888b974c793bbef2922bdc978ca73c829f6b473af3420a8b1716dfd3429f4c"
   },
   {
    "path": "osm/x-3z-2.bin",
    "set": "osm",
-   "bytes": 3889,
-   "sha256": "911ee21571fd0a0375e123f1dc9dfd16dba4358722c99372465118709afcc1dc"
+   "bytes": 2677,
+   "sha256": "3ce18172faab781bfb334131f3b753f10a789863dbd5bad2d190cb8eaa436ff0"
   },
   {
    "path": "osm/x-3z-3.bin",
    "set": "osm",
-   "bytes": 2174,
-   "sha256": "8f44d643e9b285ab0d4321ae75f9c6dd2f980886a4968cb987ec0f5e66286a78"
+   "bytes": 1494,
+   "sha256": "df42df6c5c39ef88cadba628ab58b115583dcd4edef95c7bbf4de4b7ffbda3eb"
   },
   {
    "path": "osm/x-3z-4.bin",
    "set": "osm",
-   "bytes": 868,
-   "sha256": "fb227011836fefaea4a3366c72a540597cd4deb655668cf6059f90811c19c009"
+   "bytes": 654,
+   "sha256": "b5bb1b90aa68d76201c1c7832d1881058e2268c1c383ea8b9662eb3926697fae"
   },
   {
    "path": "osm/x-3z-5.bin",
@@ -769,38 +782,38 @@
   {
    "path": "osm/x-3z-6.bin",
    "set": "osm",
-   "bytes": 174,
-   "sha256": "ed9e83e1604f7fbef78879d7cb0f8c54f41947f216e22aa93e94930c2062a531"
+   "bytes": 132,
+   "sha256": "c859a26ee022dd2aea4b543aa1659573472fe9b9e993004768ba08a0ac3205ea"
   },
   {
    "path": "osm/x-3z0.bin",
    "set": "osm",
-   "bytes": 3582,
-   "sha256": "b4cb5453ee33d6c25d68a093e15fafac186116355281248bbd63a91387a04d3d"
+   "bytes": 2451,
+   "sha256": "cb3eaf3bd05f2e5de35272331025c78283b99c14b4a22c78bdea35f1d5307958"
   },
   {
    "path": "osm/x-3z1.bin",
    "set": "osm",
-   "bytes": 3346,
-   "sha256": "ec4c55aa6864765ae05ac0ef94fbd7e08886e8427d27fd43f41427a7d242dcbf"
+   "bytes": 2440,
+   "sha256": "443f116bf25dce2aaa2a7c341d1fc6c1507d5b56dea9960e462c7248f09725df"
   },
   {
    "path": "osm/x-3z2.bin",
    "set": "osm",
-   "bytes": 2976,
-   "sha256": "b1fcb40c367b0dbad609f8a4e169090080313f51064178a21e9113e807c3383b"
+   "bytes": 2179,
+   "sha256": "ad24825a8a3e197da42e7da0834decf5be75c380fb209baa52ffe7e91c782ef6"
   },
   {
    "path": "osm/x-3z3.bin",
    "set": "osm",
-   "bytes": 862,
-   "sha256": "13a917c1f175d61aeef4a50b517ea8e1a1b070bdf53b816c337389857bfd7fd2"
+   "bytes": 653,
+   "sha256": "cf33cc554022a7603e1fc446884f0f09535fc2def5211ec3f94463fa65398939"
   },
   {
    "path": "osm/x-3z4.bin",
    "set": "osm",
-   "bytes": 127,
-   "sha256": "5fb41a9040d3cee05791a6316b2b9af2acf9c5efb3ef88133337dcd7c6f422ec"
+   "bytes": 93,
+   "sha256": "e041aeeabc601b2e3f15f85e395ae7ae6a0ac828270be2bcbf02096042a8bd8b"
   },
   {
    "path": "osm/x-3z5.bin",
@@ -811,62 +824,62 @@
   {
    "path": "osm/x-4z-1.bin",
    "set": "osm",
-   "bytes": 2908,
-   "sha256": "758b9c757c86d92f387ed9f87e97317d2daa461078f6313a9bb70e4bc2e7ed6d"
+   "bytes": 1280,
+   "sha256": "6e4c07e074c8d342b4fe2fff549ac362db751e76a7164abac5dfc114ee9646cc"
   },
   {
    "path": "osm/x-4z-2.bin",
    "set": "osm",
-   "bytes": 1764,
-   "sha256": "689a584a132c90176152cf5508c81190cfd8e373a446a3739b467cf7e1082c05"
+   "bytes": 747,
+   "sha256": "07d7ddd44f34e30db182fe823ac62472879e47e01b8f380055f77eb87dddbef6"
   },
   {
    "path": "osm/x-4z-3.bin",
    "set": "osm",
-   "bytes": 1123,
-   "sha256": "bad74ed36e002a9be7604688e841e3a229b9ca6b3648ac07a18a5447caab6f3d"
+   "bytes": 839,
+   "sha256": "ef51c1c5b58cc419c868bfb0b2d507908b8d9d302790b4c78907ff0411ca7604"
   },
   {
    "path": "osm/x-4z-4.bin",
    "set": "osm",
-   "bytes": 258,
-   "sha256": "f06cb308b7cd01e7e431614e17c55e1a1d733a8f95f3eec939275ecc3459f2f8"
+   "bytes": 227,
+   "sha256": "72901a21aa43f8af6b931acbcd37cc39f982104239371f826c8184ab9ce0c4a5"
   },
   {
    "path": "osm/x-4z-5.bin",
    "set": "osm",
-   "bytes": 206,
-   "sha256": "3a54c7a0b21c2268ad163084c85d9a939861e38527fd1986bda7b5351e0a0878"
+   "bytes": 160,
+   "sha256": "6a3eec7effa67ca3d308782be88bd9d17d6547381fbf12e166d2b4ff6e9a24eb"
   },
   {
    "path": "osm/x-4z-6.bin",
    "set": "osm",
-   "bytes": 1144,
-   "sha256": "f03c80aa6fbaa2114e48be4cb3dbe766a4b6aa84a45408ef9a60604635c02c0b"
+   "bytes": 270,
+   "sha256": "056c33302269979dfddaa6aad0ba5767efadd1576413483ad9ba2ca9e151e019"
   },
   {
    "path": "osm/x-4z0.bin",
    "set": "osm",
-   "bytes": 3533,
-   "sha256": "eff3b31684e56642f1d784a5d75762f6807a046b67558c93cc230195dd673431"
+   "bytes": 2151,
+   "sha256": "5bcc89b2e14f3185d0408b391fdf3a86b78a3b38a0674788d919fb94f83aa753"
   },
   {
    "path": "osm/x-4z1.bin",
    "set": "osm",
-   "bytes": 3400,
-   "sha256": "0d22c191c5633c347e50ad1a827d4d280943cf24a76059cfacde1d879d5d0f4c"
+   "bytes": 2429,
+   "sha256": "f0526ce1e7fb7ba18b676386da579618933cd616b4260477125200f159ac791f"
   },
   {
    "path": "osm/x-4z2.bin",
    "set": "osm",
-   "bytes": 3647,
-   "sha256": "91565f633c2d8bbfb0d1613d8ce2043d5530622e57b0031cb0595f6e8816ce63"
+   "bytes": 2777,
+   "sha256": "884d1ed1a4d3df22a09b2266c6220f887e745f765597e6912ae39d0897bf49ed"
   },
   {
    "path": "osm/x-4z3.bin",
    "set": "osm",
-   "bytes": 1265,
-   "sha256": "def3ccd45664c6476cc3d1e9351bb96dff08579c8ecd731077336b8d933ece7b"
+   "bytes": 737,
+   "sha256": "d5b1a33327950ee06070340a2697793f15e655fbf7ea31e8274009e4c16f17cc"
   },
   {
    "path": "osm/x-4z4.bin",
@@ -883,26 +896,26 @@
   {
    "path": "osm/x-5z-1.bin",
    "set": "osm",
-   "bytes": 2477,
-   "sha256": "8c71788677c3c72e9852a3ee5ced5a30575803bd0c4558b1e17dcf822f8301a9"
+   "bytes": 429,
+   "sha256": "f1497c8a9d8a2e7181826f70301f0234ad1c302d07545cb641a568bda952e314"
   },
   {
    "path": "osm/x-5z-2.bin",
    "set": "osm",
-   "bytes": 284,
-   "sha256": "1ada51156bcfa8e2c829410adcd2794aa4cf6804d16437e1375f1942154f818f"
+   "bytes": 212,
+   "sha256": "38afb8115a7f48fde1fb9ba335ce08e2cc100c8d3b1fa9f95e12dc15b8e38b22"
   },
   {
    "path": "osm/x-5z-3.bin",
    "set": "osm",
-   "bytes": 291,
-   "sha256": "993a0742422ae84a5476488b0c0477a9f004297f818afb47a4ffc37eea1d8cd8"
+   "bytes": 228,
+   "sha256": "b4d8b67e2df89bdbd55d882bb4fde9f56c993b3eaa3c8413f5ff655f8bd4c63c"
   },
   {
    "path": "osm/x-5z-4.bin",
    "set": "osm",
-   "bytes": 321,
-   "sha256": "0d38f8e2f3988a510f4eb7f7fa60c64249a233bbca3a1c02336fcb6d7e13ade0"
+   "bytes": 196,
+   "sha256": "5270dd432c4d7dcd319ad3309843eaf6d14207411f6705e4ebfd94b1bb9b1436"
   },
   {
    "path": "osm/x-5z-5.bin",
@@ -913,32 +926,32 @@
   {
    "path": "osm/x-5z-6.bin",
    "set": "osm",
-   "bytes": 1497,
-   "sha256": "3292c85a03b5e45bbae57bb19205889b101a8083d8558b2984d6f50ce0f9c7d0"
+   "bytes": 590,
+   "sha256": "01754234ae41c9606211ba79b8f44fe4ab73605296ab0b44b3ce06d2e16b7f0b"
   },
   {
    "path": "osm/x-5z0.bin",
    "set": "osm",
-   "bytes": 1800,
-   "sha256": "94b16427d697a78449414eb57e31718bb284258643736da16499cbf070964523"
+   "bytes": 698,
+   "sha256": "8a6b2c7d331d0dc9ce96d513ebd01493d5cdfba29d4044a0d07ccb7bc7d30b6f"
   },
   {
    "path": "osm/x-5z1.bin",
    "set": "osm",
-   "bytes": 4148,
-   "sha256": "c04642dabe17597ace23732132490e6d9305d0cb0d8e117a207933a451eb5a70"
+   "bytes": 1554,
+   "sha256": "fc7bd366ff969f6e3402ce444ccd32ed5d9de8eec505344bfdd122adf530b5bb"
   },
   {
    "path": "osm/x-5z2.bin",
    "set": "osm",
-   "bytes": 2898,
-   "sha256": "375c0f05d0a11f1176404c9bcdf4c42a239dfd90b1b0607f146c35c2d8641e66"
+   "bytes": 2028,
+   "sha256": "60db117deb854904dcce0b1ee77ca07adb9f284e186c11e2f71e43e7a2a02d39"
   },
   {
    "path": "osm/x-5z3.bin",
    "set": "osm",
-   "bytes": 534,
-   "sha256": "d506c52427246e5b123eb9b78942717df4ff9e71c7f5453f6f31aed03c9f0932"
+   "bytes": 428,
+   "sha256": "a77b7b4790f5e3264117c0e8a0af3cd5f152090e9d04bb49e524fb392f94f4ce"
   },
   {
    "path": "osm/x-5z4.bin",
@@ -955,62 +968,62 @@
   {
    "path": "osm/x-6z-1.bin",
    "set": "osm",
-   "bytes": 2242,
-   "sha256": "6de4c85b71d165b52769414d9e3ef1d3e213e82d10f3bd1ae5e9a2952bcaf50d"
+   "bytes": 448,
+   "sha256": "adb412977348f60856241bec2a4b1d3caf1bd4f962ba711ecfc62017b781ae9d"
   },
   {
    "path": "osm/x-6z-2.bin",
    "set": "osm",
-   "bytes": 4592,
-   "sha256": "cd8f78f4fb725d7dbdc4a5b6ae799da52b0dd34f8d111e57e4bec07ee35252ad"
+   "bytes": 514,
+   "sha256": "aba425b7c7b61931f35e3c45282423767e27369b6a9f46a89aa6ad1b3176e0e8"
   },
   {
    "path": "osm/x-6z-3.bin",
    "set": "osm",
-   "bytes": 4700,
-   "sha256": "3f6d05c4a0f1dd87ab6529e46db4d016edbc10c8ea3880151ffad5156f49ba86"
+   "bytes": 754,
+   "sha256": "b2bb4f3dcf11a8f22fc4a93c2243ba5ee8082569e5c4d81bef6df451d2b4e7de"
   },
   {
    "path": "osm/x-6z-4.bin",
    "set": "osm",
-   "bytes": 725,
-   "sha256": "b9da95bc9e593010de192c611e095d92345e43e6dc08ea74abdde6539edf5013"
+   "bytes": 596,
+   "sha256": "3da4176afefde7968b52dac200508a95ac39fdb98c2cf75eead97d950439d1b7"
   },
   {
    "path": "osm/x-6z-5.bin",
    "set": "osm",
-   "bytes": 5499,
-   "sha256": "8b5002a32e4b85417ee12cf384a4545c949744c53bbf9b0b0566e0d84cadb5b5"
+   "bytes": 325,
+   "sha256": "0a624218bd7af0edd2256cb4ad6c9a4024dde9704ea4bbe67f0debae1e26ff6f"
   },
   {
    "path": "osm/x-6z-6.bin",
    "set": "osm",
-   "bytes": 2647,
-   "sha256": "0da05d8b9602d3740fcaa29694d28dc56478af82227efed1f39d03f9f0eb9054"
+   "bytes": 418,
+   "sha256": "4aadf8aad783676953c25740c3db6ec4768f363780e0e2d22c22f0e7885ade58"
   },
   {
    "path": "osm/x-6z0.bin",
    "set": "osm",
-   "bytes": 1854,
-   "sha256": "e19841855a1e09e7fa777307991e544dc426ceaab9c7a8ad429d14c3e90dd21b"
+   "bytes": 1059,
+   "sha256": "19c23228704d30279e17edaa6b40143d749cfb620f3702e3e0650cee22c563af"
   },
   {
    "path": "osm/x-6z1.bin",
    "set": "osm",
-   "bytes": 2690,
-   "sha256": "f7f72f614c3ed17c34e072ada78b4a7f7044264a02b3e0f74564437cd18e2e07"
+   "bytes": 1617,
+   "sha256": "1700ae589db2580f512353b36b240e07b17f10cad367aa387cbd002ed837302b"
   },
   {
    "path": "osm/x-6z2.bin",
    "set": "osm",
-   "bytes": 4861,
-   "sha256": "c708ec71f8e5212ad78e8636fd29cc4a4531de9beb55ad84237c61badfde963c"
+   "bytes": 1075,
+   "sha256": "6b03787c250ae8a0d7b55af273dd39fc09479e70df711f424b3d501dff4c5507"
   },
   {
    "path": "osm/x-6z3.bin",
    "set": "osm",
-   "bytes": 3913,
-   "sha256": "9b6c941b44e26cdf30ad1633177672bc4a4e5e94c7e1e8c1155b330b01e2a716"
+   "bytes": 290,
+   "sha256": "4d3ea12a4036bda5bf3e106e683dc36ba0fe9b5c6638623f29bce05bccab54ad"
   },
   {
    "path": "osm/x-6z4.bin",
@@ -1027,62 +1040,62 @@
   {
    "path": "osm/x-7z-1.bin",
    "set": "osm",
-   "bytes": 2381,
-   "sha256": "6a33bb28a5b6110203863011da9ea7ed6f0938700b07b7f0e7d0fb0c2ba4b60a"
+   "bytes": 420,
+   "sha256": "198d14a3bd08d55af7227c8e83b2af0538f80c90b7552eb0569a7ba2c5357ef2"
   },
   {
    "path": "osm/x-7z-2.bin",
    "set": "osm",
-   "bytes": 586,
-   "sha256": "2e5e7d21eb98e94d322fc78e97c58e28d31fe49a01b27df5a47bf797871c4270"
+   "bytes": 311,
+   "sha256": "9f94774865d5d4ac5d38d7fd0f0ea4171fab28fd23ad136681063b73a8d4fee3"
   },
   {
    "path": "osm/x-7z-3.bin",
    "set": "osm",
-   "bytes": 998,
-   "sha256": "a2a104357e5fc1f9736bc610a002e897b9e60b296c4bf384decab4b465f89a18"
+   "bytes": 253,
+   "sha256": "90774864ccf8a6fa38b3bc62383e24216af0a60fe41cc1b611afb375b91c9a8c"
   },
   {
    "path": "osm/x-7z-4.bin",
    "set": "osm",
-   "bytes": 1548,
-   "sha256": "bcb53409a400a98bc91473d1e917cd2680ac5cd696a8b260c2ca5f42644b5b43"
+   "bytes": 1180,
+   "sha256": "dc9316e66bd72a14f6f0d6e818c031e777629808d5c421adae71e95a0dfceaa9"
   },
   {
    "path": "osm/x-7z-5.bin",
    "set": "osm",
-   "bytes": 2746,
-   "sha256": "9fa3207a28d54b7aaf330e84f4f60c67e4cdce72301fb526cfa6d5a47c4c27a6"
+   "bytes": 166,
+   "sha256": "cfdd704c15896c14247449f4d3ad698c998caf609df088b987a1748fb211b8a9"
   },
   {
    "path": "osm/x-7z-6.bin",
    "set": "osm",
-   "bytes": 1501,
-   "sha256": "ca97a0d12b2c8873073d87aad0a72f854b43916ddde3e13673cd14b322779cb2"
+   "bytes": 158,
+   "sha256": "576a8f35e50c084c5247b3d1921654430165a784f105f059d5dc50e03fb4f4c7"
   },
   {
    "path": "osm/x-7z0.bin",
    "set": "osm",
-   "bytes": 770,
-   "sha256": "9895bf76930f312ccb7183dc393c962e96ed856540104109f462a344abceffbe"
+   "bytes": 212,
+   "sha256": "35fa4742e6be8892433122b101def63fc61ce65a43f204c2a5971cc61796c2b0"
   },
   {
    "path": "osm/x-7z1.bin",
    "set": "osm",
-   "bytes": 1200,
-   "sha256": "e8f046bf4c7692cb6d64418055daab33059afe2bcba3408d15d5747b2ea6cc74"
+   "bytes": 262,
+   "sha256": "d3816b9e8a82c72a78c51d81df2bb3d81ebcc4855b66ebd51638b35c8aa4bd14"
   },
   {
    "path": "osm/x-7z2.bin",
    "set": "osm",
-   "bytes": 3011,
-   "sha256": "d817497a4daae930260a8a6597aa80c7309d5e4c378e0952494ccf61ad15bb49"
+   "bytes": 501,
+   "sha256": "e1b95a7df8b47c002878befce00cd64d50f6d78204e1ff0d6a476c1d39bf5e7c"
   },
   {
    "path": "osm/x-7z3.bin",
    "set": "osm",
-   "bytes": 1045,
-   "sha256": "406799090c51626e66d1a6186ce0aa0d4931de78fba653461697d64c3d9ec85a"
+   "bytes": 331,
+   "sha256": "773e3caecea515259e28688d756d6fe1702840244a2f50866adf0d4b1c545e99"
   },
   {
    "path": "osm/x-7z4.bin",
@@ -1099,62 +1112,62 @@
   {
    "path": "osm/x0z-1.bin",
    "set": "osm",
-   "bytes": 3498,
-   "sha256": "0e98d7925f6650b4205d7bd1052dcc36b904468d7657685c25c7f6885e6713ce"
+   "bytes": 2703,
+   "sha256": "ac848da3e5fd39a5a1bb7d2d89415de57e78706cc3a683e5112efe48372c5c7e"
   },
   {
    "path": "osm/x0z-2.bin",
    "set": "osm",
-   "bytes": 2221,
-   "sha256": "a7f2c3d55622e47ecd6380f120582f3276c8eea54e9f795683da5439b5ebcf74"
+   "bytes": 1274,
+   "sha256": "ada7e25b7015cfc73c3742aa508cfc2527ca3a5915337b28495e26a98979a7a8"
   },
   {
    "path": "osm/x0z-3.bin",
    "set": "osm",
-   "bytes": 4016,
-   "sha256": "a30d4345a05f6abf5fec7bfda4c27e046a667212cfd6e796a90e02cad1d6a45b"
+   "bytes": 2280,
+   "sha256": "2d3cb377eb233adc4cb6a9ad064de72d65fe18bd5687ab7cb396f351fbbb790f"
   },
   {
    "path": "osm/x0z-4.bin",
    "set": "osm",
-   "bytes": 2125,
-   "sha256": "f159778b4db562caf0fe9cc64ff1730c37153849859f3597d30052c590e52daa"
+   "bytes": 1575,
+   "sha256": "8909a93f649baec88f0bfc401861d8390efc98e231d3d97466560f6bc276b4e8"
   },
   {
    "path": "osm/x0z-5.bin",
    "set": "osm",
-   "bytes": 1080,
-   "sha256": "00d4ac2e57c32758ab44a0791bb48334c0de89930db734b234ff087713a3d482"
+   "bytes": 694,
+   "sha256": "6f9bb7450d7a0d733c9852772b4d231994397c939e2cd8a3796f61fedbd37d44"
   },
   {
    "path": "osm/x0z-6.bin",
    "set": "osm",
-   "bytes": 2649,
-   "sha256": "752fab3dfc4ded1143911b3b7aa1136eb41a2917df4f4743fc4a43a778904ffa"
+   "bytes": 1705,
+   "sha256": "2bdc077f52cb9f8f9c843251f1d5c5793f037c328c41794b9cd58cb08e70732a"
   },
   {
    "path": "osm/x0z0.bin",
    "set": "osm",
-   "bytes": 3546,
-   "sha256": "4b5f3361e99ff57005e4407202b84933e25716ee30503c8cdc0924fc625ed1c4"
+   "bytes": 2614,
+   "sha256": "b3f90f0edbe4aaccfd677441cd0f19ba537440e8e62c78509a5b162c8558254f"
   },
   {
    "path": "osm/x0z1.bin",
    "set": "osm",
-   "bytes": 2285,
-   "sha256": "58a44d09bf2b0d3217fd3f62e296f3892a43a5799f1f4e2770059cf4051b8dc4"
+   "bytes": 1422,
+   "sha256": "1b587e5bd28d0fadb666d9b47b6b7e5af5dc1f68283fc9c80c9dd123ea6a1d19"
   },
   {
    "path": "osm/x0z2.bin",
    "set": "osm",
-   "bytes": 443,
-   "sha256": "f01c28ae1a18c47fbbc2143b01902e28b9ba6cbe8b4c5a617d9c49d5ff785de6"
+   "bytes": 297,
+   "sha256": "3ea5a3990dfa43c89a0e87a8abdbed2e0b1dcd16a73d2f21e4646055e98d4d33"
   },
   {
    "path": "osm/x0z3.bin",
    "set": "osm",
-   "bytes": 465,
-   "sha256": "41f5429af7e50f25ffb18536462014f14cf908309a7487fc61e39a9d9ebe20f8"
+   "bytes": 406,
+   "sha256": "f8caf3b13dabbc390b8a58e10946f071e22e496c4e503d3169436f8aa909bada"
   },
   {
    "path": "osm/x0z4.bin",
@@ -1171,20 +1184,20 @@
   {
    "path": "osm/x1z-1.bin",
    "set": "osm",
-   "bytes": 1487,
-   "sha256": "2bfd0abd201abd8d7b2c064245b64cce8481788771dabedb5932ee918e8c629d"
+   "bytes": 918,
+   "sha256": "1d3a850899f0bd675ebafe844b4e26a605124d055ccc587b07174dec6765897f"
   },
   {
    "path": "osm/x1z-2.bin",
    "set": "osm",
-   "bytes": 2253,
-   "sha256": "bfa30cb1403416765fb2a98c4ddd23aca36c0364824e671aca9d7cc5b0f7ce35"
+   "bytes": 1436,
+   "sha256": "71c96dbf89b50a6d6f5595cc060a4dc3691009a2bc1360b3e23f97f0b61db757"
   },
   {
    "path": "osm/x1z-3.bin",
    "set": "osm",
-   "bytes": 1006,
-   "sha256": "244fd9f184c01430085fd186e5cd051a3fe5b05bd1eec27e3e58fa3e07e8f0a2"
+   "bytes": 521,
+   "sha256": "d5d324dd988c8662ef5cc03ad20ce1f0d644096db480e97f3c866a97504081a5"
   },
   {
    "path": "osm/x1z-4.bin",
@@ -1201,20 +1214,20 @@
   {
    "path": "osm/x1z-6.bin",
    "set": "osm",
-   "bytes": 1929,
-   "sha256": "f89559db8d8088a103a42aed8d52012e9c4173dceb39ac0eab836468e7baa0bb"
+   "bytes": 867,
+   "sha256": "234a8eee173c48ea3eb90df0a0198fe8ab60e0fb19078c1539d78dab176d5c27"
   },
   {
    "path": "osm/x1z0.bin",
    "set": "osm",
-   "bytes": 472,
-   "sha256": "f6775922ea929161cac13fdae90f97f574bada342adeb486923db36445f0bd73"
+   "bytes": 363,
+   "sha256": "658cf61bc154473ff4e263f16979b04590dbfaa87408b2f785ec633247c66ed4"
   },
   {
    "path": "osm/x1z1.bin",
    "set": "osm",
-   "bytes": 532,
-   "sha256": "43288c24ecb82990a56856efdf3e7c1f64fd4068f15e144ea3452fbdc4a3c869"
+   "bytes": 487,
+   "sha256": "03371dd17e2099eefebc8b3f17de1f84957b219fd0b3fbab19178a3104e91271"
   },
   {
    "path": "osm/x1z2.bin",
@@ -1243,8 +1256,8 @@
   {
    "path": "osm/x2z-1.bin",
    "set": "osm",
-   "bytes": 269,
-   "sha256": "6ca4bfe21962509226def565ffe789bb9fa7545cfd7c7716dc92c6616a00d0c9"
+   "bytes": 153,
+   "sha256": "19f905e1e6430c0a5d3bce9c18bf1a3459dfcc0219eb776cbe1fb1680ab77e11"
   },
   {
    "path": "osm/x2z-2.bin",
@@ -1255,26 +1268,26 @@
   {
    "path": "osm/x2z-3.bin",
    "set": "osm",
-   "bytes": 703,
-   "sha256": "ee0ee9538b19e8a328e151eb1fdac48871db6ade9e4d935d21b5a8bffcf65b3a"
+   "bytes": 550,
+   "sha256": "b33061c33a46dc301294e8c677b29df56e00d4930eab5ac138b6090bc4069a02"
   },
   {
    "path": "osm/x2z-4.bin",
    "set": "osm",
-   "bytes": 180,
-   "sha256": "d1b66306d886511ec486274d21f9fc055cf9a2d36fba57ad26c1f27b0d085d8e"
+   "bytes": 79,
+   "sha256": "e3f7eda4fabbebeca9492bf4304696082b9edf4b138ca1c0b896c51cf0a6f5d2"
   },
   {
    "path": "osm/x2z-5.bin",
    "set": "osm",
-   "bytes": 291,
-   "sha256": "a37e24279bd017c3e0fd6dc349f4a7c2f14310694f7b5ef1b162d8a4abdb4633"
+   "bytes": 141,
+   "sha256": "c5f0e07ff6488ae8268efa6699afa8d23771d01c3c67023ca0d79a38d048e09b"
   },
   {
    "path": "osm/x2z-6.bin",
    "set": "osm",
-   "bytes": 373,
-   "sha256": "7695125b22e411e2d954cbe95cb511411b42c8ff9414c48e998fd6af2d58df57"
+   "bytes": 155,
+   "sha256": "3264c4bc0b737abaf38ee8e651c163f2d8473582ac566f4d3f52f07268961bf9"
   },
   {
    "path": "osm/x2z0.bin",
@@ -1291,14 +1304,14 @@
   {
    "path": "osm/x2z2.bin",
    "set": "osm",
-   "bytes": 264,
-   "sha256": "e17ba6e9fdd31d085331dc84d682d945046e2a6138ac1fbfe6a28d41e9c8afb6"
+   "bytes": 176,
+   "sha256": "024d62e317d028b1ad20ca0afb27b4cb2ebaf2e8ce968d178d7a0724db5ef355"
   },
   {
    "path": "osm/x2z3.bin",
    "set": "osm",
-   "bytes": 116,
-   "sha256": "d5fad28b52f6489ce3262034e8592cb1ea7078c7a2382f30c57ed12c212c628b"
+   "bytes": 91,
+   "sha256": "ce5424808c3d20f60f906fb73c65f9175392972bb50a78066dd2bcf5504e3b4c"
   },
   {
    "path": "osm/x2z4.bin",
@@ -1341,6 +1354,624 @@
    "set": "lod2",
    "bytes": 405358,
    "sha256": "497a38e02e22d65c8b0f914b9801258a4e866bace4ed4c344b9b803e87f4b329"
+  },
+  {
+   "path": "trees/x-1z-1.bin",
+   "set": "trees",
+   "bytes": 2570,
+   "sha256": "16b4caf656df3c6c8e1d6811375ab9a45ca9371f319be2bda154767e0ab20be2"
+  },
+  {
+   "path": "trees/x-1z-2.bin",
+   "set": "trees",
+   "bytes": 1803,
+   "sha256": "3e0bf969aefcf2889922c2fa79da776b700f161094a6825fe49340f6724a9cf9"
+  },
+  {
+   "path": "trees/x-1z-3.bin",
+   "set": "trees",
+   "bytes": 1743,
+   "sha256": "d5b6ee5cfe99a803cbe7aaf39ddb93907a2ec6263fc639a96ee1ab242981bda2"
+  },
+  {
+   "path": "trees/x-1z-4.bin",
+   "set": "trees",
+   "bytes": 1574,
+   "sha256": "cee144b347d110e512f48029d97b0a0631c50ac7ed62dd4cffad0a8e630f8de6"
+  },
+  {
+   "path": "trees/x-1z-5.bin",
+   "set": "trees",
+   "bytes": 1307,
+   "sha256": "36f732b791894d6dae75a60cb9b77d662a4c8990cd06e0efba9a70300323648b"
+  },
+  {
+   "path": "trees/x-1z-6.bin",
+   "set": "trees",
+   "bytes": 2591,
+   "sha256": "1a49044b3ed68caf019f5a997fbaeb4dbf1c185d9d58158cad723b9eab6535f2"
+  },
+  {
+   "path": "trees/x-1z0.bin",
+   "set": "trees",
+   "bytes": 2235,
+   "sha256": "fe1f34307f66109f841b1f51dc00dc6960c6d23f68122400b77d965c1deb2db1"
+  },
+  {
+   "path": "trees/x-1z1.bin",
+   "set": "trees",
+   "bytes": 2034,
+   "sha256": "9009217a2edbad3ef6627c983a31fd64caa71b8345c25d1402081ecccc76bc9e"
+  },
+  {
+   "path": "trees/x-1z2.bin",
+   "set": "trees",
+   "bytes": 1154,
+   "sha256": "f9005059cba185b8ccfd388a152fa32fb0228d0dc961f56079225cf4e509a4c4"
+  },
+  {
+   "path": "trees/x-1z3.bin",
+   "set": "trees",
+   "bytes": 950,
+   "sha256": "f2d28f25802b07297e953bcd473b5540944dcb248b76930c7cab50361bbbe654"
+  },
+  {
+   "path": "trees/x-1z4.bin",
+   "set": "trees",
+   "bytes": 570,
+   "sha256": "75e0a8460eb163549d99a84c8ccc6a13b3d7e3571eacf1eaa56fe1df332e7d0c"
+  },
+  {
+   "path": "trees/x-1z5.bin",
+   "set": "trees",
+   "bytes": 174,
+   "sha256": "2bcc01a993139afc2e3c04d92cd24b8be912380d9c2b59354c4cfaba5c2b8847"
+  },
+  {
+   "path": "trees/x-2z-1.bin",
+   "set": "trees",
+   "bytes": 2497,
+   "sha256": "fd6804990c30323722002e4f4cfd4af490e86ac8b40b5d00ec4f00db19a9169e"
+  },
+  {
+   "path": "trees/x-2z-2.bin",
+   "set": "trees",
+   "bytes": 1875,
+   "sha256": "269473587ef516d55d501f06f8da44388d9433cb9c846477f9fbc17436512180"
+  },
+  {
+   "path": "trees/x-2z-3.bin",
+   "set": "trees",
+   "bytes": 1318,
+   "sha256": "9e04cfaa4d538dd2c815b547a33a4941e5a938d5586c97cc35cb6fc318860d99"
+  },
+  {
+   "path": "trees/x-2z-4.bin",
+   "set": "trees",
+   "bytes": 1192,
+   "sha256": "9d7221c7da60c394e49ab102527b1093a6a10fdede5994209dcf43b6a93c0d0c"
+  },
+  {
+   "path": "trees/x-2z-5.bin",
+   "set": "trees",
+   "bytes": 1349,
+   "sha256": "acadd2d89f2a0cf3dcda083cbcd8022875f0824f438caf35c3a6ef74cc334e75"
+  },
+  {
+   "path": "trees/x-2z-6.bin",
+   "set": "trees",
+   "bytes": 1416,
+   "sha256": "a4ea99d120e67c83f2c6e30a03dfd57912e264c264428e785c0c4bbe5779818d"
+  },
+  {
+   "path": "trees/x-2z0.bin",
+   "set": "trees",
+   "bytes": 1548,
+   "sha256": "03b7bed8ae6802f49b9fc3b18d5605e1ae9b977413b7b96433b8f32706f08a93"
+  },
+  {
+   "path": "trees/x-2z1.bin",
+   "set": "trees",
+   "bytes": 2104,
+   "sha256": "c8d8a8bdaa408377caab4eeb9a2e1e80367101f9195ec2102c9a6f7b69552748"
+  },
+  {
+   "path": "trees/x-2z2.bin",
+   "set": "trees",
+   "bytes": 1254,
+   "sha256": "10a2dfbbfce48bd1c7a4586fc4909a218d21dd3bdfd83ea4df2c0b7e8cdfa71e"
+  },
+  {
+   "path": "trees/x-2z3.bin",
+   "set": "trees",
+   "bytes": 1838,
+   "sha256": "1e8efb9ed557994245015dc08038f1c7dc5c359daa2f6f61839a2bd31eff9e0e"
+  },
+  {
+   "path": "trees/x-2z4.bin",
+   "set": "trees",
+   "bytes": 1028,
+   "sha256": "29e270320c3426cca6f3251ff873420e28083c390825472e9ce30582aed10596"
+  },
+  {
+   "path": "trees/x-2z5.bin",
+   "set": "trees",
+   "bytes": 224,
+   "sha256": "3727feb6d25d3ca7145c3f7b8cea9d2808123196cfa086d08dbc0a1ec3a40431"
+  },
+  {
+   "path": "trees/x-3z-1.bin",
+   "set": "trees",
+   "bytes": 1536,
+   "sha256": "29ef25dd69412449b61934bc60fde59d2a614315f0f090b49a12a8ef8f01ed18"
+  },
+  {
+   "path": "trees/x-3z-2.bin",
+   "set": "trees",
+   "bytes": 6205,
+   "sha256": "92752ca0a1a902049f261c5f1480d5e08ae4c83faabb66549d0dd3cacb5b50ee"
+  },
+  {
+   "path": "trees/x-3z-3.bin",
+   "set": "trees",
+   "bytes": 3111,
+   "sha256": "7035c4e5a5aec555a440772fd84a6c2a04504d1f005389ed04944fb794bf7566"
+  },
+  {
+   "path": "trees/x-3z-4.bin",
+   "set": "trees",
+   "bytes": 1055,
+   "sha256": "402466635299096680b9476f2481b4ad9cb47dd030ff83780d1a82d491c53725"
+  },
+  {
+   "path": "trees/x-3z-5.bin",
+   "set": "trees",
+   "bytes": 131,
+   "sha256": "5807e915cfc8f0d257efa434f1f7a0e7efbca3cfbea8630840482725e6e020d9"
+  },
+  {
+   "path": "trees/x-3z-6.bin",
+   "set": "trees",
+   "bytes": 87,
+   "sha256": "3582de668b7dd48bfdbf5514d457e1b73a1fa8ce717443f27436291329028cec"
+  },
+  {
+   "path": "trees/x-3z0.bin",
+   "set": "trees",
+   "bytes": 2075,
+   "sha256": "16296bc9780e6562dbb683dec6fa03a3be3e7fe066bd26df24d13bcae033cd87"
+  },
+  {
+   "path": "trees/x-3z1.bin",
+   "set": "trees",
+   "bytes": 1558,
+   "sha256": "3a92c9f5b0ff5994e77a7f248d1252953f95a04937a2e0ba0e7958b4442207a7"
+  },
+  {
+   "path": "trees/x-3z2.bin",
+   "set": "trees",
+   "bytes": 894,
+   "sha256": "6a9637502c51219de573b5a19776b09692500d44ba1fbd59d16a3432846b1f22"
+  },
+  {
+   "path": "trees/x-3z3.bin",
+   "set": "trees",
+   "bytes": 126,
+   "sha256": "9059417e96d9859bc71165d6f8e05d36105acb176724ab49080d41cdc78c1429"
+  },
+  {
+   "path": "trees/x-3z4.bin",
+   "set": "trees",
+   "bytes": 30,
+   "sha256": "79cdcf3396a4eaa5e0245cbe3c913a3b6ba259420b96c1d87c0f136443cff5e4"
+  },
+  {
+   "path": "trees/x-4z-1.bin",
+   "set": "trees",
+   "bytes": 2575,
+   "sha256": "9c48d9d7f5058925ca56a7af15e2b7ca51c45b3d47fdca0f381f2ad2e7386826"
+  },
+  {
+   "path": "trees/x-4z-2.bin",
+   "set": "trees",
+   "bytes": 1587,
+   "sha256": "3c9cd648c82f8e6516edb0b1f0b7489d1b7c8084c3cdd548a97fe0a13f6cfb8d"
+  },
+  {
+   "path": "trees/x-4z-3.bin",
+   "set": "trees",
+   "bytes": 1019,
+   "sha256": "244bfbf33b438f6f2bbbc3cea9b1dbcab60de8c606f177b4b8c65b624b3283aa"
+  },
+  {
+   "path": "trees/x-4z-4.bin",
+   "set": "trees",
+   "bytes": 122,
+   "sha256": "a8238915221578a36dcfb582d1ee33815dd17a935a867d277efb82ccb8049486"
+  },
+  {
+   "path": "trees/x-4z-5.bin",
+   "set": "trees",
+   "bytes": 32,
+   "sha256": "ed97533e64f7cddb540f700655f401f7baa21644188c8a8d0d77b0df44b0b406"
+  },
+  {
+   "path": "trees/x-4z-6.bin",
+   "set": "trees",
+   "bytes": 614,
+   "sha256": "ff9ca6d81a1784cf7a294b400f815864e2b430674b53f768ff65ed75f58bd4db"
+  },
+  {
+   "path": "trees/x-4z0.bin",
+   "set": "trees",
+   "bytes": 1988,
+   "sha256": "5ef4c72009e7c7f21d75896388c020682f619ac99125211aeb502191814808f7"
+  },
+  {
+   "path": "trees/x-4z1.bin",
+   "set": "trees",
+   "bytes": 1998,
+   "sha256": "6d25a45b7d6915d68c4f9a9491d7347920d453c40d9b5c66b96fea85ddc7c256"
+  },
+  {
+   "path": "trees/x-4z2.bin",
+   "set": "trees",
+   "bytes": 1809,
+   "sha256": "deb4f51c35959e2af37196f65284ac79b897b9987cc7ae7f5735a38193b8d512"
+  },
+  {
+   "path": "trees/x-4z3.bin",
+   "set": "trees",
+   "bytes": 190,
+   "sha256": "503657aff1d5ea1d3ab628acf0fe75f5953144bcee463dc40e34367928dd0a39"
+  },
+  {
+   "path": "trees/x-5z-1.bin",
+   "set": "trees",
+   "bytes": 2586,
+   "sha256": "ef5151ee44b228b1461ff676f6eef714938c12f985bdd69eb1c4e829cff2bdab"
+  },
+  {
+   "path": "trees/x-5z-2.bin",
+   "set": "trees",
+   "bytes": 268,
+   "sha256": "cd29781e6898144161ce2db3649b7c3e721ccc6b216a933d00a1cf50a7b5aa97"
+  },
+  {
+   "path": "trees/x-5z-3.bin",
+   "set": "trees",
+   "bytes": 320,
+   "sha256": "369074d7c8e4c797cea3f82de193de5aa87504f20df28f8f44eebb249c80cf07"
+  },
+  {
+   "path": "trees/x-5z-4.bin",
+   "set": "trees",
+   "bytes": 421,
+   "sha256": "f43e2f6b1b45a44e570b6afaaf7801ee21e2df16e37cd538a7b67112e182312a"
+  },
+  {
+   "path": "trees/x-5z-5.bin",
+   "set": "trees",
+   "bytes": 39,
+   "sha256": "dc20901d5794444f26e0b4cbacb4ebedac4652760ec02f6816c38099d3382567"
+  },
+  {
+   "path": "trees/x-5z-6.bin",
+   "set": "trees",
+   "bytes": 761,
+   "sha256": "c425b91d57dbc41aa04ae046bf6ce74bfffcf4d54680eabf6ddffdc2b2ddbb0e"
+  },
+  {
+   "path": "trees/x-5z0.bin",
+   "set": "trees",
+   "bytes": 1829,
+   "sha256": "05536cdcae49a787f366e077118f4c95704d9ff6783166a24b068949b4aa536f"
+  },
+  {
+   "path": "trees/x-5z1.bin",
+   "set": "trees",
+   "bytes": 3503,
+   "sha256": "35f849cf9f684a4d49c9aa4acb6d23de0a29519701ed2db7c8d5763c0fd648b4"
+  },
+  {
+   "path": "trees/x-5z2.bin",
+   "set": "trees",
+   "bytes": 1259,
+   "sha256": "ae459e7b6f2ee3d03bfc222299924403f68113574b693e73934161b7562b4806"
+  },
+  {
+   "path": "trees/x-5z3.bin",
+   "set": "trees",
+   "bytes": 84,
+   "sha256": "68abfb1df5866189a98bd28c47c1bd4368916366ea3e5283a04a7724667e89ce"
+  },
+  {
+   "path": "trees/x-6z-1.bin",
+   "set": "trees",
+   "bytes": 2135,
+   "sha256": "e68fcda75bc93dd9af54ed3424ef2d66afe2b3fed705606d48946317c3bbf552"
+  },
+  {
+   "path": "trees/x-6z-2.bin",
+   "set": "trees",
+   "bytes": 4942,
+   "sha256": "b9d7da8d2747a493fb51405ae60f7f94845dc4ad83eb6fdb716b78a641896e52"
+  },
+  {
+   "path": "trees/x-6z-3.bin",
+   "set": "trees",
+   "bytes": 4865,
+   "sha256": "1f63b017ccf81f5afdcfcf31566aba37d6bd8ee5d7aefd038b2b205a2b91df03"
+  },
+  {
+   "path": "trees/x-6z-4.bin",
+   "set": "trees",
+   "bytes": 320,
+   "sha256": "b30cee84f45f4a88f07371a4158e304c02b2ef61d1797c67defbf25a1195643e"
+  },
+  {
+   "path": "trees/x-6z-5.bin",
+   "set": "trees",
+   "bytes": 7209,
+   "sha256": "a27e30b609381a99d0f900f9a09294c1332d6d85c9287844538b4446a05c17ef"
+  },
+  {
+   "path": "trees/x-6z-6.bin",
+   "set": "trees",
+   "bytes": 2823,
+   "sha256": "31c9ca93ecd8e9347c17df10bf763b730a308831d5013a19701effeaaababa3e"
+  },
+  {
+   "path": "trees/x-6z0.bin",
+   "set": "trees",
+   "bytes": 1808,
+   "sha256": "5c0ca84ae0199f8911e8898ecb28f5bb7069de463b81f7e70d0a626841009070"
+  },
+  {
+   "path": "trees/x-6z1.bin",
+   "set": "trees",
+   "bytes": 1911,
+   "sha256": "a8cc2c65bc3e25c0b21627f9a2e7787860c8020bf084351ce660159e639490c0"
+  },
+  {
+   "path": "trees/x-6z2.bin",
+   "set": "trees",
+   "bytes": 5150,
+   "sha256": "2407f72f8c722d271c5518c819a3ce73f21877889caa88683f38b5fe5119ffe7"
+  },
+  {
+   "path": "trees/x-6z3.bin",
+   "set": "trees",
+   "bytes": 4550,
+   "sha256": "32ac3d620bfbbb6ff847e2a35f8b12295d89d154c506ba6b7a40b2404a912f72"
+  },
+  {
+   "path": "trees/x-7z-1.bin",
+   "set": "trees",
+   "bytes": 3115,
+   "sha256": "aea6932f4008c25ed61d67b26015d9a05eb301554992512770a5d637a876e5a0"
+  },
+  {
+   "path": "trees/x-7z-2.bin",
+   "set": "trees",
+   "bytes": 567,
+   "sha256": "53ef5e43c7a156134df7cb133811081cb9dcf501325716c7ee0faf749c8461a7"
+  },
+  {
+   "path": "trees/x-7z-3.bin",
+   "set": "trees",
+   "bytes": 731,
+   "sha256": "5b4948e3192dd859d8ad475d597d220a98322fae95edaf5a5976531b2ede965a"
+  },
+  {
+   "path": "trees/x-7z-4.bin",
+   "set": "trees",
+   "bytes": 469,
+   "sha256": "c946ffb0c88bc31fd40b914e80ab67ee87a7f6d8178955f865941f170753fcb8"
+  },
+  {
+   "path": "trees/x-7z-5.bin",
+   "set": "trees",
+   "bytes": 4147,
+   "sha256": "d661a0551e3bd79711079aed90946efe5fdeedc87dfffd8821454bf1dfb7f6bf"
+  },
+  {
+   "path": "trees/x-7z-6.bin",
+   "set": "trees",
+   "bytes": 1840,
+   "sha256": "5c5935885eabdfcb6740a0c3604fec0291eab4336f926a72ebb15ff350e764b5"
+  },
+  {
+   "path": "trees/x-7z0.bin",
+   "set": "trees",
+   "bytes": 894,
+   "sha256": "f8544f6b42e4537608766adabacecd6d03b3a84de88ed8510bc87f522814b2fc"
+  },
+  {
+   "path": "trees/x-7z1.bin",
+   "set": "trees",
+   "bytes": 1326,
+   "sha256": "0228ac933d66f51cb4feb0e87e26bdc1882980df16802d184986316dca421e7f"
+  },
+  {
+   "path": "trees/x-7z2.bin",
+   "set": "trees",
+   "bytes": 3019,
+   "sha256": "77b0f8b0cf5d0c991140ac804ab6d42f271940d85998f0d2f8616f9bec482416"
+  },
+  {
+   "path": "trees/x-7z3.bin",
+   "set": "trees",
+   "bytes": 905,
+   "sha256": "f52ad665d571023fc56c7256e0fc7718d11dff9e3b226ebdcf7bc1396cd4f7a4"
+  },
+  {
+   "path": "trees/x0z-1.bin",
+   "set": "trees",
+   "bytes": 2202,
+   "sha256": "baa2017ecd88d516191794efbc6251aa0346ec43928575959e04565e5c388421"
+  },
+  {
+   "path": "trees/x0z-2.bin",
+   "set": "trees",
+   "bytes": 1947,
+   "sha256": "d9bac6e0e4c73dc8e6efd8d9ef08d5b8b086b699312cc1bdfb14ef5738ea7a62"
+  },
+  {
+   "path": "trees/x0z-3.bin",
+   "set": "trees",
+   "bytes": 2216,
+   "sha256": "563298e69b2dfc9ab9ccd4ef92ea49f122319c523b9dcca75edcc22af3d62b64"
+  },
+  {
+   "path": "trees/x0z-4.bin",
+   "set": "trees",
+   "bytes": 680,
+   "sha256": "fd3b973400ee1088bbb0615577aa9d2b487de2d5ef96ce614c6963ce12faf50f"
+  },
+  {
+   "path": "trees/x0z-5.bin",
+   "set": "trees",
+   "bytes": 39,
+   "sha256": "6cbb830cac41a81404e6bfb03d8446fa75634901b71be81c06d919c517ad5e11"
+  },
+  {
+   "path": "trees/x0z-6.bin",
+   "set": "trees",
+   "bytes": 914,
+   "sha256": "2cbfdad3765363cbeb8a3e7bd5dd224bcfdd561926edcf6532ad0830d1b21b2a"
+  },
+  {
+   "path": "trees/x0z0.bin",
+   "set": "trees",
+   "bytes": 1654,
+   "sha256": "7625368909ab5e80aa48672b603ee6ade80ba17a9fd0892f7f81c8e4d846cca8"
+  },
+  {
+   "path": "trees/x0z1.bin",
+   "set": "trees",
+   "bytes": 1656,
+   "sha256": "6875b70cd888f843ab477f44f41570f7aa125be8fb6b49a0c8ae515681cf8bff"
+  },
+  {
+   "path": "trees/x0z2.bin",
+   "set": "trees",
+   "bytes": 421,
+   "sha256": "00d469202b4baa091807fd8be5b4ebcd4f72901a7973e9e3c3dc39b23f0e516e"
+  },
+  {
+   "path": "trees/x0z3.bin",
+   "set": "trees",
+   "bytes": 176,
+   "sha256": "3f344089b15d8abf6246d059b692d3c27b268358afeb999d3fd0a146246ab257"
+  },
+  {
+   "path": "trees/x1z-1.bin",
+   "set": "trees",
+   "bytes": 854,
+   "sha256": "601bfb963dad016838c080097c57ee12df05f76a6df6818abf4bd82ddcd1c1c8"
+  },
+  {
+   "path": "trees/x1z-2.bin",
+   "set": "trees",
+   "bytes": 1766,
+   "sha256": "0ea446c884792166a64c708336a79cd80cfae16ce40939e889ea3a2c2b5d2c84"
+  },
+  {
+   "path": "trees/x1z-3.bin",
+   "set": "trees",
+   "bytes": 750,
+   "sha256": "7d39268e30bbef18cf40539effffbeaeaed560b9844befef8f7422af413dd572"
+  },
+  {
+   "path": "trees/x1z-4.bin",
+   "set": "trees",
+   "bytes": 45,
+   "sha256": "9a7768e43c1f416ca9f693d0f4683078f61e0f3be409e7f9aea6bbe4ce281901"
+  },
+  {
+   "path": "trees/x1z-5.bin",
+   "set": "trees",
+   "bytes": 103,
+   "sha256": "8596877946d626521ff76a468d6b8dc6e02c39f3053d41c070498c11af3a35da"
+  },
+  {
+   "path": "trees/x1z-6.bin",
+   "set": "trees",
+   "bytes": 684,
+   "sha256": "b223b77336d668c71058fce9981469b210037bddc1c20760e3aaa7af80dee14b"
+  },
+  {
+   "path": "trees/x1z0.bin",
+   "set": "trees",
+   "bytes": 302,
+   "sha256": "da0446df2b73eced6b238671af297aa962b0f1cafd1ec31d4fa5e2a608e5fd41"
+  },
+  {
+   "path": "trees/x1z1.bin",
+   "set": "trees",
+   "bytes": 279,
+   "sha256": "4259ad774e0ce983e618acc634ee3c79beaefe695ce9f05983dfa7b808c1bdfb"
+  },
+  {
+   "path": "trees/x1z2.bin",
+   "set": "trees",
+   "bytes": 33,
+   "sha256": "bef2789e9983683fb88540e066890bfa3c2e8d780de1feeb8bd40933e4132080"
+  },
+  {
+   "path": "trees/x1z3.bin",
+   "set": "trees",
+   "bytes": 32,
+   "sha256": "c70c98c5b8f50605db05fffd9f71264f3328379f132baa8cf0abc6510ae00bfc"
+  },
+  {
+   "path": "trees/x2z-1.bin",
+   "set": "trees",
+   "bytes": 272,
+   "sha256": "f8a2c31ffba748c7fcf0cf7dc0bd04b72b9a8cc49b242a444201ee3827ea0c6b"
+  },
+  {
+   "path": "trees/x2z-2.bin",
+   "set": "trees",
+   "bytes": 20,
+   "sha256": "b8fe6df22493c27863d00745298aa3ba1c1ae38b6adbba9d5bfdd0c3f637f400"
+  },
+  {
+   "path": "trees/x2z-3.bin",
+   "set": "trees",
+   "bytes": 337,
+   "sha256": "a3e1c3e768595277cce0e752d10b733b84817219e114cf04d9511176f1b3c4fe"
+  },
+  {
+   "path": "trees/x2z-4.bin",
+   "set": "trees",
+   "bytes": 145,
+   "sha256": "f0b9a2ac7bac50863031b64a42fc1dc78d71174e95215e50830702c2392ae930"
+  },
+  {
+   "path": "trees/x2z-5.bin",
+   "set": "trees",
+   "bytes": 274,
+   "sha256": "a62f7fdb6b0d57af9a93ee6556718ef213904e5fc1a985edfbc3bb4aa4f7344d"
+  },
+  {
+   "path": "trees/x2z-6.bin",
+   "set": "trees",
+   "bytes": 184,
+   "sha256": "e48ff287bc6ea26e329b5495569ac2fe2c9903eb5b1c8f86c355faa5cf8273ec"
+  },
+  {
+   "path": "trees/x2z2.bin",
+   "set": "trees",
+   "bytes": 100,
+   "sha256": "c2c6f6e553fd81787227c032ba05f92833a1ef542d3af864a63d7d04c4c2216c"
+  },
+  {
+   "path": "trees/x2z3.bin",
+   "set": "trees",
+   "bytes": 41,
+   "sha256": "f479ff06c8888b10fc97933ccf85a720c64ef03555f92d2282aa8b954923e207"
   }
  ],
  "tiles": [
@@ -1353,7 +1984,8 @@
     -2400,
     -2000
    ],
-   "osm": "osm/x-7z-6.bin"
+   "osm": "osm/x-7z-6.bin",
+   "trees": "trees/x-7z-6.bin"
   },
   {
    "i": -7,
@@ -1364,7 +1996,8 @@
     -2400,
     -1600
    ],
-   "osm": "osm/x-7z-5.bin"
+   "osm": "osm/x-7z-5.bin",
+   "trees": "trees/x-7z-5.bin"
   },
   {
    "i": -7,
@@ -1376,7 +2009,8 @@
     -1200
    ],
    "lod2": "lod2/x-7z-4.bin",
-   "osm": "osm/x-7z-4.bin"
+   "osm": "osm/x-7z-4.bin",
+   "trees": "trees/x-7z-4.bin"
   },
   {
    "i": -7,
@@ -1388,7 +2022,8 @@
     -800
    ],
    "lod2": "lod2/x-7z-3.bin",
-   "osm": "osm/x-7z-3.bin"
+   "osm": "osm/x-7z-3.bin",
+   "trees": "trees/x-7z-3.bin"
   },
   {
    "i": -7,
@@ -1399,7 +2034,8 @@
     -2400,
     -400
    ],
-   "osm": "osm/x-7z-2.bin"
+   "osm": "osm/x-7z-2.bin",
+   "trees": "trees/x-7z-2.bin"
   },
   {
    "i": -7,
@@ -1411,7 +2047,8 @@
     0
    ],
    "lod2": "lod2/x-7z-1.bin",
-   "osm": "osm/x-7z-1.bin"
+   "osm": "osm/x-7z-1.bin",
+   "trees": "trees/x-7z-1.bin"
   },
   {
    "i": -7,
@@ -1423,7 +2060,8 @@
     400
    ],
    "lod2": "lod2/x-7z0.bin",
-   "osm": "osm/x-7z0.bin"
+   "osm": "osm/x-7z0.bin",
+   "trees": "trees/x-7z0.bin"
   },
   {
    "i": -7,
@@ -1434,7 +2072,8 @@
     -2400,
     800
    ],
-   "osm": "osm/x-7z1.bin"
+   "osm": "osm/x-7z1.bin",
+   "trees": "trees/x-7z1.bin"
   },
   {
    "i": -7,
@@ -1445,7 +2084,8 @@
     -2400,
     1200
    ],
-   "osm": "osm/x-7z2.bin"
+   "osm": "osm/x-7z2.bin",
+   "trees": "trees/x-7z2.bin"
   },
   {
    "i": -7,
@@ -1456,7 +2096,8 @@
     -2400,
     1600
    ],
-   "osm": "osm/x-7z3.bin"
+   "osm": "osm/x-7z3.bin",
+   "trees": "trees/x-7z3.bin"
   },
   {
    "i": -7,
@@ -1489,7 +2130,8 @@
     -2000,
     -2000
    ],
-   "osm": "osm/x-6z-6.bin"
+   "osm": "osm/x-6z-6.bin",
+   "trees": "trees/x-6z-6.bin"
   },
   {
    "i": -6,
@@ -1500,7 +2142,8 @@
     -2000,
     -1600
    ],
-   "osm": "osm/x-6z-5.bin"
+   "osm": "osm/x-6z-5.bin",
+   "trees": "trees/x-6z-5.bin"
   },
   {
    "i": -6,
@@ -1512,7 +2155,8 @@
     -1200
    ],
    "lod2": "lod2/x-6z-4.bin",
-   "osm": "osm/x-6z-4.bin"
+   "osm": "osm/x-6z-4.bin",
+   "trees": "trees/x-6z-4.bin"
   },
   {
    "i": -6,
@@ -1524,7 +2168,8 @@
     -800
    ],
    "lod2": "lod2/x-6z-3.bin",
-   "osm": "osm/x-6z-3.bin"
+   "osm": "osm/x-6z-3.bin",
+   "trees": "trees/x-6z-3.bin"
   },
   {
    "i": -6,
@@ -1535,7 +2180,8 @@
     -2000,
     -400
    ],
-   "osm": "osm/x-6z-2.bin"
+   "osm": "osm/x-6z-2.bin",
+   "trees": "trees/x-6z-2.bin"
   },
   {
    "i": -6,
@@ -1547,7 +2193,8 @@
     0
    ],
    "lod2": "lod2/x-6z-1.bin",
-   "osm": "osm/x-6z-1.bin"
+   "osm": "osm/x-6z-1.bin",
+   "trees": "trees/x-6z-1.bin"
   },
   {
    "i": -6,
@@ -1559,7 +2206,8 @@
     400
    ],
    "lod2": "lod2/x-6z0.bin",
-   "osm": "osm/x-6z0.bin"
+   "osm": "osm/x-6z0.bin",
+   "trees": "trees/x-6z0.bin"
   },
   {
    "i": -6,
@@ -1571,7 +2219,8 @@
     800
    ],
    "lod2": "lod2/x-6z1.bin",
-   "osm": "osm/x-6z1.bin"
+   "osm": "osm/x-6z1.bin",
+   "trees": "trees/x-6z1.bin"
   },
   {
    "i": -6,
@@ -1583,7 +2232,8 @@
     1200
    ],
    "lod2": "lod2/x-6z2.bin",
-   "osm": "osm/x-6z2.bin"
+   "osm": "osm/x-6z2.bin",
+   "trees": "trees/x-6z2.bin"
   },
   {
    "i": -6,
@@ -1595,7 +2245,8 @@
     1600
    ],
    "lod2": "lod2/x-6z3.bin",
-   "osm": "osm/x-6z3.bin"
+   "osm": "osm/x-6z3.bin",
+   "trees": "trees/x-6z3.bin"
   },
   {
    "i": -6,
@@ -1629,7 +2280,8 @@
     -2000
    ],
    "lod2": "lod2/x-5z-6.bin",
-   "osm": "osm/x-5z-6.bin"
+   "osm": "osm/x-5z-6.bin",
+   "trees": "trees/x-5z-6.bin"
   },
   {
    "i": -5,
@@ -1640,7 +2292,8 @@
     -1600,
     -1600
    ],
-   "osm": "osm/x-5z-5.bin"
+   "osm": "osm/x-5z-5.bin",
+   "trees": "trees/x-5z-5.bin"
   },
   {
    "i": -5,
@@ -1652,7 +2305,8 @@
     -1200
    ],
    "lod2": "lod2/x-5z-4.bin",
-   "osm": "osm/x-5z-4.bin"
+   "osm": "osm/x-5z-4.bin",
+   "trees": "trees/x-5z-4.bin"
   },
   {
    "i": -5,
@@ -1664,7 +2318,8 @@
     -800
    ],
    "lod2": "lod2/x-5z-3.bin",
-   "osm": "osm/x-5z-3.bin"
+   "osm": "osm/x-5z-3.bin",
+   "trees": "trees/x-5z-3.bin"
   },
   {
    "i": -5,
@@ -1676,7 +2331,8 @@
     -400
    ],
    "lod2": "lod2/x-5z-2.bin",
-   "osm": "osm/x-5z-2.bin"
+   "osm": "osm/x-5z-2.bin",
+   "trees": "trees/x-5z-2.bin"
   },
   {
    "i": -5,
@@ -1688,7 +2344,8 @@
     0
    ],
    "lod2": "lod2/x-5z-1.bin",
-   "osm": "osm/x-5z-1.bin"
+   "osm": "osm/x-5z-1.bin",
+   "trees": "trees/x-5z-1.bin"
   },
   {
    "i": -5,
@@ -1700,7 +2357,8 @@
     400
    ],
    "lod2": "lod2/x-5z0.bin",
-   "osm": "osm/x-5z0.bin"
+   "osm": "osm/x-5z0.bin",
+   "trees": "trees/x-5z0.bin"
   },
   {
    "i": -5,
@@ -1712,7 +2370,8 @@
     800
    ],
    "lod2": "lod2/x-5z1.bin",
-   "osm": "osm/x-5z1.bin"
+   "osm": "osm/x-5z1.bin",
+   "trees": "trees/x-5z1.bin"
   },
   {
    "i": -5,
@@ -1724,7 +2383,8 @@
     1200
    ],
    "lod2": "lod2/x-5z2.bin",
-   "osm": "osm/x-5z2.bin"
+   "osm": "osm/x-5z2.bin",
+   "trees": "trees/x-5z2.bin"
   },
   {
    "i": -5,
@@ -1735,7 +2395,8 @@
     -1600,
     1600
    ],
-   "osm": "osm/x-5z3.bin"
+   "osm": "osm/x-5z3.bin",
+   "trees": "trees/x-5z3.bin"
   },
   {
    "i": -5,
@@ -1769,7 +2430,8 @@
     -2000
    ],
    "lod2": "lod2/x-4z-6.bin",
-   "osm": "osm/x-4z-6.bin"
+   "osm": "osm/x-4z-6.bin",
+   "trees": "trees/x-4z-6.bin"
   },
   {
    "i": -4,
@@ -1781,7 +2443,8 @@
     -1600
    ],
    "lod2": "lod2/x-4z-5.bin",
-   "osm": "osm/x-4z-5.bin"
+   "osm": "osm/x-4z-5.bin",
+   "trees": "trees/x-4z-5.bin"
   },
   {
    "i": -4,
@@ -1792,7 +2455,8 @@
     -1200,
     -1200
    ],
-   "osm": "osm/x-4z-4.bin"
+   "osm": "osm/x-4z-4.bin",
+   "trees": "trees/x-4z-4.bin"
   },
   {
    "i": -4,
@@ -1804,7 +2468,8 @@
     -800
    ],
    "lod2": "lod2/x-4z-3.bin",
-   "osm": "osm/x-4z-3.bin"
+   "osm": "osm/x-4z-3.bin",
+   "trees": "trees/x-4z-3.bin"
   },
   {
    "i": -4,
@@ -1816,7 +2481,8 @@
     -400
    ],
    "lod2": "lod2/x-4z-2.bin",
-   "osm": "osm/x-4z-2.bin"
+   "osm": "osm/x-4z-2.bin",
+   "trees": "trees/x-4z-2.bin"
   },
   {
    "i": -4,
@@ -1828,7 +2494,8 @@
     0
    ],
    "lod2": "lod2/x-4z-1.bin",
-   "osm": "osm/x-4z-1.bin"
+   "osm": "osm/x-4z-1.bin",
+   "trees": "trees/x-4z-1.bin"
   },
   {
    "i": -4,
@@ -1840,7 +2507,8 @@
     400
    ],
    "lod2": "lod2/x-4z0.bin",
-   "osm": "osm/x-4z0.bin"
+   "osm": "osm/x-4z0.bin",
+   "trees": "trees/x-4z0.bin"
   },
   {
    "i": -4,
@@ -1852,7 +2520,8 @@
     800
    ],
    "lod2": "lod2/x-4z1.bin",
-   "osm": "osm/x-4z1.bin"
+   "osm": "osm/x-4z1.bin",
+   "trees": "trees/x-4z1.bin"
   },
   {
    "i": -4,
@@ -1864,7 +2533,8 @@
     1200
    ],
    "lod2": "lod2/x-4z2.bin",
-   "osm": "osm/x-4z2.bin"
+   "osm": "osm/x-4z2.bin",
+   "trees": "trees/x-4z2.bin"
   },
   {
    "i": -4,
@@ -1876,7 +2546,8 @@
     1600
    ],
    "lod2": "lod2/x-4z3.bin",
-   "osm": "osm/x-4z3.bin"
+   "osm": "osm/x-4z3.bin",
+   "trees": "trees/x-4z3.bin"
   },
   {
    "i": -4,
@@ -1910,7 +2581,8 @@
     -2000
    ],
    "lod2": "lod2/x-3z-6.bin",
-   "osm": "osm/x-3z-6.bin"
+   "osm": "osm/x-3z-6.bin",
+   "trees": "trees/x-3z-6.bin"
   },
   {
    "i": -3,
@@ -1921,7 +2593,8 @@
     -800,
     -1600
    ],
-   "osm": "osm/x-3z-5.bin"
+   "osm": "osm/x-3z-5.bin",
+   "trees": "trees/x-3z-5.bin"
   },
   {
    "i": -3,
@@ -1933,7 +2606,8 @@
     -1200
    ],
    "lod2": "lod2/x-3z-4.bin",
-   "osm": "osm/x-3z-4.bin"
+   "osm": "osm/x-3z-4.bin",
+   "trees": "trees/x-3z-4.bin"
   },
   {
    "i": -3,
@@ -1945,7 +2619,8 @@
     -800
    ],
    "lod2": "lod2/x-3z-3.bin",
-   "osm": "osm/x-3z-3.bin"
+   "osm": "osm/x-3z-3.bin",
+   "trees": "trees/x-3z-3.bin"
   },
   {
    "i": -3,
@@ -1957,7 +2632,8 @@
     -400
    ],
    "lod2": "lod2/x-3z-2.bin",
-   "osm": "osm/x-3z-2.bin"
+   "osm": "osm/x-3z-2.bin",
+   "trees": "trees/x-3z-2.bin"
   },
   {
    "i": -3,
@@ -1969,7 +2645,8 @@
     0
    ],
    "lod2": "lod2/x-3z-1.bin",
-   "osm": "osm/x-3z-1.bin"
+   "osm": "osm/x-3z-1.bin",
+   "trees": "trees/x-3z-1.bin"
   },
   {
    "i": -3,
@@ -1981,7 +2658,8 @@
     400
    ],
    "lod2": "lod2/x-3z0.bin",
-   "osm": "osm/x-3z0.bin"
+   "osm": "osm/x-3z0.bin",
+   "trees": "trees/x-3z0.bin"
   },
   {
    "i": -3,
@@ -1993,7 +2671,8 @@
     800
    ],
    "lod2": "lod2/x-3z1.bin",
-   "osm": "osm/x-3z1.bin"
+   "osm": "osm/x-3z1.bin",
+   "trees": "trees/x-3z1.bin"
   },
   {
    "i": -3,
@@ -2005,7 +2684,8 @@
     1200
    ],
    "lod2": "lod2/x-3z2.bin",
-   "osm": "osm/x-3z2.bin"
+   "osm": "osm/x-3z2.bin",
+   "trees": "trees/x-3z2.bin"
   },
   {
    "i": -3,
@@ -2017,7 +2697,8 @@
     1600
    ],
    "lod2": "lod2/x-3z3.bin",
-   "osm": "osm/x-3z3.bin"
+   "osm": "osm/x-3z3.bin",
+   "trees": "trees/x-3z3.bin"
   },
   {
    "i": -3,
@@ -2029,7 +2710,8 @@
     2000
    ],
    "lod2": "lod2/x-3z4.bin",
-   "osm": "osm/x-3z4.bin"
+   "osm": "osm/x-3z4.bin",
+   "trees": "trees/x-3z4.bin"
   },
   {
    "i": -3,
@@ -2051,7 +2733,8 @@
     -400,
     -2000
    ],
-   "osm": "osm/x-2z-6.bin"
+   "osm": "osm/x-2z-6.bin",
+   "trees": "trees/x-2z-6.bin"
   },
   {
    "i": -2,
@@ -2063,7 +2746,8 @@
     -1600
    ],
    "lod2": "lod2/x-2z-5.bin",
-   "osm": "osm/x-2z-5.bin"
+   "osm": "osm/x-2z-5.bin",
+   "trees": "trees/x-2z-5.bin"
   },
   {
    "i": -2,
@@ -2075,7 +2759,8 @@
     -1200
    ],
    "lod2": "lod2/x-2z-4.bin",
-   "osm": "osm/x-2z-4.bin"
+   "osm": "osm/x-2z-4.bin",
+   "trees": "trees/x-2z-4.bin"
   },
   {
    "i": -2,
@@ -2087,7 +2772,8 @@
     -800
    ],
    "lod2": "lod2/x-2z-3.bin",
-   "osm": "osm/x-2z-3.bin"
+   "osm": "osm/x-2z-3.bin",
+   "trees": "trees/x-2z-3.bin"
   },
   {
    "i": -2,
@@ -2099,7 +2785,8 @@
     -400
    ],
    "lod2": "lod2/x-2z-2.bin",
-   "osm": "osm/x-2z-2.bin"
+   "osm": "osm/x-2z-2.bin",
+   "trees": "trees/x-2z-2.bin"
   },
   {
    "i": -2,
@@ -2111,7 +2798,8 @@
     0
    ],
    "lod2": "lod2/x-2z-1.bin",
-   "osm": "osm/x-2z-1.bin"
+   "osm": "osm/x-2z-1.bin",
+   "trees": "trees/x-2z-1.bin"
   },
   {
    "i": -2,
@@ -2123,7 +2811,8 @@
     400
    ],
    "lod2": "lod2/x-2z0.bin",
-   "osm": "osm/x-2z0.bin"
+   "osm": "osm/x-2z0.bin",
+   "trees": "trees/x-2z0.bin"
   },
   {
    "i": -2,
@@ -2135,7 +2824,8 @@
     800
    ],
    "lod2": "lod2/x-2z1.bin",
-   "osm": "osm/x-2z1.bin"
+   "osm": "osm/x-2z1.bin",
+   "trees": "trees/x-2z1.bin"
   },
   {
    "i": -2,
@@ -2147,7 +2837,8 @@
     1200
    ],
    "lod2": "lod2/x-2z2.bin",
-   "osm": "osm/x-2z2.bin"
+   "osm": "osm/x-2z2.bin",
+   "trees": "trees/x-2z2.bin"
   },
   {
    "i": -2,
@@ -2159,7 +2850,8 @@
     1600
    ],
    "lod2": "lod2/x-2z3.bin",
-   "osm": "osm/x-2z3.bin"
+   "osm": "osm/x-2z3.bin",
+   "trees": "trees/x-2z3.bin"
   },
   {
    "i": -2,
@@ -2171,7 +2863,8 @@
     2000
    ],
    "lod2": "lod2/x-2z4.bin",
-   "osm": "osm/x-2z4.bin"
+   "osm": "osm/x-2z4.bin",
+   "trees": "trees/x-2z4.bin"
   },
   {
    "i": -2,
@@ -2182,7 +2875,8 @@
     -400,
     2400
    ],
-   "osm": "osm/x-2z5.bin"
+   "osm": "osm/x-2z5.bin",
+   "trees": "trees/x-2z5.bin"
   },
   {
    "i": -1,
@@ -2194,7 +2888,8 @@
     -2000
    ],
    "lod2": "lod2/x-1z-6.bin",
-   "osm": "osm/x-1z-6.bin"
+   "osm": "osm/x-1z-6.bin",
+   "trees": "trees/x-1z-6.bin"
   },
   {
    "i": -1,
@@ -2206,7 +2901,8 @@
     -1600
    ],
    "lod2": "lod2/x-1z-5.bin",
-   "osm": "osm/x-1z-5.bin"
+   "osm": "osm/x-1z-5.bin",
+   "trees": "trees/x-1z-5.bin"
   },
   {
    "i": -1,
@@ -2218,7 +2914,8 @@
     -1200
    ],
    "lod2": "lod2/x-1z-4.bin",
-   "osm": "osm/x-1z-4.bin"
+   "osm": "osm/x-1z-4.bin",
+   "trees": "trees/x-1z-4.bin"
   },
   {
    "i": -1,
@@ -2230,7 +2927,8 @@
     -800
    ],
    "lod2": "lod2/x-1z-3.bin",
-   "osm": "osm/x-1z-3.bin"
+   "osm": "osm/x-1z-3.bin",
+   "trees": "trees/x-1z-3.bin"
   },
   {
    "i": -1,
@@ -2242,7 +2940,8 @@
     -400
    ],
    "lod2": "lod2/x-1z-2.bin",
-   "osm": "osm/x-1z-2.bin"
+   "osm": "osm/x-1z-2.bin",
+   "trees": "trees/x-1z-2.bin"
   },
   {
    "i": -1,
@@ -2254,7 +2953,8 @@
     0
    ],
    "lod2": "lod2/x-1z-1.bin",
-   "osm": "osm/x-1z-1.bin"
+   "osm": "osm/x-1z-1.bin",
+   "trees": "trees/x-1z-1.bin"
   },
   {
    "i": -1,
@@ -2266,7 +2966,8 @@
     400
    ],
    "lod2": "lod2/x-1z0.bin",
-   "osm": "osm/x-1z0.bin"
+   "osm": "osm/x-1z0.bin",
+   "trees": "trees/x-1z0.bin"
   },
   {
    "i": -1,
@@ -2278,7 +2979,8 @@
     800
    ],
    "lod2": "lod2/x-1z1.bin",
-   "osm": "osm/x-1z1.bin"
+   "osm": "osm/x-1z1.bin",
+   "trees": "trees/x-1z1.bin"
   },
   {
    "i": -1,
@@ -2290,7 +2992,8 @@
     1200
    ],
    "lod2": "lod2/x-1z2.bin",
-   "osm": "osm/x-1z2.bin"
+   "osm": "osm/x-1z2.bin",
+   "trees": "trees/x-1z2.bin"
   },
   {
    "i": -1,
@@ -2302,7 +3005,8 @@
     1600
    ],
    "lod2": "lod2/x-1z3.bin",
-   "osm": "osm/x-1z3.bin"
+   "osm": "osm/x-1z3.bin",
+   "trees": "trees/x-1z3.bin"
   },
   {
    "i": -1,
@@ -2314,7 +3018,8 @@
     2000
    ],
    "lod2": "lod2/x-1z4.bin",
-   "osm": "osm/x-1z4.bin"
+   "osm": "osm/x-1z4.bin",
+   "trees": "trees/x-1z4.bin"
   },
   {
    "i": -1,
@@ -2326,7 +3031,8 @@
     2400
    ],
    "lod2": "lod2/x-1z5.bin",
-   "osm": "osm/x-1z5.bin"
+   "osm": "osm/x-1z5.bin",
+   "trees": "trees/x-1z5.bin"
   },
   {
    "i": 0,
@@ -2338,7 +3044,8 @@
     -2000
    ],
    "lod2": "lod2/x0z-6.bin",
-   "osm": "osm/x0z-6.bin"
+   "osm": "osm/x0z-6.bin",
+   "trees": "trees/x0z-6.bin"
   },
   {
    "i": 0,
@@ -2350,7 +3057,8 @@
     -1600
    ],
    "lod2": "lod2/x0z-5.bin",
-   "osm": "osm/x0z-5.bin"
+   "osm": "osm/x0z-5.bin",
+   "trees": "trees/x0z-5.bin"
   },
   {
    "i": 0,
@@ -2362,7 +3070,8 @@
     -1200
    ],
    "lod2": "lod2/x0z-4.bin",
-   "osm": "osm/x0z-4.bin"
+   "osm": "osm/x0z-4.bin",
+   "trees": "trees/x0z-4.bin"
   },
   {
    "i": 0,
@@ -2374,7 +3083,8 @@
     -800
    ],
    "lod2": "lod2/x0z-3.bin",
-   "osm": "osm/x0z-3.bin"
+   "osm": "osm/x0z-3.bin",
+   "trees": "trees/x0z-3.bin"
   },
   {
    "i": 0,
@@ -2386,7 +3096,8 @@
     -400
    ],
    "lod2": "lod2/x0z-2.bin",
-   "osm": "osm/x0z-2.bin"
+   "osm": "osm/x0z-2.bin",
+   "trees": "trees/x0z-2.bin"
   },
   {
    "i": 0,
@@ -2398,7 +3109,8 @@
     0
    ],
    "lod2": "lod2/x0z-1.bin",
-   "osm": "osm/x0z-1.bin"
+   "osm": "osm/x0z-1.bin",
+   "trees": "trees/x0z-1.bin"
   },
   {
    "i": 0,
@@ -2410,7 +3122,8 @@
     400
    ],
    "lod2": "lod2/x0z0.bin",
-   "osm": "osm/x0z0.bin"
+   "osm": "osm/x0z0.bin",
+   "trees": "trees/x0z0.bin"
   },
   {
    "i": 0,
@@ -2422,7 +3135,8 @@
     800
    ],
    "lod2": "lod2/x0z1.bin",
-   "osm": "osm/x0z1.bin"
+   "osm": "osm/x0z1.bin",
+   "trees": "trees/x0z1.bin"
   },
   {
    "i": 0,
@@ -2434,7 +3148,8 @@
     1200
    ],
    "lod2": "lod2/x0z2.bin",
-   "osm": "osm/x0z2.bin"
+   "osm": "osm/x0z2.bin",
+   "trees": "trees/x0z2.bin"
   },
   {
    "i": 0,
@@ -2446,7 +3161,8 @@
     1600
    ],
    "lod2": "lod2/x0z3.bin",
-   "osm": "osm/x0z3.bin"
+   "osm": "osm/x0z3.bin",
+   "trees": "trees/x0z3.bin"
   },
   {
    "i": 0,
@@ -2480,7 +3196,8 @@
     -2000
    ],
    "lod2": "lod2/x1z-6.bin",
-   "osm": "osm/x1z-6.bin"
+   "osm": "osm/x1z-6.bin",
+   "trees": "trees/x1z-6.bin"
   },
   {
    "i": 1,
@@ -2491,7 +3208,8 @@
     800,
     -1600
    ],
-   "osm": "osm/x1z-5.bin"
+   "osm": "osm/x1z-5.bin",
+   "trees": "trees/x1z-5.bin"
   },
   {
    "i": 1,
@@ -2502,7 +3220,8 @@
     800,
     -1200
    ],
-   "osm": "osm/x1z-4.bin"
+   "osm": "osm/x1z-4.bin",
+   "trees": "trees/x1z-4.bin"
   },
   {
    "i": 1,
@@ -2514,7 +3233,8 @@
     -800
    ],
    "lod2": "lod2/x1z-3.bin",
-   "osm": "osm/x1z-3.bin"
+   "osm": "osm/x1z-3.bin",
+   "trees": "trees/x1z-3.bin"
   },
   {
    "i": 1,
@@ -2526,7 +3246,8 @@
     -400
    ],
    "lod2": "lod2/x1z-2.bin",
-   "osm": "osm/x1z-2.bin"
+   "osm": "osm/x1z-2.bin",
+   "trees": "trees/x1z-2.bin"
   },
   {
    "i": 1,
@@ -2538,7 +3259,8 @@
     0
    ],
    "lod2": "lod2/x1z-1.bin",
-   "osm": "osm/x1z-1.bin"
+   "osm": "osm/x1z-1.bin",
+   "trees": "trees/x1z-1.bin"
   },
   {
    "i": 1,
@@ -2550,7 +3272,8 @@
     400
    ],
    "lod2": "lod2/x1z0.bin",
-   "osm": "osm/x1z0.bin"
+   "osm": "osm/x1z0.bin",
+   "trees": "trees/x1z0.bin"
   },
   {
    "i": 1,
@@ -2562,7 +3285,8 @@
     800
    ],
    "lod2": "lod2/x1z1.bin",
-   "osm": "osm/x1z1.bin"
+   "osm": "osm/x1z1.bin",
+   "trees": "trees/x1z1.bin"
   },
   {
    "i": 1,
@@ -2573,7 +3297,8 @@
     800,
     1200
    ],
-   "osm": "osm/x1z2.bin"
+   "osm": "osm/x1z2.bin",
+   "trees": "trees/x1z2.bin"
   },
   {
    "i": 1,
@@ -2584,7 +3309,8 @@
     800,
     1600
    ],
-   "osm": "osm/x1z3.bin"
+   "osm": "osm/x1z3.bin",
+   "trees": "trees/x1z3.bin"
   },
   {
    "i": 1,
@@ -2617,7 +3343,8 @@
     1200,
     -2000
    ],
-   "osm": "osm/x2z-6.bin"
+   "osm": "osm/x2z-6.bin",
+   "trees": "trees/x2z-6.bin"
   },
   {
    "i": 2,
@@ -2628,7 +3355,8 @@
     1200,
     -1600
    ],
-   "osm": "osm/x2z-5.bin"
+   "osm": "osm/x2z-5.bin",
+   "trees": "trees/x2z-5.bin"
   },
   {
    "i": 2,
@@ -2639,7 +3367,8 @@
     1200,
     -1200
    ],
-   "osm": "osm/x2z-4.bin"
+   "osm": "osm/x2z-4.bin",
+   "trees": "trees/x2z-4.bin"
   },
   {
    "i": 2,
@@ -2651,7 +3380,8 @@
     -800
    ],
    "lod2": "lod2/x2z-3.bin",
-   "osm": "osm/x2z-3.bin"
+   "osm": "osm/x2z-3.bin",
+   "trees": "trees/x2z-3.bin"
   },
   {
    "i": 2,
@@ -2662,7 +3392,8 @@
     1200,
     -400
    ],
-   "osm": "osm/x2z-2.bin"
+   "osm": "osm/x2z-2.bin",
+   "trees": "trees/x2z-2.bin"
   },
   {
    "i": 2,
@@ -2674,7 +3405,8 @@
     0
    ],
    "lod2": "lod2/x2z-1.bin",
-   "osm": "osm/x2z-1.bin"
+   "osm": "osm/x2z-1.bin",
+   "trees": "trees/x2z-1.bin"
   },
   {
    "i": 2,
@@ -2708,7 +3440,8 @@
     1200
    ],
    "lod2": "lod2/x2z2.bin",
-   "osm": "osm/x2z2.bin"
+   "osm": "osm/x2z2.bin",
+   "trees": "trees/x2z2.bin"
   },
   {
    "i": 2,
@@ -2719,7 +3452,8 @@
     1200,
     1600
    ],
-   "osm": "osm/x2z3.bin"
+   "osm": "osm/x2z3.bin",
+   "trees": "trees/x2z3.bin"
   },
   {
    "i": 2,
@@ -2978,8 +3712,16 @@
   "roads_m": 90178,
   "roads_oneway_edges": 118,
   "street_names": 239,
-  "trees": 23323,
-  "trees_woodland": 14797,
-  "underpasses": 4
+  "trees": 12,
+  "trees_official": 26231,
+  "trees_official_duplicates": 0,
+  "trees_official_in_building": 7,
+  "trees_official_narrowed": 350,
+  "trees_official_outside": 2277,
+  "trees_osm_kept": 6,
+  "trees_osm_replaced": 18,
+  "trees_woodland": 6,
+  "underpasses": 4,
+  "woodland_areas_with_official": 81
  }
 }

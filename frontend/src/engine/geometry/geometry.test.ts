@@ -8,7 +8,7 @@ import { band, flat, ringArea } from './ground';
 import { BufferAttribute, BufferGeometry } from 'three';
 import { MeshBuilder, OSM_TAG, rgb, seeded, shade, type MeshData } from './meshBuilder';
 import { triangulate } from './polygon';
-import { buildTileGeometry } from './tileGeometry';
+import { buildTileGeometry, TREE_STRIDE } from './tileGeometry';
 
 function tile(path: string): Tile {
   const bytes = readFileSync(join(__dirname, '..', '..', '..', '..', 'public', 'city', path));
@@ -117,14 +117,26 @@ describe('tile geometry', () => {
     expect(geometry.ground).toBeNull();
   });
 
+  it('builds the official trees of a tree tile and nothing else', () => {
+    const geometry = buildTileGeometry(tile('trees/x-1z-1.bin'));
+    expect(geometry.trees.length % TREE_STRIDE).toBe(0);
+    expect(geometry.trees.length / TREE_STRIDE).toBeGreaterThan(100);
+    expect([geometry.walls, geometry.roofs, geometry.ground, geometry.water]).toEqual([null, null, null, null]);
+    for (let k = 0; k < geometry.trees.length; k += TREE_STRIDE) {
+      expect(geometry.trees[k]).toBeGreaterThanOrEqual(-400);
+      expect(geometry.trees[k]).toBeLessThan(0);
+      expect(geometry.trees[k + 2]).toBeGreaterThanOrEqual(5.5);
+    }
+  });
+
   it('builds ground, ways, water and trees of an OSM tile flat on the ground', () => {
     const geometry = buildTileGeometry(tile('osm/x-1z-1.bin'));
     const ground = triangles(geometry.ground as MeshData);
     expect(ground.length).toBeGreaterThan(100);
     expect(ground.filter((t) => t.area > 0.001 && t.ny < 0.999).length).toBe(0);
     expect(Math.max(...ground.flatMap((t) => t.y))).toBeLessThanOrEqual(1.6);
-    expect(geometry.trees.length % 3).toBe(0);
-    expect(geometry.trees.length).toBeGreaterThan(0);
+    // Bäume stehen seit den amtlichen Einzelbäumen in trees/ (eigener Test unten); hier höchstens wenige aus OSM
+    expect(geometry.trees.length % TREE_STRIDE).toBe(0);
     // Alle Punkte in der Nähe der Kachel (Gebäude und Bäume dürfen etwas überstehen)
     const p = (geometry.ground as MeshData).position;
     for (let k = 0; k < p.length; k += 3) {

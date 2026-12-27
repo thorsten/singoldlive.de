@@ -6,7 +6,7 @@ import { buildBuildings, osmCorners, SKIRT, type BuildingParts } from './geometr
 import { buildGround } from './geometry/ground';
 import { MeshBuilder, OSM_TAG, rgb, type MeshData, type Vec3 } from './geometry/meshBuilder';
 import { RoofCollector } from './geometry/roofFaces';
-import { buildTileGeometry } from './geometry/tileGeometry';
+import { buildTileGeometry, TREE_STRIDE } from './geometry/tileGeometry';
 import { cut, decodeTerrain, DrapedBuilder, heightAt, highestUnder, lowest, simplify, terrainGrid, TerrainError, waterBand, type Terrain } from './terrain';
 import { TileLoader, type WorkerLike } from './tileLoader';
 import { handle, serve, transferables, type TileResponse } from './tileWorker';
@@ -265,7 +265,7 @@ describe('draped geometry', () => {
     const ground = new MeshBuilder();
     const water = new MeshBuilder();
     const pond = Int32Array.from([20, 20, 330, 20, 330, 300, 20, 300]);
-    const content: Tile = { set: 'osm', i: 0, j: 0, lod2: [], osm: [], areas: [{ kind: 11, rings: [pond] }, { kind: 11, rings: [] }], ways: [], platforms: [], trees: new Int32Array(0), silos: [], chimneys: [], trains: [], underpasses: [] };
+    const content: Tile = { set: 'osm', i: 0, j: 0, lod2: [], osm: [], areas: [{ kind: 11, rings: [pond] }, { kind: 11, rings: [] }], ways: [], platforms: [], trees: new Int32Array(0), officialTrees: new Int32Array(0), silos: [], chimneys: [], trains: [], underpasses: [] };
     buildGround(content, ground, water, new MeshBuilder(), terrain);
     const ys = triangles(water.build()).flatMap((t) => t.points.map((p) => p[1]));
     expect(new Set(ys.map((y) => y.toFixed(4))).size).toBe(1);
@@ -279,7 +279,7 @@ describe('buildings on the terrain', () => {
     return { walls: new MeshBuilder(), roofs: new MeshBuilder(), windows: { dark: new MeshBuilder(), lit: new MeshBuilder() }, roofFaces: new RoofCollector(), terrain };
   }
 
-  const empty: Tile = { set: 'osm', i: 0, j: 0, lod2: [], osm: [], areas: [], ways: [], platforms: [], trees: new Int32Array(0), silos: [], chimneys: [], trains: [], underpasses: [] };
+  const empty: Tile = { set: 'osm', i: 0, j: 0, lod2: [], osm: [], areas: [], ways: [], platforms: [], trees: new Int32Array(0), officialTrees: new Int32Array(0), silos: [], chimneys: [], trains: [], underpasses: [] };
   const box: Tile['lod2'][number] = {
     kind: 1,
     height: 60,
@@ -453,9 +453,9 @@ describe('the eight tiles on the real terrain', () => {
 
   it('puts every tree with its foot on the ground', () => {
     for (const { osm } of built) {
-      expect(osm.treeHeights?.length).toBe(osm.trees.length / 3);
+      expect(osm.treeHeights?.length).toBe(osm.trees.length / TREE_STRIDE);
       for (let k = 0; k < (osm.treeHeights?.length ?? 0); k++) {
-        expect(osm.treeHeights?.[k]).toBeCloseTo(heightAt(terrain, osm.trees[k * 3] ?? 0, osm.trees[k * 3 + 1] ?? 0), 4);
+        expect(osm.treeHeights?.[k]).toBeCloseTo(heightAt(terrain, osm.trees[k * TREE_STRIDE] ?? 0, osm.trees[k * TREE_STRIDE + 1] ?? 0), 4);
       }
     }
   });
@@ -496,9 +496,10 @@ describe('tile worker with terrain', () => {
     await receive({ type: 'ground', ground });
     await receive({ id: 2, url: '/city/lod2/x-1z0.bin' });
     await receive({ id: 3, url: '/city/osm/x-1z0.bin' });
+    await receive({ id: 5, url: '/city/trees/x-1z0.bin' });
     await receive({ type: 'ground', ground: null });
     await receive({ id: 4, url: '/city/osm/x-1z0.bin' });
-    const [flat, lifted, osm, flatAgain] = posted;
+    const [flat, lifted, osm, trees, flatAgain] = posted;
     expect(flat?.ok && flat.geometry.walls?.position).toEqual(buildTileGeometry(tile('lod2', -1, 0)).walls?.position);
     expect(lifted?.ok && lifted.geometry.walls?.position).toEqual(buildTileGeometry(tile('lod2', -1, 0), [], ground).walls?.position);
     expect(osm?.ok && osm.geometry.terrain?.position.length).toBe(3200 * 9);
@@ -506,7 +507,8 @@ describe('tile worker with terrain', () => {
     // Auch die neuen Felder wechseln den Thread ohne Kopie
     const buffers = osm?.ok ? transferables(osm.geometry) : [];
     expect(osm?.ok && buffers.includes(osm.geometry.terrain?.position.buffer as ArrayBuffer)).toBe(true);
-    expect(osm?.ok && buffers.includes(osm.geometry.treeHeights?.buffer as ArrayBuffer)).toBe(true);
+    const treeBuffers = trees?.ok ? transferables(trees.geometry) : [];
+    expect(trees?.ok && (trees.geometry.treeHeights?.length ?? 0) > 0 && treeBuffers.includes(trees.geometry.treeHeights?.buffer as ArrayBuffer)).toBe(true);
   });
 
   it('reports a missing tile', async () => {

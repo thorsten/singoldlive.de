@@ -41,11 +41,12 @@ describe('tile worker', () => {
     const osm = buildTileGeometry(decodeTile(file('osm/x-1z-1.bin')));
     const buffers = transferables(osm);
     expect(new Set(buffers).size).toBe(buffers.length);
-    expect(buffers).toContain(osm.trees.buffer);
     expect(buffers).toContain(osm.ground?.snow.buffer);
     expect(buffers.every((buffer) => buffer.byteLength > 0)).toBe(true);
     // Ohne Gebäude keine Wände und keine Fenster, also auch keine Felder dafür
     expect(osm.walls === null || buffers.includes(osm.walls.position.buffer as ArrayBuffer)).toBe(true);
+    const trees = buildTileGeometry(decodeTile(file('trees/x-1z-1.bin')));
+    expect(transferables(trees)).toContain(trees.trees.buffer);
     const lod2 = buildTileGeometry(decodeTile(file('lod2/x-1z-1.bin')));
     expect(transferables(lod2)).toContain(lod2.litWindows?.color.buffer);
   });

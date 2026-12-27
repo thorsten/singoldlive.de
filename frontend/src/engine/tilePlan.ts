@@ -7,6 +7,8 @@ export interface ManifestTile {
   bounds: [number, number, number, number];
   lod2?: string;
   osm?: string;
+  /** Amtliche Einzelbäume (CC BY 4.0), eigene Datei neben LoD2 und OSM */
+  trees?: string;
 }
 
 /**

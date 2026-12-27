@@ -15,7 +15,6 @@ import {
   Group,
   HemisphereLight,
   CylinderGeometry,
-  IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -39,6 +38,8 @@ import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer
 import { BOUNDS, LIMITS, applyKey, cameraLift, cameraPosition, clampView, coveredShare, fitDistance, flight, focusAlongView, framedView, houseView, keyCommand, onGround, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type Insets, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
+import { crownForm, placeTree, TREE_STRIDE } from '../trees';
+import { coarseCrown, fineCrown } from '../crowns';
 import { decodeTile } from '../decode';
 import { pickBuilding } from '../pick';
 import { loadRoads } from '../traffic';
@@ -103,6 +104,8 @@ export interface EngineHome {
 
 const LAT = 48.1785;
 const LON = 10.7625;
+/** Grüntöne der Kronen, reihum je Baum (gezeichnet, keine Baumart) */
+const GREENS = ['#5E9A46', '#6FA84F', '#4F8B45', '#7DB05A', '#8AA84A'].map((hex) => new Color(hex));
 
 /** Name des Renderers, ungefiltert, wenn der Browser ihn nennt (Chromium tut es ohne Erweiterung nicht) */
 function rendererName(renderer: WebGLRenderer): string {
@@ -118,6 +121,13 @@ interface LoadedTile {
   windows: Mesh[];
   /** Baumstämme, nur ganz in der Nähe sichtbar (wie im Entwurf) */
   trunks: InstancedMesh[];
+  /** Feine Baumkronen, in der Nähe sichtbar; daneben die groben für die Ferne (dieselben Bäume, gleich hoch) */
+  crowns: InstancedMesh[];
+  coarseCrowns: InstancedMesh[];
+  /** Bäume je Datei der Kachel, für die feinen Kronen, sobald die Kachel nah ist */
+  treeSets: { trees: Float32Array; feet: Float32Array | undefined }[];
+  /** Feine Kronen und Stämme sind gebaut */
+  nearTrees: boolean;
   /** Wände und Dächer mit der Marke des Gebäudes je Dreieck, für die Auswahl per Klick */
   pickable: { mesh: Mesh; tags: Int32Array; heights: TileGeometry['heights'] }[];
   /** Der Boden unter der Kachel (mit Gelände); Ziel des Zooms und der Klicks neben die Häuser */
@@ -149,7 +159,8 @@ export class Engine {
     windows: new MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }),
     litWindows: new MeshStandardMaterial({ vertexColors: true, roughness: 0.35, emissive: '#FFC55A', emissiveIntensity: 0 }),
   };
-  private readonly crown = new IcosahedronGeometry(1, 1);
+  private readonly crown = fineCrown();
+  private readonly coarseCrown = coarseCrown();
   private readonly trunk = new CylinderGeometry(0.35, 0.45, 1, 5, 1, true);
   private readonly city: CityStart;
   private readonly loader: TileLoader;
@@ -984,6 +995,7 @@ export class Engine {
     this.controls.dispose();
     Object.values(this.materials).forEach((material) => material.dispose());
     this.crown.dispose();
+    this.coarseCrown.dispose();
     this.trunk.dispose();
     this.trains?.dispose();
     this.trains = null;
@@ -1240,11 +1252,16 @@ export class Engine {
     const detail = QUALITY[this.governor.level].detailDistance;
     const { x, y, z } = this.camera.position;
     for (const tile of this.tiles.values()) {
-      for (const [meshes, reach] of [
-        [tile.windows, detail * 2],
-        [tile.trunks, detail],
+      const near = withinReach(tile.bounds, x, y, z, detail);
+      if (near && !tile.nearTrees && tile.treeSets.length > 0) {
+        this.nearTrees(tile, tile.treeSets);
+      }
+      for (const [meshes, visible] of [
+        [tile.windows, withinReach(tile.bounds, x, y, z, detail * 2)],
+        [tile.trunks, near],
+        [tile.crowns, near],
+        [tile.coarseCrowns, !near],
       ] as const) {
-        const visible = withinReach(tile.bounds, x, y, z, reach);
         for (const mesh of meshes) {
           if (mesh.visible !== visible) {
             mesh.visible = visible;
@@ -1534,6 +1551,7 @@ export class Engine {
     const requests = [
       ...(entry.lod2 === undefined ? [] : [this.loader.load(`${this.base}/${entry.lod2}`)]),
       ...(entry.osm === undefined ? [] : [this.loader.load(`${this.base}/${entry.osm}`, turned)]),
+      ...(entry.trees === undefined ? [] : [this.loader.load(`${this.base}/${entry.trees}`)]),
     ];
     this.flying += 1;
     const results = await Promise.allSettled(requests);
@@ -1551,7 +1569,7 @@ export class Engine {
     }
     this.reportLoaded(key);
     const group = new Group();
-    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], trunks: [], pickable: [], grounds: [], roofs: new Map(), meshes: [], turned: turned.join(',') };
+    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], trunks: [], crowns: [], coarseCrowns: [], treeSets: [], nearTrees: false, pickable: [], grounds: [], roofs: new Map(), meshes: [], turned: turned.join(',') };
     for (const result of results) {
       if (result.status === 'fulfilled') {
         this.inserts.push(...this.tileSteps(loaded, result.value, entry));
@@ -1678,37 +1696,66 @@ export class Engine {
     buffer.boundingSphere = new Sphere(new Vector3(data.sphere[0], data.sphere[1], data.sphere[2]), data.sphere[3]);
   }
 
+  /**
+   * Bäume einer Datei der Kachel: sofort nur die groben Kronen für die Ferne. Feine Kronen und Stämme baut nearTrees,
+   * sobald die Kachel nah ist (showWindows); in der Übersicht beim Start braucht sie niemand.
+   */
   private addTrees(target: LoadedTile, geometry: TileGeometry): void {
-    const count = geometry.trees.length / 3;
-    const trees = new InstancedMesh(this.crown, this.materials.crowns, count);
-    const trunks = new InstancedMesh(this.trunk, this.materials.trunks, count);
+    const set = { trees: geometry.trees, feet: geometry.treeHeights };
+    target.treeSets.push(set);
+    const coarse = this.treeMesh(set, this.coarseCrown, this.materials.crowns, 'crown');
+    target.group.add(coarse);
+    target.coarseCrowns.push(coarse);
+    target.meshes.push({ mesh: coarse });
+    if (target.nearTrees) {
+      this.nearTrees(target, [set]);
+    }
+  }
+
+  /** Feine Kronen und Stämme (Stämme bleiben verdeckt, bis showWindows sie zeigt) */
+  private nearTrees(target: LoadedTile, sets: LoadedTile['treeSets']): void {
+    target.nearTrees = true;
+    for (const set of sets) {
+      const crowns = this.treeMesh(set, this.crown, this.materials.crowns, 'crown');
+      const trunks = this.treeMesh(set, this.trunk, this.materials.trunks, 'trunk');
+      crowns.visible = false;
+      trunks.visible = false;
+      target.group.add(crowns, trunks);
+      target.crowns.push(crowns);
+      target.trunks.push(trunks);
+      target.meshes.push({ mesh: crowns }, { mesh: trunks });
+    }
+  }
+
+  /** Ein InstancedMesh für alle Bäume einer Datei: Krone oder Stamm, Spitze genau bei der Höhe aus den Daten (engine/trees.ts) */
+  private treeMesh(set: LoadedTile['treeSets'][number], geometry: BufferGeometry, material: MeshStandardMaterial, part: 'crown' | 'trunk'): InstancedMesh {
+    const count = set.trees.length / TREE_STRIDE;
+    const mesh = new InstancedMesh(geometry, material, count);
     const matrix = new Matrix4();
     const rotation = new Quaternion();
     const position = new Vector3();
     const scale = new Vector3();
     const up = new Vector3(0, 1, 0);
-    const greens = ['#5E9A46', '#6FA84F', '#4F8B45', '#7DB05A', '#8AA84A'].map((hex) => new Color(hex));
     for (let k = 0; k < count; k++) {
-      const x = geometry.trees[k * 3] ?? 0;
-      const z = geometry.trees[k * 3 + 1] ?? 0;
-      const r = geometry.trees[k * 3 + 2] ?? 1;
+      const x = set.trees[k * TREE_STRIDE] ?? 0;
+      const z = set.trees[k * TREE_STRIDE + 1] ?? 0;
       // Fuß des Baums auf dem Boden (mit Gelände)
-      const foot = geometry.treeHeights?.[k] ?? 0;
+      const foot = set.feet?.[k] ?? 0;
+      const form = crownForm(Math.round(x * 10), Math.round(z * 10));
+      const place = placeTree(x, z, foot, set.trees[k * TREE_STRIDE + 2] ?? 1, set.trees[k * TREE_STRIDE + 3] ?? 1, form)[part];
       rotation.setFromAxisAngle(up, k);
-      trees.setMatrixAt(k, matrix.compose(position.set(x, foot + r * 1.75, z), rotation, scale.set(r, r * 1.2, r)));
-      trees.setColorAt(k, greens[k % greens.length] as Color);
-      trunks.setMatrixAt(k, matrix.compose(position.set(x, foot + r * 0.5, z), rotation, scale.set(r * 0.4, r, r * 0.4)));
+      mesh.setMatrixAt(k, matrix.compose(position.set(...place.position), rotation, scale.set(...place.scale)));
+      if (part === 'crown') {
+        mesh.setColorAt(k, GREENS[k % GREENS.length] as Color);
+      }
     }
-    // Stämme erst in der Nähe (showWindows): In der Übersicht verdecken die Kronen sie ohnehin
-    trunks.visible = false;
-    target.group.add(trunks);
-    target.trunks.push(trunks);
-    target.meshes.push({ mesh: trunks });
-    trees.castShadow = true;
-    trees.receiveShadow = true;
-    target.group.add(trees);
-    target.meshes.push({ mesh: trees });
+    if (part === 'crown') {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    }
+    return mesh;
   }
+
 
   private paint(tile: LoadedTile): void {
     for (const part of tile.meshes) {

@@ -51,6 +51,11 @@ function digest(tile: Tile): Record<string, number> {
   for (let k = 0; k < tile.trees.length; k += 3) {
     treeSum += (tile.trees[k] ?? 0) + 2 * (tile.trees[k + 1] ?? 0) + 3 * (tile.trees[k + 2] ?? 0);
   }
+  let officialSum = 0;
+  for (let k = 0; k < tile.officialTrees.length; k += 4) {
+    const t = tile.officialTrees;
+    officialSum += (t[k] ?? 0) + 2 * (t[k + 1] ?? 0) + 3 * (t[k + 2] ?? 0) + 5 * (t[k + 3] ?? 0);
+  }
   const sum = <T>(list: T[], value: (item: T) => number) => list.reduce((total, item) => total + value(item), 0);
 
   return {
@@ -65,6 +70,8 @@ function digest(tile: Tile): Record<string, number> {
     height: sum(buildings, (b) => b.height),
     indices,
     kinds: sum(buildings, (b) => b.kind),
+    official: tile.officialTrees.length / 4,
+    officialSum,
     platformPoints,
     platformSum,
     rects: sum(tile.osm, (b) => sum(b.rects, (r) => r.mx + 2 * r.mz + 3 * r.length + 5 * r.width + 7 * r.angle)),
@@ -88,7 +95,7 @@ describe('decodeTile', () => {
   const files = Object.keys(digests);
 
   it('covers every tile in public/city', () => {
-    const onDisk = ['lod2', 'osm'].flatMap((dir) => readdirSync(join(CITY, dir)).filter((name) => name !== 'paths.bin' && name !== 'roads.bin').map((name) => `${dir}/${name}`)).sort();
+    const onDisk = ['lod2', 'osm', 'trees'].flatMap((dir) => readdirSync(join(CITY, dir)).filter((name) => name !== 'paths.bin' && name !== 'roads.bin').map((name) => `${dir}/${name}`)).sort();
     expect(files.sort()).toEqual(onDisk);
   });
 
@@ -100,15 +107,19 @@ describe('decodeTile', () => {
     let lod2 = 0;
     let osmBuildings = 0;
     let trees = 0;
+    let official = 0;
     for (const path of files) {
       const tile = decodeTile(read(path));
       lod2 += tile.lod2.length;
       osmBuildings += tile.osm.length;
       trees += tile.trees.length / 3;
+      official += tile.officialTrees.length / 4;
     }
     expect(lod2).toBe(9425); // 9 426 ohne das Brückenbauwerk über der Taubentalstraße
     expect(osmBuildings).toBe(135);
-    expect(trees).toBe(23323);
+    // Amtliche Einzelbäume (27.12.2026); dazu 6 aus OSM und 6 gezeichnete im Wald ohne amtlichen Baum
+    expect(official).toBe(26231);
+    expect(trees).toBe(12);
   }, 30_000);
 
   it('finds St. Michael with 68.8 m', () => {
@@ -133,7 +144,7 @@ describe('decodeTile', () => {
     expect(() => decodeTile(make([1, 2, 3]))).toThrow(FormatError);
     expect(() => decodeTile(make([0x58, ...header.slice(1)]))).toThrow('not a city tile');
     expect(() => decodeTile(make([...header.slice(0, 4), 2, ...header.slice(5)]))).toThrow('version 2');
-    expect(() => decodeTile(make([...header.slice(0, 5), 3, ...header.slice(6)]))).toThrow('data set 3');
+    expect(() => decodeTile(make([...header.slice(0, 5), 4, ...header.slice(6)]))).toThrow('data set 4');
     expect(() => decodeTile(make([...header, 8, 1, 9, 0]))).toThrow('runs past the end');
     // Schlot mit einem Byte zu viel
     expect(() => decodeTile(make([...header, 8, 1, 3, 2, 4, 0]))).toThrow('trailing bytes');

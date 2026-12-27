@@ -7,7 +7,8 @@
 export const FORMAT_VERSION = 1;
 export const TILE_DM = 4000;
 
-export type DataSet = 'lod2' | 'osm';
+/** lod2: Gebäude (CC BY 4.0), osm: OpenStreetMap (ODbL), trees: amtliche Einzelbäume (CC BY 4.0) */
+export type DataSet = 'lod2' | 'osm' | 'trees';
 
 /** Punkte als [x0, z0, x1, z1, …] in Dezimetern */
 export type Polyline = Int32Array;
@@ -42,8 +43,10 @@ export interface Tile {
   areas: { kind: number; rings: Polyline[] }[];
   ways: { kind: number; width: number; line: Polyline }[];
   platforms: Polyline[];
-  /** Bäume als [x, z, Größe, …] */
+  /** Bäume aus OpenStreetMap und gezeichnete als [x, z, Größe, …] */
   trees: Int32Array;
+  /** Amtliche Einzelbäume (nur trees/x{i}z{j}.bin) als [x, z, Höhe, Kronenradius, …], alles Dezimeter */
+  officialTrees: Int32Array;
   silos: { x: number; z: number; radius: number }[];
   chimneys: { x: number; z: number }[];
   trains: Polyline[];
@@ -51,7 +54,8 @@ export interface Tile {
   underpasses: { clearance: number; x: number; z: number; line: Polyline }[];
 }
 
-const SECTION = { lod2: 1, osm: 2, areas: 3, ways: 4, platforms: 5, trees: 6, silos: 7, chimneys: 8, trains: 9, underpasses: 14 } as const;
+const SECTION = { lod2: 1, osm: 2, areas: 3, ways: 4, platforms: 5, trees: 6, silos: 7, chimneys: 8, trains: 9, underpasses: 14, officialTrees: 15 } as const;
+const SETS: Record<number, DataSet> = { 1: 'lod2', 2: 'osm', 3: 'trees' };
 
 export class FormatError extends Error {}
 
@@ -131,11 +135,12 @@ export function header(view: DataView): { set: DataSet; i: number; j: number } {
   if (version !== FORMAT_VERSION) {
     throw new FormatError(`unsupported format version ${version}`);
   }
-  const set = view.getUint8(5);
-  if (set !== 1 && set !== 2) {
-    throw new FormatError(`unknown data set ${set}`);
+  const code = view.getUint8(5);
+  const set = SETS[code];
+  if (set === undefined) {
+    throw new FormatError(`unknown data set ${code}`);
   }
-  return { set: set === 1 ? 'lod2' : 'osm', i: view.getInt16(8, true), j: view.getInt16(10, true) };
+  return { set, i: view.getInt16(8, true), j: view.getInt16(10, true) };
 }
 
 function lod2Buildings(r: Reader, count: number, ox: number, oz: number): Lod2Building[] {
@@ -211,6 +216,7 @@ export function decodeTile(buffer: ArrayBuffer): Tile {
     ways: [],
     platforms: [],
     trees: new Int32Array(0),
+    officialTrees: new Int32Array(0),
     silos: [],
     chimneys: [],
     trains: [],
@@ -270,6 +276,21 @@ export function decodeTile(buffer: ArrayBuffer): Tile {
           trees[n * 3 + 2] = r.uvar();
         }
         tile.trees = trees;
+        break;
+      }
+      case SECTION.officialTrees: {
+        const trees = new Int32Array(count * 4);
+        let x = ox;
+        let z = oz;
+        for (let n = 0; n < count; n++) {
+          x += r.svar();
+          z += r.svar();
+          trees[n * 4] = x;
+          trees[n * 4 + 1] = z;
+          trees[n * 4 + 2] = r.uvar();
+          trees[n * 4 + 3] = r.uvar();
+        }
+        tile.officialTrees = trees;
         break;
       }
       case SECTION.silos:

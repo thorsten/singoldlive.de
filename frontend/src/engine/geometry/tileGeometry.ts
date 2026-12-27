@@ -4,6 +4,9 @@ import { buildGround } from './ground';
 import { MeshBuilder, rgb, type MeshData } from './meshBuilder';
 import { RoofCollector, type RoofFaces } from './roofFaces';
 import { DrapedBuilder, heightAt, terrainGrid, type Terrain } from '../terrain';
+import { sizeToTree, TREE_STRIDE } from '../trees';
+
+export { TREE_STRIDE };
 
 export interface TileGeometry {
   walls: MeshData | null;
@@ -15,7 +18,7 @@ export interface TileGeometry {
   windows: MeshData | null;
   /** Fenster, die nachts leuchten */
   litWindows: MeshData | null;
-  /** Bäume als [x, z, Größe] in Metern; gezeichnet als InstancedMesh */
+  /** Bäume als [x, z, Höhe, Kronenradius] in Metern (TREE_STRIDE je Baum); gezeichnet als InstancedMesh */
   trees: Float32Array;
   /** Höhe je Gebäude in Metern, Index wie in der Kachel; für die Auswahl per Klick */
   heights: { lod2: Float32Array; osm: Float32Array };
@@ -25,6 +28,30 @@ export interface TileGeometry {
   terrain?: MeshData | null;
   /** Versuch „Gelände“: Höhe des Bodens am Fuß jedes Baums in Metern, Reihenfolge wie trees */
   treeHeights?: Float32Array;
+}
+
+/**
+ * Alle Bäume einer Kachel als [x, z, Höhe, Kronenradius] in Metern: amtliche mit gemessener Höhe und geschätzter
+ * Krone, Bäume aus OSM und gezeichnete über ihre Größe (sizeToTree).
+ */
+export function treeList(tile: Pick<Tile, 'trees' | 'officialTrees'>): Float32Array {
+  const drawn = tile.trees.length / 3;
+  const official = tile.officialTrees.length / 4;
+  const trees = new Float32Array((drawn + official) * TREE_STRIDE);
+  for (let k = 0; k < official; k++) {
+    for (let v = 0; v < 4; v++) {
+      trees[k * TREE_STRIDE + v] = (tile.officialTrees[k * 4 + v] ?? 0) / 10;
+    }
+  }
+  for (let k = 0; k < drawn; k++) {
+    const { height, crown } = sizeToTree((tile.trees[k * 3 + 2] ?? 0) / 10);
+    const n = (official + k) * TREE_STRIDE;
+    trees[n] = (tile.trees[k * 3] ?? 0) / 10;
+    trees[n + 1] = (tile.trees[k * 3 + 1] ?? 0) / 10;
+    trees[n + 2] = height;
+    trees[n + 3] = crown;
+  }
+  return trees;
 }
 
 /** Farbe der Grundplatte (Wiese, wo keine Fläche aus OSM liegt) */
@@ -44,15 +71,12 @@ export function buildTileGeometry(tile: Tile, turned: readonly number[] = [], te
   const roofFaces = new RoofCollector();
   buildGround(tile, ground, water, steel, terrain);
   buildBuildings(tile, { walls, roofs, windows, roofFaces, terrain }, new Set(turned));
-  const trees = new Float32Array(tile.trees.length);
-  for (let k = 0; k < tile.trees.length; k++) {
-    trees[k] = (tile.trees[k] ?? 0) / 10;
-  }
+  const trees = treeList(tile);
   let extra: Pick<TileGeometry, 'terrain' | 'treeHeights'> = {};
   if (terrain !== null) {
-    const treeHeights = new Float32Array(trees.length / 3);
+    const treeHeights = new Float32Array(trees.length / TREE_STRIDE);
     for (let k = 0; k < treeHeights.length; k++) {
-      treeHeights[k] = heightAt(terrain, trees[k * 3] ?? 0, trees[k * 3 + 1] ?? 0);
+      treeHeights[k] = heightAt(terrain, trees[k * TREE_STRIDE] ?? 0, trees[k * TREE_STRIDE + 1] ?? 0);
     }
     const plate = new MeshBuilder();
     if (tile.set === 'osm') {

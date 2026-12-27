@@ -78,12 +78,12 @@ describe('startCity', () => {
     const view = fitDistance(startView(1.6), 1.6);
     const centre = tileCentre(view);
     const order = orderTiles(planTiles(manifest.tiles, centre.x, centre.z, tileRadius(view), new Set()).load, view, DESKTOP);
-    const urls = (count: number) => order.slice(0, count).flatMap((tile) => [tile.lod2, tile.osm].filter((file) => file !== undefined).map((file) => `/city/${file}`));
+    const urls = (count: number) => order.slice(0, count).flatMap((tile) => [tile.lod2, tile.osm, tile.trees].filter((file) => file !== undefined).map((file) => `/city/${file}`));
     expect(worker.tiles.map((request) => request.url)).toEqual(urls(4));
 
-    // Eine Kachel ist fertig (beide Dateien): Die fünfte rückt nach
+    // Eine Kachel ist fertig (alle ihre Dateien): Die fünfte rückt nach
     const first = order[0];
-    const parts = [first?.lod2, first?.osm].filter((file) => file !== undefined).length;
+    const parts = [first?.lod2, first?.osm, first?.trees].filter((file) => file !== undefined).length;
     for (let k = 0; k < parts; k++) {
       worker.answer();
     }

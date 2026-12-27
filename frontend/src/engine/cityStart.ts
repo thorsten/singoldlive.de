@@ -145,7 +145,7 @@ export function startCity(options: CityStartOptions): CityStart {
         for (const tile of refill(queue, running, options.parallel ?? PARALLEL)) {
           queue.shift();
           running += 1;
-          const parts = [tile.lod2, tile.osm].filter((file): file is string => file !== undefined);
+          const parts = [tile.lod2, tile.osm, tile.trees].filter((file): file is string => file !== undefined);
           void Promise.all(parts.map((file) => loader.prefetch(`${base}/${file}`))).then(() => {
             running -= 1;
             next();
