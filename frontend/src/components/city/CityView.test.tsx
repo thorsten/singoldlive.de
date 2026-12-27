@@ -393,6 +393,7 @@ const images = vi.hoisted(() => ({ created: [] as { src: string; fetchPriority: 
 describe('CityView start still', () => {
   const still = (container: HTMLElement) => container.querySelector('[data-start-still]');
   const drawImage = vi.fn();
+  let clock: ReturnType<typeof vi.spyOn> | undefined;
   const dispatch = (container: HTMLElement, name: string, detail?: unknown) =>
     act(() => {
       container.querySelector('canvas')?.dispatchEvent(new CustomEvent(name, { detail }));
@@ -409,6 +410,10 @@ describe('CityView start still', () => {
     images.created.length = 0;
     withWebGl();
     drawImage.mockClear();
+    // Die vier Sekunden des Standbilds zählen ab dem Start der Seite (performance.now). In einem langsamen Lauf
+    // (Docker mit Coverage) ist die Datei bis hierher schon länger unterwegs, und das Standbild ging sofort
+    // (27.12.2026: „fading“ statt „shown“ und „loading“). Die Uhr steht deshalb am Anfang.
+    clock = vi.spyOn(performance, 'now').mockReturnValue(0);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as unknown as RenderingContext);
     vi.stubGlobal(
       'Image',
@@ -427,6 +432,7 @@ describe('CityView start still', () => {
     );
   });
   afterEach(() => {
+    clock?.mockRestore();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
