@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Eine Stufe von make check nur laufen lassen, wenn sich ihre Eingaben seit dem letzten bestandenen Lauf geändert haben.
+#
+#   bin/check-stage <Name> "<Pfade>" <Befehl …>
+#
+# Der Stempel var/check-stamps/<Name> hält den Hash aller Dateien unter den Pfaden, so wie sie im Arbeitsbaum liegen
+# (auch ungespeicherte Änderungen und neue Dateien, ohne das, was .gitignore ausnimmt), dazu CHECK_KEY: alles, was den
+# Lauf sonst noch bestimmt (mit oder ohne Docker, Test-DB, Zahl der Lighthouse-Läufe, Rohdaten).
+# CHECK_FORCE=1 (make check FORCE=1) lässt jede Stufe laufen. Die CI kennt keine Stempel und prüft immer alles.
+set -euo pipefail
+
+name=$1
+paths=$2
+shift 2
+
+cd "$(git rev-parse --show-toplevel)"
+stamp="var/check-stamps/$name"
+
+fingerprint() {
+  local index
+  index=$(mktemp)
+  # Kopie des Index, damit git add den echten nicht anfasst
+  cp "$(git rev-parse --git-path index)" "$index"
+  # Jeden Pfad einzeln: Ein Pfad, den es nicht gibt, ließe git add sonst für alle abbrechen
+  # shellcheck disable=SC2086
+  {
+    for path in $paths; do
+      GIT_INDEX_FILE="$index" git add -A -- "$path" 2>/dev/null || true
+    done
+    GIT_INDEX_FILE="$index" git ls-files -s -- $paths
+    echo "key: ${CHECK_KEY:-}"
+  } | git hash-object --stdin
+  unlink "$index"
+}
+
+before=$(fingerprint)
+if [ -z "${CHECK_FORCE:-}" ] && [ "$(cat "$stamp" 2>/dev/null || true)" = "$before" ]; then
+  echo "✓ $name: Eingaben unverändert seit dem letzten bestandenen Lauf, übersprungen (alles prüfen: make check FORCE=1)"
+  exit 0
+fi
+
+# Ein alter Stempel gilt nicht mehr, sobald die Stufe neu läuft
+mkdir -p var/check-stamps
+: > "$stamp"
+echo "→ $name"
+"$@"
+
+# Hat sich während des Laufs etwas geändert, gilt der Lauf nicht für den neuen Stand
+if [ "$(fingerprint)" = "$before" ]; then
+  echo "$before" > "$stamp"
+fi

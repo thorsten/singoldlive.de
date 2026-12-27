@@ -1620,3 +1620,31 @@ Seite; am Telefon verdeckte es fast die ganze Stadt. Die langen Texte sind auf d
 - **Quellen in den Karten** geprüft: Züge und Wetter (`PlaceCard`, Quelle aus `/api/live`), Radar (`RadarMap`), Solar
   (`RoofsCard`, Hauskarte), Ladesäulen (`ChargingCard`, `ChargingOverview`), Busse (`BusStopCard`). Nichts fehlte.
 - **Lighthouse** misst `/ueber` mit (`frontend/lighthouserc.json`, `.github/workflows/ci.yml`).
+
+## `make check` prüft nur, was sich geändert hat (27.12.2026)
+
+Gemessen ohne Docker (Sandbox, 5 Kerne): Mago 1,6 s, PHPUnit mit Coverage 8,5 s, `tsc` 0,8 s, Vitest mit Coverage
+31,9 s, pytest der Stadtdaten mit Rohdaten 7 min 14 s, Playwright 14,6 min (157 Tests, SwiftShader), die Zeitprüfung des
+Starts 23,5 s. In Docker auf dem Rechner des Betreibers sind die Zeiten andere; das Verhältnis zeigt, wo die Zeit liegt.
+
+- **Stufen mit Stempel.** `make check` hat vier Stufen: `backend` (Mago, Migrationen, PHPUnit), `frontend` (`tsc`,
+  Vitest), `city` (pytest) und `browser` (Build, Playwright, Lighthouse). `bin/check-stage` bildet je Stufe einen Hash
+  über ihre Eingabedateien, so wie sie im Arbeitsbaum liegen, und schreibt ihn nach bestandenem Lauf nach
+  `var/check-stamps/<Stufe>`. Stimmt der Hash beim nächsten Lauf, entfällt die Stufe. Ein Commit nur an der Doku prüft
+  nichts noch einmal, einer nur am Backend weder Vitest noch Playwright. Geprüft wird weiterhin jeder Stand, nur nicht
+  zweimal; die CI kennt keine Stempel und prüft immer alles. `make check FORCE=1` prüft lokal alles.
+- **Eingaben je Stufe** stehen im `Makefile` (`IN_BACKEND`, `IN_FRONTEND`, `IN_CITY`), bewusst großzügig: PHPUnit liest
+  `frontend/e2e/fixtures` und `public`, Vitest und pytest lesen `public/city`, der Testserver von Playwright liefert
+  `public` aus. `Makefile`, `compose.yaml` und `docker/` gehören zu jeder Stufe. Liest ein neuer Test eine Datei
+  außerhalb dieser Pfade, gehört der Pfad dort dazu.
+- **Was nicht im Hash steckt:** Dateien, die `.gitignore` ausnimmt (`vendor`, `node_modules`, `.env.test.local`,
+  `data/raw`). Dafür gehen in den Hash ein: mit oder ohne Docker (`LOCAL`), SQLite statt MariaDB, die Zahl der
+  Lighthouse-Läufe (`LH_RUNS`) und für `city` die Liste der Rohdaten (`ls -lR data/raw`). Ein Lauf ohne Docker gilt
+  also nicht für einen mit Docker. Pakete hängen an den Lock-Dateien, und die sind Eingaben.
+- **Vitest ohne jsdom, wo kein DOM gebraucht wird.** jsdom aufzubauen kostete 48 % der Laufzeit von Vitest. Jetzt
+  laufen nur `*.test.tsx` von selbst in jsdom; `*.test.ts` laufen in node, und die acht davon, die das DOM brauchen,
+  verlangen es in der ersten Zeile (`// @vitest-environment jsdom`). `src/test/setup.ts` lädt testing-library und die
+  Ersatzteile für jsdom (`setup.dom.ts`) nur mit DOM. Vitest mit Coverage: 31,9 s vorher, etwa 22 s nachher, dieselben
+  906 Tests.
+- **Nicht gemacht:** Stufen parallel, ein laufender Container statt `docker compose run` je Befehl, weniger Größen in
+  `e2e/signs.spec.ts`. Vorher messen, wie sich die Zeit im Browser-Teil verteilt (`time make check-browser` in Docker).

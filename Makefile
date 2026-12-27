@@ -179,9 +179,26 @@ check-browser: ## Vite-Build einmal, darauf Playwright, die Zeitprüfung des Sta
 	$(NODE) npm run e2e:start
 	$(NODE) npx lhci autorun --collect.numberOfRuns=$(LH_RUNS)
 
+# Jede Stufe läuft nur, wenn sich ihre Eingaben seit ihrem letzten bestandenen Lauf geändert haben (bin/check-stage,
+# Stempel in var/check-stamps): Ein Commit nur an der Doku prüft nichts noch einmal, einer nur am Backend kein Playwright.
+# Eine Stufe nennt alles, was ihre Tests lesen, auch über die Grenzen hinweg: PHPUnit liest frontend/e2e/fixtures und
+# public, Vitest und pytest lesen public/city. FORCE=1 prüft alles; die CI kennt keine Stempel und prüft immer alles.
+IN_ALL      = Makefile bin/check-stage compose.yaml docker
+IN_BACKEND  = $(IN_ALL) bin config src tests templates public frontend/e2e/fixtures composer.json composer.lock symfony.lock \
+              phpunit.dist.xml mago.toml .env .env.dev .env.test
+IN_FRONTEND = $(IN_ALL) frontend public
+IN_CITY     = $(IN_ALL) scripts public/city frontend/src/engine/city-digest.json
+# Was den Lauf außer den Dateien bestimmt: ohne Docker (Ersatzchecks), Test-DB, Lighthouse-Läufe, Rohdaten der Stadt
+KEY         = local=$(LOCAL) sqlite=$(SQLITE_TEST)
+STAGE       = CHECK_FORCE=$(FORCE) bin/check-stage
+
 # Merkt sich nach Erfolg den geprüften Stand (Tree von HEAD) in var/check-passed; der Hook pre-push überspringt
 # make check, wenn genau dieser Stand gepusht wird. Nur bei sauberem Arbeitsbaum und nicht mit LOCAL=1 (Ersatzchecks).
-check: deps lint fmt-check analyze migrations-check coverage typecheck npm-coverage city-test check-browser ## Alles prüfen, was auch die CI prüft (Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
+check: deps ## Alles prüfen, was auch die CI prüft, je Stufe nur bei geänderten Eingaben (FORCE=1: alles; Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
+	@CHECK_KEY='$(KEY)' $(STAGE) backend '$(IN_BACKEND)' $(MAKE) --no-print-directory lint fmt-check analyze migrations-check coverage
+	@CHECK_KEY='$(KEY)' $(STAGE) frontend '$(IN_FRONTEND)' $(MAKE) --no-print-directory typecheck npm-coverage
+	@CHECK_KEY="$(KEY) raw=$$(ls -lRL data/raw 2>/dev/null | git hash-object --stdin)" $(STAGE) city '$(IN_CITY)' $(MAKE) --no-print-directory city-test
+	@CHECK_KEY='$(KEY) lighthouse=$(LH_RUNS)' $(STAGE) browser '$(IN_FRONTEND)' $(MAKE) --no-print-directory check-browser
 ifndef LOCAL
 	@mkdir -p var; if [ -z "$$(git status --porcelain)" ]; then git rev-parse 'HEAD^{tree}' > var/check-passed; echo "✓ make check: Stand gemerkt, der nächste Push dieses Stands prüft nicht noch einmal"; else rm -f var/check-passed; echo "✓ make check (Arbeitsbaum nicht sauber: Stand nicht gemerkt)"; fi
 endif
