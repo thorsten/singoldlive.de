@@ -32,6 +32,11 @@ export function Sources() {
         <a href="https://www.geodaten.bayern.de">www.geodaten.bayern.de</a>, CC BY 4.0, bearbeitet (das Gelände zwischen den
         Häusern ist daraus berechnet). Adressen, die nur OpenStreetMap kennt, nennt die Hauskarte mit dieser Quelle.
       </li>
+      <li>
+        Bäume: Bayerische Vermessungsverwaltung – <a href="https://www.geodaten.bayern.de">www.geodaten.bayern.de</a>,{' '}
+        <a href={CC_BY}>CC BY 4.0</a>, bearbeitet. Bearbeitet heißt: Standort und Höhe übernommen, Bäume mitten in einem
+        Gebäude weggelassen, die Krone aus der Höhe geschätzt.
+      </li>
     </ul>
   );
 }

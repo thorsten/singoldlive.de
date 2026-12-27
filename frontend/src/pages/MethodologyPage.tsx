@@ -27,21 +27,21 @@ export function MethodologyPage() {
         <tbody>
           <tr>
             <td className="font-bold">Gemessen</td>
-            <td>Gebäudehöhen, Dachformen und die Bodenhöhe an jedem Gebäude (amtlich), Zugzeiten, Status der Ladesäulen, Niederschlag im Regenradar bis zum jüngsten Bild</td>
+            <td>Gebäudehöhen, Dachformen und die Bodenhöhe an jedem Gebäude (amtlich), Standort und Höhe der Bäume ab etwa 5,5 m (amtlich), Zugzeiten, Status der Ladesäulen, Niederschlag im Regenradar bis zum jüngsten Bild</td>
           </tr>
           <tr>
             <td className="font-bold">Geschätzt</td>
             <td>
               Solarleistung (aus den Anlagen im Marktstammdatenregister und dem Wetter), Wetter (Modellwerte, keine Messstation),
               Höhe und Dach der Häuser ohne amtliches Modell (aus OpenStreetMap), die Vorhersage des Regenradars (gerechnet), das
-              Gelände zwischen den Gebäuden (berechnet, siehe unten)
+              Gelände zwischen den Gebäuden (berechnet, siehe unten), die Breite der Baumkronen (aus der Höhe)
             </td>
           </tr>
           <tr>
             <td className="font-bold">Gezeichnet</td>
             <td>
-              Farben, Fenster, Lage und Zahl der Solarmodule (etwa ein Modul je 400 W einer Anlage, so viele auf die Dächer passen), die
-              meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos, selbst gesetzte Module und ein selbst gedrehtes
+              Farben, Fenster, Lage und Zahl der Solarmodule (etwa ein Modul je 400 W einer Anlage, so viele auf die Dächer passen), Form
+              und Farbe der Bäume, wenige Bäume im Wald ohne amtliche Messung, Fahrt der Züge außerhalb des Halts, Menschen, Autos, selbst gesetzte Module und ein selbst gedrehtes
               Dach auf „Mein Haus“, Zahl und Lage der Wolken, Regentropfen und Schneeflocken, Regenschleier am Stadtrand, Mast und
               Schild der Bushaltestellen
             </td>
@@ -265,6 +265,22 @@ export function MethodologyPage() {
         waagerecht. Wo der Boden auf zehn Zentimeter eben ist, ist er zu größeren Flächen zusammengefasst; dort weicht er
         höchstens 20 Zentimeter vom Raster ab. Züge, Bahnsteige, Ladesäulen, Schilder, „Mein Haus“ und Wege stehen auf
         diesem Boden.
+      </p>
+
+      <h2 id="baeume">Bäume</h2>
+      <p>
+        Standort und Höhe der Bäume stammen aus den Einzelbäumen der Bayerischen Vermessungsverwaltung (CC BY 4.0,
+        bearbeitet), auch im Wald. Jeder Baum ist so hoch gezeichnet, wie er gemessen ist: Stamm und Krone ergeben zusammen
+        die gemessene Höhe, der Fuß steht auf dem Gelände. Die Breite der Krone ist geschätzt, als Radius 0,2 mal die Höhe
+        plus 0,8 Meter, höchstens 6 Meter. Steht ein Haus näher, ist die Krone schmaler, damit sie das Haus nicht
+        durchdringt. Liegt der Punkt eines Baums mitten in einem Gebäude, fehlt der Baum. Form (rund, schlank oder breit)
+        und Farbe sind gezeichnet und sagen nichts über die Baumart; Laub- und Nadelbäume unterscheiden die Daten nicht.
+      </p>
+      <p>
+        Das Amt erkennt Bäume erst ab etwa 5,5 Metern Höhe, kleinere fehlen. Neu gepflanzte und gefällte Bäume können
+        abweichen, bis das Amt seine Daten erneuert. Einen einzelnen Baum aus OpenStreetMap zeigt die Seite nur, wo das Amt
+        im Umkreis von fünf Metern keinen kennt; er hat eine feste Größe. In den wenigen Wald- und Gebüschflächen ohne
+        einen einzigen amtlichen Baum sind Bäume gezeichnet. In Gärten und an Straßen ist nichts dazuerfunden.
       </p>
 
       <h2>Wege zu Fuß und mit dem Rad</h2>

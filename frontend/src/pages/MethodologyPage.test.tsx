@@ -12,6 +12,16 @@ describe('MethodologyPage', () => {
     expect(text).toContain('Lücke: Die eigenen Haltepunkte des AktiVVo');
   });
 
+  it('says what of the trees is measured, estimated and drawn', () => {
+    render(<MethodologyPage />);
+    expect(screen.getByRole('heading', { name: 'Bäume' })).toHaveAttribute('id', 'baeume');
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('Standort und Höhe der Bäume ab etwa 5,5 m (amtlich)');
+    expect(text).toContain('die Breite der Baumkronen (aus der Höhe)');
+    expect(text).toContain('Form und Farbe der Bäume');
+    expect(text).toContain('Neu gepflanzte und gefällte Bäume können abweichen');
+  });
+
   it('keeps the heading of the sources and sends to the one full list on /ueber', () => {
     render(<MethodologyPage />);
     expect(screen.getByRole('heading', { name: 'Quellen und Lizenzen' })).toBeInTheDocument();

@@ -32,6 +32,7 @@ describe('AboutPage', () => {
       'Radardaten: Deutscher Wetterdienst, bearbeitet, CC BY 4.0, über Bright Sky. Bearbeitet heißt: auf den Ausschnitt um Schwabmünchen gekürzt und in sieben Stufen eingeteilt.',
       'Karte: © OpenStreetMap-Mitwirkende, ODbL. Die daraus erzeugten Kartendateien stehen ebenfalls unter der ODbL.',
       'Gebäude, Adressen und Bodenhöhen: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet (das Gelände zwischen den Häusern ist daraus berechnet). Adressen, die nur OpenStreetMap kennt, nennt die Hauskarte mit dieser Quelle.',
+      'Bäume: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet. Bearbeitet heißt: Standort und Höhe übernommen, Bäume mitten in einem Gebäude weggelassen, die Krone aus der Höhe geschätzt.',
     ]);
     const links = [...(list?.querySelectorAll('a') ?? [])].map((link) => [link.textContent, link.getAttribute('href')]);
     expect(links).toEqual([
@@ -42,6 +43,8 @@ describe('AboutPage', () => {
       ['Bright Sky', 'https://brightsky.dev'],
       ['© OpenStreetMap-Mitwirkende', 'https://www.openstreetmap.org/copyright'],
       ['www.geodaten.bayern.de', 'https://www.geodaten.bayern.de'],
+      ['www.geodaten.bayern.de', 'https://www.geodaten.bayern.de'],
+      ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/deed.de'],
     ]);
   });
 
