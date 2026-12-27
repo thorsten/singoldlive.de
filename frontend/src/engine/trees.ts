@@ -87,3 +87,38 @@ export function placeTree(x: number, z: number, foot: number, height: number, cr
 export function sizeToTree(size: number): { height: number; crown: number } {
   return { height: size * 2.95, crown: size };
 }
+
+/** Matrizen aller Bäume einer Kachel, je 16 Werte (Spalten zuerst, wie three.js), für Kronen und Stämme */
+export interface TreeInstances {
+  crowns: Float32Array;
+  trunks: Float32Array;
+}
+
+/** Eine Matrix wie Matrix4.compose aus Lage, Drehung um die Hochachse (Bogenmaß) und Maßstab, ab Stelle offset */
+function composeTurned(out: Float32Array, offset: number, place: Placement, angle: number): void {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  const [px, py, pz] = place.position;
+  const [sx, sy, sz] = place.scale;
+  out.set([c * sx, 0, -s * sx, 0, 0, sy, 0, 0, s * sz, 0, c * sz, 0, px, py, pz, 1], offset);
+}
+
+/**
+ * Lage aller Kronen und Stämme aus [x, z, Höhe, Kronenradius] (TREE_STRIDE je Baum) und der Höhe des Bodens am Fuß.
+ * Rechnet der Worker (geometry/tileGeometry.ts), damit der Hauptthread beim Start nur noch kopiert; Baum k ist um k
+ * Bogenmaß gedreht, die Form folgt der Lage (crownForm).
+ */
+export function treeInstances(trees: Float32Array, feet: Float32Array | undefined): TreeInstances {
+  const count = trees.length / TREE_STRIDE;
+  const crowns = new Float32Array(count * 16);
+  const trunks = new Float32Array(count * 16);
+  for (let k = 0; k < count; k++) {
+    const x = trees[k * TREE_STRIDE] ?? 0;
+    const z = trees[k * TREE_STRIDE + 1] ?? 0;
+    const form = crownForm(Math.round(x * 10), Math.round(z * 10));
+    const place = placeTree(x, z, feet?.[k] ?? 0, trees[k * TREE_STRIDE + 2] ?? 1, trees[k * TREE_STRIDE + 3] ?? 1, form);
+    composeTurned(crowns, k * 16, place.crown, k);
+    composeTurned(trunks, k * 16, place.trunk, k);
+  }
+  return { crowns, trunks };
+}

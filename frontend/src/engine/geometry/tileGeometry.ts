@@ -4,7 +4,7 @@ import { buildGround } from './ground';
 import { MeshBuilder, rgb, type MeshData } from './meshBuilder';
 import { RoofCollector, type RoofFaces } from './roofFaces';
 import { DrapedBuilder, heightAt, terrainGrid, type Terrain } from '../terrain';
-import { sizeToTree, TREE_STRIDE } from '../trees';
+import { sizeToTree, TREE_STRIDE, treeInstances, type TreeInstances } from '../trees';
 
 export { TREE_STRIDE };
 
@@ -28,6 +28,8 @@ export interface TileGeometry {
   terrain?: MeshData | null;
   /** Versuch „Gelände“: Höhe des Bodens am Fuß jedes Baums in Metern, Reihenfolge wie trees */
   treeHeights?: Float32Array;
+  /** Matrizen der Kronen und Stämme, im Worker vorgerechnet (engine/trees.ts) */
+  treeInstances: TreeInstances;
 }
 
 /**
@@ -96,6 +98,7 @@ export function buildTileGeometry(tile: Tile, turned: readonly number[] = [], te
     windows: windows.dark.build(),
     litWindows: windows.lit.build(),
     trees,
+    treeInstances: treeInstances(trees, extra.treeHeights),
     roofFaces: roofFaces.build(),
     heights: {
       lod2: Float32Array.from(tile.lod2, (building) => building.height / 10),

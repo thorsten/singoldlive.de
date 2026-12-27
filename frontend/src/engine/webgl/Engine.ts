@@ -15,8 +15,8 @@ import {
   Group,
   HemisphereLight,
   CylinderGeometry,
+  InstancedBufferAttribute,
   InstancedMesh,
-  Matrix4,
   Mesh,
   MOUSE,
   MeshStandardMaterial,
@@ -24,7 +24,6 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
-  Quaternion,
   Raycaster,
   Scene,
   Sphere,
@@ -38,7 +37,7 @@ import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer
 import { BOUNDS, LIMITS, applyKey, cameraLift, cameraPosition, clampView, coveredShare, fitDistance, flight, focusAlongView, framedView, houseView, keyCommand, onGround, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type Insets, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
-import { crownForm, placeTree, TREE_STRIDE } from '../trees';
+import { TREE_STRIDE } from '../trees';
 import { coarseCrown, fineCrown } from '../crowns';
 import { decodeTile } from '../decode';
 import { pickBuilding } from '../pick';
@@ -106,6 +105,7 @@ const LAT = 48.1785;
 const LON = 10.7625;
 /** Grüntöne der Kronen, reihum je Baum (gezeichnet, keine Baumart) */
 const GREENS = ['#5E9A46', '#6FA84F', '#4F8B45', '#7DB05A', '#8AA84A'].map((hex) => new Color(hex));
+const GREEN_RGB = GREENS.map((color) => [color.r, color.g, color.b]);
 
 /** Name des Renderers, ungefiltert, wenn der Browser ihn nennt (Chromium tut es ohne Erweiterung nicht) */
 function rendererName(renderer: WebGLRenderer): string {
@@ -125,7 +125,7 @@ interface LoadedTile {
   crowns: InstancedMesh[];
   coarseCrowns: InstancedMesh[];
   /** Bäume je Datei der Kachel, für die feinen Kronen, sobald die Kachel nah ist */
-  treeSets: { trees: Float32Array; feet: Float32Array | undefined }[];
+  treeSets: { trees: Float32Array; instances: TileGeometry['treeInstances'] }[];
   /** Feine Kronen und Stämme sind gebaut */
   nearTrees: boolean;
   /** Grobe Kronen sind gebaut */
@@ -1706,7 +1706,7 @@ export class Engine {
    * Kronen. Die andere Art baut showWindows erst, wenn die Kachel die Grenze (detailDistance) überschreitet.
    */
   private addTrees(target: LoadedTile, geometry: TileGeometry): void {
-    const set = { trees: geometry.trees, feet: geometry.treeHeights };
+    const set = { trees: geometry.trees, instances: geometry.treeInstances };
     target.treeSets.push(set);
     const { x, y, z } = this.camera.position;
     const near = withinReach(target.bounds, x, y, z, QUALITY[this.governor.level].detailDistance);
@@ -1745,34 +1745,24 @@ export class Engine {
     }
   }
 
-  /** Ein InstancedMesh für alle Bäume einer Datei: Krone oder Stamm, Spitze genau bei der Höhe aus den Daten (engine/trees.ts) */
+  /** Ein InstancedMesh für alle Bäume einer Datei: Krone oder Stamm; die Matrizen hat der Worker gerechnet (engine/trees.ts) */
   private treeMesh(set: LoadedTile['treeSets'][number], geometry: BufferGeometry, material: MeshStandardMaterial, part: 'crown' | 'trunk'): InstancedMesh {
     const count = set.trees.length / TREE_STRIDE;
     const mesh = new InstancedMesh(geometry, material, count);
-    const matrix = new Matrix4();
-    const rotation = new Quaternion();
-    const position = new Vector3();
-    const scale = new Vector3();
-    const up = new Vector3(0, 1, 0);
-    for (let k = 0; k < count; k++) {
-      const x = set.trees[k * TREE_STRIDE] ?? 0;
-      const z = set.trees[k * TREE_STRIDE + 1] ?? 0;
-      // Fuß des Baums auf dem Boden (mit Gelände)
-      const foot = set.feet?.[k] ?? 0;
-      const form = crownForm(Math.round(x * 10), Math.round(z * 10));
-      const place = placeTree(x, z, foot, set.trees[k * TREE_STRIDE + 2] ?? 1, set.trees[k * TREE_STRIDE + 3] ?? 1, form)[part];
-      rotation.setFromAxisAngle(up, k);
-      mesh.setMatrixAt(k, matrix.compose(position.set(...place.position), rotation, scale.set(...place.scale)));
-      if (part === 'crown') {
-        mesh.setColorAt(k, GREENS[k % GREENS.length] as Color);
-      }
-    }
+    mesh.instanceMatrix.array.set(part === 'crown' ? set.instances.crowns : set.instances.trunks);
+    mesh.instanceMatrix.needsUpdate = true;
     if (part === 'crown') {
+      const colors = new Float32Array(count * 3);
+      for (let k = 0; k < count; k++) {
+        colors.set(GREEN_RGB[k % GREEN_RGB.length] as number[], k * 3);
+      }
+      mesh.instanceColor = new InstancedBufferAttribute(colors, 3);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
     }
     return mesh;
   }
+
 
 
   private paint(tile: LoadedTile): void {

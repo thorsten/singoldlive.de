@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { coarseCrown, fineCrown } from './crowns';
 import { decodeTile } from './decode';
 import { buildTileGeometry, treeList } from './geometry/tileGeometry';
-import { CROWN_BOTTOM_SHARE, CROWN_DETAIL, crownForm, placeTree, sizeToTree, TREE_STRIDE, treeShape, type CrownForm, type Placement } from './trees';
+import { CROWN_BOTTOM_SHARE, CROWN_DETAIL, crownForm, placeTree, sizeToTree, TREE_STRIDE, treeInstances, treeShape, type CrownForm, type Placement } from './trees';
 
 const CITY = join(__dirname, '..', '..', '..', 'public', 'city');
 const FORMS: CrownForm[] = [0, 1, 2];
@@ -127,5 +127,42 @@ describe('crowns', () => {
 
   it('keeps the coarse crown cheap', () => {
     expect(coarseCrown().getAttribute('position').count).toBeLessThan(fineCrown().getAttribute('position').count / 3);
+  });
+});
+
+describe('treeInstances', () => {
+  it('computes the same matrices as Matrix4.compose with the turn about the vertical axis', () => {
+    const trees = Float32Array.from([10, -20, 17.3, 4.2, -5.5, 3.25, 8, 2.1, 0, 0, 30, 6]);
+    const feet = Float32Array.from([2, -1.5, 0.25]);
+    const { crowns, trunks } = treeInstances(trees, feet);
+    for (let k = 0; k < 3; k++) {
+      const x = trees[k * 4] ?? 0;
+      const z = trees[k * 4 + 1] ?? 0;
+      const place = placeTree(x, z, feet[k] ?? 0, trees[k * 4 + 2] ?? 0, trees[k * 4 + 3] ?? 0, crownForm(Math.round(x * 10), Math.round(z * 10)));
+      const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), k);
+      for (const [array, part] of [
+        [crowns, place.crown],
+        [trunks, place.trunk],
+      ] as const) {
+        const expected = new Matrix4().compose(new Vector3(...part.position), turn, new Vector3(...part.scale)).elements;
+        expected.forEach((value, n) => expect(array[k * 16 + n]).toBeCloseTo(value, 4));
+      }
+    }
+  });
+
+  it('puts the top of every crown of a real tile at the height of the file', () => {
+    const bytes = readFileSync(join(CITY, 'trees', 'x-1z-1.bin'));
+    const tile = decodeTile(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    const geometry = buildTileGeometry(tile);
+    const crown = new IcosahedronGeometry(1, CROWN_DETAIL).getAttribute('position') as BufferAttribute;
+    const point = new Vector3();
+    for (let k = 0; k < tile.officialTrees.length / 4; k++) {
+      const matrix = new Matrix4().fromArray(geometry.treeInstances.crowns, k * 16);
+      let top = -Infinity;
+      for (let n = 0; n < crown.count; n++) {
+        top = Math.max(top, point.fromBufferAttribute(crown, n).applyMatrix4(matrix).y);
+      }
+      expect(top).toBeCloseTo((tile.officialTrees[k * 4 + 2] ?? 0) / 10, 3);
+    }
   });
 });

@@ -46,6 +46,8 @@ export function transferables(geometry: TileGeometry): ArrayBuffer[] {
   const faces = geometry.roofFaces;
   const buffers: ArrayBufferLike[] = [
     geometry.trees.buffer,
+    geometry.treeInstances.crowns.buffer,
+    geometry.treeInstances.trunks.buffer,
     geometry.heights.lod2.buffer,
     geometry.heights.osm.buffer,
     faces.tags.buffer,
