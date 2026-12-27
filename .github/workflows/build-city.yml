@@ -78,6 +78,19 @@ jobs:
           count=$(find data/raw/dgm1 -name '*.tif' | wc -l)
           echo "DGM_SOURCE=${count} Kacheln dgm1/ vom Branch daten-lod2" >> "$GITHUB_ENV"
 
+      # Einzelbäume der Bayerischen Vermessungsverwaltung, zugeschnitten mit `make trees-crop`; fehlen sie auf daten-lod2,
+      # werden die Bäume wie bisher gezeichnet, und der Pull Request sagt das
+      - name: Single trees from daten-lod2
+        run: |
+          if git cat-file -e FETCH_HEAD:baeume/schwabmuenchen-baeume.gpkg 2>/dev/null; then
+            mkdir -p data/raw/baeume
+            git cat-file blob FETCH_HEAD:baeume/schwabmuenchen-baeume.gpkg > data/raw/baeume/schwabmuenchen-baeume.gpkg
+            sha256sum data/raw/baeume/schwabmuenchen-baeume.gpkg
+            echo "TREES_SOURCE=baeume/schwabmuenchen-baeume.gpkg vom Branch daten-lod2" >> "$GITHUB_ENV"
+          else
+            echo "TREES_SOURCE=fehlt, Bäume gezeichnet wie bisher (keine Kacheln trees/)" >> "$GITHUB_ENV"
+          fi
+
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -93,8 +106,12 @@ jobs:
           if [ -f data/raw/avv/GTFS_AVV.zip ]; then gtfs=(--gtfs data/raw/avv/GTFS_AVV.zip --report var/stops-report.md); fi
           dgm=()
           if compgen -G 'data/raw/dgm1/*.tif' > /dev/null; then dgm=(--dgm data/raw/dgm1); fi
+          trees=()
+          if [ -f data/raw/baeume/schwabmuenchen-baeume.gpkg ]; then
+            trees=(--trees data/raw/baeume/schwabmuenchen-baeume.gpkg --trees-report var/trees-report.md)
+          fi
           python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip \
-            --out public/city "${gtfs[@]}" "${dgm[@]}" > var/city-build.json
+            --out public/city "${gtfs[@]}" "${dgm[@]}" "${trees[@]}" > var/city-build.json
           cat var/city-build.json
           # Prüfsummen für den Decoder im Frontend (frontend/src/engine/decode.test.ts)
           python -m scripts.city.digest public/city frontend/src/engine/city-digest.json
@@ -135,6 +152,7 @@ jobs:
             echo "- OSM: ${OSM_SOURCE}"
             echo "- Fahrplan des AVV: ${GTFS_SOURCE}"
             echo "- Geländemodell DGM1: ${DGM_SOURCE}"
+            echo "- Einzelbäume: ${TREES_SOURCE}"
             echo "- Tests: ${TEST_OUTCOME}"
             echo
             echo '<details><summary>Zählwerte und Größen</summary>'
@@ -144,6 +162,13 @@ jobs:
             echo '```'
             echo '</details>'
             echo
+            if [ -f var/trees-report.md ]; then
+              echo '<details><summary>Prüfbericht Einzelbäume</summary>'
+              echo
+              cat var/trees-report.md
+              echo '</details>'
+              echo
+            fi
             if [ -f var/stops-report.md ]; then
               echo '<details><summary>Prüfbericht Bushaltestellen</summary>'
               echo
