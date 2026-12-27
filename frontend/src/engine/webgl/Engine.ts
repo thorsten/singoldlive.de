@@ -1360,6 +1360,14 @@ export class Engine {
       this.showWindows();
       this.updateSolar(time);
     }
+    // Für Tests: "1", wenn die Kamera steht und keine Kachel lädt oder aufs Einfügen wartet; "turning", wenn nur noch
+    // die Steuerung Bewegung meldet (Nachlauf nach dem Ziehen); sonst "0" (Flug, Kacheln unterwegs). Ersetzt in e2e/
+    // feste Wartezeiten (support.ts, atRest). Züge, Autos, Wetter und die Figur der Route bewegen sich weiter.
+    const busy = this.flightState !== null || this.loading.size > 0 || this.inserts.length > 0;
+    const rest = busy ? '0' : turning ? 'turning' : '1';
+    if (this.canvas.dataset['rest'] !== rest) {
+      this.canvas.dataset['rest'] = rest;
+    }
     if (time - this.lastSigns >= 100) {
       this.lastSigns = time;
       this.updateSigns();
