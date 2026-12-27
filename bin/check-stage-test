@@ -1,0 +1,301 @@
+#!/usr/bin/env bash
+# Test für bin/check-stage, das Ziel check im Makefile und den Hook .githooks/pre-push: „Niemand prüft denselben Stand
+# zweimal“ (data/raw/tempo/AUFTRAG.md, Nachtrag). Läuft in make check (Stufe hooks) und in der CI.
+#
+# Baut in einem temporären Ordner ein kleines Repository mit dem echten Makefile, dem echten bin/check-stage und dem
+# echten Hook. PHP, Node und Docker sind durch „true“ ersetzt (make -e): Jede Stufe besteht sofort, geprüft wird nur,
+# welche Stufe wann läuft. Ein Push ist immer git push --dry-run gegen ein leeres Repository daneben.
+set -euo pipefail
+
+source_root=$(cd "$(dirname "$0")/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+failures=0
+count=0
+
+# Weder Hooks noch Einstellungen des Rechners, und nichts aus einem umgebenden make oder git (der Test läuft auch aus
+# make check und aus dem Hook heraus)
+unset MAKEFLAGS MAKELEVEL MFLAGS MAKEOVERRIDES GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE CHECK_KEY CHECK_FORCE CHECK_REV CHECK_MODE LOCAL FORCE
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+# Umgebung schlägt Makefile: PHP, PHP_TEST, NODE und DC sind „true“
+export MAKEFLAGS=-e PHP=true PHP_TEST=true NODE=true DC=true
+
+ok() {
+  count=$((count + 1))
+  echo "  ✓ $1"
+}
+
+fail() {
+  count=$((count + 1))
+  failures=$((failures + 1))
+  echo "  ✖ $1"
+  echo "$2" | sed 's/^/      /'
+}
+
+# Stufen, die in der Ausgabe gelaufen sind, in fester Reihenfolge und mit Leerzeichen getrennt
+ran() {
+  local list=""
+  for stage in hooks backend frontend city browser; do
+    if printf '%s\n' "$1" | grep -q "^→ $stage "; then
+      list="$list $stage"
+    fi
+  done
+  echo "${list# }"
+}
+
+expect_ran() {
+  local what=$1 wanted=$2 output=$3
+  if [ "$(ran "$output")" = "$wanted" ]; then
+    ok "$what: gelaufen ist „${wanted:-nichts}“"
+  else
+    fail "$what: erwartet „${wanted:-nichts}“, gelaufen „$(ran "$output")“" "$output"
+  fi
+}
+
+expect_text() {
+  local what=$1 wanted=$2 output=$3
+  if printf '%s\n' "$output" | grep -q -- "$wanted"; then
+    ok "$what"
+  else
+    fail "$what: „$wanted“ fehlt" "$output"
+  fi
+}
+
+expect_no_text() {
+  local what=$1 unwanted=$2 output=$3
+  if printf '%s\n' "$output" | grep -q -- "$unwanted"; then
+    fail "$what: „$unwanted“ steht da" "$output"
+  else
+    ok "$what"
+  fi
+}
+
+# Neues Repository mit den echten Dateien und einem ersten Commit auf main, daneben das leere Ziel der Pushes
+repo() {
+  local dir=$work/$1
+  mkdir -p "$dir"
+  git init -q --bare "$dir-origin.git"
+  git init -q -b main "$dir"
+  cd "$dir"
+  mkdir -p bin .githooks src tests frontend/src frontend/e2e/fixtures scripts/city public/city docs
+  cp "$source_root/Makefile" Makefile
+  cp "$source_root/bin/check-stage" "$source_root/bin/check-stage-test" bin/
+  cp "$source_root/.githooks/pre-push" .githooks/
+  cp "$source_root/.env.test" .env.test
+  printf '/var/\n/.env.*.local\n/data/raw/\n' > .gitignore
+  echo '{}' > composer.lock
+  echo '{}' > frontend/package-lock.json
+  echo 'pytest' > scripts/city/requirements.txt
+  echo '<?php' > src/Kernel.php
+  echo 'export {};' > frontend/src/main.tsx
+  echo '# Plan' > docs/PLAN.md
+  echo 'pass' > scripts/city/build.py
+  # Abhängigkeiten gelten als installiert, die Python-Umgebung besteht jeden Lauf
+  mkdir -p var
+  local venv
+  venv=var/venv-$(uname -s)-$(uname -m)
+  mkdir -p "$venv/bin"
+  printf '#!/bin/sh\nexit 0\n' > "$venv/bin/python"
+  chmod +x "$venv/bin/python"
+  git add -A
+  git commit -q -m "chore: start"
+  git remote add origin "$dir-origin.git"
+  git push -q --no-verify origin main
+  git config core.hooksPath .githooks
+  touch var/.deps-composer var/.deps-npm "$venv/bin/python"
+}
+
+# Im Test die Stufe hooks nicht noch einmal in sich selbst laufen lassen
+check() {
+  HOOKS_TEST=true make --no-print-directory check "$@" 2>&1
+}
+
+push() {
+  HOOKS_TEST=true git push --dry-run origin "${1:-HEAD}" 2>&1
+}
+
+commit() {
+  git add -A
+  git commit -q --no-verify -m "$1"
+}
+
+echo "bin/check-stage und pre-push"
+
+echo "1. Zweimal derselbe Stand"
+repo eins
+out=$(check)
+expect_ran "erster Lauf" "hooks backend frontend city browser" "$out"
+out=$(check)
+expect_ran "zweiter Lauf" "" "$out"
+out=$(check FORCE=1)
+expect_ran "FORCE=1" "hooks backend frontend city browser" "$out"
+
+echo "2. Erst committen, dann prüfen, dann pushen"
+repo zwei
+echo '// change' >> frontend/src/main.tsx
+commit "feat(frontend): change"
+check >/dev/null
+out=$(push)
+expect_ran "Push nach vollständigem Lauf" "" "$out"
+expect_text "Hook nennt, was er überspringt" "übersprungen, weil dieser Stand sie schon bestanden hat: hooks, backend, frontend, city, browser. Nichts nachzuholen." "$out"
+expect_text "commitlint läuft trotzdem" "→ commitlint" "$out"
+
+echo "3. Vor dem letzten Commit geprüft"
+repo drei
+check >/dev/null
+echo 'more' >> docs/PLAN.md
+commit "docs: more"
+out=$(push)
+expect_ran "letzter Commit nur an der Doku" "" "$out"
+echo '// change' >> src/Kernel.php
+commit "fix(api): change"
+out=$(push)
+expect_ran "letzter Commit am Backend" "backend" "$out"
+expect_text "Hook nennt, was er nachholt" "Läuft nach: backend (Eingaben seit dem letzten bestandenen Lauf geändert)" "$out"
+expect_text "Hook nennt, was er überspringt" "übersprungen, weil schon bestanden: hooks, frontend, city, browser" "$out"
+out=$(push)
+expect_ran "derselbe Push noch einmal" "" "$out"
+
+echo "4. Bei unsauberem Arbeitsbaum geprüft, dann genau das committet"
+repo vier
+echo '// change' >> frontend/src/main.tsx
+check >/dev/null
+commit "feat(frontend): change"
+out=$(push)
+expect_ran "Push" "" "$out"
+
+echo "5. Sandbox ohne Docker (LOCAL=1, SQLite), danach Push aus dem Docker"
+repo fuenf
+echo 'DATABASE_URL=sqlite:///%kernel.project_dir%/var/data_test.db' > .env.test.local
+echo '// change' >> frontend/src/main.tsx
+commit "feat(frontend): change"
+out=$(LOCAL=1 check)
+expect_ran "Lauf in der Sandbox" "hooks backend frontend city browser" "$out"
+expect_text "Sandbox prüft die Migrationen als Ersatz" "Ersatz: Mapping validieren" "$out"
+out=$(push)
+expect_ran "Push aus dem Docker" "backend" "$out"
+expect_text "Hook nennt den Grund" "Läuft nach: backend (bisher nur mit „db=sqlite-ersatz“ bestanden, verlangt ist „db=mariadb“)" "$out"
+expect_text "Frontend, Stadtdaten und Browser aus der Sandbox gelten" "übersprungen, weil schon bestanden: hooks, frontend, city, browser" "$out"
+expect_no_text "im Docker läuft die echte Prüfung, nicht der Ersatz" "Ersatz: Mapping validieren" "$out"
+out=$(push)
+expect_ran "zweiter Push aus dem Docker" "" "$out"
+out=$(LOCAL=1 check)
+expect_ran "wieder in der Sandbox: Ihr Stempel steht noch" "" "$out"
+out=$(make -n migrations-check 2>&1)
+expect_no_text "Docker: .env.test.local der Sandbox ändert die Test-DB nicht" "skip-sync" "$out"
+out=$(env -u PHP_TEST make -n migrations-check 2>&1)
+expect_text "Docker: MariaDB aus .env.test geht ausdrücklich mit" "exec -T -e 'DATABASE_URL=mysql://.*db-test" "$out"
+
+echo "6. Merge nach main"
+repo sechs
+git checkout -q -b feature
+echo '// feature' >> frontend/src/main.tsx
+commit "feat(frontend): feature"
+check >/dev/null
+git checkout -q main
+echo 'main' >> docs/PLAN.md
+commit "docs: main"
+git merge -q --no-ff --no-verify -m "Merge feature" feature
+out=$(push)
+expect_ran "Merge mit denselben Eingaben wie der geprüfte Branch" "" "$out"
+git checkout -q -b other HEAD~1
+echo '// other' >> src/Kernel.php
+commit "fix(api): other"
+git checkout -q main
+git merge -q --no-ff --no-verify -m "Merge other" other
+out=$(push)
+expect_ran "Merge bringt eine Änderung am Backend mit" "backend" "$out"
+
+echo "7. Anderer Checkout: kein Nachweis"
+repo sieben
+check >/dev/null
+git clone -q "$work/sieben" "$work/sieben-klon"
+cd "$work/sieben-klon"
+git remote set-url origin "$work/sieben-origin.git"
+git fetch -q origin
+git config core.hooksPath .githooks
+mkdir -p "var/venv-$(uname -s)-$(uname -m)/bin"
+cp "$work/sieben/var/venv-$(uname -s)-$(uname -m)/bin/python" "var/venv-$(uname -s)-$(uname -m)/bin/python"
+touch var/.deps-composer var/.deps-npm "var/venv-$(uname -s)-$(uname -m)/bin/python"
+echo '// change' >> docs/PLAN.md
+commit "docs: change"
+out=$(push)
+expect_ran "Push aus dem Klon" "hooks backend frontend city browser" "$out"
+expect_text "Hook sagt, dass nichts bestanden ist" "übersprungen, weil schon bestanden: nichts" "$out"
+
+echo "8. Rote Stufe"
+repo acht
+echo '// change' >> src/Kernel.php
+commit "fix(api): change"
+set +e
+out=$(PHP_TEST=false check)
+status=$?
+set -e
+[ "$status" -ne 0 ] && ok "make check scheitert" || fail "make check scheitert nicht" "$out"
+set +e
+out=$(PHP_TEST=false push)
+status=$?
+set -e
+[ "$status" -ne 0 ] && ok "Push abgebrochen" || fail "Push nicht abgebrochen" "$out"
+expect_text "Hook sagt es" "make check fehlgeschlagen, Push abgebrochen" "$out"
+out=$(check)
+expect_ran "danach läuft das Backend wieder, kein Stempel aus dem roten Lauf" "backend frontend city browser" "$out"
+
+echo "9. Arbeitsbaum weicht vom gepushten Stand ab"
+repo neun
+check >/dev/null
+echo '// committed' >> src/Kernel.php
+commit "fix(api): committed"
+echo '// not committed' >> src/Kernel.php
+out=$(push)
+expect_text "Hook warnt" "backend: Der Arbeitsbaum weicht vom gepushten Stand" "$out"
+git checkout -q src/Kernel.php
+out=$(push)
+expect_ran "ohne die offene Änderung gilt der Lauf nicht für den Commit" "backend" "$out"
+
+echo "10. Eingaben ändern sich während des Laufs"
+repo zehn
+out=$(NODE='sh -c "echo >> frontend/src/main.tsx" --' check)
+expect_text "kein Stempel" "Eingaben haben sich während des Laufs geändert, kein Stempel" "$out"
+out=$(check)
+expect_text "die Stufe läuft noch einmal" "^→ frontend " "$out"
+
+echo "11. Branch hin und zurück"
+repo elf
+check >/dev/null
+git checkout -q -b b
+echo '// b' >> src/Kernel.php
+commit "fix(api): b"
+check >/dev/null
+git checkout -q main
+out=$(check)
+expect_ran "zurück auf main" "" "$out"
+
+echo "12. Rohdaten der Stadt"
+repo zwoelf
+mkdir -p data/raw
+echo 'a' > data/raw/map.osm
+first=$(bin/check-stage --tree-key data/raw)
+touch data/raw/.DS_Store
+[ "$(bin/check-stage --tree-key data/raw)" = "$first" ] && ok "Schlüssel bleibt mit .DS_Store" || fail "Schlüssel ändert sich mit .DS_Store" ""
+check >/dev/null
+echo 'ab' > data/raw/map.osm
+[ "$(bin/check-stage --tree-key data/raw)" != "$first" ] && ok "Schlüssel ändert sich mit den Rohdaten" || fail "Schlüssel bleibt trotz neuer Rohdaten" ""
+out=$(check)
+expect_ran "neue Rohdaten" "city" "$out"
+
+echo "13. Gelöschter Branch"
+repo dreizehn
+git checkout -q -b weg
+git push -q --no-verify origin weg
+out=$(HOOKS_TEST=true git push --dry-run origin :weg 2>&1)
+expect_ran "nichts zu prüfen" "" "$out"
+expect_no_text "kein make check" "pre-push" "$out"
+
+echo
+if [ "$failures" -gt 0 ]; then
+  echo "✖ $failures von $count Prüfungen fehlgeschlagen"
+  exit 1
+fi
+echo "✓ $count Prüfungen bestanden"

@@ -1,22 +1,59 @@
 #!/usr/bin/env bash
-# Eine Stufe von make check nur laufen lassen, wenn sich ihre Eingaben seit dem letzten bestandenen Lauf geändert haben.
+# Eine Stufe von make check nur laufen lassen, wenn sie diesen Stand noch nicht bestanden hat.
 #
 #   bin/check-stage <Name> "<Pfade>" <Befehl …>
+#   bin/check-stage --tree-key <Verzeichnis>     Schlüssel für nicht versionierte Eingaben (Pfad, Größe, Zeit je Datei)
 #
-# Der Stempel var/check-stamps/<Name> hält den Hash aller Dateien unter den Pfaden, so wie sie im Arbeitsbaum liegen
-# (auch ungespeicherte Änderungen und neue Dateien, ohne das, was .gitignore ausnimmt), dazu CHECK_KEY: alles, was den
-# Lauf sonst noch bestimmt (mit oder ohne Docker, Test-DB, Zahl der Lighthouse-Läufe, Rohdaten).
-# CHECK_FORCE=1 (make check FORCE=1) lässt jede Stufe laufen. Die CI kennt keine Stempel und prüft immer alles.
+# Ein Stempel var/check-stamps/<Name>-<Hash> heißt: Diese Stufe hat genau diese Eingaben bestanden. Der Hash bildet
+# sich aus allen Dateien unter den Pfaden (Modus, Inhalt, Pfad; ohne das, was .gitignore ausnimmt) und aus CHECK_KEY:
+# allem, was den Lauf sonst noch bestimmt (echte Prüfung oder Ersatz, Zahl der Lighthouse-Läufe, Rohdaten). Was die
+# Stufe nicht bestimmt, steht nicht im Schlüssel: Ein Lauf ohne Docker gilt auch für den Lauf im Docker, wenn beide
+# dieselben Tests fahren. Die Stempel hängen am Inhalt, nicht am Commit: Sie gelten nach einem Merge oder dem Wechsel
+# des Branches weiter, solange die Eingaben der Stufe dieselben sind. Je Stufe bleiben die letzten 20.
+#
+#   CHECK_FORCE=1      (make check FORCE=1) lässt die Stufe in jedem Fall laufen
+#   CHECK_REV=<Commit> (Hook pre-push) fragt zuerst, ob dieser Commit die Stufe schon bestanden hat
+#   CHECK_MODE=status  führt nichts aus und nennt je Stufe eine Zeile: fresh|stale <Tab> Name <Tab> Grund
+#
+# Die CI kennt keine Stempel und prüft immer alles.
 set -euo pipefail
+
+if [ "${1:-}" = "--tree-key" ]; then
+  # ls -l sieht unter macOS und Linux verschieden aus, die Stempel sollen aber auf beiden gelten (Mac und Sandbox
+  # teilen sich den Ordner). Ohne das Verzeichnis: der Schlüssel einer leeren Liste.
+  python3 - "$2" <<'PY' | git hash-object --stdin
+import os, sys
+root = sys.argv[1]
+rows = []
+for folder, _dirs, files in os.walk(root, followlinks=True):
+    for name in files:
+        # Was Finder und SQLite beim bloßen Öffnen danebenlegen, ändert die Rohdaten nicht
+        if name == '.DS_Store' or name.endswith(('-shm', '-wal')):
+            continue
+        path = os.path.join(folder, name)
+        try:
+            stat = os.stat(path)
+        except OSError:
+            continue
+        rows.append(f"{os.path.relpath(path, root)}\t{stat.st_size}\t{int(stat.st_mtime)}")
+print("\n".join(sorted(rows)))
+PY
+  exit 0
+fi
 
 name=$1
 paths=$2
 shift 2
 
 cd "$(git rev-parse --show-toplevel)"
-stamp="var/check-stamps/$name"
+stamps=var/check-stamps
+key=${CHECK_KEY:-}
+rev=${CHECK_REV:-}
+force=${CHECK_FORCE:-}
 
-fingerprint() {
+# Dateien unter den Pfaden als „Modus Hash Pfad“, einmal für den Arbeitsbaum und einmal für einen Commit: gleiche
+# Dateien ergeben in beiden denselben Hash
+files_worktree() {
   local index
   index=$(mktemp)
   # Kopie des Index, damit git add den echten nicht anfasst
@@ -27,25 +64,91 @@ fingerprint() {
     for path in $paths; do
       GIT_INDEX_FILE="$index" git add -A -- "$path" 2>/dev/null || true
     done
-    GIT_INDEX_FILE="$index" git ls-files -s -- $paths
-    echo "key: ${CHECK_KEY:-}"
-  } | git hash-object --stdin
-  unlink "$index"
+    GIT_INDEX_FILE="$index" git ls-files -s -- $paths | sed 's/^\([0-7]*\) \([0-9a-f]*\) [0-3]	/\1 \2	/'
+  } | LC_ALL=C sort -u | git hash-object --stdin
+  rm -f "$index"
 }
 
-before=$(fingerprint)
-if [ -z "${CHECK_FORCE:-}" ] && [ "$(cat "$stamp" 2>/dev/null || true)" = "$before" ]; then
-  echo "✓ $name: Eingaben unverändert seit dem letzten bestandenen Lauf, übersprungen (alles prüfen: make check FORCE=1)"
+files_rev() {
+  # shellcheck disable=SC2086
+  git ls-tree -r "$1" -- $paths | sed 's/^\([0-7]*\) [a-z]* \([0-9a-f]*\)	/\1 \2	/' | LC_ALL=C sort -u | git hash-object --stdin
+}
+
+# Stempel für diese Dateien und den Schlüssel
+stamp_for() {
+  printf '%s/%s-%s' "$stamps" "$name" "$(printf 'files %s\nkey %s\n' "$1" "$key" | git hash-object --stdin)"
+}
+
+passed_at() {
+  sed -n 's/^at //p' "$1"
+}
+
+# Warum es für diese Dateien keinen Stempel gibt: nur mit anderem Schlüssel bestanden (etwa als Ersatz), oder gar nicht
+why_stale() {
+  local other
+  other=$(grep -ls "^files $1\$" "$stamps/$name"-* 2>/dev/null | head -n1 || true)
+  if [ -n "$other" ]; then
+    echo "bisher nur mit „$(sed -n 's/^key //p' "$other")“ bestanden, verlangt ist „$key“"
+  elif ls "$stamps/$name"-* >/dev/null 2>&1; then
+    echo "Eingaben seit dem letzten bestandenen Lauf geändert"
+  else
+    echo "noch nie bestanden"
+  fi
+}
+
+worktree=$(files_worktree)
+subject=$worktree
+label="Eingaben unverändert seit einem bestandenen Lauf"
+if [ -n "$rev" ]; then
+  subject=$(files_rev "$rev")
+  label="Stand $(git rev-parse --short "$rev") hat die Stufe schon bestanden"
+fi
+stamp=$(stamp_for "$subject")
+
+if [ "${CHECK_MODE:-}" = "status" ]; then
+  if [ -n "$force" ]; then
+    printf 'stale\t%s\tFORCE=1\n' "$name"
+  elif [ -f "$stamp" ]; then
+    printf 'fresh\t%s\tbestanden am %s\n' "$name" "$(passed_at "$stamp")"
+  else
+    printf 'stale\t%s\t%s\n' "$name" "$(why_stale "$subject")"
+  fi
   exit 0
 fi
 
-# Ein alter Stempel gilt nicht mehr, sobald die Stufe neu läuft
-mkdir -p var/check-stamps
-: > "$stamp"
-echo "→ $name"
+if [ -z "$force" ] && [ -f "$stamp" ]; then
+  echo "✓ $name: $label ($(passed_at "$stamp")), übersprungen (alles prüfen: make check FORCE=1)"
+  exit 0
+fi
+
+# Geprüft wird immer der Arbeitsbaum. Weicht er vom gepushten Commit ab, sagt der Lauf nichts über den Commit.
+if [ -n "$rev" ] && [ "$worktree" != "$subject" ]; then
+  echo "!! $name: Der Arbeitsbaum weicht vom gepushten Stand $(git rev-parse --short "$rev") ab. Geprüft wird der Arbeitsbaum."
+  stamp=$(stamp_for "$worktree")
+  if [ -z "$force" ] && [ -f "$stamp" ]; then
+    echo "✓ $name: Eingaben unverändert seit einem bestandenen Lauf ($(passed_at "$stamp")), übersprungen (alles prüfen: make check FORCE=1)"
+    exit 0
+  fi
+fi
+
+if [ -n "$force" ]; then
+  echo "→ $name (FORCE=1)"
+else
+  echo "→ $name ($(why_stale "$worktree"))"
+fi
+started=$(date +%s)
 "$@"
 
 # Hat sich während des Laufs etwas geändert, gilt der Lauf nicht für den neuen Stand
-if [ "$(fingerprint)" = "$before" ]; then
-  echo "$before" > "$stamp"
+if [ "$(files_worktree)" != "$worktree" ]; then
+  echo "!! $name: Eingaben haben sich während des Laufs geändert, kein Stempel"
+  exit 0
 fi
+mkdir -p "$stamps"
+# Stempel der alten Form (eine Datei je Stufe) gelten nicht mehr
+rm -f "$stamps/$name"
+printf 'files %s\nkey %s\nat %s\n' "$worktree" "$key" "$(date -u '+%d.%m.%Y %H:%M UTC')" > "$(stamp_for "$worktree")"
+echo "✓ $name bestanden in $(($(date +%s) - started)) s"
+# Die letzten 20 je Stufe behalten
+# shellcheck disable=SC2012
+ls -t "$stamps/$name"-* 2>/dev/null | tail -n +21 | while read -r old; do rm -f "$old"; done
