@@ -1,7 +1,7 @@
 """Split the scene into 400 m tiles and encode them (format in ``FORMAT.md``).
 
-LoD2 buildings (CC BY 4.0) and everything derived from OpenStreetMap (ODbL) are written to separate files. Buildings,
-trees, silos and chimneys belong to the tile of their anchor point; areas, platforms and lines are clipped at the tile
+LoD2 buildings (CC BY 4.0), official single trees (CC BY 4.0) and everything derived from OpenStreetMap (ODbL) are
+written to separate files. Buildings, trees, silos and chimneys belong to the tile of their anchor point; areas, platforms and lines are clipped at the tile
 edges, so that a tile can be dropped without leaving geometry of its neighbours behind.
 """
 
@@ -34,6 +34,8 @@ SECTION_CHIMNEYS = 8
 SECTION_TRAINS = 9
 #: Roads under railway bridges in ``trains.bin`` (scripts/city/underpass.py)
 SECTION_UNDERPASSES = 14
+#: Official single trees of the survey office in ``trees/x{i}z{j}.bin`` (scripts/city/trees.py)
+SECTION_OFFICIAL_TREES = 15
 
 #: Building kind codes: house, garage, industrial/large, apartments, church, station, roof only, water tower.
 BUILDING_KINDS: dict[str, int] = {'h': 1, 'g': 2, 'i': 3, 'w': 4, 'k': 5, 'b': 6, 'o': 7, 't': 8}
@@ -106,6 +108,8 @@ class TileContent:
     trees: list[tuple[int, int, int]] = field(default_factory=list)
     silos: list[tuple[int, int, int]] = field(default_factory=list)
     chimneys: list[tuple[int, int]] = field(default_factory=list)
+    #: Official single trees ``(x, z, height, crown radius)``, own file and licence
+    official: list[tuple[int, int, int, int]] = field(default_factory=list)
 
     def has_osm(self) -> bool:
         return bool(self.osm or self.areas or self.ways or self.platforms or self.trees or self.silos or self.chimneys)
@@ -127,6 +131,8 @@ def split_scene(scene: Scene, extent: Extent) -> dict[Tile, TileContent]:
         (target.lod2 if building.source == 'lod2' else target.osm).append(building)
     for tree in scene.trees:
         content(tile_of(tree[0], tree[1])).trees.append(tree)
+    for tree in scene.official_trees:
+        content(tile_of(tree[0], tree[1])).official.append(tree)
     for silo in scene.silos:
         content(tile_of(silo[0], silo[1])).silos.append(silo)
     for chimney in scene.chimneys:
@@ -259,6 +265,20 @@ def encode_osm(tile: Tile, c: TileContent) -> bytes:
     return b''.join(parts)
 
 
+def encode_trees(tile: Tile, trees: list[tuple[int, int, int, int]]) -> bytes:
+    """Official single trees of one tile: sorted by ``z``, then ``x``, the first relative to the tile origin, every
+    further one relative to the tree before; height and crown radius in decimetres."""
+    out = Writer()
+    last = _origin(tile)
+    for x, z, height, crown in sorted(trees, key=lambda t: (t[1], t[0], t[2], t[3])):
+        out.svar(x - last[0])
+        out.svar(z - last[1])
+        out.uvar(height)
+        out.uvar(crown)
+        last = (x, z)
+    return header('trees', tile) + section(SECTION_OFFICIAL_TREES, len(trees), out.bytes())
+
+
 def encode_trains(trains: list[list[tuple[int, int]]], underpasses: Sequence[Underpass] = ()) -> bytes:
     """Encode the train paths (global OSM file with tile index ``(0, 0)``, i.e. relative to the origin), then the roads
     under railway bridges: clearance, crossing point and the road on both sides (``FORMAT.md``)."""
@@ -369,6 +389,14 @@ def decode_tile(data: bytes) -> dict[str, object]:
                 z += r.svar()
                 trees.append((x, z, r.uvar()))
             out['trees'] = trees
+        elif kind == SECTION_OFFICIAL_TREES:
+            official = []
+            x, z = origin
+            for _ in range(count):
+                x += r.svar()
+                z += r.svar()
+                official.append((x, z, r.uvar(), r.uvar()))
+            out['official'] = official
         elif kind == SECTION_SILOS:
             out['silos'] = [(ox + r.svar(), oz + r.svar(), r.uvar()) for _ in range(count)]
         elif kind == SECTION_CHIMNEYS:

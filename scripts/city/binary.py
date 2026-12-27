@@ -14,7 +14,7 @@ FORMAT_VERSION = 1
 HEADER = struct.Struct('<4sBBHhh')
 
 #: Data set codes in the header.
-SET_CODES = {'lod2': 1, 'osm': 2}
+SET_CODES = {'lod2': 1, 'osm': 2, 'trees': 3}
 
 
 def zigzag(value: int) -> int:

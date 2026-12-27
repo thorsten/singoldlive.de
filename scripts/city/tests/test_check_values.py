@@ -25,6 +25,7 @@ from scripts.city.osm import read_osm
 from scripts.city.paths import decode_paths
 from scripts.city.roads import decode_roads
 from scripts.city.tiles import decode_tile
+from scripts.city.trees import read_trees
 
 from .conftest import REPO, raw_dir
 
@@ -32,6 +33,8 @@ OSM = raw_dir() / 'map.osm'
 LOD2 = raw_dir() / 'schwabmuenchen-lod2.zip'
 #: Optional: the AVV timetable (bus lines); without it the build leaves stops-avv.json out
 GTFS = raw_dir() / 'avv' / 'GTFS_AVV.zip'
+#: Optional: the single trees of the survey office, cut to the town (make trees-crop); without them trees are drawn
+TREES = raw_dir() / 'baeume' / 'schwabmuenchen-baeume.gpkg'
 
 pytestmark = pytest.mark.skipif(
     not (OSM.is_file() and LOD2.is_file()),
@@ -46,7 +49,7 @@ POIS_GZIP_LIMIT = 25_000
 
 @pytest.fixture(scope='module')
 def result() -> build.BuildResult:
-    return build.build(OSM, LOD2)
+    return build.build(OSM, LOD2, trees_path=TREES if TREES.is_file() else None)
 
 
 @pytest.fixture(scope='module')
@@ -128,10 +131,46 @@ def test_charging_sites_in_osm(stats: dict[str, int]) -> None:
     assert stats['charging_stations'] == 17
 
 
-def test_trees(stats: dict[str, int], result: build.BuildResult) -> None:
+@pytest.mark.skipif(TREES.is_file(), reason='with the single trees of the survey office the drawn trees are gone')
+def test_drawn_trees_without_official_ones(stats: dict[str, int], result: build.BuildResult) -> None:
     assert stats['trees'] == 23_323
     decoded = [decode_tile(f.data) for f in result.files if f.path.startswith('osm/x')]
     assert sum(len(t.get('trees', [])) for t in decoded) == 23_323
+
+
+@pytest.mark.skipif(not TREES.is_file(), reason=f'single trees missing: {TREES} (make trees-crop)')
+def test_official_trees(stats: dict[str, int], result: build.BuildResult) -> None:
+    # Gezählt am 27.12.2026 (Los 126027 Königsbrunn, Aktualität 2026, var/trees-report.md): 26 238 Bäume im Ausschnitt,
+    # 7 davon im Grundriss eines Gebäudes; von 24 Einzelbäumen aus OSM bleiben 6, gezeichnet werden noch 6 (Wald ohne
+    # amtlichen Baum)
+    assert len(read_trees(TREES)) == 26_238
+    assert stats['trees_official'] == 26_231 and stats['trees_official_in_building'] == 7
+    assert stats['trees_official_duplicates'] == 0
+    assert (stats['trees_osm_kept'], stats['trees_osm_replaced'], stats['trees_woodland']) == (6, 18, 6)
+    assert stats['trees'] == 12
+    official = [decode_tile(f.data) for f in result.files if f.path.startswith('trees/')]
+    assert sum(len(t['official']) for t in official) == 26_231
+    assert all(f.set == 'trees' for f in result.files if f.path.startswith('trees/'))
+    drawn = [decode_tile(f.data) for f in result.files if f.path.startswith('osm/x')]
+    assert sum(len(t.get('trees', [])) for t in drawn) == 12
+    heights = sorted(h for t in official for _x, _z, h, _c in t['official'])
+    assert heights[0] == 55 and heights[-1] == 386  # 5,5 bis 38,6 m
+
+
+@pytest.mark.skipif(not TREES.is_file(), reason=f'single trees missing: {TREES} (make trees-crop)')
+def test_official_trees_meet_the_osm_trees() -> None:
+    # Umrechnung an bekannten Punkten: Wo OSM einen Baum einträgt, steht der amtliche im Mittel keine 2,5 m daneben
+    trees = read_trees(TREES)
+    osm = read_osm(OSM)
+    near = []
+    for node, tags in osm.node_tags.items():
+        if tags.get('natural') == 'tree':
+            x, z = osm.nodes[node]
+            if EXTENT.x0 <= x <= EXTENT.x1 and EXTENT.z0 <= z <= EXTENT.z1:
+                near.append(min(math.dist((x, z), (t.x, t.z)) for t in trees))
+    close = sorted(d for d in near if d <= 5)
+    assert len(close) == 18
+    assert close[len(close) // 2] < 2.5
 
 
 @pytest.mark.parametrize(('name', 'x', 'z', 'height'), [('St. Michael', -323, -20, 68.8), ('Wasserturm', -154, -175, 42.3)])
@@ -173,7 +212,7 @@ def test_licences_stay_separate(result: build.BuildResult) -> None:
 
 def test_start_view_under_budget(result: build.BuildResult) -> None:
     start = {tuple(t) for t in result.manifest['startView']['tiles']}
-    paths = {e.get(s) for e in result.manifest['tiles'] if (e['i'], e['j']) in start for s in ('lod2', 'osm')}
+    paths = {e.get(s) for e in result.manifest['tiles'] if (e['i'], e['j']) in start for s in ('lod2', 'osm', 'trees')}
     paths |= {build.TRAINS_FILE, build.TERRAIN_FILE}
     total = sum(len(gzip.compress(f.data, 9, mtime=0)) for f in result.files if f.path in paths)
     assert 0 < total < START_VIEW_GZIP_LIMIT
@@ -184,6 +223,8 @@ def _run_build(out: Path, hash_seed: str) -> dict[str, str]:
     command = [sys.executable, '-m', 'scripts.city.build', '--osm', str(OSM), '--lod2', str(LOD2), '--out', str(out)]
     if GTFS.is_file():
         command += ['--gtfs', str(GTFS)]
+    if TREES.is_file():
+        command += ['--trees', str(TREES)]
     subprocess.run(command, cwd=REPO, env=env, check=True, capture_output=True)
     return {
         str(p.relative_to(out)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.rglob('*')) if p.is_file()
@@ -197,6 +238,7 @@ def test_two_builds_are_byte_identical(tmp_path: Path) -> None:
     assert 'manifest.json' in first and len(first) > 100
     assert 'stops-osm.json' in first and 'pois-osm.json' in first
     assert ('stops-avv.json' in first) == GTFS.is_file()
+    assert any(name.startswith('trees/') for name in first) == TREES.is_file()
 
 
 def _near(value: float, expected: float, tolerance: float = 0.03) -> bool:

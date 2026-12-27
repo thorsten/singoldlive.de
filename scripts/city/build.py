@@ -3,9 +3,11 @@
 Usage (from the repository root)::
 
     python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city \
-        [--gtfs data/raw/avv/GTFS_AVV.zip --report var/stops-report.md] [--pois-report var/pois-report.md]
+        [--gtfs data/raw/avv/GTFS_AVV.zip --report var/stops-report.md] [--pois-report var/pois-report.md] \
+        [--trees data/raw/baeume/schwabmuenchen-baeume.gpkg --trees-report var/trees-report.md]
 
 Without ``--gtfs`` the bus stops come from OSM alone and ``stops-avv.json`` is not written (no lines shown).
+Without ``--trees`` no ``trees/`` tiles are written and the trees are drawn as in the prototype (``scene.py``).
 
 Two runs on the same inputs produce byte-identical files: random numbers use a fixed seed, all lists are written in
 a defined order, and nothing depends on the clock or the machine.
@@ -23,7 +25,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import addresses, busreport, dgm, gtfs, places, pois, stops, terrain
+from . import addresses, busreport, dgm, gtfs, places, pois, stops, terrain, treereport, trees
 from .paths import build_paths, encode_paths
 from .roads import build_roads, encode_roads
 from .binary import FORMAT_VERSION
@@ -32,7 +34,7 @@ from .lod2 import GmlSource, read_lod2
 from .osm import OsmData, read_osm
 from .scene import Scene, build_scene
 from .startview import START_CAMERAS, start_tiles
-from .tiles import Tile, encode_lod2, encode_osm, encode_trains, encode_water, split_scene, tile_box, tile_name
+from .tiles import Tile, decode_tile, encode_lod2, encode_osm, encode_trains, encode_trees, encode_water, split_scene, tile_box, tile_name
 
 #: Licence and attribution per file set. LoD2 and OSM are never mixed in one file.
 SETS: dict[str, dict[str, str]] = {
@@ -50,6 +52,16 @@ SETS: dict[str, dict[str, str]] = {
         'attribution': '© OpenStreetMap-Mitwirkende',
         'attributionUrl': 'https://www.openstreetmap.org/copyright',
         'modified': 'vereinfacht, auf Dezimeter gerundet, in Kacheln geteilt; Bäume teils ergänzt (gezeichnet)',
+    },
+    'trees': {
+        'source': 'Einzelbäume der Bayerischen Vermessungsverwaltung',
+        'license': 'CC BY 4.0',
+        'licenseUrl': 'https://creativecommons.org/licenses/by/4.0/',
+        'attribution': 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de',
+        'modified': (
+            'bearbeitet: umgerechnet in lokale Meter, auf Dezimeter gerundet, in Kacheln geteilt; Bäume im Grundriss eines '
+            'Gebäudes weggelassen; Kronenradius aus der Höhe geschätzt, neben Häusern schmaler; Bodenhöhe aus dem Gelände'
+        ),
     },
     'avv': {
         'source': 'Fahrplan des Augsburger Verkehrs- und Tarifverbunds (GTFS)',
@@ -118,6 +130,10 @@ class BuildResult:
     scene: Scene | None = None
     #: Places with opening hours (pois-osm.json) and what their check report needs; None without OSM data
     pois: pois.Pois | None = None
+    #: Official single trees as read (extent plus margin) and the inputs of their report; None without ``--trees``
+    trees: list[trees.OfficialTree] | None = None
+    dgm_tiles: list[dgm.DgmTile] = field(default_factory=list)
+    osm: OsmData | None = None
 
 
 def _sha256_file(path: Path) -> str:
@@ -138,6 +154,7 @@ def assemble(
     feed: gtfs.Feed | None = None,
     gtfs_input: dict[str, str] | None = None,
     dgm_inputs: list[dict[str, str]] | None = None,
+    trees_input: dict[str, str] | None = None,
 ) -> BuildResult:
     """Encode tiles, train paths, waterways, addresses, places, places with opening hours, bus stops and the height
     raster and describe them in the manifest."""
@@ -155,7 +172,11 @@ def assemble(
             path = f'osm/{tile_name(tile)}.bin'
             result.files.append(OutputFile(path, 'osm', encode_osm(tile, content)))
             entry['osm'] = path
-        if 'lod2' in entry or 'osm' in entry:
+        if content.official:
+            path = f'trees/{tile_name(tile)}.bin'
+            result.files.append(OutputFile(path, 'trees', encode_trees(tile, content.official)))
+            entry['trees'] = path
+        if 'lod2' in entry or 'osm' in entry or 'trees' in entry:
             tile_entries.append(entry)
     result.files.append(OutputFile(TRAINS_FILE, 'osm', encode_trains(scene.trains, scene.underpasses)))
     result.files.append(OutputFile(WATER_FILE, 'osm', encode_water(scene.ways)))
@@ -188,7 +209,12 @@ def assemble(
 
     available: list[Tile] = [(e['i'], e['j']) for e in tile_entries]
     start = start_tiles(available)
-    sets: dict[str, Any] = {name: dict(info) for name, info in SETS.items() if name != 'avv' or 'avv' in stop_files}
+    has_trees = any('trees' in e for e in tile_entries)
+    sets: dict[str, Any] = {
+        name: dict(info) for name, info in SETS.items() if (name != 'avv' or 'avv' in stop_files) and (name != 'trees' or has_trees)
+    }
+    if has_trees:
+        sets['trees']['inputs'] = [trees_input or {}]
     sets['osm']['inputs'] = [osm_input]
     if 'avv' in sets:
         sets['avv']['inputs'] = [gtfs_input or {}]
@@ -266,26 +292,58 @@ def _terrain_entry(files: list[OutputFile], dgm_inputs: list[dict[str, str]] | N
     return entry
 
 
-def build(osm_path: Path, lod2_path: Path, extent: Extent = EXTENT, gtfs_path: Path | None = None, dgm_dir: Path | None = None) -> BuildResult:
-    """Read the inputs and assemble all output files in memory. With ``dgm_dir`` the height raster comes from DGM1."""
+def build(
+    osm_path: Path,
+    lod2_path: Path,
+    extent: Extent = EXTENT,
+    gtfs_path: Path | None = None,
+    dgm_dir: Path | None = None,
+    trees_path: Path | None = None,
+) -> BuildResult:
+    """Read the inputs and assemble all output files in memory. With ``dgm_dir`` the height raster comes from DGM1,
+    with ``trees_path`` (GeoPackage of the single trees) the official trees replace the drawn ones."""
     osm = read_osm(osm_path)
     lod2, sources = read_lod2(lod2_path)
-    scene = build_scene(osm, lod2, extent)
+    official = trees.read_trees(trees_path, extent, trees.CROP_MARGIN) if trees_path is not None else None
+    scene = build_scene(osm, lod2, extent, official=official)
     osm_input = {'name': osm_path.name, 'sha256': _sha256_file(osm_path), 'latestTimestamp': osm.latest_timestamp}
     dgm_paths = dgm.tile_paths(dgm_dir) if dgm_dir is not None else []
     dgm_inputs = [{'name': p.name, 'sha256': _sha256_file(p)} for p in dgm_paths]
     heights = None
+    dgm_tiles = [dgm.read_tile(p) for p in dgm_paths]
     if lod2:
         raster = None
         if dgm_paths:
             grid, _covered = terrain.grid_extent(scene, extent)
             fallback, _lod2_heights = terrain.lod2_raster(lod2, grid, extent)
-            raster, dgm_stats = dgm.dgm_raster([dgm.read_tile(p) for p in dgm_paths], fallback, terrain.STEP)
+            raster, dgm_stats = dgm.dgm_raster(dgm_tiles, fallback, terrain.STEP)
             scene.stats.update(dgm_stats)
         heights = terrain.build(lod2, scene, extent=extent, raster=raster)
     feed = gtfs.read_feed(gtfs_path) if gtfs_path is not None else None
     gtfs_input = {'name': gtfs_path.name, 'sha256': _sha256_file(gtfs_path)} if gtfs_path is not None else None
-    return assemble(scene, extent, osm_input, sources, osm, None if heights is None else heights.data, feed, gtfs_input, dgm_inputs)
+    trees_input = {'name': trees_path.name, 'sha256': _sha256_file(trees_path)} if trees_path is not None else None
+    result = assemble(
+        scene, extent, osm_input, sources, osm, None if heights is None else heights.data, feed, gtfs_input, dgm_inputs, trees_input
+    )
+    result.trees = official
+    result.dgm_tiles = dgm_tiles
+    result.osm = osm
+    return result
+
+
+def trees_report(result: BuildResult, source: str, extent: Extent = EXTENT) -> str:
+    """Check report of the official single trees (treereport.report) for a build with ``--trees``."""
+    assert result.scene is not None and result.trees is not None and result.osm is not None
+    sizes = []
+    for f in result.files:
+        if f.path.startswith('trees/'):
+            decoded = decode_tile(f.data)
+            official = decoded.get('official', [])
+            assert isinstance(official, list)
+            tile = decoded['tile']
+            assert isinstance(tile, tuple)
+            sizes.append(treereport.TileSize((int(tile[0]), int(tile[1])), len(official), len(f.data)))
+    return treereport.report(result.trees, result.scene, result.osm, result.dgm_tiles, sizes, source, extent)
 
 
 def stops_report(osm_path: Path, gtfs_path: Path | None, today: date, extent: Extent = EXTENT) -> str:
@@ -298,7 +356,7 @@ def stops_report(osm_path: Path, gtfs_path: Path | None, today: date, extent: Ex
 
 def write(result: BuildResult, out: Path) -> None:
     """Replace the generated files in ``out`` (stale tiles are removed, other files are left alone)."""
-    for sub in ('lod2', 'osm'):
+    for sub in ('lod2', 'osm', 'trees'):
         directory = out / sub
         if directory.is_dir():
             for stale in directory.glob('*.bin'):
@@ -319,7 +377,7 @@ def summary(result: BuildResult) -> dict[str, int]:
     sizes: dict[str, int] = {'bytes': 0, 'gzip': 0}
     start = {tuple(t) for t in result.manifest['startView']['tiles']}
     start_paths = {
-        e.get(s) for e in result.manifest['tiles'] if (e['i'], e['j']) in start for s in ('lod2', 'osm')
+        e.get(s) for e in result.manifest['tiles'] if (e['i'], e['j']) in start for s in ('lod2', 'osm', 'trees')
     } | {TRAINS_FILE, TERRAIN_FILE}
     sizes['start_gzip'] = 0
     for f in result.files:
@@ -346,6 +404,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--report', type=Path, help='write the check report of the bus stops (Markdown) here')
     parser.add_argument('--pois-report', type=Path, help='write the check report of the places with opening hours here')
     parser.add_argument('--dgm', type=Path, help='directory with DGM1 tiles (GeoTIFF); without it the raster comes from LoD2')
+    parser.add_argument('--trees', type=Path, help='GeoPackage of the official single trees; without it the trees are drawn')
+    parser.add_argument('--trees-report', type=Path, help='write the check report of the official trees (Markdown) here')
     parser.add_argument('--today', type=date.fromisoformat, default=None, help='date for the report (default: today)')
     args = parser.parse_args(argv)
     for path in (args.osm, args.lod2):
@@ -357,11 +417,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.dgm is not None and not dgm.tile_paths(args.dgm):
         print(f'warning: no DGM1 tiles in {args.dgm}; raster from LoD2', file=sys.stderr)
         args.dgm = None
-    result = build(args.osm, args.lod2, gtfs_path=args.gtfs, dgm_dir=args.dgm)
+    if args.trees is not None and not args.trees.is_file():
+        print(f'warning: single trees not found: {args.trees}; trees drawn as before', file=sys.stderr)
+        args.trees = None
+    result = build(args.osm, args.lod2, gtfs_path=args.gtfs, dgm_dir=args.dgm, trees_path=args.trees)
     write(result, args.out)
     if args.report is not None:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(stops_report(args.osm, args.gtfs, args.today or date.today()) + '\n', encoding='utf-8')
+    if args.trees_report is not None and args.trees is not None:
+        args.trees_report.parent.mkdir(parents=True, exist_ok=True)
+        text = trees_report(result, args.trees.name)
+        args.trees_report.write_text(text + '\n', encoding='utf-8')
     if args.pois_report is not None and result.pois is not None:
         args.pois_report.parent.mkdir(parents=True, exist_ok=True)
         text = pois.report(result.pois, result.manifest['dataDate'])

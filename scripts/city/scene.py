@@ -4,9 +4,14 @@ The geometry rules are those of the prototype:
 
 - LoD2 models replace OSM outlines wherever they cover more than a quarter of the OSM outline; OSM addresses move to
   the LoD2 model. Only OSM buildings without LoD2 counterpart stay, with an estimated height and roof.
-- Areas, ways, platforms, the two train paths and trees are derived from OSM. Trees are measured (``natural=tree``,
-  ``tree_row``) or placed by fixed random numbers (seed 4) in forests, scrub, green areas, residential gardens and
-  along the rivers, never on buildings, roads, rails or water.
+- Areas, ways, platforms and the two train paths are derived from OSM.
+- Without official single trees, trees are measured (``natural=tree``, ``tree_row``) or placed by fixed random numbers
+  (seed 4) in forests, scrub, green areas, residential gardens and along the rivers, never on buildings, roads, rails
+  or water (the prototype's rules).
+- With official single trees (``trees.py``, CC BY 4.0) these replace drawn trees and tree rows. A tree whose point lies
+  in a building footprint is left out; next to a house the crown gets narrower. A tree from OSM (``natural=tree``)
+  stays only without an official tree within :data:`OSM_TREE_RADIUS`. Drawn trees remain only in forest and scrub
+  areas without any official tree; nothing is added in gardens, green areas, along roads or rivers.
 - Plants and charging stations are no longer part of the scene; they come from the API. Charging stations are only
   counted as a check value.
 
@@ -32,10 +37,13 @@ from shapely.strtree import STRtree
 
 from .geo import EXTENT, Extent, quantize
 from .lod2 import Lod2Building
+from .trees import CROWN_BOTTOM_SHARE, CROWN_NARROWEST, OfficialTree, crown_radius
 from .osm import OsmData, Relation, Tags, Way
 from .underpass import Underpass, find_underpasses
 
 SEED = 4
+#: An OSM tree (``natural=tree``) stays only if no official tree stands within this radius (metres).
+OSM_TREE_RADIUS = 5.0
 
 Point2 = tuple[float, float]
 
@@ -140,6 +148,8 @@ class Scene:
     platforms: list[Polygon] = field(default_factory=list)
     trains: list[list[tuple[int, int]]] = field(default_factory=list)
     trees: list[tuple[int, int, int]] = field(default_factory=list)
+    #: Official single trees (CC BY 4.0) as ``(x, z, height, crown radius)`` in decimetres; written to ``trees/``
+    official_trees: list[tuple[int, int, int, int]] = field(default_factory=list)
     silos: list[tuple[int, int, int]] = field(default_factory=list)
     chimneys: list[tuple[int, int]] = field(default_factory=list)
     #: Roads under railway bridges (underpass.py), written to trains.bin
@@ -352,9 +362,17 @@ def _waterway_width(tags: Tags) -> float:
 class SceneBuilder:
     """Stateful port of ``baue.py``; call :meth:`build` once."""
 
-    def __init__(self, osm: OsmData, lod2: list[Lod2Building], extent: Extent = EXTENT, seed: int = SEED) -> None:
+    def __init__(
+        self,
+        osm: OsmData,
+        lod2: list[Lod2Building],
+        extent: Extent = EXTENT,
+        seed: int = SEED,
+        official: list[OfficialTree] | None = None,
+    ) -> None:
         self.osm = osm
         self.lod2 = lod2
+        self.official = official
         self.extent = extent
         self.field = box(extent.x0, extent.z0, extent.x1, extent.z1)
         self.random = random.Random(seed)
@@ -685,8 +703,58 @@ class SceneBuilder:
             self.scene.trains.append([(quantize(x), quantize(z)) for x, z in points])
 
     # ---- trees -----------------------------------------------------------------------------------------------
-    def _trees(self, footprints: list[Polygon]) -> None:
+    def _official_trees(self, buildings: list[Building], footprints: list[Polygon]) -> list[OfficialTree]:
+        """Official trees in the extent that do not stand inside a building, with the crown narrowed next to houses.
+
+        Fills ``scene.official_trees`` and returns the trees kept (for the rules of the drawn and OSM trees).
+        """
+        assert self.official is not None and len(buildings) == len(footprints)
+        stats = self.scene.stats
+        index = STRtree(footprints)
+        kept: list[OfficialTree] = []
+        seen: dict[tuple[int, int], int] = {}
+        narrowed = inside = outside = duplicates = 0
+        for tree in sorted(self.official, key=lambda t: t.fid):
+            point = Point(tree.x, tree.z)
+            if not self.field.contains(point):
+                outside += 1
+                continue
+            if len(index.query(point, predicate='intersects')) > 0:
+                inside += 1
+                continue
+            x, z = quantize(tree.x), quantize(tree.z)
+            if (x, z) in seen:
+                # Same decimetre twice (not in the lot of 27.12.2026): one tree, the higher one counts
+                duplicates += 1
+                k = seen[(x, z)]
+                if tree.height > kept[k].height:
+                    kept[k] = tree
+                continue
+            seen[(x, z)] = len(kept)
+            kept.append(tree)
+        for tree in kept:
+            point = Point(tree.x, tree.z)
+            crown = crown_radius(tree.height)
+            bottom = CROWN_BOTTOM_SHARE * tree.height
+            near = [
+                point.distance(footprints[int(k)])
+                for k in index.query(point.buffer(crown), predicate='intersects')
+                if buildings[int(k)].height / 10 > bottom
+            ]
+            if near and min(near) < crown:
+                crown = max(CROWN_NARROWEST, min(near))
+                narrowed += 1
+            self.scene.official_trees.append((quantize(tree.x), quantize(tree.z), quantize(tree.height), quantize(crown)))
+        stats['trees_official'] = len(self.scene.official_trees)
+        stats['trees_official_outside'] = outside
+        stats['trees_official_in_building'] = inside
+        stats['trees_official_duplicates'] = duplicates
+        stats['trees_official_narrowed'] = narrowed
+        return kept
+
+    def _trees(self, buildings: list[Building], footprints: list[Polygon]) -> None:
         osm, rng, trees = self.osm, self.random, self.scene.trees
+        official = None if self.official is None else STRtree([Point(t.x, t.z) for t in self._official_trees(buildings, footprints)])
         blocked: list[BaseGeometry] = list(footprints)
         for way in osm.ways:
             highway = way.tags.get('highway')
@@ -714,12 +782,21 @@ class SceneBuilder:
                 if inside.contains(Point(x, z)) and free(x, z, radius):
                     trees.append((quantize(x), quantize(z), quantize(rng.uniform(low, high))))
 
+        skipped = 0
         for a in self.scene.areas:
+            if a.kind in ('forest', 'scrub') and official is not None and len(official.query(a.polygon, predicate='contains')) > 0:
+                skipped += 1  # the office has measured trees here: nothing drawn
+                continue
             if a.kind == 'forest':
                 scatter(a.polygon, 75, 3, 5.4)
             elif a.kind == 'scrub':
                 scatter(a.polygon, 60, 1.8, 3.8)
         self.scene.stats['trees_woodland'] = len(trees)
+        if official is not None:
+            self.scene.stats['woodland_areas_with_official'] = skipped
+            self._osm_trees(official)
+            self.scene.stats['trees'] = len(trees)
+            return
         gardens = unary_union([g.buffer(28) for g in footprints if g.area > 60]).buffer(-6)
         for part in getattr(gardens, 'geoms', [gardens]):
             scatter(part, 230, 1.3, 3.3, 2.4)
@@ -749,6 +826,20 @@ class SceneBuilder:
                 trees.append((quantize(x), quantize(z), 32))
         self.scene.stats['trees'] = len(trees)
 
+    def _osm_trees(self, official: STRtree) -> None:
+        """Single trees from OSM without an official tree within :data:`OSM_TREE_RADIUS`."""
+        kept = replaced = 0
+        for node_id, tags in self.osm.node_tags.items():
+            if tags.get('natural') == 'tree' and self.field.contains(Point(self.osm.nodes[node_id])):
+                x, z = self.osm.nodes[node_id]
+                if len(official.query(Point(x, z), predicate='dwithin', distance=OSM_TREE_RADIUS)) > 0:
+                    replaced += 1
+                    continue
+                self.scene.trees.append((quantize(x), quantize(z), 32))
+                kept += 1
+        self.scene.stats['trees_osm_kept'] = kept
+        self.scene.stats['trees_osm_replaced'] = replaced
+
     # ---- silos and chimneys ----------------------------------------------------------------------------------
     def _structures(self) -> None:
         for way in self.osm.ways:
@@ -776,7 +867,7 @@ class SceneBuilder:
         self._areas()
         self._ways()
         self._trains()
-        self._trees(footprints)
+        self._trees(buildings, footprints)
         self._structures()
         stats = self.scene.stats
         stats['lod2_all'] = len(self.lod2)
@@ -785,9 +876,12 @@ class SceneBuilder:
         return self.scene
 
 
-def build_scene(osm: OsmData, lod2: list[Lod2Building], extent: Extent = EXTENT, seed: int = SEED) -> Scene:
-    """Build the scene from parsed inputs; deterministic for equal inputs and seed."""
-    return SceneBuilder(osm, lod2, extent, seed).build()
+def build_scene(
+    osm: OsmData, lod2: list[Lod2Building], extent: Extent = EXTENT, seed: int = SEED, official: list[OfficialTree] | None = None
+) -> Scene:
+    """Build the scene from parsed inputs; deterministic for equal inputs and seed. ``official``: single trees of the
+    survey office (``trees.py``); without them the trees are drawn as in the prototype."""
+    return SceneBuilder(osm, lod2, extent, seed, official).build()
 
 
 def kind_counts(buildings: list[Building]) -> Counter[str]:

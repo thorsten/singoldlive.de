@@ -21,6 +21,7 @@ gegeneinander.
 | `manifest.json`              | Version, Prüfsummen, Grenzen, Kacheln, Lizenzen, Startblick | beides, je Datei getrennt ausgewiesen |
 | `lod2/x{i}z{j}.bin`          | LoD2-Gebäude einer Kachel                             | CC BY 4.0  |
 | `osm/x{i}z{j}.bin`           | OSM-Gebäude, Flächen, Wege, Bahnsteige, Bäume, Silos, Schlote einer Kachel | ODbL 1.0 |
+| `trees/x{i}z{j}.bin`         | amtliche Einzelbäume einer Kachel (Abschnitt 15); nur mit `--trees`, gebaut von `trees.py` und `scene.py` | CC BY 4.0 |
 | `osm/trains.bin`             | die zwei Zugwege (Süd–Nord und zurück) und die Straßen unter Bahnbrücken, ganze Stadt | ODbL 1.0   |
 | `osm/water.bin`              | Wasserläufe der ganzen Stadt, ungeschnitten und in Fließrichtung (Abschnitt Wege, nur Art 8); für das Gelände | ODbL 1.0 |
 | `terrain/lod2-terrain.dat`   | Höhenraster (10 m) aus dem Geländemodell DGM1, wo seine Kacheln reichen, sonst aus den Bodenhöhen der LoD2-Gebäude, und Bodenhöhe je Gebäude; Aufbau in `terrain.py` (Version 2: je Zeile Differenzen), im Manifest unter `terrain` | CC BY 4.0 |
@@ -33,7 +34,7 @@ gegeneinander.
 | `stops-osm.json`             | Bushaltestellen: Lage, Name, Wartehäuschen, Bank, Barrierefreiheit | ODbL 1.0 |
 | `stops-avv.json`             | Linien je Haltestelle aus dem Fahrplan des AVV, Gültigkeit; fehlt ohne Fahrplan | CC BY 4.0 |
 
-Kacheln ohne Inhalt fehlen. LoD2, OSM und der Fahrplan des AVV stehen nie in derselben Datei. Die Kacheldateien enthalten keine Adressen;
+Kacheln ohne Inhalt fehlen. LoD2, amtliche Bäume, OSM und der Fahrplan des AVV stehen nie in derselben Datei. Die Kacheldateien enthalten keine Adressen;
 die Adressdateien zeigen auf die Gebäude und werden erst bei Suche oder Klick geladen.
 
 ## Binärdateien (`*.bin`)
@@ -48,7 +49,7 @@ oberstes Bit = es folgt ein Byte). Vorzeichenbehaftete Zahlen (`svar`) sind vorh
 |--------|---------|---------------------------------------------|
 | 0      | 4 Byte  | `SLCT`                                      |
 | 4      | u8      | Formatversion (1)                           |
-| 5      | u8      | Datensatz: 1 = LoD2, 2 = OSM                |
+| 5      | u8      | Datensatz: 1 = LoD2, 2 = OSM, 3 = Bäume     |
 | 6      | u16     | reserviert, 0                               |
 | 8      | i16     | Kachel `i`                                  |
 | 10     | i16     | Kachel `j` (`trains.bin`: 0, 0)             |
@@ -73,6 +74,7 @@ Unbekannte Typen lassen sich über die Länge überspringen. Leere Abschnitte we
 | 8   | Schlote            | `svar x`, `svar z` (zum Kachelursprung)                                                               |
 | 9   | Zugwege            | Linienzug zum Nullpunkt; Eintrag 0 fährt von Süden nach Norden, Eintrag 1 zurück                       |
 | 14  | Unterführungen     | nur `trains.bin`: `uvar lichte Höhe` (Dezimeter), `svar x`, `svar z` der Kreuzung, Linienzug der Straße (bis 120 m je Seite) mit Bezugspunkt Kreuzung; gebaut von `underpass.py` |
+| 15  | Amtliche Bäume     | nur `trees/`: `svar dx`, `svar dz`, `uvar Höhe`, `uvar Kronenradius`; nach `z`, dann `x` sortiert, erster zum Kachelursprung, sonst zum vorigen Baum |
 
 Höhe, Radius und Größe sind ebenfalls Dezimeter. Gebäude, Bäume, Silos und Schlote gehören zur Kachel ihres
 Ankerpunkts (Gebäude: `representative_point` des Grundrisses) und können über den Kachelrand ragen. Flächen,
@@ -88,8 +90,17 @@ Bahnsteige und Wege sind am Kachelrand abgeschnitten.
 **Wegarten:** 1 Hauptstraße (secondary), 2 Kreisstraße (tertiary), 3 Ortsstraße, 4 Zufahrt (service),
 5 Feldweg (track), 6 Fuß- und Radweg, 7 Gleis, 8 Gewässer.
 
-**Bäume:** Größe in Dezimetern. 28 = Baumreihe aus OSM, 32 = einzeln gemessener Baum aus OSM (`natural=tree`),
-alles andere ist nach festen Zufallszahlen ergänzt (gezeichnet, nicht gemessen).
+**Bäume (Abschnitt 6):** Größe in Dezimetern. 28 = Baumreihe aus OSM, 32 = einzeln gemessener Baum aus OSM
+(`natural=tree`), alles andere ist nach festen Zufallszahlen ergänzt (gezeichnet, nicht gemessen). Die Engine zeichnet
+einen solchen Baum 2,95 × Größe hoch, Kronenradius = Größe (`sizeToTree` in `frontend/src/engine/trees.ts`).
+
+**Amtliche Bäume (Abschnitt 15):** Einzelbäume der Bayerischen Vermessungsverwaltung (GeoPackage, gelesen von
+`scripts/city/trees.py`). Lage und Höhe über Grund gemessen, in Dezimetern; die Bodenhöhe steht nicht in der Datei, die
+Engine nimmt sie aus dem Gelände. Der Kronenradius ist geschätzt: 0,2 × Höhe + 0,8 m, höchstens 6 m (`crown_radius`),
+schmaler, wo ein Haus näher steht, das höher ist als 30 % der Baumhöhe (dort beginnt frühestens die Krone), mindestens
+0,6 m. Bäume, deren Punkt im Grundriss eines Gebäudes liegt, fehlen. Mit dieser Datei enthalten die OSM-Kacheln nur
+noch Einzelbäume aus OSM ohne amtlichen Baum im Umkreis von 5 m und gezeichnete Bäume in Wald- und Gebüschflächen ohne
+amtlichen Baum; keine Baumreihen, nichts in Gärten, Grünflächen oder am Fluss. Ohne die Datei bleibt alles wie oben.
 
 ## Wegenetz (`osm/paths.bin`)
 
@@ -288,8 +299,8 @@ Eine Haltestelle mit Linie ohne Gegenstück in `stops-osm.json` zeigt der Browse
 - `origin`, `quantization` (0,1), `bounds`, `tileSize` (400).
 - `sets`: je Datensatz Quelle, Lizenz, Namensnennung, Hinweis „bearbeitet“ und die Eingangsdateien mit SHA-256.
 - `files`: jede Datei mit `path`, `set`, `bytes`, `sha256`.
-- `tiles`: jede Kachel mit Inhalt, `i`, `j`, `bounds` (`[x0, z0, x1, z1]` in Metern) und die Pfade `lod2`, `osm`
-  (fehlt, wenn leer).
+- `tiles`: jede Kachel mit Inhalt, `i`, `j`, `bounds` (`[x0, z0, x1, z1]` in Metern) und die Pfade `lod2`, `osm`,
+  `trees` (fehlt, wenn leer).
 - `startView`: die zwei Startkameras des Entwurfs und die Kacheln, die sie zeigen (siehe `docs/DECISIONS.md`).
 - `trains`, `addresses`, `places`, `pois`, `paths`, `roads`, `stops` (`osm` und, mit Fahrplan, `avv`): Pfade der übrigen Dateien.
 - `stats`: Zählwerte des Laufs (Prüfgrößen aus Abschnitt 6 von `docs/PLAN.md`).

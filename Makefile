@@ -15,7 +15,7 @@ export GID := $(shell id -g)
 
 .PHONY: deps help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
         npm-install npm-test npm-coverage typecheck check check-browser precommit migrations-check npm-build e2e lighthouse commitlint cron hooks collect daily samples \
-        city city-test prototype prototype-serve og-image icons terrain-shots terrain-measure
+        city city-test trees-crop prototype prototype-serve og-image icons terrain-shots terrain-measure
 
 help: ## Diese Hilfe anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
@@ -65,11 +65,18 @@ var/venv/bin/python: scripts/city/requirements.txt
 GTFS := $(wildcard data/raw/avv/GTFS_AVV.zip)
 # Mit den Kacheln des DGM1 in data/raw/dgm1 kommt das Höhenraster aus dem Geländemodell statt aus den LoD2-Hausböden
 DGM := $(wildcard data/raw/dgm1/*.tif)
+# Mit den Einzelbäumen der Bayerischen Vermessungsverwaltung (zugeschnitten, sonst das ganze Los) ersetzen amtliche Bäume
+# die gezeichneten, Prüfbericht nach var/trees-report.md; ohne Datei wie bisher
+TREES := $(firstword $(wildcard data/raw/baeume/schwabmuenchen-baeume.gpkg data/raw/baeume/126027_baeume.gpkg))
 
 city: var/venv/bin/python ## Stadtdaten aus data/raw (OSM, LoD2, DGM1, Fahrplan des AVV) nach public/city bauen
 	var/venv/bin/python -m scripts.city.build --osm data/raw/map.osm --lod2 data/raw/schwabmuenchen-lod2.zip --out public/city \
-		$(if $(GTFS),--gtfs $(GTFS) --report var/stops-report.md) $(if $(DGM),--dgm data/raw/dgm1) --pois-report var/pois-report.md
+		$(if $(GTFS),--gtfs $(GTFS) --report var/stops-report.md) $(if $(DGM),--dgm data/raw/dgm1) --pois-report var/pois-report.md \
+		$(if $(TREES),--trees $(TREES) --trees-report var/trees-report.md)
 	var/venv/bin/python -m scripts.city.digest public/city frontend/src/engine/city-digest.json
+
+trees-crop: var/venv/bin/python ## Einzelbäume: das Los 126027_baeume.gpkg auf die Stadt plus 100 m zuschneiden (für daten-lod2)
+	var/venv/bin/python -m scripts.city.trees --crop data/raw/baeume/126027_baeume.gpkg data/raw/baeume/schwabmuenchen-baeume.gpkg
 
 city-test: var/venv/bin/python ## pytest der Stadtdaten (Prüfgrößen aus Abschnitt 6 nur mit data/raw)
 	var/venv/bin/python -m pytest -q scripts/city/tests
