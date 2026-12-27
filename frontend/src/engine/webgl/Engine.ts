@@ -1370,6 +1370,11 @@ export class Engine {
     }
     if (time - this.lastSigns >= 100) {
       this.lastSigns = time;
+      // Nah- und Fernebene gehören zum Blick, nach dem die Schilder rechnen: Bis zum nächsten gezeichneten Bild gälten
+      // sonst die des letzten. Endet ein Flug in einem großen Schritt (langsames Gerät, die Grafik noch am vorigen
+      // Bild), lagen ferne Orte hinter der alten Fernebene und bekamen kein Schild, bis sich die Kamera wieder bewegte
+      // (27.12.2026, e2e/signs.spec.ts bei 1920 × 1080: 12 von 28 Ladesäulen fehlten in einem von acht Läufen).
+      this.fitDepth(this.camera.position.distanceTo(this.controls.target));
       this.updateSigns();
     }
     // Sonne und Fenster folgen der Uhr, einmal je Minute
@@ -1424,9 +1429,7 @@ export class Engine {
     this.canvas.dataset['height'] = this.camera.position.y.toFixed(1);
     this.canvas.dataset['azimuth'] = this.currentView().azimuth.toFixed(1);
     this.canvas.dataset['target'] = `${this.controls.target.x.toFixed(1)} ${this.controls.target.z.toFixed(1)}`;
-    this.camera.near = Math.min(160, Math.max(2, distance * 0.04));
-    this.camera.far = Math.max(3500, distance * 2 + 4500);
-    this.camera.updateProjectionMatrix();
+    this.fitDepth(distance);
     this.placeShadow(distance);
     this.renderer.render(this.scene, this.camera);
     if (this.captureWanted) {
@@ -1446,6 +1449,17 @@ export class Engine {
       this.countFrame(time);
     }
   };
+
+  /** Nah- und Fernebene nach dem Abstand der Kamera zum Blickpunkt */
+  private fitDepth(distance: number): void {
+    const near = Math.min(160, Math.max(2, distance * 0.04));
+    const far = Math.max(3500, distance * 2 + 4500);
+    if (near !== this.camera.near || far !== this.camera.far) {
+      this.camera.near = near;
+      this.camera.far = far;
+      this.camera.updateProjectionMatrix();
+    }
+  }
 
   /**
    * Erst zeichnen, wenn die Grafik das vorige Bild fertig hat. Ohne Grafikkarte (SwiftShader) stapeln sich sonst bei
