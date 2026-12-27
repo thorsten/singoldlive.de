@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CAPTURE_DONE, CAPTURE_REQUEST, captureCity, ImageError, shrinkImage } from './images';
 

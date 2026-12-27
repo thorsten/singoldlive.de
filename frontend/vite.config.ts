@@ -26,12 +26,17 @@ export default defineConfig({
     cors: true,
   },
   test: {
-    environment: 'jsdom',
     globals: false,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     // e2e/*.spec.ts gehören Playwright (npm run e2e)
     exclude: [...configDefaults.exclude, 'e2e/**'],
+    // jsdom aufzubauen kostete fast die Hälfte der Laufzeit. Nur Tests von Komponenten (*.test.tsx) bekommen es von
+    // selbst; ein *.test.ts, das das DOM braucht, verlangt es in der ersten Zeile: // @vitest-environment jsdom
+    projects: [
+      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['src/**/*.test.tsx'] } },
+      { extends: true, test: { name: 'node', environment: 'node', include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'] } },
+    ],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],

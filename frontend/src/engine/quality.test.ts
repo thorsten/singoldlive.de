@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { loadQuality, pixelRatio, QUALITY, QUALITY_KEY, QualityGovernor, saveQuality, startLevel } from './quality';
 
