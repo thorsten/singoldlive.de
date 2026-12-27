@@ -205,6 +205,8 @@ async function allShown(page: Page, ids: string[]): Promise<void> {
     await expect.poll(missing, { timeout: 45_000 }).toEqual([]);
   } catch (error) {
     const gone = await missing();
+    // Zustand der Engine dazu: Stand der Kamera, Zahl der Schilder und Rechenläufe
+    console.log('CANVAS', JSON.stringify(await page.locator('canvas').evaluate((canvas) => ({ ...(canvas as HTMLCanvasElement).dataset }))));
     console.log('FEHLT', JSON.stringify(await page.evaluate((ids) => {
       const rect = (el: Element) => { const r = el.getBoundingClientRect(); return [(el.getAttribute('aria-label') ?? el.textContent ?? '').slice(0, 30), (el as HTMLElement).dataset['sign'] ?? '-', Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };
       const all = [...document.querySelectorAll<HTMLElement>('[data-labels] > *')].filter((el) => getComputedStyle(el).display !== 'none');
