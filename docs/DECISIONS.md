@@ -1690,15 +1690,20 @@ standen 23 323 Bäume im Bild, davon 24 gemessene aus OpenStreetMap, der Rest ge
   getestet an der echten Geometrie und an echten Kacheln). Drei Kronenformen nach der Lage (rund, schlank, breit), nie
   breiter als der Radius, keine Baumart. Bäume aus OSM und gezeichnete behalten ihre bisherige Höhe (2,95 × Größe).
 - **Ferne Bäume einfacher.** Mit den amtlichen Bäumen sank die Bildrate erst (Desktop 3,0 auf 2,4 Bilder/s,
-  Telefon 8,4 auf 6,5): rund 12 % mehr Bäume, größere Kronen. Jetzt hat jede Kachel grobe Kronen (Ikosaeder ohne
-  Unterteilung, 20 statt 80 Dreiecke, eine Ecke oben, also gleich hoch); feine Kronen und Stämme baut die Engine erst,
-  wenn die Kachel innerhalb von `detailDistance` liegt (wie die Fenster). Ausgedünnt wird nichts.
+  Telefon 8,4 auf 6,5): rund 12 % mehr Bäume, größere Kronen. Jetzt gibt es je Kachel grobe Kronen (Ikosaeder ohne
+  Unterteilung, 20 statt 80 Dreiecke, eine Ecke oben, also gleich hoch) für die Ferne und feine Kronen mit Stämmen
+  innerhalb von `detailDistance` (wie die Fenster). Gebaut wird beim Einfügen nur die Art, die der Abstand gerade
+  verlangt, die andere erst beim Überschreiten der Grenze: Das Telefon startet nah am Bahnhof und baute sonst beide.
+  Ausgedünnt wird nichts.
 - **Messung** (Chromium ohne Grafikkarte, SwiftShader, `frontend/scripts/signs-measure.mjs`, vorher `main` und nachher
-  abwechselnd auf demselben Rechner, jeweils mit den eigenen Kacheln): Desktop je 12 Läufe, `data-visible-ready` im
-  Median 2 476 ms vorher, 2 442 ms nachher, Bildrate beim Drehen 2,85 vorher, 3,2 nachher. Telefon je 42 Läufe: 1 481
-  ms vorher, 1 532 ms nachher, Bildrate 7,85 vorher, 8,35 nachher. Der Unterschied beim Start des Telefons (+50 ms) liegt
-  in der Streuung (Läufe von 600 bis 3 900 ms; Mann-Whitney z = −1,41, 95 %-Intervall der Differenz der Mediane −38
-  bis +159 ms). Eine Baumkachel kostet im Worker 0,05 ms (eine OSM-Kachel 3,2 ms). Auf echten Geräten nicht gemessen.
+  abwechselnd auf demselben Rechner, jeweils mit den eigenen Kacheln, Median): Desktop je 32 Läufe,
+  `data-visible-ready` 2 317 ms vorher, 2 373 ms nachher, Bildrate beim Drehen 2,9 vorher, 3,15 nachher. Telefon je
+  30 Läufe mit dem letzten Stand: 1 542 ms vorher, 1 560 ms nachher, Bildrate 7,8 vorher, 8,5 nachher. Die Läufe
+  streuen von 600 bis 5 700 ms; die Unterschiede der Startzeit liegen darin (Mann-Whitney z = −1,03 bzw. −0,38, 95 %-
+  Intervall der Differenz der Mediane −420 bis +600 ms bzw. −175 bis +283 ms). Unabhängig von der Uhr gemessen: Bis
+  `data-visible-ready` zeichnet die Engine vorher wie nachher 2 bis 3 Bilder, der längste Einfügeschritt ist gleich
+  groß (`data-insert-longest`), eine Baumkachel kostet im Worker 0,05 ms (eine OSM-Kachel 3,2 ms). Auf echten Geräten
+  nicht gemessen.
 - **Download.** Alle Stadtdateien nach gzip 1 197 937 Byte vorher, 1 247 278 nachher (+49 kB, +4 %): Baumkacheln
   131,7 kB, die OSM-Kacheln ohne die gezeichneten Bäume 82 kB kleiner (304,8 auf 222,4 kB). Startblick 495 482 auf
   513 570 Byte (Budget 700 kB). Den Kronenradius wegzulassen, wo er gleich der Schätzung ist, spart im Startblick nur
