@@ -73,9 +73,24 @@ groß“. GD ist bei all-inkl laut Betreiber aktiv; ob WebP dabei ist, zeigt `gd
 
 ## Ablauf eines Deploys
 
-1. `composer install --no-dev`, Vite-Build, `.env.prod` mit `APP_BUILD_ID` (Commit-Hash).
-2. FTP-Upload mit `lftp mirror` über FTPS: `vendor/` und `public/build/` nach Dateigröße verglichen (ein abgebrochener
-   Lauf setzt beim nächsten fort), der übrige Code bei jedem Deploy ganz. Drei Versuche je Lauf.
+1. Paket: `composer install --no-dev`, Vite-Build und der Prod-Cache zur Probe (`.github/actions/package`). Die CI baut
+   es bei jedem Push auf `main` schon neben den Tests (Job „Deploy package“) und legt es als Artefakt `deploy-package`
+   ab; der Deploy lädt es nach grüner CI nur noch herunter. Fehlt es (manueller Start, Artefakt abgelaufen), baut der
+   Deploy selbst. Danach `.env.prod` mit `APP_BUILD_ID` (Commit-Hash).
+2. FTP-Upload mit `lftp mirror` über FTPS (`.github/scripts/deploy-ftp.sh`), drei Versuche je Lauf:
+   - `vendor/` nur, wenn sich `composer.lock` oder die Liste der Dateien mit Größe geändert hat; dann nach Dateigröße
+     verglichen (ein abgebrochener Lauf setzt beim nächsten fort). `vendor/composer`, `vendor/autoload.php` und
+     `vendor/autoload_runtime.php` gehen bei jedem Deploy ganz hoch.
+   - `public/city` nur, wenn sich der Inhalt einer Datei darin geändert hat (darin `manifest.json` mit der
+     `dataVersion`).
+   - `public/build/` nach Dateigröße, `public/build/.vite` (Manifest, Entrypoints) immer ganz, der übrige Code immer ganz.
+   - `.env.prod` zuletzt.
+
+   Der Server merkt sich die Prüfsummen von `vendor/` und `public/city` in `.deploy-state` im Projektordner (oberhalb
+   von `public/`, von außen nicht abrufbar). Bevor ein Teil hochgeht, verliert der Server dessen Prüfsumme; sie kommt
+   erst zurück, wenn alles oben ist. Im Zweifel geht alles hoch: ohne `.deploy-state`, bei anderer Prüfsumme, nach
+   einem abgebrochenen Lauf oder beim manuellen Start mit „full“ (Actions → Deploy → Run workflow). Das Protokoll
+   nennt, was übersprungen wurde, und die Uhrzeit nach jedem Abschnitt.
 3. `POST /api/internal/migrate` mit Bearer-Token: führt Doctrine-Migrationen aus und löscht die
    Container-Caches älterer Builds. Jeder Build bekommt über `APP_BUILD_ID` ein eigenes Cache-Verzeichnis
    (`var/cache/prod-<id>`), weil sich ohne SSH kein Cache leeren lässt.
@@ -95,4 +110,7 @@ groß“. GD ist bei all-inkl laut Betreiber aktiv; ob WebP dabei ist, zeigt `gd
   (rund 5.700 Dateien, fast alle in `vendor/`) kann mehrere Läufe brauchen.
 - **Eine geänderte Datei in `vendor/` kommt nicht an:** `vendor/` wird nur nach Größe verglichen. Ändert ein Update
   eine Datei, ohne ihre Größe zu ändern, die Datei per FTP löschen und neu deployen.
+- **Auf dem Server fehlt etwas in `vendor/` oder `public/city`, der Deploy überspringt den Teil aber:** Jemand hat
+  per FTP gelöscht, die Prüfsumme in `.deploy-state` stimmt noch. Den Deploy von Hand mit „full“ starten oder
+  `.deploy-state` auf dem Server löschen; dann vergleicht der nächste Lauf wieder jede Datei.
 - **`Bearer ` ohne `***` im Log des Migrate-Schritts:** Secret `IMPORT_TOKEN` fehlt im Environment `production`.

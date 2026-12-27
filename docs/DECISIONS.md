@@ -1649,6 +1649,77 @@ Starts 23,5 s. In Docker auf dem Rechner des Betreibers sind die Zeiten andere; 
 - **Nicht gemacht:** Stufen parallel, ein laufender Container statt `docker compose run` je Befehl, weniger Größen in
   `e2e/signs.spec.ts`. Vorher messen, wie sich die Zeit im Browser-Teil verteilt (`time make check-browser` in Docker).
 
+## Prüfen, Bauen und Ausliefern schneller (Auftrag `data/raw/tempo/AUFTRAG.md`, 27.12.2026)
+
+Messungen vorher und nachher, die Tabelle „Test vorher → nachher“ und die Vorschläge stehen in `var/speed-report.md`
+(nicht versioniert). Hier die Entscheidungen. Der Abschnitt darüber („`make check` prüft nur, was sich geändert hat“)
+gilt weiter, bis auf die Stempel: Die beschreibt dieser Abschnitt neu.
+
+- **Stempel je Stufe nach Inhalt, nicht nach Umgebung.** `bin/check-stage` legt je bestandenem Lauf eine Datei
+  `var/check-stamps/<Stufe>-<Hash>` an (die letzten 20 je Stufe). Der Hash geht über die Eingabedateien der Stufe und
+  über das, was sie sonst bestimmt: beim Backend die Datenbank (`db=mariadb` oder `db=sqlite-ersatz`), bei den
+  Stadtdaten die Rohdaten (Pfad, Größe, Änderungszeit in `data/raw`), beim Browser die Zahl der Lighthouse-Läufe.
+  `LOCAL` steht nicht mehr im Schlüssel. Vorher stand es in jeder Stufe: Ein Lauf in der Sandbox galt für keinen Push
+  aus dem Docker, alles lief doppelt. `var/check-passed` entfällt.
+- **Der Hook fragt jede Stufe für den gepushten Commit.** `pre-push` rechnet den Hash aus dem Commit (`CHECK_REV`,
+  `git ls-tree`), nicht aus dem Arbeitsbaum, sagt in einer Zeile, was er überspringt und was er nachholt, und holt nur
+  das nach. Weicht der Arbeitsbaum bei einer Stufe vom Commit ab, sagt er das und prüft den Arbeitsbaum.
+- **Was aus der Sandbox gilt** (Vorgabe des Betreibers vom 27.12.2026): Frontend, Stadtdaten und Browser. Das Backend
+  besteht in der Sandbox nur die Ersatzprüfung (SQLite); dieser Stempel gilt nie als der echte, der Push im Docker holt
+  die Stufe gegen MariaDB nach. Unterschiede der Umgebungen: `var/speed-report.md`, Abschnitt 6.
+- **Docker prüfte seit dem 22.12.2026 gegen SQLite.** `.env.test.local` der Sandbox liegt im gemeinsamen Ordner; das
+  `Makefile` wertete sie auch auf dem Mac aus, und Symfony lädt sie auch im Container. Jetzt gilt sie nur mit
+  `LOCAL=1`; im Docker bekommt PHP die `DATABASE_URL` aus `.env.test` ausdrücklich mit (`PHP_TEST`). Nach Code-Lage
+  belegt und im Test nachgestellt (`bin/check-stage-test`), im Docker selbst nicht geprüft: offen für Thorsten.
+- **Python-Umgebung je Plattform:** `var/venv-<System>-<Architektur>` statt `var/venv`. Mac und Sandbox teilen den
+  Ordner; die Umgebung des einen startet beim anderen nicht („exec format error“). Der Mac baut sie einmal neu, das
+  alte `var/venv` kann weg.
+- **Neue Stufe `hooks`** in `make check` und Job „Scripts“ in der CI: `bin/check-stage-test` (13 Fälle: Sandbox und
+  Docker, Push nach vollständigem Lauf, nur Backend geändert, anderer Checkout, Ersatzprüfung, Rohdaten) und
+  `.github/scripts/deploy-ftp-test.sh` gegen einen selbst gebauten Nachbau von lftp (`fake-lftp.py`, kein echter
+  FTP-Server).
+- **Playwright am Telefon nur, wo die Breite etwas ändert.** Jeder Test läuft am Desktop; am Telefon laufen die mit
+  `PHONE` (`e2e/support.ts`). 27 Tests laufen nicht mehr doppelt (Liste im Bericht). Fehlt dem Betreiber einer am
+  Telefon: `PHONE` als zweites Argument an den Test. Kein `test.skip` mehr in `e2e/`.
+- **Warten auf Zustand statt Zeit.** Die Engine schreibt `data-rest` an das Canvas: `1`, wenn kein Flug läuft, keine
+  Kachel lädt oder aufs Einfügen wartet und die Steuerung keine Bewegung mehr meldet; `turning`, wenn nur noch die
+  Steuerung Bewegung meldet; sonst `0`. `atRest()` in `e2e/support.ts` ersetzt alle 37 `waitForTimeout`. Die Zeit hat
+  das kaum verkürzt: Ohne Grafikkarte rechnen die Tests, sie warten nicht. Drei Tests, die unter Last rot wurden,
+  haben dabei eine behobene Ursache bekommen (Bericht, Abschnitt 5).
+- **`signs` ohne Abhängigkeit.** Als abhängiges Projekt legte `--shard` alle Tests in den ersten Teil (CI #42 und
+  #43: Teil 1 mit allen Tests, Teil 2 und 3 leer). Jetzt ein eigener Aufruf nach den anderen (`npm run e2e`,
+  `make check-browser`) und ein eigener Job in der CI. Bei 1920 × 1080 misst der Browser nur noch Start, Ladesäulen
+  und Dächer; die Regeln der Anordnung beweist `signLayout.test.ts`, Zoom, Hauskarte, Filter und axe misst der Test
+  bei 1280 × 800.
+- **CI:** vier Teile für Desktop und Telefon, eigene Jobs für die Schilder und die Zeitprüfung des Starts, alle im
+  Image `mcr.microsoft.com/playwright` in der Version aus `package-lock.json` (Ausgabe des Jobs „build“). Vorher lud
+  `apt` die Systempakete in jedem Job neu, in CI #40 und #41 je einmal 450 und 660 s lang. Der Job „Deploy package“
+  baut bei einem Push das Paket für den Deploy neben den Tests. Ohne Push nur mit `actionlint` geprüft.
+- **Deploy:** `vendor/` und `public/city` nur bei geänderter Prüfsumme (`.deploy-state` auf dem Server), Einzelheiten
+  in `docs/DEPLOYMENT.md`. Neu ist auch `set cmd:fail-exit true`: Scheitert ein `mirror`, endet der Versuch dort,
+  und weder die Prüfsumme noch `.env.prod` gehen hoch; vorher lief lftp nach einem Fehler weiter. Der Deploy startet
+  nur noch nach einer CI für einen Push (`workflow_run.event == 'push'`), nicht nach der CI eines Pull Requests aus
+  einem Fork, dessen Branch `main` heißt. Gegen den echten Server nicht geprüft.
+- **Nicht gemacht, mit Grund** (Zahlen im Bericht): kleine Teststadt (spart 1 bis 2,7 s je Laden, dafür prüfen die
+  Tests nicht mehr die ausgelieferte Stadt); Stadt einmal je Datei laden (nicht umgesetzt und nicht gemessen: Die Tests bewegen die Kamera, öffnen Tafeln
+  oder stellen Uhr und Antworten selbst und wären nicht mehr unabhängig; es bleibt der größte offene Hebel); halbe Pixeldichte im Test (10 bis 14 % schneller, die Bildschirmfotos für die Abnahme wären
+  unscharf); `NATIVE=1` auf dem Mac (aus der Sandbox nicht messbar); Stufen parallel (Backend und Frontend zusammen
+  unter 40 s; neben Playwright laufen ließe dessen Fristen ablaufen).
+- **Schilder fehlten nach einem Flug in einem großen Schritt** (gefunden, weil der Test bei 1920 × 1080 in 2 von 16
+  Läufen rot war). Die Schilder rechneten mit Nah- und Fernebene des zuletzt gezeichneten Bilds; ferne Orte lagen
+  dahinter und bekamen kein Schild, bis sich die Kamera wieder bewegte. Jetzt stellt die Engine beide Ebenen, bevor
+  die Schilder rechnen (`fitDepth` in `webgl/Engine.ts`). Danach 20 von 20 Läufen grün.
+- **Offen für Thorsten:**
+  - Bei 1920 × 1080 zählt `freeInsets` die Leiste mit den Werten als Tafel am rechten Rand (sie ist dort schmaler als
+    60 % der Bühne): `data-insets="0,1430,0,392"`. Wirkung auf Haus und Route in sehr breiten Fenstern nicht geprüft.
+  - Am Telefon steht die Kamera nach „Hierher laufen“ auf 7 500 m, und die Steuerung meldet danach in jedem Bild eine
+    Bewegung: Das Bild kommt nie zur Ruhe (`data-rest` bleibt `turning`), der Rechner zeichnet durch. Am Desktop
+    (2 633 m) nicht. Bestand schon auf `main`, die feste Wartezeit von 12 s hatte es verdeckt. Nicht behoben (kein
+    Teil des Auftrags); `route.spec.ts` und `house-card.spec.ts` warten an dieser Stelle auf `turning`.
+  - Nach dem ersten Push: die Zahlen aus Abschnitt 8 des Berichts prüfen (CI je Job, Deploy je Abschnitt).
+  - Abdeckung: keine neue Ausnahme. `data-rest` steht in `webgl/Engine.ts` (ausgenommener WebGL-Teil) und ist über
+    die Browser-Tests geprüft.
+
 ## Echte Bäume (Auftrag `data/raw/baeume/AUFTRAG.md`, 27.12.2026)
 
 Hinweis des Betreibers: Die Bayerische Vermessungsverwaltung gibt Einzelbäume als OpenData heraus (CC BY 4.0). Bisher
