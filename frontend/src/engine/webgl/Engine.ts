@@ -128,6 +128,8 @@ interface LoadedTile {
   treeSets: { trees: Float32Array; feet: Float32Array | undefined }[];
   /** Feine Kronen und Stämme sind gebaut */
   nearTrees: boolean;
+  /** Grobe Kronen sind gebaut */
+  farTrees: boolean;
   /** Wände und Dächer mit der Marke des Gebäudes je Dreieck, für die Auswahl per Klick */
   pickable: { mesh: Mesh; tags: Int32Array; heights: TileGeometry['heights'] }[];
   /** Der Boden unter der Kachel (mit Gelände); Ziel des Zooms und der Klicks neben die Häuser */
@@ -1256,6 +1258,9 @@ export class Engine {
       if (near && !tile.nearTrees && tile.treeSets.length > 0) {
         this.nearTrees(tile, tile.treeSets);
       }
+      if (!near && !tile.farTrees && tile.treeSets.length > 0) {
+        this.farTrees(tile, tile.treeSets);
+      }
       for (const [meshes, visible] of [
         [tile.windows, withinReach(tile.bounds, x, y, z, detail * 2)],
         [tile.trunks, near],
@@ -1569,7 +1574,7 @@ export class Engine {
     }
     this.reportLoaded(key);
     const group = new Group();
-    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], trunks: [], crowns: [], coarseCrowns: [], treeSets: [], nearTrees: false, pickable: [], grounds: [], roofs: new Map(), meshes: [], turned: turned.join(',') };
+    const loaded: LoadedTile = { group, bounds: entry.bounds, windows: [], trunks: [], crowns: [], coarseCrowns: [], treeSets: [], nearTrees: false, farTrees: false, pickable: [], grounds: [], roofs: new Map(), meshes: [], turned: turned.join(',') };
     for (const result of results) {
       if (result.status === 'fulfilled') {
         this.inserts.push(...this.tileSteps(loaded, result.value, entry));
@@ -1697,18 +1702,31 @@ export class Engine {
   }
 
   /**
-   * Bäume einer Datei der Kachel: sofort nur die groben Kronen für die Ferne. Feine Kronen und Stämme baut nearTrees,
-   * sobald die Kachel nah ist (showWindows); in der Übersicht beim Start braucht sie niemand.
+   * Bäume einer Datei der Kachel: sofort nur, was der Abstand gerade verlangt, nah feine Kronen und Stämme, fern grobe
+   * Kronen. Die andere Art baut showWindows erst, wenn die Kachel die Grenze (detailDistance) überschreitet.
    */
   private addTrees(target: LoadedTile, geometry: TileGeometry): void {
     const set = { trees: geometry.trees, feet: geometry.treeHeights };
     target.treeSets.push(set);
-    const coarse = this.treeMesh(set, this.coarseCrown, this.materials.crowns, 'crown');
-    target.group.add(coarse);
-    target.coarseCrowns.push(coarse);
-    target.meshes.push({ mesh: coarse });
-    if (target.nearTrees) {
+    const { x, y, z } = this.camera.position;
+    const near = withinReach(target.bounds, x, y, z, QUALITY[this.governor.level].detailDistance);
+    if (near || target.nearTrees) {
       this.nearTrees(target, [set]);
+    }
+    if (!near || target.farTrees) {
+      this.farTrees(target, [set]);
+    }
+  }
+
+  /** Grobe Kronen für die Ferne */
+  private farTrees(target: LoadedTile, sets: LoadedTile['treeSets']): void {
+    target.farTrees = true;
+    for (const set of sets) {
+      const coarse = this.treeMesh(set, this.coarseCrown, this.materials.crowns, 'crown');
+      coarse.visible = false;
+      target.group.add(coarse);
+      target.coarseCrowns.push(coarse);
+      target.meshes.push({ mesh: coarse });
     }
   }
 
