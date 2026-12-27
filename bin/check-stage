@@ -88,7 +88,7 @@ why_stale() {
   local other
   other=$(grep -ls "^files $1\$" "$stamps/$name"-* 2>/dev/null | head -n1 || true)
   if [ -n "$other" ]; then
-    echo "bisher nur mit „$(sed -n 's/^key //p' "$other")“ bestanden, verlangt ist „$key“"
+    echo "bisher nur mit „$(sed -n 's/^key //p' "$other")“ bestanden, verlangt ist „${key}“"
   elif ls "$stamps/$name"-* >/dev/null 2>&1; then
     echo "Eingaben seit dem letzten bestandenen Lauf geändert"
   else

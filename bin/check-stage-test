@@ -58,14 +58,14 @@ expect_text() {
   if printf '%s\n' "$output" | grep -q -- "$wanted"; then
     ok "$what"
   else
-    fail "$what: „$wanted“ fehlt" "$output"
+    fail "$what: „${wanted}“ fehlt" "$output"
   fi
 }
 
 expect_no_text() {
   local what=$1 unwanted=$2 output=$3
   if printf '%s\n' "$output" | grep -q -- "$unwanted"; then
-    fail "$what: „$unwanted“ steht da" "$output"
+    fail "$what: „${unwanted}“ steht da" "$output"
   else
     ok "$what"
   fi
