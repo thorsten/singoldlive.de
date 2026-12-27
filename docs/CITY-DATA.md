@@ -12,8 +12,11 @@ Pull Request nach `main`. Format der Dateien: `scripts/city/FORMAT.md`.
 | `schwabmuenchen-lod2.zip`    | LoD2 der Bayerischen Vermessungsverwaltung, sechs Kacheln  | CC BY 4.0 |
 | `map.osm`                    | OpenStreetMap, Ausschnitt 48,16 bis 48,20 N, 10,728 bis 10,776 E | ODbL |
 | `avv/GTFS_AVV.zip`           | Fahrplan des AVV (GTFS), für die Buslinien                 | CC BY 4.0 |
+| `dgm1/*.tif`                 | Geländemodell DGM1 der Bayerischen Vermessungsverwaltung   | CC BY 4.0 |
+| `baeume/schwabmuenchen-baeume.gpkg` | Einzelbäume der Bayerischen Vermessungsverwaltung, auf die Stadt zugeschnitten | CC BY 4.0 |
 
-Alle drei liegen auf dem Branch `daten-lod2` (nie auf `main`) und lokal in `data/raw/` (nicht versioniert). Der Workflow
+Alle liegen auf dem Branch `daten-lod2` (nie auf `main`) und lokal in `data/raw/` (nicht versioniert); die Einzelbäume
+legt der Betreiber dort ab (offen seit 27.12.2026, bis dahin zeichnet der Workflow die Bäume wie vorher). Der Workflow
 liest nur den jüngsten Stand des Branches.
 
 ## Ablauf
@@ -50,6 +53,25 @@ liest nur den jüngsten Stand des Branches.
    den neuen Prüfgrößen (Schritt 4) vorher nach `main` bringen oder in denselben Pull Request legen. Zählwerte und
    Größen in der Beschreibung mit dem lokalen Lauf vergleichen, das Standbild ansehen.
 8. **Zusammenführen und deployen** wie in `docs/DEPLOYMENT.md`.
+
+## Einzelbäume jährlich erneuern
+
+Die Bayerische Vermessungsverwaltung gibt die Einzelbäume als OpenData heraus (Produktseite
+https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=einzelbaeume, CC BY 4.0), je Los eine GeoPackage-Datei.
+Schwabmünchen liegt im Los `126027 Königsbrunn` (am 27.12.2026: Aktualität 2026, 265 MB). Einmal im Jahr, oder wenn die
+Übersicht des Amts eine neue Aktualität nennt:
+
+1. `https://geodaten.bayern.de/odd/m/8/baeume3d/data/126027_baeume.gpkg` nach `data/raw/baeume/126027_baeume.gpkg` laden.
+2. **Zuschneiden.** Das Los ist für GitHub zu groß (100 MB je Datei). `make trees-crop` schreibt die Bäume im Ausschnitt
+   plus 100 m Rand nach `data/raw/baeume/schwabmuenchen-baeume.gpkg` (am 27.12.2026: 28 515 Bäume, 1,6 MB); zwei Läufe
+   geben dieselbe Datei.
+3. `make city` nimmt die zugeschnittene Datei (sonst das ganze Los) und schreibt den Prüfbericht nach
+   `var/trees-report.md`: Zahl der Bäume, Höhen, Lage in Wald, Gebäuden, Wasser, Gleisen und Straßen, Abstand zu den
+   Einzelbäumen aus OpenStreetMap, größte Kachel und der Vergleich von `dgmhoehe` mit DGM1. Den Bericht lesen, dann
+   `make city-test` und die Prüfgrößen in `test_official_trees` und Abschnitt 6 von `docs/PLAN.md` nachziehen.
+4. Die zugeschnittene Datei auf `daten-lod2` unter `baeume/schwabmuenchen-baeume.gpkg` ablegen (das ganze Los nie) und den
+   Workflow starten wie oben (Schritte 5 bis 8). Fehlt die Datei dort, zeichnet der Workflow die Bäume wie vor dem
+   27.12.2026 und sagt das im Pull Request.
 
 ## Fahrplan nach jedem Fahrplanwechsel erneuern
 

@@ -1648,3 +1648,68 @@ Starts 23,5 s. In Docker auf dem Rechner des Betreibers sind die Zeiten andere; 
   906 Tests.
 - **Nicht gemacht:** Stufen parallel, ein laufender Container statt `docker compose run` je Befehl, weniger Größen in
   `e2e/signs.spec.ts`. Vorher messen, wie sich die Zeit im Browser-Teil verteilt (`time make check-browser` in Docker).
+
+## Echte Bäume (Auftrag `data/raw/baeume/AUFTRAG.md`, 27.12.2026)
+
+Hinweis des Betreibers: Die Bayerische Vermessungsverwaltung gibt Einzelbäume als OpenData heraus (CC BY 4.0). Bisher
+standen 23 323 Bäume im Bild, davon 24 gemessene aus OpenStreetMap, der Rest gezeichnet. Prüfbericht:
+`var/trees-report.md` (`make city` mit der Datei in `data/raw/baeume/`).
+
+- **Quelle und Zuschnitt.** Los `126027 Königsbrunn` (Aktualität 2026, 265 MB, 2 422 331 Bäume), Tabelle
+  `Baumstandorte`, EPSG:25832. Gelesen mit `sqlite3` der Standardbibliothek (`scripts/city/trees.py`; GeoPackage-Kopf
+  und WKB-Punkt von Hand, mit und ohne Hüllrechteck), umgerechnet wie LoD2 und DGM1 (pyproj nach WGS84, dann die
+  lokale Projektion). Geöffnet mit `immutable=1`: Das Los steht im WAL-Modus, und SQLite legte sonst `-shm` und `-wal`
+  neben die Datei. `make trees-crop` schneidet auf `BOUNDS` plus 100 m zu (28 515 Bäume, 1,6 MB, zwei Läufe
+  bytegleich); nur diese Datei soll auf `daten-lod2` (siehe „Offen“).
+- **Bedeutung der Höhen.** Geprüft an jedem 25. Baum gegen unser DGM1 (1 046 Bäume): `dgmhoehe` minus DGM1 im Median
+  0,00 m, 95 % innerhalb ±0,11 m, höchstens 0,41 m. `dgmhoehe` ist also die Bodenhöhe in m über NHN,
+  `baumhoehe` (5,5 bis 38,6 m im Ausschnitt, nie unter der Erkennungsgrenze 5,5 m) die Höhe über diesem Boden in
+  Metern. Die Bodenhöhe wird nicht übernommen; im Browser steht jeder Baum auf unserem Gelände.
+- **Was gilt.** 26 238 amtliche Bäume im Ausschnitt; 7 liegen im Grundriss eines Gebäudes und fehlen, keine Doppelten
+  (gleicher Dezimeter; das nächste Paar steht 3 m auseinander). 26 231 kommen in eigene Kacheln `trees/x{i}z{j}.bin`
+  (Satz 3, Abschnitt 15, CC BY 4.0, eigener Eintrag `trees` unter `sets` im Manifest), nie in die OSM-Kacheln. Von den
+  24 Einzelbäumen aus OSM haben 18 einen amtlichen im Umkreis von 5 m und fallen weg (Median 2,3 m Abstand), 6
+  bleiben. Gezeichnet wird nur noch in Wald- und Gebüschflächen ohne einen einzigen amtlichen Baum: 6 Bäume. Keine
+  Baumreihen, nichts in Gärten, Grünflächen, an Straßen oder am Fluss.
+- **Wald.** Anders als in der Webkarte des Amts stehen Bäume im Wald in der Datei: 9 822 in 16 von 18 Waldflächen
+  (107 je Hektar). Darum gilt die Regel „gezeichnet nur, wo die Datei leer ist“ je Fläche.
+- **Abweichung: Gebüsch wie Wald.** Der Auftrag nennt nur den Wald. Gebüschflächen aus OSM (`natural=scrub`) werden
+  genauso behandelt: Liegt darin ein amtlicher Baum, nichts gezeichnet; sonst kleine Büsche wie bisher. Gebüsch ist
+  eingetragen, nicht erfunden, und bleibt meist unter 5,5 m, also ohne amtlichen Baum. Ergebnis heute: Von den 6
+  gezeichneten stehen 5 in einer kleinen Gebüschfläche bei x −900, z 600 und einer in einer Waldfläche am Westrand.
+- **Bäume auf Wasser, Straßen, Gleisen.** 739 Punkte liegen auf Wasser, 1 092 auf Straßen und Wegen, keiner auf
+  Gleisen. Sie bleiben: Gemessen ist die Spitze der Krone, die oft über Bach oder Gehweg ragt. Nur der Baum mitten im
+  Haus fehlt.
+- **Krone.** Radius = 0,2 × Höhe + 0,8 m, höchstens 6 m (`crown_radius`): 1,9 m beim kleinsten, 3,6 m beim mittleren
+  Baum (14,1 m). Das Amt leitet die Kronenbreite seiner Webkarte ebenfalls aus der Höhe ab, nennt aber keine Formel;
+  unsere ist eine Schätzung und steht so auf `/methodik`. Steht ein Haus näher als der Radius und ist es höher als
+  30 % der Baumhöhe (darunter beginnt keine Krone), wird der Radius auf den Abstand verkleinert, mindestens 0,6 m: 350
+  Bäume. Der Radius steht als Zahl in der Kachel (die Aufbereitung kennt die Grundrisse, der Browser nicht); das ist
+  mehr als „Lage und Höhe“ aus dem Auftrag, aber als geschätzt ausgewiesen.
+- **Bild.** Spitze der Krone = gemessene Höhe, für jede Form und nah wie fern (`placeTree` in `engine/trees.ts`,
+  getestet an der echten Geometrie und an echten Kacheln). Drei Kronenformen nach der Lage (rund, schlank, breit), nie
+  breiter als der Radius, keine Baumart. Bäume aus OSM und gezeichnete behalten ihre bisherige Höhe (2,95 × Größe).
+- **Ferne Bäume einfacher.** Mit den amtlichen Bäumen sank die Bildrate erst (Desktop 3,0 auf 2,4 Bilder/s,
+  Telefon 8,4 auf 6,5): rund 12 % mehr Bäume, größere Kronen. Jetzt hat jede Kachel grobe Kronen (Ikosaeder ohne
+  Unterteilung, 20 statt 80 Dreiecke, eine Ecke oben, also gleich hoch); feine Kronen und Stämme baut die Engine erst,
+  wenn die Kachel innerhalb von `detailDistance` liegt (wie die Fenster). Ausgedünnt wird nichts.
+- **Messung** (Chromium ohne Grafikkarte, SwiftShader, `frontend/scripts/signs-measure.mjs`, vorher `main` und nachher
+  abwechselnd auf demselben Rechner, jeweils mit den eigenen Kacheln): Desktop je 12 Läufe, `data-visible-ready` im
+  Median 2 476 ms vorher, 2 442 ms nachher, Bildrate beim Drehen 2,85 vorher, 3,2 nachher. Telefon je 42 Läufe: 1 481
+  ms vorher, 1 532 ms nachher, Bildrate 7,85 vorher, 8,35 nachher. Der Unterschied beim Start des Telefons (+50 ms) liegt
+  in der Streuung (Läufe von 600 bis 3 900 ms; Mann-Whitney z = −1,41, 95 %-Intervall der Differenz der Mediane −38
+  bis +159 ms). Eine Baumkachel kostet im Worker 0,05 ms (eine OSM-Kachel 3,2 ms). Auf echten Geräten nicht gemessen.
+- **Download.** Alle Stadtdateien nach gzip 1 197 937 Byte vorher, 1 247 278 nachher (+49 kB, +4 %): Baumkacheln
+  131,7 kB, die OSM-Kacheln ohne die gezeichneten Bäume 82 kB kleiner (304,8 auf 222,4 kB). Startblick 495 482 auf
+  513 570 Byte (Budget 700 kB). Den Kronenradius wegzulassen, wo er gleich der Schätzung ist, spart im Startblick nur
+  2 kB; nicht gemacht.
+- **Quellenzeile unverändert.** Sie nennt Karte, Gebäude und Adressen mit der Bayerischen Vermessungsverwaltung und
+  CC BY 4.0 (CLAUDE.md: Karte und Gebäude immer). Die Bäume stammen vom selben Amt unter derselben Lizenz und stehen
+  mit „bearbeitet“ auf `/ueber#quellen`. `/methodik` hat einen Abschnitt
+  „Bäume“ und nennt Standort und Höhe gemessen, die Krone geschätzt, Form und Farbe gezeichnet.
+- **Ohne Datei** baut `build.py` wie bisher (gezeichnete Bäume, keine Kacheln `trees/`), der Workflow sagt das im
+  Pull Request. Prüfgrößen: `test_official_trees` mit der Datei, `test_drawn_trees_without_official_ones` ohne.
+- **Abdeckung.** Keine neue Ausnahme: Die Rechnung steht in `engine/trees.ts`, `engine/crowns.ts` und
+  `geometry/tileGeometry.ts` (Vitest), `webgl/Engine.ts` gehört zum ausgenommenen WebGL-Teil.
+- **Offen für Thorsten:** Die zugeschnittene Datei `data/raw/baeume/schwabmuenchen-baeume.gpkg` (1,6 MB) auf
+  `daten-lod2` unter `baeume/` legen, dann baut auch der Workflow mit den amtlichen Bäumen. Das Los selbst nicht.

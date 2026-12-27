@@ -1,0 +1,42 @@
+[
+ {
+  "name": "bahnhof",
+  "note": "Bahnhof über den Knopf „Bahnhof zeigen“",
+  "tiles": 48,
+  "target": "440.0 -48.0",
+  "distance": 268.8,
+  "problems": []
+ },
+ {
+  "name": "st-michael",
+  "note": "Stadtpfarrkirche St. Michael (Ferdinand-Wagner-Straße 4)",
+  "tiles": 41,
+  "target": "-335.0 -4.8",
+  "distance": 195.3,
+  "problems": []
+ },
+ {
+  "name": "friedhof",
+  "note": "Friedhof an der Holzheystraße (Holzheystraße 45)",
+  "tiles": 38,
+  "target": "274.3 -381.3",
+  "distance": 195.3,
+  "problems": []
+ },
+ {
+  "name": "singold",
+  "note": "Singold westlich der Altstadt (Bleichergasse 7)",
+  "tiles": 42,
+  "target": "-583.0 52.3",
+  "distance": 195.3,
+  "problems": []
+ },
+ {
+  "name": "wohnviertel",
+  "note": "Wohnviertel (Altmühlstraße 6)",
+  "tiles": 40,
+  "target": "-1082.0 1122.4",
+  "distance": 195.3,
+  "problems": []
+ }
+]

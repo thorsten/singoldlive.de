@@ -268,9 +268,9 @@ des Tages, neuer Höchstwert des Tages am Abend, alle Ladepunkte belegt, Schneef
 
 | Einstufung | Was                                                                                                     |
 |------------|---------------------------------------------------------------------------------------------------------|
-| Gemessen   | Gebäudehöhen, Dachformen und Bodenhöhe je Gebäude (amtlich), Zugzeiten, Status der Ladesäulen, Regenradar bis zum jüngsten Lauf |
-| Geschätzt  | Solarleistung, Wetter (Modell); die Vorhersage des Regenradars ist gerechnet; Gelände zwischen den Gebäuden (berechnet) |
-| Gezeichnet | Farben, Fenster, Lage der Module, die meisten Bäume, Fahrt der Züge außerhalb des Halts, Menschen, Autos, Tropfen, Flocken, Regenschleier und Wolken |
+| Gemessen   | Gebäudehöhen, Dachformen und Bodenhöhe je Gebäude (amtlich), Standort und Höhe der Bäume ab 5,5 m (amtlich), Zugzeiten, Status der Ladesäulen, Regenradar bis zum jüngsten Lauf |
+| Geschätzt  | Solarleistung, Wetter (Modell); die Vorhersage des Regenradars ist gerechnet; Gelände zwischen den Gebäuden (berechnet); Kronenbreite der Bäume (aus der Höhe) |
+| Gezeichnet | Farben, Fenster, Lage der Module, Form und Farbe der Bäume, wenige Bäume im Wald ohne amtliche Messung, Fahrt der Züge außerhalb des Halts, Menschen, Autos, Tropfen, Flocken, Regenschleier und Wolken |
 
 Autos und Menschen im Bild sind Dekoration. Ihre Menge ändert sich nie so, dass sie wie eine Messung wirkt.
 
@@ -301,7 +301,8 @@ eingebaut; das Einlesen ist so getrennt, dass es dasselbe Raster schreiben kann 
 
 ## 6. Ergebnisse des Prototyps (Prüfgrößen)
 
-Werte aus dem Entwurf vom 22.12.2026. Sie prüfen die Datenaufbereitung und sind keine Anzeigewerte.
+Werte aus dem Entwurf vom 22.12.2026, die Einzelbäume vom 27.12.2026 (`var/trees-report.md`). Sie prüfen die
+Datenaufbereitung und sind keine Anzeigewerte.
 
 | Größe                                         | Wert                                        |
 |-----------------------------------------------|---------------------------------------------|
@@ -311,7 +312,11 @@ Werte aus dem Entwurf vom 22.12.2026. Sie prüfen die Datenaufbereitung und sind
 | Gebäude mit Adresse                           | 4 366                                       |
 | Straßennamen                                  | 239                                         |
 | Ladestandorte                                 | 17                                          |
-| Bäume (gemessen und ergänzt)                  | 23 323                                      |
+| Bäume ohne amtliche Einzelbäume (gemessen und ergänzt) | 23 323                             |
+| Amtliche Einzelbäume im Ausschnitt (Los 126027, Aktualität 2026) | 26 238, Höhe 5,5 bis 38,6 m |
+| davon übernommen (7 im Grundriss eines Gebäudes) | 26 231                                   |
+| Einzelbäume aus OSM: übernommen, durch amtliche ersetzt | 6, 18                              |
+| Gezeichnete Bäume (Wald und Gebüsch ohne amtlichen Baum) | 6                                  |
 | Höhe St. Michael                              | 68,8 m                                      |
 | Höhe Wasserturm                               | 42,3 m                                      |
 | Nullpunkt                                     | 48,1785 N, 10,7625 E (x = Ost, z = Süd)     |
@@ -532,6 +537,11 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Seite „Über das Projekt“ (`/ueber`) und kleines Menü (Auftrag `data/raw/ueber/AUFTRAG.md`, 26.12.2026): alle
       Quellen einmal unter `/ueber#quellen`, Menü mit vier Einträgen und einer kleinen Zeile (248 × 268 px), Hinweis
       zum Merken am Stern der Hauskarte, `docs/DECISIONS.md`
+- [x] Echte Bäume (Auftrag `data/raw/baeume/AUFTRAG.md`, 27.12.2026): Einzelbäume der Bayerischen
+      Vermessungsverwaltung (CC BY 4.0) als eigene Kacheln `trees/`, Höhe im Bild gleich gemessener Höhe, Krone aus der
+      Höhe geschätzt und neben Häusern schmaler, drei Kronenformen ohne Baumart; gezeichnet nur noch im Wald ohne
+      amtlichen Baum; Prüfbericht `var/trees-report.md`, Zuschnitt `make trees-crop`, `/methodik`, `/ueber#quellen`
+- [ ] Zugeschnittene Einzelbäume `baeume/schwabmuenchen-baeume.gpkg` auf `daten-lod2` legen (Betreiber, `docs/CITY-DATA.md`)
 - [ ] „Fehler gefunden?“ einrichten: Postfach, drei Zeilen in `.env.local`, Probemeldung (Betreiber, `docs/DEPLOYMENT.md`)
 - [ ] Löschfrist der Meldungen festlegen (Betreiber, Vorschlag in `docs/DECISIONS.md`)
 
