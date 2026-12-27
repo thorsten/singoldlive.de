@@ -94,13 +94,17 @@ jobs:
       - name: Vitest with coverage (80 %)
         run: npx vitest run --coverage
 
-  # Ein Build für Playwright und Lighthouse; beide laden ihn als Artefakt und liefern ihn über E2E_BUILD aus
+  # Ein Build für Playwright und Lighthouse; beide laden ihn als Artefakt und liefern ihn über E2E_BUILD aus.
+  # Die Version von Playwright wählt das Image der Browser-Jobs: Es bringt Chromium und dessen Systempakete mit.
+  # Vorher lud apt die Pakete in jedem Job neu, zwischen 15 und 660 Sekunden (CI #40 und #41, var/speed-report.md)
   build:
     name: Frontend build
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: frontend
+    outputs:
+      playwright: ${{ steps.playwright.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -109,6 +113,9 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Build
         run: npx vite build
       - uses: actions/upload-artifact@v7
@@ -118,14 +125,17 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
+  # Desktop und Telefon in vier gleich großen Teilen. Die Schilder und die Zeitprüfung des Starts laufen als eigene
+  # Jobs daneben (e2e-signs, e2e-start): Beide brauchen den Rechner für sich
   e2e:
-    name: E2E (Playwright, Teil ${{ matrix.shard }} von 3)
+    name: E2E (Playwright, Teil ${{ matrix.shard }} von 4)
     needs: build
     runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v${{ needs.build.outputs.playwright }}-noble
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: frontend
@@ -133,37 +143,41 @@ jobs:
       E2E_BUILD: ${{ github.workspace }}/public/build
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '26'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - uses: actions/download-artifact@v7
-        with:
-          name: frontend-build
-          path: public/build
-      # Chromium aus dem Cache (Schlüssel: Version von Playwright); die Systempakete installiert apt jedes Mal
-      - name: Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Cache Chromium for Playwright
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Chromium for Playwright
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - name: System packages for Chromium
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+      - uses: ./.github/actions/e2e-setup
       - name: E2E (Playwright against the build with fixed API data)
-        run: npx playwright test --shard=${{ matrix.shard }}/3
-      # Alone and after the other tests: next to them the time varies several-fold without a graphics card
+        run: npx playwright test --project=desktop --project=mobile --shard=${{ matrix.shard }}/4
+
+  e2e-signs:
+    name: E2E (Playwright, signs)
+    needs: build
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v${{ needs.build.outputs.playwright }}-noble
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      E2E_BUILD: ${{ github.workspace }}/public/build
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/e2e-setup
+      - name: E2E (signs alone, the whole city from afar)
+        run: npx playwright test --project=signs
+
+  # Alone: next to other tests the time varies several-fold without a graphics card
+  e2e-start:
+    name: E2E (Playwright, start timing)
+    needs: build
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v${{ needs.build.outputs.playwright }}-noble
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      E2E_BUILD: ${{ github.workspace }}/public/build
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/e2e-setup
       - name: Start timing (all tiles in the picture within the limit)
-        if: matrix.shard == 1
         run: npm run e2e:start
 
   lighthouse:
@@ -210,3 +224,30 @@ jobs:
       # data/raw is not in the repository: the check values of PLAN section 6 are skipped, the unit tests run
       - name: pytest
         run: python -m pytest -q -rs scripts/city/tests
+
+  # bin/check-stage, der Hook pre-push und das Deploy-Skript, jeweils gegen Attrappen (make hooks-test)
+  scripts:
+    name: Scripts (check-stage, pre-push, deploy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: bin/check-stage and the pre-push hook
+        run: bin/check-stage-test
+      - name: Deploy script against a fake lftp
+        run: bash .github/scripts/deploy-ftp-test.sh
+
+  # Das Paket für den Deploy entsteht schon neben den Tests; deploy.yml lädt es nach grüner CI nur noch hoch
+  package:
+    name: Deploy package
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/package
+      - name: Pack
+        run: tar -czf deploy-package.tar.gz vendor public/build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deploy-package
+          path: deploy-package.tar.gz
+          retention-days: 1
