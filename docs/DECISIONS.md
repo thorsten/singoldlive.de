@@ -2099,3 +2099,27 @@ aus dem Auftrag ist deshalb **nicht erfüllt**, bis sie da sind.
 - `frontend/e2e/fixtures/meta.json` ist nicht neu erzeugt, dort fehlt die neue Quelle; die Oberfläche liest
   `meta.sources` nicht.
 - Echter Screenreader: ob „alert“ einmal vorliest und nicht bei jedem Abruf.
+
+## LCP der Startseite (28.12.2026)
+
+Das Lighthouse-Budget der CI scheiterte wiederholt am LCP der Startseite (2,6 bis 3,5 s bei einer Grenze von 2,5 s),
+ohne dass sich an der Seite etwas geändert hatte.
+
+**Ursache.** React ersetzt das erste HTML des Servers (`createRoot`, keine Hydration). Läuft das Programm kurz nach dem
+ersten Bild, verwirft Chrome die schon gezeichnete Quellenzeile als größtes Bild und zählt erst die von React
+gezeichnete. Auf dem Testserver ohne echte Leitung geschieht das in jedem Lauf; Lighthouse rechnet dann Download und
+Ausführung des Programms in den LCP ein, und der Wert hängt an der Geschwindigkeit des Runners. Gemessen mit Chromium
+im Telefonformat: mit um 1,5 s verzögertem Programm, wie im echten Netz, ist der LCP das erste Bild (52 ms); ohne
+Verzögerung meldet der Browser nur den Absatz von React, 40 bis 190 ms nach dem ersten Bild.
+
+**Änderung.** `frontend/src/lib/firstHtml.ts`: `main.tsx` startet React erst, wenn der Browser das erste HTML als
+größtes Bild gemeldet hat (`PerformanceObserver`, `largest-contentful-paint`, gepuffert). Sofort startet es ohne Inhalt
+vom Server (alle Seiten außer der Startseite), im verdeckten Tab und in Browsern ohne diese Meldung; bleibt die Meldung
+aus, nach 500 ms. Die Seite verliert dadurch höchstens das eine Bild, das ohnehin schon zu sehen ist. Das Budget bleibt
+bei 2,5 s.
+
+**Ergebnis.** Lighthouse in der Arbeitsumgebung, Startseite, vorher drei Läufe: LCP 2215, 1554 und 2403 ms. Nachher
+fünf Läufe: 782 bis 792 ms, LCP gleich FCP, CLS 0. Auf dem Runner der CI noch nicht gemessen.
+
+Nicht gewählt: Hydration (Twig-Vorlage und `frontend/e2e/server.mjs` müssten Zeichen für Zeichen zum ersten Render
+passen) und ein höheres Budget (die Prüfung würde stumpfer).

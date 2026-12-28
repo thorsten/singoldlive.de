@@ -24,6 +24,21 @@ export const test = base.extend<{ problems: string[] }>({
         }
       });
       await page.clock.setFixedTime(NOW);
+      // React ersetzt das erste HTML erst, wenn der Browser es als gezeichnet gemeldet hat (src/lib/firstHtml.ts). Wer
+      // vorher tippt oder den Fokus setzt, trifft Elemente, die gleich verschwinden; deshalb wartet jeder Aufruf darauf.
+      const replaced = () => page.locator('[data-first-html]').waitFor({ state: 'detached' });
+      const goto = page.goto.bind(page);
+      const reload = page.reload.bind(page);
+      page.goto = async (...args) => {
+        const response = await goto(...args);
+        await replaced();
+        return response;
+      };
+      page.reload = async (...args) => {
+        const response = await reload(...args);
+        await replaced();
+        return response;
+      };
       await use(problems);
       expect(problems).toEqual([]);
     },
