@@ -35,6 +35,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { BOUNDS, LIMITS, applyKey, cameraLift, easeInOutCubic, cameraPosition, clampView, coveredShare, fitDistance, flight, focusAlongView, framedView, houseView, keyCommand, onGround, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type Insets, type View } from '../camera';
+import { tourFrom, tourView } from '../tour';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
 import { TREE_STRIDE } from '../trees';
@@ -187,6 +188,8 @@ export class Engine {
   private readonly governor: QualityGovernor;
   private manifest: ManifestTile[] = [];
   private flightState: { flight: Flight; started: number } | null = null;
+  /** Rundflug des Kioskmodus: Blick beim Start und Zeitpunkt; null: keiner */
+  private tour: { from: View; started: number } | null = null;
   private frame = 0;
   private dirty = true;
   /** „Fehler gefunden?“ wartet auf ein Bild der Stadt (report/images.ts, captureCity) */
@@ -689,6 +692,28 @@ export class Engine {
       this.flyTo(this.framed.view);
     }
     this.canvas.dataset['insets'] = `${insets.top},${insets.right},${insets.bottom},${insets.left}`;
+  }
+
+  /**
+   * Rundflug des Kioskmodus (engine/tour.ts): Die Kamera folgt ihm in jedem Bild, die Steuerung ist aus. Mit
+   * prefers-reduced-motion steht sie auf der ganzen Stadt. Für Tests: data-tour am Canvas („on“, „still“).
+   */
+  setTour(on: boolean): void {
+    this.controls.enabled = !on;
+    this.tour = null;
+    this.canvas.dataset['tour'] = !on ? '' : this.reducedMotion ? 'still' : 'on';
+    if (!on) {
+      return;
+    }
+    this.noteMove();
+    this.flightState = null;
+    if (this.reducedMotion) {
+      const view = onGround(tourView(0, this.aspect()), this.height);
+      this.setView(clampView(view, this.height(view.x, view.z)));
+      return;
+    }
+    this.tour = { from: this.currentView(), started: performance.now() };
+    this.invalidate();
   }
 
   /**
@@ -1462,6 +1487,10 @@ export class Engine {
     this.frame = requestAnimationFrame(this.loop);
     if (document.hidden) {
       return;
+    }
+    if (this.tour !== null) {
+      const view = tourFrom(this.tour.from, (time - this.tour.started) / 1000, this.aspect(), this.height);
+      this.setView(clampView(view, this.height(view.x, view.z)));
     }
     if (this.flightState !== null) {
       const t = (time - this.flightState.started) / 1000;

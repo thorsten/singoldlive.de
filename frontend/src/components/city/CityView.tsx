@@ -191,7 +191,13 @@ export function CityView({
   onRoofPick,
   sun = null,
   onSpotPick,
+  tour = false,
 }: {
+  /**
+   * Kioskmodus (pages/KioskPage.tsx): Die Kamera fliegt den Rundflug aus engine/tour.ts, sobald das Standbild geht.
+   * Keine Knöpfe, keine Tastatur, kein Schild von „Mein Haus“; die Seite hält Maus und Finger fern (inert)
+   */
+  tour?: boolean;
   /**
    * „Wann habe ich Sonne?“ ist offen: Ein Tipp wählt eine Stelle statt eines Hauses (onSpotPick), spot trägt das
    * Zeichen, light zeigt Licht und Schatten eines anderen Zeitpunkts (null: jetzt), centre zählt hoch, wenn die
@@ -534,9 +540,17 @@ export function CityView({
     engine.current?.setQuality(quality === 'auto' ? null : quality);
   }, [quality, state]);
 
+  // Der Rundflug beginnt erst, wenn das Standbild geht: Bis dahin zeigt es den Startblick, von dem er losfliegt
+  const touring = tour && state === 'ready' && cover !== 'shown';
+  useEffect(() => {
+    if (touring) {
+      engine.current?.setTour(true);
+    }
+  }, [touring]);
+
   // Schild, eigene Module und gedrehtes Dach von „Mein Haus“: nur im localStorage, Änderungen meldet saveHome()
   useEffect(() => {
-    if (state !== 'ready') {
+    if (state !== 'ready' || tour) {
       return undefined;
     }
     const update = () => {
@@ -546,11 +560,11 @@ export function CityView({
     update();
     window.addEventListener(HOME_EVENT, update);
     return () => window.removeEventListener(HOME_EVENT, update);
-  }, [state]);
+  }, [state, tour]);
 
   const centre = insets === null ? undefined : { left: `calc(50% + ${(insets.left - insets.right) / 2}px)`, top: `calc(50% + ${(insets.top - insets.bottom) / 2}px)` };
 
-  const toolbar = (
+  const toolbar = tour ? null : (
     <div className="absolute bottom-[124px] right-2.5 z-10 max-sm:group-data-[carded=true]:hidden flex flex-col items-end gap-2 sm:bottom-auto sm:right-4 sm:top-4">
       <div data-block="" className="flex gap-2">{controls}</div>
       {state === 'off' ? null : (
@@ -592,14 +606,15 @@ export function CityView({
     <>
       <canvas
         ref={canvas}
-        tabIndex={0}
-        aria-label="3D-Ansicht von Schwabmünchen. Ziehen, zoomen und drehen mit Maus, Finger oder Tastatur."
-        aria-describedby="stadt-tasten"
+        {...(tour
+          ? { 'aria-label': '3D-Ansicht von Schwabmünchen im Rundflug.' }
+          : { tabIndex: 0, 'aria-label': '3D-Ansicht von Schwabmünchen. Ziehen, zoomen und drehen mit Maus, Finger oder Tastatur.', 'aria-describedby': 'stadt-tasten' })}
         className="peer absolute inset-0 block h-full w-full touch-none outline-offset-[-4px]"
       />
       {/* Nur bei Bedienung mit der Tastatur: Marke in der Mitte des freien Teils (dort wählt die Eingabetaste) und die Belegung */}
       <span aria-hidden="true" style={centre} className="pointer-events-none absolute left-1/2 top-1/2 hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-lime shadow peer-focus-visible:block" />
       <p
+        hidden={tour}
         id="stadt-tasten"
         style={centre === undefined ? undefined : { left: centre.left, top: `calc(${centre.top} + 2.25rem)` }}
         className="pointer-events-none absolute left-1/2 top-[calc(50%+2.25rem)] z-10 hidden w-max max-w-[min(92vw,30rem)] -translate-x-1/2 rounded-xl bg-panel/95 px-3 py-1.5 text-center text-sm text-panel-ink peer-focus-visible:block"
