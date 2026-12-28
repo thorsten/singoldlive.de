@@ -50,3 +50,17 @@ Echte Antwort holen: `make samples` (oder `php bin/console app:live:fetch-sample
 `var/samples/real-brightsky-radar.json` ab. Danach hierher kopieren, einen Test gegen die Datei ergänzen und prüfen,
 ob `geometry` und `bbox` so geschachtelt sind, wie `BrightSkyGeometry` sie liest (offener Punkt in
 `docs/DECISIONS.md`).
+
+## Wetterwarnungen: selbst gebaut, echte Antwort fehlt noch
+
+Für den WFS des DWD (`dwd:Warnungen_Gemeinden`, docs/PLAN.md 3.9) gibt es noch **keine echte Antwort**: Die Umgebung,
+in der die Warnungen entstanden, kam nicht ins Netz. Alle Antworten der Tests baut `tests/Support/BuiltWarnings.php`
+als GeoJSON-`FeatureCollection` mit den Feldern aus dem Auftrag (`data/raw/warnungen/AUFTRAG.md`). Feldnamen,
+Zeitformat und leere Felder sind Annahmen, die Texte sind nach dem Muster des DWD selbst geschrieben. Nichts davon ist
+eine Warnung des DWD.
+
+Echte Antworten holen: `make samples` legt sie ungekürzt nach `var/samples/` (`real-dwd-warnings-town.json`,
+`real-dwd-warnings-bavaria.json` mit 40 Warnungen aus Bayern, `real-dwd-warnings-schema.json`). Danach gekürzt
+hierher kopieren, Tests gegen die Dateien ergänzen (`tests/Unit/Live/Model/WarningSetTest.php`,
+`tests/Functional/Live/WarningsTest.php`) und `App\Live\Source\DwdWarningReader` anpassen, wo die Annahmen nicht
+stimmen.

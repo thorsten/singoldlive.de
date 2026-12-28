@@ -25,3 +25,7 @@ auf den Mittag baut `e2e/radar.spec.ts` selbst und nennt das dort.
 `meta.json` (`/api/meta`) ist eine Antwort der eigenen API, erzeugt am 24.12.2026 aus dem Backend im Testmodus (Kernel
 `test`, echte Uhr) mit dem Fahrplan in `public/city/stops-avv.json` und dem Rufbus aus `config/packages/singoldlive.yaml`.
 Der Fahrplan gilt bis 31.12.2025, `timetable.expired` ist deshalb `true`.
+
+Wetterwarnungen: `live.json` hat keinen Block `warnings`. `e2e/warnings.spec.ts` setzt ihn je Test ein, **selbst
+gebaut** aus `src/test/warnings.ts` in der Form, die `App\Live\View\WarningsView` liefert; echte Antworten des DWD
+fehlen noch (`tests/Fixtures/sources/README.md`).

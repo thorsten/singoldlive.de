@@ -164,6 +164,24 @@ Das ändert sich erst mit einer Zustimmung des Landesamts für Umwelt.
   Hinweis in `/api/status`, kein 503.
 - Rufbus AktiVVo: Angaben samt Prüfdatum in `config/packages/singoldlive.yaml` (`app.rufbus`), nicht im Code.
 
+### 3.9 Wetterwarnungen des Deutschen Wetterdienstes
+
+- `GET https://maps.dwd.de/geoserver/dwd/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Gemeinden&outputFormat=application/json&CQL_FILTER=WARNCELLID=809772200&propertyName=…`
+  (`App\Live\Source\DwdWarningsQuery`). Warnzelle 809772200 ist „Stadt Schwabmünchen“. `propertyName` nennt nur die
+  Felder, die gebraucht werden, ohne Geometrie: `IDENTIFIER`, `SENT`, `STATUS`, `MSGTYPE`, `EVENT`, `SEVERITY`,
+  `URGENCY`, `CERTAINTY`, `RESPONSETYPE`, `EC_II`, `EC_GROUP`, `EFFECTIVE`, `ONSET`, `EXPIRES`, `SENDERNAME`,
+  `HEADLINE`, `DESCRIPTION`, `INSTRUCTION`, `WEB`, `PARAMETERNAME`, `PARAMETERVALUE`.
+- Gültig ist eine Warnung von `ONSET` (fehlt es: `EFFECTIVE`) bis `EXPIRES`. Gezeigt wird nur `STATUS` „Actual“ mit
+  `MSGTYPE` „Alert“ oder „Update“. Gleiche `IDENTIFIER` zählen einmal, eine neuere Meldung zum selben Ereignis ersetzt
+  die ältere (Abschnitt 5.9).
+- Texte (`HEADLINE`, `DESCRIPTION`, `INSTRUCTION`) gehen unverändert durch, als Text, nie als HTML.
+- Daten des DWD, CC BY 4.0. Quellenvermerk: „Wetterwarnungen: Deutscher Wetterdienst, CC BY 4.0“, mit Link zum DWD
+  und zur Lizenz. Ob „bearbeitet“ dazugehört, ist offen (`docs/DECISIONS.md`).
+- Gespeichert wird nur der letzte Stand (`live_snapshot`), keine Zeitreihe.
+- **Nicht gebaut:** Warnungen des Bevölkerungsschutzes (NINA, BBK), bis das BBK schriftlich zustimmt; der Betreiber
+  fragt an (Abschnitt 10). Hochwasser bleibt draußen (Abschnitt 3.6).
+- **Offen:** Die Antworten in den Tests sind selbst gebaut; echte Muster holt `make samples` (`docs/DECISIONS.md`).
+
 ---
 
 ## 4. Datenmodell
@@ -185,14 +203,14 @@ Das ändert sich erst mit einer Zustimmung des Landesamts für Umwelt.
 
 | Endpunkt                      | Inhalt                                                                                         |
 |-------------------------------|------------------------------------------------------------------------------------------------|
-| `GET /api/live`               | Überschrift, vier Werte, Züge, Ladesäulen, Wetter, Block `rain` des Radars; je Block `updatedAt`, `stale`, `source` |
+| `GET /api/live`               | Überschrift, vier Werte, Züge, Ladesäulen, Wetter, Block `rain` des Radars, Block `warnings` der Wetterwarnungen; je Block `updatedAt`, `stale`, `source` |
 | `GET /api/radar`              | Raster des Regenradars: Stufen 0 bis 7 je Zelle (Bytes in Base64), Zeiten, Messung oder Vorhersage, Ecken; `ETag` |
 | `GET /api/events`             | die letzten 20 Ereignisse                                                                      |
 | `GET /api/plants`             | einzeln darstellbare Anlagen, täglich aktualisiert                                             |
 | `GET /api/meta`               | Version, Stand der Stadtdaten, Quellen und Lizenzen; `report`: Versand eingerichtet, Stempel des Formulars |
 | `POST /api/report`            | „Fehler gefunden?“ als E-Mail an den Betreiber, nichts gespeichert; `no-store`, Limits je Absender |
 | `GET /api/status`             | Alter und letzter Fehler je Quelle; HTTP 503, wenn eine Pflichtquelle veraltet ist             |
-| `/api/internal/cron/live`     | sammelt Züge, Solar, Ladesäulen, Wetter und Regenradar; nur mit `CRON_TOKEN`                   |
+| `/api/internal/cron/live`     | sammelt Züge, Solar, Ladesäulen, Wetter, Regenradar und Wetterwarnungen; nur mit `CRON_TOKEN`  |
 | `/api/internal/cron/daily`    | holt Anlagen und räumt auf; nur mit `CRON_TOKEN`                                               |
 
 Jede Arbeit des Crons steckt in einem Service, den auch ein Console-Command aufruft (`app:live:collect`, `app:daily`).
@@ -214,9 +232,12 @@ Jede Quelle wird für sich abgefragt: Fällt eine aus, laufen die anderen weiter
 | Ladesäulen   | 10 Minuten    | 45 Minuten    | alle Säulen grau                                                  |
 | Wetter       | 15 Minuten    | 90 Minuten    | klarer Himmel nach Sonnenstand, Wert „keine aktuellen Daten“      |
 | Regenradar   | 5 Minuten     | 20 Minuten    | Regen und Schneefall nach dem Wetter; Karte „Keine aktuellen Radardaten.“ |
+| Wetterwarnungen | 5 Minuten  | 15 Minuten    | „Wetterwarnungen gerade nicht abrufbar.“ mit Link zum DWD, nie „keine Warnung“ |
 
 Bei den Zügen zählt zusätzlich `collector.stale` von Singoldtakt. Die Grenzen liegen in der Config. Das Regenradar
-ist keine Pflichtquelle: Fehlt es, bleibt `/api/status` bei 200.
+ist keine Pflichtquelle: Fehlt es, bleibt `/api/status` bei 200. Die Wetterwarnungen sind Pflichtquelle: Sind sie
+veraltet, antwortet `/api/status` mit 503, und der Watchdog meldet es. Die Antwort des DWD nennt keinen eigenen
+Stand; als Stand zählt der letzte gelungene Abruf.
 
 ### 5.2 Züge
 
@@ -249,20 +270,25 @@ Regeln in fester Reihenfolge, die erste zutreffende gewinnt. Die Schwellen liege
 
 | Rang | Regel                                                         | Beispiel                                                    |
 |------|---------------------------------------------------------------|-------------------------------------------------------------|
-| 1    | nächster Zug in höchstens 20 Minuten fällt aus                | „Der 07:00 nach Augsburg fällt aus.“                        |
-| 2    | Zug fährt gerade ein, mindestens 5 Minuten zu spät            | „Der 07:00 nach Augsburg rollt ein. Sechs Minuten zu spät.“ |
-| 3    | Schneefall oder starker Regen                                 | „Es schneit in Schwabmünchen.“                              |
-| 4    | Niederschlag beginnt laut Radar in höchstens 30 Minuten       | „Regen in etwa 20 Minuten.“, „Schnee in etwa 20 Minuten.“   |
-| 5    | Solarstrom deckt rechnerisch den Verbrauch                    | „Die Sonne versorgt gerade die ganze Stadt.“                |
-| 6    | alle Ladepunkte mit Status belegt                             | „Alle gemeldeten Ladepunkte sind belegt.“                   |
-| 7    | sonst nach Tageszeit                                          | „Der nächste Zug nach Augsburg kommt in 12 Minuten.“        |
+| 1    | amtliche Wetterwarnung gilt gerade, Stufe mindestens „Severe“ | Überschrift des DWD im Wortlaut, dazu „bis Dienstag 04:00 Uhr.“ |
+| 2    | nächster Zug in höchstens 20 Minuten fällt aus                | „Der 07:00 nach Augsburg fällt aus.“                        |
+| 3    | Zug fährt gerade ein, mindestens 5 Minuten zu spät            | „Der 07:00 nach Augsburg rollt ein. Sechs Minuten zu spät.“ |
+| 4    | Schneefall oder starker Regen                                 | „Es schneit in Schwabmünchen.“                              |
+| 5    | Niederschlag beginnt laut Radar in höchstens 30 Minuten       | „Regen in etwa 20 Minuten.“, „Schnee in etwa 20 Minuten.“   |
+| 6    | Solarstrom deckt rechnerisch den Verbrauch                    | „Die Sonne versorgt gerade die ganze Stadt.“                |
+| 7    | alle Ladepunkte mit Status belegt                             | „Alle gemeldeten Ladepunkte sind belegt.“                   |
+| 8    | sonst nach Tageszeit                                          | „Der nächste Zug nach Augsburg kommt in 12 Minuten.“        |
+
+Regel 1 greift nur nach einem frischen Abruf und nur für Warnungen, die schon begonnen haben; die Schwelle steht in
+der Config (`app.warnings.headline_severity`).
 
 Eine Überschrift bleibt mindestens zwei Minuten stehen, außer ihre Grundlage stimmt nicht mehr.
 
 ### 5.6 Ereignisse
 
 Nur bei Zustandswechseln, je Fall einmal (`dedupe_key`): Zug ab 5 Minuten Verspätung oder Ausfall, erster Solarstrom
-des Tages, neuer Höchstwert des Tages am Abend, alle Ladepunkte belegt, Schneefall beginnt oder endet, Sonnenauf- und -untergang.
+des Tages, neuer Höchstwert des Tages am Abend, alle Ladepunkte belegt, Schneefall beginnt oder endet, Sonnenauf- und -untergang, amtliche Wetterwarnung beginnt
+oder gilt nicht mehr (abgelaufen oder vom DWD zurückgenommen).
 
 ### 5.7 Gemessen, geschätzt, gezeichnet
 
@@ -296,6 +322,27 @@ eingebaut; das Einlesen ist so getrennt, dass es dasselbe Raster schreiben kann 
 - **Karte:** in der Ansicht „Himmel“, Norden oben, Schwabmünchen in der Mitte, Augsburg und Landsberg am Lech als
   Punkte, Schieber von minus 30 Minuten bis plus zwei Stunden, Vorhersage als solche beschriftet, Legende in mm je
   Stunde, derselbe Inhalt als Satz.
+
+---
+
+### 5.9 Amtliche Wetterwarnungen
+
+- **Drei Zustände.** „keine“ (frischer Abruf ohne gültige Warnung), „aktiv“ (mindestens eine gültige Warnung),
+  „unbekannt“ (Quelle veraltet, nicht erreichbar oder Antwort kaputt). Bei „unbekannt“ steht nirgends „keine Warnung“,
+  sondern „Wetterwarnungen gerade nicht abrufbar.“ mit Link zu `dwd.de/warnungen`. Warnungen aus dem letzten Abruf
+  bleiben stehen, solange sie nach ihrer eigenen Zeit gelten, mit dem Hinweis auf den letzten Stand.
+- **Abgelaufen** ist eine Warnung ab `EXPIRES`, auch wenn die Quelle hängt; der Browser prüft das zusätzlich selbst.
+- **Kaputte Antwort.** Fehlt ein Pflichtfeld oder ist eine Zeit nicht lesbar, gilt der ganze Abruf als gescheitert:
+  lieber „nicht abrufbar“ als eine Warnung stillschweigend weglassen.
+- **Ersetzen.** Die Feldliste des Layers nennt keinen Vorgänger. Eigene Regel: gleiches Ereignis (`EC_II`, sonst
+  `EVENT`), früher gesendet, Zeiträume überschneiden sich: Dann zählt nur die jüngere Meldung.
+- **Stufe.** `SEVERITY` Minor 1, Moderate 2, Severe 3, Extreme 4, sonst „ohne Stufe“; gezeigt als „Stufe 3 von 4“ und
+  als Ziffer im Zeichen, mit eigenen Farben. Reihenfolge: höchste Stufe, dann früherer Beginn.
+- **Band.** Unter der Überschrift, am Telefon unter der Kopfleiste: Überschrift des DWD, Stufe, „bis …“ oder „ab …“,
+  „und 2 weitere“. Es bewegt sich nicht, blinkt nicht, sperrt seine Fläche für Schilder. „Nur Stadt“ blendet es ab
+  „Severe“ nicht aus. Ein Tipp öffnet die Karte mit dem Wortlaut. Im Kiosk steht es ohne Bedienung im Kopf.
+- **Kein Warndienst.** Die Karte sagt: „SingoldLive ist kein Warndienst und meldet sich nicht von selbst. Für
+  Warnungen aufs Telefon: Warn-App NINA oder WarnWetter. Im Notfall 112.“
 
 ---
 
@@ -519,7 +566,15 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [ ] Kioskmodus auf einem echten Bildschirm ansehen: Schriftgröße aus der Ferne, Last und Wärme im Dauerbetrieb,
       bleibt der Bildschirm an (Betreiber, `docs/DECISIONS.md`)
 - [x] Regenradar des Deutschen Wetterdienstes über der Stadt (Abschnitte 3.7 und 5.8)
-- [ ] Amtliche Warnungen (NINA)
+- [x] Amtliche Wetterwarnungen des Deutschen Wetterdienstes (Auftrag `data/raw/warnungen/AUFTRAG.md`, 28.12.2026):
+      Abruf alle fünf Minuten für die Warnzelle der Stadt (Abschnitt 3.9), Block `warnings` in `/api/live`, Band, Karte,
+      Zeile in „Himmel“, Textfassung und erstes HTML, Regel 1 der Überschrift, Einträge in „Gerade passiert“, Kiosk
+      (Abschnitt 5.9), `/methodik#warnungen`, `/ueber#quellen`, `e2e/warnings.spec.ts`
+- [ ] Wetterwarnungen: echte Muster holen (`make samples`), Tests gegen sie ergänzen, selbst gebaute Antworten
+      ersetzen; Bedeutung der Felder an der CAP-Beschreibung des DWD belegen (Betreiber, `docs/DECISIONS.md`)
+- [ ] Wetterwarnungen: Abruf vom Server bei all-inkl nach dem Deploy nachsehen (`/api/status`, `docs/DECISIONS.md`)
+- [ ] Warnungen des Bevölkerungsschutzes (NINA): erst bauen, wenn das BBK schriftlich zustimmt; der Betreiber fragt an
+      (Abschnitt 10). Hochwasser bleibt draußen (Abschnitt 3.6)
 - [x] Bushaltestellen in der Stadt (Auftrag `data/raw/avv/AUFTRAG.md`, 24.12.2026): Schild je Haltestelle aus
       OpenStreetMap, Linien aus dem Fahrplan des AVV (Abschnitt 3.8), Karte mit Rufbus AktiVVo, Haltestellen in der Suche
 - [x] Linien und Rufbus aus Ortskenntnis prüfen (Betreiber, Prüfbericht `var/stops-report.md` aus `make city`; bestätigt am 24.12.2026)
@@ -587,3 +642,5 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 | Bleibt die Seite nicht kommerziell? Sonst braucht Open-Meteo einen bezahlten Zugang.               | Thorsten | Phase 7       |
 | Sollen die drei Seiten aufeinander verlinken? Die Querverweise wurden am 22.12.2026 entfernt.      | Thorsten | Phase 6       |
 | Landesamt für Umwelt um Zustimmung für den Singold-Pegel bitten?                                   | Thorsten | nichts        |
+| Stimmt das BBK schriftlich zu, dass die Seite Warnungen aus NINA zeigt? Anfrage stellt der Betreiber. | Thorsten, BBK | NINA (Phase 9) |
+| Gehört „bearbeitet“ zum Quellenvermerk der Wetterwarnungen? An den Vorlagen des DWD prüfen, einheitlich mit dem Radar. | Thorsten | nichts |

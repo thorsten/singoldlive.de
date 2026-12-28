@@ -20,6 +20,10 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Akku und Wärme auf echten Telefonen bei Regen oder Schneefall (dann wird durchgehend gezeichnet, siehe unten)  | 5     |
 | „Gerade passiert“ ist mit 3D-Stadt nur noch für Screenreader da: eigene Tafel über der Stadt? (siehe unten)                | 6     |
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
+| Wetterwarnungen: `make samples` auf dem Mac laufen lassen (Branch `feat/weather-warnings`), damit echte Antworten des DWD die selbst gebauten ersetzen (Abschnitt „Amtliche Wetterwarnungen“) | 9     |
+| Wetterwarnungen: nach dem Deploy nachsehen, ob all-inkl den Dienst des DWD erreicht: `curl -s https://singoldlive.de/api/status \| jq '.sources.warnings'` | 9     |
+| Wetterwarnungen: CAP-Beschreibung und Vorlagen des DWD für den Quellenvermerk lesen („bearbeitet“?, Namen der Stufen, `URGENCY`, Vorabinformation) | 9     |
+| NINA: schriftliche Zustimmung des BBK einholen; vorher wird nichts gebaut                                    | 9     |
 | Freiflächenanlagen: Singoldstrom müsste sie in `/api/plants` einzeln ausweisen (heute nur `pv-roof`), am besten mit Umriss | 5     |
 | „Fehler gefunden?“ läuft (bestätigt am 28.12.2026). Noch nachsehen: `upload_max_filesize` und `post_max_size` bei all-inkl (`docs/DEPLOYMENT.md`) | 9     |
 | Kioskmodus `/kiosk` auf einem echten Bildschirm ansehen: Schrift aus der Ferne, Last und Wärme im Dauerbetrieb, bleibt der Bildschirm an (Abschnitt „Kioskmodus“) | 9     |
@@ -2024,3 +2028,74 @@ Einsatzort; gezeigt werden Überschrift, Uhrzeit, die vier Werte und die Quellen
 - **Stand der Daten davor:** Abspielbar wären nur die Zeitreihen aus `live_metric` (Solar, Summen der Ladepunkte,
   Zähler verspäteter und ausgefallener Züge, Wetter) und die Ereignisse aus `event`. Zugfahrten, Regenradar und der
   Status einzelner Ladesäulen liegen nur als letzter Stand in `live_snapshot` und ließen sich nicht zurückspielen.
+
+## Amtliche Wetterwarnungen (28.12.2026)
+
+Auftrag `data/raw/warnungen/AUFTRAG.md`: Wetterwarnungen des Deutschen Wetterdienstes für Schwabmünchen zeigen. NINA
+(BBK) wird nicht gebaut, bis das BBK schriftlich zustimmt; Hochwasser bleibt draußen (Plan 3.6). Plan: Abschnitte 3.9
+und 5.9, Phase 9.
+
+- **Quelle und Lizenz.** WFS des DWD (`maps.dwd.de`, Layer `dwd:Warnungen_Gemeinden`), gefiltert auf die Warnzelle
+  809772200 „Stadt Schwabmünchen“, ohne Geometrie. Der DWD stellt seine Geodaten unter CC BY 4.0 bereit. Der
+  Quellenvermerk lautet „Wetterwarnungen: Deutscher Wetterdienst, CC BY 4.0“ und steht in der Karte, auf
+  `/ueber#quellen`, auf `/methodik#warnungen` und in `/api/meta`. Die Texte der Warnung bleiben im Wortlaut; die Seite
+  wählt aus, sortiert und schreibt Zeiten aus. **Offen:** ob deshalb „bearbeitet“ dazugehört wie beim Radar. Die
+  Vorlagen des DWD waren aus der Umgebung, in der das entstand, nicht abrufbar (kein Netz).
+- **Nur eine Quelle gebaut.** Die CAP-Dateien unter `opendata.dwd.de` sind die Ausweichlösung, falls all-inkl den
+  WFS nicht erreicht. Das ist nicht gemessen (kein Netz, kein Deploy) und deshalb nicht gebaut.
+- **Pflichtquelle.** `warnings`: Abruf alle 5 Minuten, veraltet nach 15, `required: true`. Damit antwortet
+  `/api/status` mit 503 und der Watchdog meldet sich, wenn die Warnungen ausfallen. Preis: Ein Ausfall beim DWD färbt
+  den Status rot, obwohl Züge und Wetter laufen. Das ist gewollt: Eine Seite, die Warnungen zeigt, soll nicht
+  unbemerkt keine mehr bekommen. Zeitlimit des Abrufs 5 s (`app.warnings.timeout`), damit eine hängende Quelle den
+  Cron nicht aufhält.
+- **Stand.** Die Antwort nennt keine eigene Zeit. Als Stand zählt der letzte gelungene Abruf.
+- **Streng lesen.** Kaputte Antwort, fehlendes Pflichtfeld oder unlesbare Zeit in einer einzigen Warnung: Der ganze
+  Abruf gilt als gescheitert, der alte Stand bleibt und veraltet. Verworfen: die kaputte Warnung überspringen. Dann
+  stünde „keine Warnung“ da, obwohl es eine gibt.
+- **Was gezeigt wird.** Nur `STATUS` genau „Actual“ und `MSGTYPE` „Alert“ oder „Update“. Übungen, Tests und
+  Aufhebungen erscheinen nie. Gültig von `ONSET` (sonst `EFFECTIVE`) bis `EXPIRES`.
+- **Update ersetzt Vorgänger: eigene Regel.** Die Feldliste des Layers im Auftrag hat kein Feld für den Vorgänger
+  (CAP `references`). Regel: gleiches Ereignis (`EC_II`, sonst `EVENT`), früher gesendet, Zeiträume überschneiden
+  sich. `make samples` holt zusätzlich das Schema des Layers (`real-dwd-warnings-schema.json`), um zu sehen, ob es
+  ein solches Feld doch gibt; dann die Regel darauf umstellen.
+- **Stufen.** Minor 1, Moderate 2, Severe 3, Extreme 4, alles andere „ohne Stufe“. Gezeigt wird „Stufe 3 von 4“ als
+  Wort und als Ziffer im Zeichen. Die Namen, die der DWD den Stufen gibt, und die Bedeutung von `URGENCY`, `MSGTYPE`
+  und der Vorabinformation sind **nicht belegt** (CAP-Beschreibung nicht abrufbar). Deshalb unterscheidet die Seite
+  nur die vier Stufen, wie der Auftrag es für diesen Fall vorsieht, und wertet `URGENCY` nicht aus. Die Farben sind
+  eigene, nicht die des DWD, jede mit mindestens 4,5:1 auf der Tafel (`frontend/src/lib/warnings.test.ts`).
+- **Drei Zustände.** `none`, `active`, `unknown`. Veraltet heißt `unknown`: „Wetterwarnungen gerade nicht
+  abrufbar.“ mit Link zum DWD. Warnungen aus dem letzten Abruf bleiben mit Hinweis stehen, solange sie nach eigener
+  Zeit gelten. Die Überschrift (Regel 1) nimmt nie einen veralteten Stand. Backend, Twig, React und Browser prüfen
+  jeweils, dass bei veralteter Quelle nirgends „keine Warnung“ steht.
+- **Überschrift.** Die Warnung ist Regel 1, alle anderen rücken eine Nummer weiter (jetzt acht Regeln). Text:
+  Überschrift des DWD im Wortlaut, Komma, Zeitraum. Schwelle „Severe“ (`app.warnings.headline_severity`).
+- **Ereignisse aus den Zeiten der Warnung, nicht aus dem Vergleich.** Der Cron baut den Stand „vorher“ Sekunden vor
+  dem Abruf; ein Vergleich vorher/nachher sähe den Beginn nie. Beginn: Schlüssel aus Ereignis und Beginn. Ende:
+  Schlüssel aus der Kennung; abgelaufen (auch bei hängender Quelle, über die gemerkten Warnungen in `LiveState`) oder
+  nach frischem Abruf nicht mehr genannt. Kein Ende, wenn eine laufende Warnung zum selben Ereignis weitergeht.
+- **Texte.** `HEADLINE`, `DESCRIPTION`, `INSTRUCTION` unverändert, Zeilenumbrüche bleiben, Großbuchstaben bleiben.
+  Ausgabe nur als Text (Twig und React maskieren; Tests mit `<script>` in Backend, Vitest und Playwright). `WEB` wird
+  nur zum Link, wenn es eine schlichte http(s)-Adresse ist, sonst `https://www.dwd.de/warnungen`.
+- **Nichts dramatisieren.** Kein Effekt in der Stadt, kein Blinken, kein Ton; das Band hat keine Animation und keinen
+  Übergang (`e2e/warnings.spec.ts`). `role="status"`, ab „Severe“ `role="alert"`; der Text der Meldung ändert sich
+  nur, wenn sich die Warnungen ändern, sonst läse ein Screenreader sie bei jedem Abruf vor.
+- **Name des Bands.** Erst mit `aria-label`; axe meldete `label-content-name-mismatch`. Jetzt ist der Name der
+  sichtbare Text, davor für Screenreader „Amtliche Wetterwarnung ansehen:“.
+- **`/datenschutz`** bleibt unverändert: Der Abruf geht vom Server aus, der Browser spricht nur mit `singoldlive.de`.
+
+**Selbst gebaut, nicht echt.** Alle Antworten des DWD in den Tests baut `tests/Support/BuiltWarnings.php`, die Blöcke
+im Frontend `frontend/src/test/warnings.ts`, in der Form, die der Auftrag beschreibt. Feldnamen, Zeitformat und die
+Form leerer Felder sind damit Annahmen. Die Umgebung kam nicht ins Netz; `app:live:fetch-samples` holt drei Muster
+(Stadt, 40 aus Bayern, Schema) nach `var/samples/real-dwd-warnings-*.json`. Der Punkt „Tests mit den echten Mustern“
+aus dem Auftrag ist deshalb **nicht erfüllt**, bis sie da sind.
+
+**Nicht geprüft.**
+
+- Abruf vom Server bei all-inkl. Nach dem Deploy:
+  `curl -s https://singoldlive.de/api/status | jq '.sources.warnings'`. Erwartet: `stale: false`, `ageMinutes` unter
+  15, `lastAttempt.status` ohne Fehler. Steht dort ein Fehler, die CAP-Dateien als Quelle messen.
+- Der Testserver der Browserprüfung (`frontend/e2e/server.mjs`) schreibt kein Band ins erste HTML; das prüft
+  `tests/Functional/Live/WarningsTest.php` am echten Twig, und ein Vitest-Test vergleicht dessen Aufbau mit React.
+- `frontend/e2e/fixtures/meta.json` ist nicht neu erzeugt, dort fehlt die neue Quelle; die Oberfläche liest
+  `meta.sources` nicht.
+- Echter Screenreader: ob „alert“ einmal vorliest und nicht bei jedem Abruf.
