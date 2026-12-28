@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CityView } from '../components/city/CityView';
 import { resetPathsCache } from '../components/house/RouteView';
 import { resetBusStops } from '../engine/busStops';
@@ -25,6 +25,12 @@ vi.mock('../components/city/CityView', () => ({
 const placesButton = () => screen.getByRole('button', { name: 'Orte' });
 
 describe('Filter „Orte“', () => {
+  // Die Tafel lädt erst mit dem ersten Klick nach (lazy in HomePage). Unter Last (Docker, Coverage) dauerte das im ersten
+  // Test länger als die eine Sekunde, die findByRole wartet; hier vorab laden, dann zählt nur noch das Zeichnen
+  beforeAll(async () => {
+    await import('../components/places/PlacesFeature');
+  });
+
   beforeEach(() => {
     fixtureClock();
     resetBusStops();
