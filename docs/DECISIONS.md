@@ -1417,12 +1417,14 @@ Auftrag des Betreibers: Menschen als Dekoration (Phase 9), gehend auf Wegen; ste
   das nicht aus. `/datenschutz` nennt den zweiten Anlass.
 - **Wo.** Kanten mit „zu Fuß erlaubt“, ohne „zu Fuß nur privat“ und ohne Unterführung (dort lägen die Figuren unter
   Gleis oder Fahrbahn). Gewicht je Klasse, gesetzt: Fußgängerzone 3, Fußweg 1,5, Hauptstraße 1,5, Kreisstraße 1,2,
-  Ortsstraße und Treppe 1, Radweg 0,8, Pfad 0,6, Zufahrt 0,3, Feldweg 0,15, Reitweg 0,1. An Straßen gehen sie 0,7 m
-  innerhalb des gezeichneten Fahrbahnrands (Gehwege sind nicht eigens gezeichnet), sonst 0,4 m neben der Wegmitte, in
+  Ortsstraße und Treppe 1, Radweg 0,8, Pfad 0,6, Zufahrt 0,3, Feldweg 0,15, Reitweg 0,1. An Straßen gehen sie 0,3 m
+  (zuerst 0,7 m, siehe „Autos und Menschen“) innerhalb des gezeichneten Fahrbahnrands (Gehwege sind nicht eigens
+  gezeichnet), sonst 0,4 m neben der Wegmitte, in
   der Fußgängerzone 1,2 m; die Seite wechselt gleitend, nicht im Sprung. Abbiegen nach Gewicht, geradeaus lieber,
   umkehren nur am Ende.
 - **Gehen.** 4,8 km/h wie die Routenplanung, je Figur 80 bis 115 % davon, auf Treppen die Hälfte. Kein Ausweichen, kein
-  Warten an Ampel oder Bahnübergang, keine Rücksicht auf Autos oder Züge (steht auf `/methodik`).
+  Warten an Ampel oder Bahnübergang, keine Rücksicht auf Züge (steht auf `/methodik`). Zuerst auch keine Rücksicht auf
+  Autos; geändert am selben Tag, siehe „Autos und Menschen“.
 - **Nur aus der Nähe.** Umkreis gleich dem Abstand der Kamera (150 bis 400 m); weiter als 400 m entfernt wird weder
   gezeichnet noch gerechnet. Eine Figur ist dann nur noch wenige Pixel hoch, und der Startblick zeichnet nicht ständig neu.
   Höchstens 40, 90 oder 140 je Qualitätsstufe; eigene Bildrate wie die Autos (15 oder 30 Bilder/s), diese Bilder
@@ -1435,6 +1437,32 @@ Auftrag des Betreibers: Menschen als Dekoration (Phase 9), gehend auf Wegen; ste
   (niemand im Startblick und kein Abruf des Wegenetzes, Menschen am Bahnhof, von weiter oben weg, kaputtes Netz ohne
   Fehler).
 - **Nicht enthalten:** Stehende, Radfahrer, Kinderwagen, Hunde.
+
+## Autos und Menschen (Rückmeldung vom 28.12.2026)
+
+Rückmeldung des Betreibers: „Autos überfahren die Fußgänger.“
+
+- **Gemessen.** Echte Netze, werktags 16:40 Uhr, Stufe „hoch“, Blick aus 300 m, vier Ausschnitte, je 5 Minuten: 200 bis
+  270 Mal geriet eine Figur in ein fahrendes Auto, rund 90 % davon auf Ortsstraßen.
+- **Ursache 1: dieselbe Fläche.** Auf einer Ortsstraße (6 m gezeichnet) gingen die Figuren 2,3 m neben der Mitte, die
+  Autos belegten 0,6 bis 2,6 m. Jetzt gehen die Figuren 0,3 m innerhalb des Fahrbahnrands (2,7 m; `KERB` in
+  `engine/people.ts`), und Autos fahren auf Ortsstraßen 1,3 m statt 1,6 m neben der Mitte (`LANE_STREET` in
+  `engine/traffic.ts`): Ein Kastenwagen reicht bis 2,3 m, die Figur (60 cm breit) beginnt bei 2,4 m, und zwei
+  Kastenwagen kommen mit 0,6 m Luft aneinander vorbei. Haupt- und Kreisstraßen (10 und 9 m) bleiben bei 1,6 m. Damit
+  allein noch 28 bis 48 Mal.
+- **Ursache 2: Sie kannten einander nicht.** Autos prüfen jetzt ihren Fahrweg (eigene Spur bis zum Ende der Kante und
+  die der nächsten, so breit wie Fahrzeug und Figur, so weit wie der Bremsweg) und halten 1,5 m vor einem Menschen.
+  Menschen betreten nicht die Fläche eines Autos und nicht die, die es in der nächsten Sekunde erreicht; wer schon im
+  Fahrweg ist, geht weiter. Das ist eine Abweichung von „kein Warten“ oben, aber kein Stehen als Dekoration: In der
+  Messung stehen Figuren 0,2 bis 0,4 % der Zeit, Autos 0,2 bis 0,35 % (vorher 0 bis 0,02 %). Ergebnis: 2 bis 8 Mal in
+  5 Minuten.
+- **Was bleibt.** Autos und Figuren springen an Knoten von einer Spur auf die nächste (Abbiegen ist nicht als Bogen
+  gezeichnet); dabei kann eine Figur noch im Heck oder an der Seite eines Autos landen. Wer weiter als eine Kante
+  voraus quert, wird erst gesehen, wenn das Auto die Kante davor erreicht. Auf Züge achten die Menschen weiterhin nicht.
+- **Nur im Bild.** Menschen gibt es nur aus höchstens 400 m (siehe „Menschen“); weiter weg fahren die Autos wie zuvor.
+- **Test:** `engine/traffic.test.ts` („people in the way“), `engine/people.test.ts` („cars in the way“ und eine
+  Spitzenstunde auf den echten Netzen: mit Rücksicht höchstens ein Viertel der Berührungen ohne, und niemand steht
+  mehr als 2 % der Zeit).
 
 ## Gewerbeflächen, Bahnbrücken und Geländemodell DGM1 (Rückmeldung vom 25.12.2026)
 
