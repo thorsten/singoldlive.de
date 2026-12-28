@@ -47,6 +47,15 @@ describe('card of a place', () => {
     expect(within(card).queryByRole('table')).not.toBeInTheDocument();
   });
 
+  it('offers „Wann habe ich Sonne?“ only when the page can show it', () => {
+    const onSun = vi.fn();
+    const { rerender } = render(<PoiCard poi={poi({})} now={EVENING} onClose={vi.fn()} onBack={null} onWalk={vi.fn()} onSun={onSun} />);
+    screen.getByRole('button', { name: 'Wann habe ich Sonne?' }).click();
+    expect(onSun).toHaveBeenCalledTimes(1);
+    rerender(<PoiCard poi={poi({})} now={EVENING} onClose={vi.fn()} onBack={null} onWalk={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Wann habe ich Sonne?' })).not.toBeInTheDocument();
+  });
+
   it('shows hours it does not understand verbatim, and the pharmacy finder once it is checked', () => {
     render(<PharmacyNote />);
     expect(screen.getByRole('link', { name: 'example.org/notdienst' })).toHaveAttribute('rel', 'noopener');

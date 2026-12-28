@@ -28,6 +28,7 @@ export function PoiCard({
   onClose,
   onBack,
   onWalk,
+  onSun,
   cardRef,
 }: {
   poi: Poi;
@@ -36,6 +37,8 @@ export function PoiCard({
   /** Zurück zur Liste; null, wenn die Karte aus der Suche kam */
   onBack: (() => void) | null;
   onWalk: () => void;
+  /** „Wann habe ich Sonne?“ öffnen; ohne: kein Knopf */
+  onSun?: (() => void) | undefined;
   cardRef?: Ref<HTMLElement> | undefined;
 }) {
   const status = poiStatus(poi, now);
@@ -106,6 +109,11 @@ export function PoiCard({
       <button type="button" className="mt-2.5 flex min-h-[52px] w-full items-center rounded-xl bg-lime px-4 font-bold text-panel" onClick={onWalk}>
         Hierher laufen
       </button>
+      {onSun === undefined ? null : (
+        <button type="button" className="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl border border-panel-line px-4 font-bold hover:bg-panel-raise" onClick={onSun}>
+          Wann habe ich Sonne?
+        </button>
+      )}
       {poi.phone === null && poi.website === null ? null : (
         <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
           {poi.phone === null ? null : (

@@ -25,6 +25,8 @@ export interface PlacesFeatureProps {
   onWalk: (to: { name: string; x: number; z: number }) => void;
   /** Schilder für die Stadt; null: kein Filter */
   onSigns: (signs: readonly PoiSignInput[] | null) => void;
+  /** „Wann habe ich Sonne?“ aus der Karte eines Orts */
+  onSun?: (() => void) | undefined;
 }
 
 /**
@@ -62,6 +64,7 @@ export function PlacesFeature(props: PlacesFeatureProps) {
         onClose={props.onClose}
         onBack={view.back ? () => props.onList(null) : null}
         onWalk={() => props.onWalk({ name: poiName(poi), x: poi.x, z: poi.z })}
+        onSun={props.onSun}
       />
     );
   }

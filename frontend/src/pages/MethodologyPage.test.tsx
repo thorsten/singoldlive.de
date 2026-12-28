@@ -22,6 +22,18 @@ describe('MethodologyPage', () => {
     expect(text).toContain('Neu gepflanzte und gefällte Bäume können abweichen');
   });
 
+  it('explains how the sun at a spot is computed and what the page does not know', () => {
+    render(<MethodologyPage />);
+    expect(screen.getByRole('heading', { name: 'Wann habe ich Sonne?' })).toHaveAttribute('id', 'sonne');
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('Abschnitte von fünf Minuten');
+    expect(text).toContain('Sonne, hinter Bäumen, Schatten');
+    expect(text).toContain('Alles gilt bei freiem Himmel');
+    expect(text).toContain('Bäume unter etwa 5,5 Metern kennt die Seite nicht');
+    expect(text).toContain('Ein Gutachten ist das nicht');
+    expect(text).toContain('Sie wird nicht übertragen und nicht gespeichert');
+  });
+
   it('keeps the heading of the sources and sends to the one full list on /ueber', () => {
     render(<MethodologyPage />);
     expect(screen.getByRole('heading', { name: 'Quellen und Lizenzen' })).toBeInTheDocument();

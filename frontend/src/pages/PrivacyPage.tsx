@@ -35,6 +35,13 @@ export function PrivacyPage() {
         übertragen, nicht gespeichert und stehen nicht in der Adresszeile. Es gibt keinen Standort über GPS. Dieselbe Datei lädt
         der Browser auch, wenn Sie nah an die Stadt herangehen: Auf ihren Wegen gehen die gezeichneten Menschen.
       </p>
+      <h2>Wann habe ich Sonne?</h2>
+      <p>
+        Die Stelle, die Sie für „Wann habe ich Sonne?“ antippen, bleibt in Ihrem Browser. Er rechnet selbst und lädt dafür
+        nur ganze Stücke der Stadt von 400 Metern Kantenlänge, die meist schon für das Bild geladen sind. Die Stelle wird
+        nicht übertragen und nicht gespeichert; mit dem Schließen der Karte ist sie vergessen.
+      </p>
+
       <h2 id="fehler-melden">Fehler melden</h2>
       <p>
         Über „Fehler gefunden?“ im Menü und „Stimmt etwas nicht?“ in den Karten können Sie uns einen Fehler melden. Gesendet

@@ -45,6 +45,10 @@ const engine = vi.hoisted(() => ({
     setSelected: ReturnType<typeof vi.fn>;
     setOverview: ReturnType<typeof vi.fn>;
     pickPlant: ReturnType<typeof vi.fn>;
+    setSpotMode: ReturnType<typeof vi.fn>;
+    setSpot: ReturnType<typeof vi.fn>;
+    setLightPreview: ReturnType<typeof vi.fn>;
+    pickSpotAtCentre: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
   }[],
   failStart: false,
@@ -72,6 +76,10 @@ vi.mock('../../engine/webgl/Engine', () => ({
     setSelected = vi.fn();
     setOverview = vi.fn();
     pickPlant = vi.fn();
+    setSpotMode = vi.fn();
+    setSpot = vi.fn();
+    setLightPreview = vi.fn();
+    pickSpotAtCentre = vi.fn();
     dispose = vi.fn();
     constructor() {
       engine.instances.push(this);
@@ -321,6 +329,40 @@ describe('CityView', () => {
     rerender(<CityView {...props} blocked={blocked} overview={null} />);
     expect(created?.setOverview).toHaveBeenLastCalledWith(null, null, undefined);
     expect(created?.setOverview).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets a tap choose a spot, marks it and previews the light only while the sun card is open', async () => {
+    withWebGl();
+    const onSpotPick = vi.fn();
+    const props = { target: null, onSpotPick };
+    const { container, rerender } = render(<CityView {...props} />);
+    await cityReady();
+    const created = engine.instances[0];
+    // Ohne die Karte ruft die Seite die Engine gar nicht
+    expect(created?.setSpotMode).not.toHaveBeenCalled();
+    expect(created?.setLightPreview).not.toHaveBeenCalled();
+    rerender(<CityView {...props} sun={{ spot: null, light: null, centre: 0 }} />);
+    expect(created?.setSpotMode).toHaveBeenLastCalledWith(true);
+    expect(created?.setSpot).toHaveBeenLastCalledWith(null);
+    expect(created?.setLightPreview).toHaveBeenLastCalledWith(null);
+    expect(created?.pickSpotAtCentre).not.toHaveBeenCalled();
+    const spot = { x: 1, y: 2, z: 3, normal: { x: 0, y: 1, z: 0 }, kind: 'ground' as const };
+    act(() => {
+      container.querySelector('canvas')?.dispatchEvent(new CustomEvent('spotpick', { detail: spot }));
+      // Daneben getippt: nichts gewählt
+      container.querySelector('canvas')?.dispatchEvent(new CustomEvent('spotpick', { detail: null }));
+    });
+    expect(onSpotPick).toHaveBeenCalledTimes(1);
+    expect(onSpotPick).toHaveBeenLastCalledWith(spot);
+    const light = new Date('2027-06-21T13:00:00Z');
+    rerender(<CityView {...props} sun={{ spot, light, centre: 1 }} />);
+    expect(created?.setSpot).toHaveBeenLastCalledWith(spot);
+    expect(created?.setLightPreview).toHaveBeenLastCalledWith(light);
+    expect(created?.pickSpotAtCentre).toHaveBeenCalledTimes(1);
+    rerender(<CityView {...props} sun={null} />);
+    expect(created?.setSpotMode).toHaveBeenLastCalledWith(false);
+    expect(created?.setSpot).toHaveBeenLastCalledWith(null);
+    expect(created?.setLightPreview).toHaveBeenLastCalledWith(null);
   });
 
   it('loads the plants once the city runs and passes the glow of the modules', async () => {

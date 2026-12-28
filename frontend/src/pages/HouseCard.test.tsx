@@ -49,6 +49,39 @@ describe('Hauskarte', () => {
     vi.useRealTimers();
   });
 
+  it('opens „Wann habe ich Sonne?“ from the house, hands spot and centre to the town and leads back', async () => {
+    mockApi();
+    // Der Worker der Schattenrechnung: hier nur eine Attrappe ohne Antwort
+    vi.stubGlobal(
+      'Worker',
+      class {
+        onmessage = null;
+        postMessage = vi.fn();
+        terminate = vi.fn();
+      },
+    );
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await search(user, 'augsburger strase 1');
+    const card = await screen.findByRole('region', { name: 'Gewähltes Haus' });
+    expect(city?.sun).toBeNull();
+    await user.click(within(card).getByRole('button', { name: 'Wann habe ich Sonne?' }));
+    const sun = await screen.findByRole('region', { name: 'Wann habe ich Sonne?' });
+    expect(cards()).toHaveLength(1);
+    expect(city?.sun).toEqual({ spot: null, light: null, centre: 0 });
+    await user.click(within(sun).getByRole('button', { name: 'Stelle in der Bildmitte wählen' }));
+    expect(city?.sun?.centre).toBe(1);
+    const spot = { x: 1, y: 2, z: 3, normal: { x: 0, y: 1, z: 0 }, kind: 'ground' as const };
+    act(() => city?.onSpotPick?.(spot));
+    expect(city?.sun?.spot).toEqual(spot);
+    expect(within(sun).getByTestId('sonnensatz')).toHaveTextContent('Rechne …');
+    // Zurück zum Haus: Stelle und Vorschau gehen mit der Karte
+    await user.click(within(sun).getAllByRole('button', { name: 'Zurück zum Haus' })[0] as HTMLElement);
+    expect(await screen.findByRole('region', { name: 'Gewähltes Haus' })).toBeInTheDocument();
+    expect(city?.sun).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it('lists every number of a long street and lets the keyboard choose one', async () => {
     mockApi();
     const user = userEvent.setup();
@@ -183,6 +216,8 @@ describe('Hauskarte', () => {
     render(<HomePage />);
     act(() => city?.onHomeRoof?.({ sides: 1, registered: false, turnable: true }));
     act(() => city?.onHomePick?.());
+    // Zu dritt in einer Zeile: Die Karte wird nicht höher (docs/DESIGN.md)
+    expect(screen.getByRole('button', { name: 'Solarmodule' }).parentElement).toHaveClass('grid-cols-3');
     await user.click(screen.getByRole('button', { name: 'Solarmodule' }));
     const sides = screen.getByRole('group', { name: 'Seite des Dachs' });
     expect(within(sides).getAllByRole('button').map((b) => b.textContent)).toEqual(['Keine', 'Sonnenseite']);
@@ -194,7 +229,9 @@ describe('Hauskarte', () => {
     const foreign = screen.getByRole('region', { name: 'Gewähltes Haus' });
     expect(within(foreign).queryByRole('button', { name: 'Solarmodule' })).not.toBeInTheDocument();
     expect(within(foreign).getByRole('button', { name: /Anderer Weg/ }).parentElement).toHaveClass('grid');
-    expect(within(foreign).getByRole('button', { name: /Anderer Weg/ }).parentElement).not.toHaveClass('grid-cols-2');
+    // Ohne „Solarmodule“ teilen sich „Anderer Weg“ und „Wann habe ich Sonne?“ die Zeile
+    expect(within(foreign).getByRole('button', { name: /Anderer Weg/ }).parentElement).toHaveClass('grid-cols-2');
+    expect(within(foreign).getByRole('button', { name: 'Wann habe ich Sonne?' })).toBeInTheDocument();
   });
 
   it('walks to the station, goes back with the arrow and with Escape, and closes on the last Escape', async () => {

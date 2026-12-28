@@ -18,6 +18,7 @@ import { afterPaint } from '../../lib/afterPaint';
 import type { EngineRoute } from '../../engine/webgl/RouteLayer';
 import type { GroupLabel, PoiSignInput } from '../../engine/poiSigns';
 import type { Panel } from '../../engine/signLayout';
+import type { Spot } from '../../engine/shade/day';
 import { loadPlants } from '../../api/plants';
 
 const QUALITY_LABELS: Record<QualityLevel, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
@@ -188,7 +189,16 @@ export function CityView({
   overview = null,
   roofPick = null,
   onRoofPick,
+  sun = null,
+  onSpotPick,
 }: {
+  /**
+   * „Wann habe ich Sonne?“ ist offen: Ein Tipp wählt eine Stelle statt eines Hauses (onSpotPick), spot trägt das
+   * Zeichen, light zeigt Licht und Schatten eines anderen Zeitpunkts (null: jetzt), centre zählt hoch, wenn die
+   * Stelle in der Bildmitte gewählt werden soll. null: alles wie immer
+   */
+  sun?: { spot: Spot | null; light: Date | null; centre: number } | null;
+  onSpotPick?: (spot: Spot) => void;
   /** Aufschrift der Gruppen; ohne: die Worte des Filters „Orte“ („5 offen“) */
   poiGroup?: GroupLabel | undefined;
   /** Rechtecke der Tafeln und Knöpfe über der Stadt in Pixeln der Bühne: Darunter steht kein Schild */
@@ -263,6 +273,8 @@ export function CityView({
   onPoiClusterRef.current = onPoiCluster;
   const onRoofPickRef = useRef(onRoofPick);
   onRoofPickRef.current = onRoofPick;
+  const onSpotPickRef = useRef(onSpotPick);
+  onSpotPickRef.current = onSpotPick;
 
   useEffect(() => {
     if (state === 'off') {
@@ -297,6 +309,13 @@ export function CityView({
     element.addEventListener('poicluster', poiCluster);
     const roofPicked = (event: Event) => onRoofPickRef.current?.((event as CustomEvent<BuildingPick>).detail);
     element.addEventListener('roofpick', roofPicked);
+    const spotPicked = (event: Event) => {
+      const spot = (event as CustomEvent<Spot | null>).detail;
+      if (spot !== null) {
+        onSpotPickRef.current?.(spot);
+      }
+    };
+    element.addEventListener('spotpick', spotPicked);
     // Wann das Standbild geht, entscheidet coverDone(); mit prefers-reduced-motion ohne Überblenden
     const still = { ready: false, moved: false };
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -376,6 +395,7 @@ export function CityView({
       element.removeEventListener('poipick', poiPicked);
       element.removeEventListener('poicluster', poiCluster);
       element.removeEventListener('roofpick', roofPicked);
+      element.removeEventListener('spotpick', spotPicked);
       element.removeEventListener('visibleready', visibleReady);
       element.removeEventListener('viewmoved', viewMoved);
       window.clearTimeout(coverTimer);
@@ -475,6 +495,28 @@ export function CityView({
       engine.current?.pickPlant(roofPick.id);
     }
   }, [roofPick]);
+
+  // Ohne „Wann habe ich Sonne?“ (null) ruft die Seite die Engine erst gar nicht: beim Start ändert sich nichts
+  const sunShown = useRef(false);
+  const sunOpen = sun !== null;
+  const sunSpot = sun?.spot ?? null;
+  const sunLight = sun?.light?.getTime() ?? null;
+  useEffect(() => {
+    if (!sunOpen && !sunShown.current) {
+      return;
+    }
+    sunShown.current = sunOpen;
+    engine.current?.setSpotMode(sunOpen);
+    engine.current?.setSpot(sunSpot);
+    engine.current?.setLightPreview(sunLight === null ? null : new Date(sunLight));
+  }, [sunOpen, sunSpot, sunLight, state]);
+
+  const sunCentre = sun?.centre ?? 0;
+  useEffect(() => {
+    if (sunCentre > 0) {
+      engine.current?.pickSpotAtCentre();
+    }
+  }, [sunCentre]);
 
   useEffect(() => {
     if (insets !== null) {

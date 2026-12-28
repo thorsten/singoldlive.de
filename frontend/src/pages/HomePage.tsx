@@ -39,9 +39,12 @@ import { asOutdated, isOutdated } from '../lib/freshness';
 import type { PoiSignInput } from '../engine/poiSigns';
 import type { Group } from '../places/pois';
 import type { PlacesView } from '../components/places/PlacesFeature';
+import type { Spot } from '../engine/shade/day';
 
 // Filter „Orte“: Liste, Karte, Öffnungszeiten und pois-osm.json laden erst mit dem ersten Öffnen (eigenes Paket)
 const PlacesFeature = lazy(() => import('../components/places/PlacesFeature'));
+// „Wann habe ich Sonne?“: Karte, Schattenrechnung und ihr Worker laden erst mit dem ersten Öffnen (eigenes Paket)
+const SunFeature = lazy(() => import('../components/sun/SunFeature'));
 
 /** Der Block in /api/live, aus dem ein Wert stammt: Quelle und Stand der Ansicht */
 function blockOf(data: LiveResponse, key: LiveValue['key']): Block {
@@ -56,6 +59,7 @@ type Card =
   | { kind: 'places'; view: PlacesView }
   | { kind: 'house'; house: ChosenHouse; view: HouseView }
   | { kind: 'route' }
+  | { kind: 'sun'; back: Card | null }
   | { kind: 'place'; key: LiveValue['key']; at?: readonly string[] | null }
   | { kind: 'charger'; id: string; back?: boolean };
 
@@ -114,6 +118,10 @@ export function HomePage() {
   const [mode, setMode] = useState<Mode>('foot');
   const [route, setRoute] = useState<EngineRoute | null>(null);
   const clockNow = useMemo(() => new Date(now), [now]);
+  // „Wann habe ich Sonne?“: Stelle, Vorschau des Lichts und der Zähler für „Bildmitte“; nur im Zustand der Seite
+  const [sunSpot, setSunSpot] = useState<Spot | null>(null);
+  const [sunLight, setSunLight] = useState<Date | null>(null);
+  const [sunCentre, setSunCentre] = useState(0);
   // Filter „Orte“: Gruppe (null: kein Filter, kein Schild) und „nur offene“ (Voreinstellung)
   const [group, setGroup] = useState<Group | null>(null);
   const [onlyOpen, setOnlyOpen] = useState(true);
@@ -281,6 +289,18 @@ export function HomePage() {
     setTrip(NO_TRIP);
     setRoute(null);
     setField('to');
+    // Die Stelle und die Vorschau gehören zur Karte „Wann habe ich Sonne?“: Mit ihr gehen sie
+    setSunSpot(null);
+    setSunLight(null);
+    setSunCentre(0);
+  };
+  /** „Wann habe ich Sonne?“ aus der Karte eines Hauses oder Orts; zurück führt wieder dorthin */
+  const openSun = () => {
+    const back = card;
+    const filter = group;
+    open({ kind: 'sun', back });
+    // Kam die Frage aus den Orten, bleibt ihr Filter für den Rückweg stehen
+    setGroup(filter);
   };
   const openHouse = (chosen: ChosenHouse, fly: 'house' | 'keep' | null) => {
     open({ kind: 'house', house: chosen, view: 'start' });
@@ -459,6 +479,7 @@ export function HomePage() {
           saveHomeSettings(next);
           setSettings(next);
         }}
+        onSun={flat ? undefined : openSun}
         route={{ ...routeProps, free }}
       />
     );
@@ -491,6 +512,33 @@ export function HomePage() {
             walkTo(to);
           }}
           onSigns={setPoiSigns}
+          onSun={flat ? undefined : openSun}
+        />
+      </Suspense>
+    );
+  } else if (card?.kind === 'sun') {
+    const back = card.back;
+    shownCard = (
+      <Suspense fallback={null}>
+        <SunFeature
+          cardRef={cardRef}
+          spot={sunSpot}
+          now={clockNow}
+          bannerHost={stage.current}
+          onClose={close}
+          onBack={
+            back === null
+              ? null
+              : () => {
+                  setCard(back);
+                  setSunSpot(null);
+                  setSunLight(null);
+                  setSunCentre(0);
+                }
+          }
+          backLabel={back?.kind === 'house' ? 'Zurück zum Haus' : 'Zurück zum Ort'}
+          onPreview={setSunLight}
+          onCentre={() => setSunCentre((count) => count + 1)}
         />
       </Suspense>
     );
@@ -557,6 +605,7 @@ export function HomePage() {
     );
   }
   const carded = shownCard !== null;
+  const sunView = useMemo(() => (card?.kind === 'sun' ? { spot: sunSpot, light: sunLight, centre: sunCentre } : null), [card?.kind === 'sun', sunSpot, sunLight, sunCentre]);
 
   return (
     <>
@@ -625,6 +674,8 @@ export function HomePage() {
           onOff={() => setFlat(true)}
           controls={controls}
           route={routing ? route : null}
+          sun={sunView}
+          onSpotPick={setSunSpot}
         />
         <div className="max-sm:contents sm:absolute sm:left-4 sm:top-4 sm:z-10 sm:flex sm:w-[376px] sm:flex-col sm:gap-2">
           <div ref={headRef} className="contents">

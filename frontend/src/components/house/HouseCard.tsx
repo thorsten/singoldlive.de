@@ -55,6 +55,7 @@ export function HouseCard({
   onStar,
   onFly,
   onSettings,
+  onSun,
   route,
   cardRef,
 }: {
@@ -70,6 +71,8 @@ export function HouseCard({
   onStar: () => void;
   onFly: () => void;
   onSettings: (settings: HomeSettings) => void;
+  /** „Wann habe ich Sonne?“ öffnen; ohne: kein Knopf (Stadt ohne 3D) */
+  onSun?: (() => void) | undefined;
   /** Alles für „Zum Bahnhof“ und „Anderer Weg“ */
   route: Omit<ComponentProps<typeof RouteView>, 'free'> & { free: NonNullable<ComponentProps<typeof RouteView>['free']> };
   cardRef?: Ref<HTMLElement> | undefined;
@@ -79,6 +82,7 @@ export function HouseCard({
   const title = houseTitle(house);
   const solar = home && roofAdjustable(roof);
   const back = () => onView('start');
+  const columns = 1 + (solar ? 1 : 0) + (onSun === undefined ? 0 : 1);
   const canStar = house.addresses !== null && house.addresses.length > 0;
   const starNote = useId();
 
@@ -153,9 +157,11 @@ export function HouseCard({
             <span>Zum Bahnhof</span>{' '}
             {walk === null ? null : <span className="font-semibold">{minutes(walk)} zu Fuß</span>}
           </button>
-          <div className={solar ? 'grid grid-cols-2 gap-2' : 'grid'}>
+          {/* Eine Zeile, damit die Karte nicht höher wird (Grenzen in docs/DESIGN.md): zwei oder drei Knöpfe teilen sie
+              sich; zu dritt ohne Zeichen und in kleinerer Schrift, „Wann habe ich Sonne?“ bricht in zwei Zeilen um */}
+          <div className={columns === 3 ? 'grid grid-cols-3 gap-2 text-sm' : columns === 2 ? 'grid grid-cols-2 gap-2' : 'grid'}>
             <button type="button" className={OUTLINE} disabled={houseEndpoint(house) === null} onClick={() => onView('route')}>
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="max-sm:hidden">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={columns === 3 ? 'hidden' : 'max-sm:hidden'}>
                 <circle cx="6" cy="19" r="2.5" />
                 <circle cx="18" cy="5" r="2.5" />
                 <path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5" />
@@ -164,13 +170,18 @@ export function HouseCard({
             </button>
             {solar ? (
               <button type="button" className={OUTLINE} onClick={() => onView('solar')}>
-                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="max-sm:hidden">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={columns === 3 ? 'hidden' : 'max-sm:hidden'}>
                   <circle cx="12" cy="12" r="4" />
                   <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
                 </svg>
                 Solarmodule
               </button>
             ) : null}
+            {onSun === undefined ? null : (
+              <button type="button" className={`${OUTLINE} px-1.5 text-center leading-[1.15]`} onClick={onSun}>
+                Wann habe ich Sonne?
+              </button>
+            )}
           </div>
         </div>
       </>

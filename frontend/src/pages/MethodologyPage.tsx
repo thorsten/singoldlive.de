@@ -300,6 +300,30 @@ export function MethodologyPage() {
         einen einzigen amtlichen Baum sind Bäume gezeichnet. In Gärten und an Straßen ist nichts dazuerfunden.
       </p>
 
+      <h2 id="sonne">Wann habe ich Sonne?</h2>
+      <p>
+        Für eine Stelle, die Sie in der Stadt antippen (Boden, Wand oder Dach), rechnet Ihr Browser, wann dort an einem Tag
+        die Sonne hinkommt. Der Tag zerfällt in Abschnitte von fünf Minuten. Aus der Mitte jedes Abschnitts geht ein Strahl
+        von der Stelle zur Sonne: am Boden einen Meter darüber, an Wand und Dach 0,3 Meter davor. Der Sonnenstand ist
+        derselbe, nach dem die Stadt beleuchtet ist, Uhrzeiten gelten in Sommer- und Winterzeit. Im Weg stehen können die
+        Gebäude mit ihren Dachformen, das Gelände und die Bäume mit gemessener Höhe, bis 800 Meter weit; das Gelände zählt
+        bis an den Rand der Stadt.
+      </p>
+      <p>
+        Das Ergebnis kennt drei Zustände: Sonne, hinter Bäumen, Schatten. „Hinter Bäumen“ steht für sich, weil die Breite
+        der Kronen geschätzt ist und die Daten nicht sagen, ob ein Baum im Winter Laub trägt. Alles gilt bei freiem Himmel;
+        Wolken zählen nicht. Die Zeiten sind auf einige Minuten genau, soweit die Daten stimmen: Balkone, Dachüberstände,
+        Zäune, Hecken, Markisen und Bäume unter etwa 5,5 Metern kennt die Seite nicht, ebenso wenig Neubauten und gefällte
+        Bäume, bis die Ämter ihre Daten erneuern. Bei Häusern ohne amtliches Modell ist das Dach geschätzt. Am Rand der
+        gebauten Stadt sagt die Karte, dass sie nicht weiß, was dahinter steht. Ein Gutachten ist das nicht, und über den
+        Ertrag einer Solaranlage sagt es nichts.
+      </p>
+      <p>
+        Der Regler in der Karte stellt Licht und Schatten der Stadt auf die gewählte Uhrzeit, deutlich als Vorschau
+        gekennzeichnet und ebenfalls bei freiem Himmel. Züge, Werte und Wetter bleiben dabei live. Nach dem Schließen der
+        Karte gilt wieder jetzt. Die Stelle bleibt in Ihrem Browser: Sie wird nicht übertragen und nicht gespeichert.
+      </p>
+
       <h2>Wege zu Fuß und mit dem Rad</h2>
       <p>
         Wege rechnet Ihr Browser selbst auf dem Wegenetz aus OpenStreetMap; Adressen und Routen verlassen das Gerät nicht.

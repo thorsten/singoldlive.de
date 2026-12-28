@@ -14,4 +14,11 @@ describe('PrivacyPage', () => {
     expect(screen.getByRole('link', { name: 'Fehler melden' })).toHaveAttribute('href', '#fehler-melden');
     expect(screen.getByRole('heading', { name: 'Fehler melden' })).toHaveAttribute('id', 'fehler-melden');
   });
+
+  it('says that the spot for the sun stays in the browser', () => {
+    render(<PrivacyPage />);
+    const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('Die Stelle, die Sie für „Wann habe ich Sonne?“ antippen, bleibt in Ihrem Browser.');
+    expect(text).toContain('Die Stelle wird nicht übertragen und nicht gespeichert');
+  });
 });
