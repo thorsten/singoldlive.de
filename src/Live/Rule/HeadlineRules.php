@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Live\Rule;
 
 use App\Live\Model\LiveState;
+use App\Live\Model\Warning;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Rules 3 to 6 of docs/PLAN.md 5.5 (weather, radar, sun, charging), each on its own: a headline if the rule applies, else null. Thresholds come from
+ * Rules 1 and 4 to 7 of docs/PLAN.md 5.5 (weather warning, weather, radar, sun, charging), each on its own: a headline if the rule applies, else null. Thresholds come from
  * the config, texts are German and only state what the numbers on the page carry.
  */
 final readonly class HeadlineRules
@@ -19,10 +20,43 @@ final readonly class HeadlineRules
     public function __construct(
         #[Autowire('%app.headline%')]
         private array $config,
+        #[Autowire('%app.warnings.headline_severity%')]
+        private string $warningSeverity = 'Severe',
+        #[Autowire('%app.timezone%')]
+        private string $timezone = 'Europe/Berlin',
     ) {}
 
     /**
-     * Rule 3: snow or heavy rain. Whether and how hard it falls says the radar while it is fresh, else Open-Meteo
+     * Rule 1: an official weather warning of at least the configured severity holds or is announced. The line is the
+     * headline of the Deutscher Wetterdienst as it came, followed by until when or from when.
+     */
+    public function warning(LiveState $state): ?Headline
+    {
+        $threshold = Warning::LEVELS[$this->warningSeverity] ?? 3;
+        foreach ($state->warnings?->valid($state->now) ?? [] as $warning) {
+            if ($warning->level() < $threshold) {
+                continue;
+            }
+            $line = sprintf(
+                '%s, %s',
+                $warning->headline,
+                WarningWording::period($warning, $state->now, $this->timezone),
+            );
+
+            return $this->headline(
+                HeadlineSelector::WARNING,
+                'warning:' . $warning->identifier,
+                $line . '.',
+                $state,
+                $line,
+            );
+        }
+
+        return null;
+    }
+
+    /**
+     * Rule 4: snow or heavy rain. Whether and how hard it falls says the radar while it is fresh, else Open-Meteo
      * (LiveState::precipitation()); heavy_rain_mm is per quarter of an hour, so times four per hour.
      */
     public function weather(LiveState $state): ?Headline
@@ -53,7 +87,7 @@ final readonly class HeadlineRules
         return null;
     }
 
-    /** Rule 4: by the radar, precipitation starts within rain_soon_minutes */
+    /** Rule 5: by the radar, precipitation starts within rain_soon_minutes */
     public function rainSoon(LiveState $state): ?Headline
     {
         $minutes = $state->rain?->minutesUntilStart($state->now);
@@ -70,7 +104,7 @@ final readonly class HeadlineRules
         );
     }
 
-    /** Rule 5: solar power covers the consumption on paper */
+    /** Rule 6: solar power covers the consumption on paper */
     public function solar(LiveState $state): ?Headline
     {
         $share = $state->solar?->selfSufficiencyNow;
@@ -87,7 +121,7 @@ final readonly class HeadlineRules
         );
     }
 
-    /** Rule 6: every charging point that reports a state is taken */
+    /** Rule 7: every charging point that reports a state is taken */
     public function charging(LiveState $state): ?Headline
     {
         if (true !== $state->charging?->allOccupied()) {

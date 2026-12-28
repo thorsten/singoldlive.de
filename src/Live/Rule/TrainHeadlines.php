@@ -10,7 +10,7 @@ use DateTimeZone;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Rules 1, 2 and 7 of docs/PLAN.md 5.5 (trains), each on its own: a headline if the rule applies, else null. Thresholds come from
+ * Rules 2, 3 and 8 of docs/PLAN.md 5.5 (trains), each on its own: a headline if the rule applies, else null. Thresholds come from
  * the config, texts are German and only state what the numbers on the page carry.
  */
 final readonly class TrainHeadlines
@@ -25,7 +25,7 @@ final readonly class TrainHeadlines
         private string $timezone,
     ) {}
 
-    /** Rule 1: the next train within the window is canceled */
+    /** Rule 2: the next train within the window is canceled */
     public function canceled(LiveState $state): ?Headline
     {
         $until = $state->now->getTimestamp() + ($this->config['cancel_window_minutes'] * 60);
@@ -47,7 +47,7 @@ final readonly class TrainHeadlines
         return null;
     }
 
-    /** Rule 2: a train is pulling in or standing at the platform, at least delay_minutes late */
+    /** Rule 3: a train is pulling in or standing at the platform, at least delay_minutes late */
     public function arrivingLate(LiveState $state): ?Headline
     {
         foreach ($state->trains->departures ?? [] as $departure) {
@@ -79,7 +79,7 @@ final readonly class TrainHeadlines
         return null;
     }
 
-    /** Rule 6: the next train; in the morning the next one to Augsburg */
+    /** Rule 8: the next train; in the morning the next one to Augsburg */
     public function timeOfDay(LiveState $state): Headline
     {
         if (null === $state->trains) {

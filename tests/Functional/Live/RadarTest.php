@@ -78,7 +78,7 @@ final class RadarTest extends LiveTestCase
         static::assertSame(0.0, $live['rain']['mmH']);
         static::assertSame(12.0, $live['rain']['peakMmH']);
         static::assertSame('Regen in etwa 20 Minuten.', $live['rain']['text']);
-        static::assertSame(4, $live['headline']['rule']);
+        static::assertSame(5, $live['headline']['rule']);
         static::assertSame('Regen in etwa 20 Minuten.', $live['headline']['text']);
         // It does not fall yet: the value still names the clouds
         static::assertSame('Bedeckt, Wind 0 km/h', $live['values'][3]['detail']);
@@ -137,7 +137,7 @@ final class RadarTest extends LiveTestCase
         $live = $this->json('/api/live');
 
         static::assertSame('dry', $live['rain']['state']);
-        static::assertSame(7, $live['headline']['rule'], 'No "Es schneit" while the radar shows nothing');
+        static::assertSame(8, $live['headline']['rule'], 'No "Es schneit" while the radar shows nothing');
         static::assertSame('Bedeckt, Wind 0 km/h', $live['values'][3]['detail']);
     }
 

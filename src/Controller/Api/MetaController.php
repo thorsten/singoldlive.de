@@ -39,6 +39,12 @@ final readonly class MetaController
             'via' => 'brightsky.dev',
         ],
         [
+            'name' => 'Amtliche Wetterwarnungen',
+            'attribution' => 'Wetterwarnungen: Deutscher Wetterdienst',
+            'license' => 'CC BY 4.0',
+            'url' => 'https://www.dwd.de/warnungen',
+        ],
+        [
             'name' => 'Buslinien',
             'attribution' => 'Augsburger Verkehrs- und Tarifverbund GmbH (AVV), CC BY 4.0, bearbeitet',
             'license' => 'CC BY 4.0',

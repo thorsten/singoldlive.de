@@ -21,7 +21,7 @@ use DateTimeZone;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Builds the answer of GET /api/live (docs/PLAN.md section 4): headline, trains, solar, charging, weather and rain, each block
+ * Builds the answer of GET /api/live (docs/PLAN.md section 4): headline, trains, solar, charging, weather, rain and weather warnings, each block
  * with updatedAt, stale and source. Stale data is handled after docs/PLAN.md 5.1. generatedAt is the time of the answer.
  */
 final readonly class LiveView
@@ -30,6 +30,7 @@ final readonly class LiveView
         private LiveStore $store,
         private Sources $sources,
         private HeadlineService $headlines,
+        private WarningsView $warnings,
         #[Autowire('%app.timezone%')]
         private string $timezone,
         #[Autowire('%app.location.latitude%')]
@@ -62,6 +63,7 @@ final readonly class LiveView
             'charging' => $this->charging($now),
             'weather' => $this->weather($now),
             'rain' => $this->rain($now),
+            'warnings' => $this->warnings->build($now),
         ];
     }
 

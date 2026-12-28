@@ -25,6 +25,8 @@ final readonly class EventDetector
     public const string SNOW_END = 'snow_end';
     public const string SUNRISE = 'sunrise';
     public const string SUNSET = 'sunset';
+    public const string WARNING_START = WarningEvents::START;
+    public const string WARNING_END = WarningEvents::END;
 
     /**
      * @param array{delay_minutes: int, evening_hour: int} $config
@@ -53,6 +55,7 @@ final readonly class EventDetector
             ...$this->charging($previous, $current),
             ...$this->snow($previous, $current),
             ...$this->sun($current),
+            ...WarningEvents::detect($previous, $current, $this->timezone),
         ];
     }
 

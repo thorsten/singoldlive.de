@@ -40,6 +40,12 @@ final class EventText
             EventDetector::SNOW_END => 'Es hat aufgehört zu schneien.',
             EventDetector::SUNRISE => sprintf('Sonnenaufgang um %s Uhr.', (string) ($data['time'] ?? '')),
             EventDetector::SUNSET => sprintf('Sonnenuntergang um %s Uhr.', (string) ($data['time'] ?? '')),
+            EventDetector::WARNING_START => sprintf(
+                'Neu: %s, %s.',
+                (string) ($data['headline'] ?? ''),
+                (string) ($data['period'] ?? ''),
+            ),
+            EventDetector::WARNING_END => sprintf('Nicht mehr gültig: %s.', (string) ($data['headline'] ?? '')),
             default => $event->type,
         };
     }

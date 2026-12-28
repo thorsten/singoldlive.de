@@ -13,13 +13,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final readonly class HeadlineSelector
 {
-    public const int CANCELED = 1;
-    public const int ARRIVING_LATE = 2;
-    public const int WEATHER = 3;
-    public const int RAIN_SOON = 4;
-    public const int SOLAR = 5;
-    public const int CHARGING = 6;
-    public const int TIME_OF_DAY = 7;
+    public const int WARNING = 1;
+    public const int CANCELED = 2;
+    public const int ARRIVING_LATE = 3;
+    public const int WEATHER = 4;
+    public const int RAIN_SOON = 5;
+    public const int SOLAR = 6;
+    public const int CHARGING = 7;
+    public const int TIME_OF_DAY = 8;
 
     public function __construct(
         private TrainHeadlines $trains,
@@ -52,6 +53,7 @@ final readonly class HeadlineSelector
     private function first(LiveState $state): Headline
     {
         foreach ([
+            self::WARNING,
             self::CANCELED,
             self::ARRIVING_LATE,
             self::WEATHER,
@@ -71,6 +73,7 @@ final readonly class HeadlineSelector
     private function rule(int $rule, LiveState $state): ?Headline
     {
         return match ($rule) {
+            self::WARNING => $this->rules->warning($state),
             self::CANCELED => $this->trains->canceled($state),
             self::ARRIVING_LATE => $this->trains->arrivingLate($state),
             self::WEATHER => $this->rules->weather($state),

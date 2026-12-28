@@ -40,8 +40,8 @@ final class ApiTest extends LiveTestCase
         $live = $this->json('/api/live');
 
         static::assertSame('2026-12-22T17:17:00+00:00', $live['generatedAt']);
-        // 18:17 local time: nothing is canceled or late, it is foggy and dark, the radar is dry, the next train leaves in nine minutes: rule 7
-        static::assertSame(7, $live['headline']['rule']);
+        // 18:17 local time: nothing is canceled or late, it is foggy and dark, the radar is dry, the next train leaves in nine minutes: rule 8
+        static::assertSame(8, $live['headline']['rule']);
         static::assertSame('Der nächste Zug nach Kempten kommt in neun Minuten.', $live['headline']['text']);
         static::assertSame('Nächster Zug nach Kempten in neun Minuten', $live['headline']['short']);
         static::assertSame(
@@ -98,7 +98,7 @@ final class ApiTest extends LiveTestCase
         $this->cron('live');
         $live = $this->json('/api/live');
 
-        static::assertSame(3, $live['headline']['rule']);
+        static::assertSame(4, $live['headline']['rule']);
         static::assertSame('Es schneit in Schwabmünchen.', $live['headline']['text']);
         static::assertSame('Es schneit', $live['headline']['short']);
         static::assertSame('Schneefall, Wind 0 km/h', $live['values'][3]['detail']);
