@@ -2016,3 +2016,11 @@ Einsatzort; gezeigt werden Überschrift, Uhrzeit, die vier Werte und die Quellen
 - **Nicht gemessen, offen für den Betreiber:** Last, Wärme und Bildrate im Dauerbetrieb auf echter Hardware (der
   Rundflug zeichnet jedes Bild; in der Sandbox ohne Grafikkarte wählt die Automatik die niedrigste Stufe), ob der
   Bildschirm am vorgesehenen Gerät wirklich an bleibt, und ob Schrift und Schilder aus der Ferne groß genug sind.
+
+## Zeitraffer gestrichen (28.12.2026)
+
+- **Entscheidung des Betreibers:** „Zeitraffer: der letzte Tag in 30 Sekunden“ (Phase 9) wird nicht gebaut und steht
+  nicht mehr im Plan. Eine Begründung ist nicht festgehalten; Code dazu gab es nicht.
+- **Stand der Daten davor:** Abspielbar wären nur die Zeitreihen aus `live_metric` (Solar, Summen der Ladepunkte,
+  Zähler verspäteter und ausgefallener Züge, Wetter) und die Ereignisse aus `event`. Zugfahrten, Regenradar und der
+  Status einzelner Ladesäulen liegen nur als letzter Stand in `live_snapshot` und ließen sich nicht zurückspielen.

@@ -539,7 +539,6 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
       (`engine/people.ts`, `webgl/People.ts`), feste Tageskurve ohne Messwert, nur aus der Nähe (bis 400 m), Wegenetz
       lädt beim ersten nahen Blick; `/methodik`, `/datenschutz`, `e2e/people.spec.ts`
 - [ ] Verkehr auf der B17, falls eine frei nutzbare Quelle gefunden wird
-- [ ] Zeitraffer: der letzte Tag in 30 Sekunden aus `live_metric` und `event`
 - [x] „Fehler gefunden?“ mit Formular (Auftrag `data/raw/fehler/AUFTRAG.md`, 25.12.2026): Menüpunkt und „Stimmt etwas
       nicht?“ in den Karten, natives `<dialog>`, Bild der Stadt aus der Zeichenfläche, `POST /api/report` als E-Mail ohne
       Speicherung, Bild neu als JPEG ohne Metadaten, Falle, Stempel, Herkunft, Limits; `/datenschutz`
