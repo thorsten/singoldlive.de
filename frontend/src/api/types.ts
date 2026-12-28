@@ -44,6 +44,51 @@ export interface ChargingSite {
   connectors?: string[];
 }
 
+/**
+ * Eine amtliche Wetterwarnung des Deutschen Wetterdienstes für die Stadt. Die Texte (headline, description,
+ * instruction, sender) stehen hier genau so, wie die Quelle sie liefert: Die Seite gibt sie nur als Text aus.
+ */
+export interface WarningItem {
+  id: string;
+  /** 1 (Minor) bis 4 (Extreme) nach CAP, 0 bei unbekannter Stufe */
+  level: number;
+  severity: string;
+  /** „Stufe 3 von 4“ */
+  levelText: string;
+  event: string | null;
+  headline: string;
+  description: string | null;
+  instruction: string | null;
+  sender: string | null;
+  sent: string | null;
+  start: string | null;
+  expires: string | null;
+  /** Beginnt erst */
+  upcoming: boolean;
+  /** „bis Dienstag 04:00 Uhr“ oder „ab 00:00 Uhr“ */
+  period: string;
+  /** „Gültig von … bis ….“ */
+  validity: string;
+  /** Link der Warnung, sonst alle Warnungen beim DWD; immer eine http(s)-Adresse */
+  url: string;
+}
+
+/**
+ * Block „warnings“ in /api/live. state: none = frischer Abruf ohne Warnung, active = frischer Abruf mit Warnung,
+ * unknown = kein oder zu alter Abruf. Bei unknown sagt die Seite nie „keine Warnung“.
+ */
+export interface WarningsBlock extends Block {
+  attribution: string;
+  state: 'none' | 'active' | 'unknown';
+  text: string;
+  /** Steht neben Warnungen eines alten Abrufs, die nach eigener Zeit noch gelten */
+  staleNote: string | null;
+  url: string;
+  /** Ab dieser Stufe bleibt das Band auch bei „Nur Stadt“ stehen */
+  prominentLevel: number;
+  items: WarningItem[];
+}
+
 export interface LiveResponse {
   /** Zeitpunkt der Antwort; daran erkennt die Seite einen alten Stand (lib/freshness.ts) */
   generatedAt: string;
@@ -84,6 +129,8 @@ export interface LiveResponse {
     peakMmH: number | null;
     text: string | null;
   };
+  /** Amtliche Wetterwarnungen; fehlt in Antworten aus dem Cache eines älteren Stands und gilt dann als unbekannt */
+  warnings?: WarningsBlock;
 }
 
 export interface EventsResponse {

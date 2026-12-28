@@ -1,5 +1,6 @@
-import type { LiveResponse } from '../api/types';
-import { dateTime } from './format';
+import type { LiveResponse, WarningsBlock } from '../api/types';
+import { clock, dateTime } from './format';
+import { UNAVAILABLE } from './warnings';
 
 /**
  * Ab wann eine Antwort von /api/live als alter Stand gilt. Die Seite fragt jede Minute; fünf Minuten ohne neue Antwort
@@ -36,5 +37,17 @@ export function asOutdated(data: LiveResponse): LiveResponse {
     },
     weather: { ...data.weather, stale: true },
     ...(data.rain === undefined ? {} : { rain: { ...data.rain, stale: true, text: null } }),
+    // Ein alter Stand sagt nie „keine Warnung“; was nach eigener Zeit noch gilt, bleibt mit dem Hinweis stehen
+    ...(data.warnings === undefined ? {} : { warnings: outdatedWarnings(data.warnings) }),
+  };
+}
+
+function outdatedWarnings(warnings: WarningsBlock): WarningsBlock {
+  return {
+    ...warnings,
+    stale: true,
+    state: 'unknown',
+    text: UNAVAILABLE,
+    staleNote: warnings.updatedAt === null ? null : `Gerade nicht abrufbar, letzter Stand ${clock(warnings.updatedAt)} Uhr.`,
   };
 }

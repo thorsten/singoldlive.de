@@ -109,6 +109,12 @@ export function MethodologyPage() {
             <td>20 Minuten</td>
             <td>Regen und Schneefall wieder nach dem Wettermodell, Radarkarte „Keine aktuellen Radardaten.“</td>
           </tr>
+          <tr>
+            <td>Wetterwarnungen</td>
+            <td>5 Minuten</td>
+            <td>15 Minuten</td>
+            <td>„Wetterwarnungen gerade nicht abrufbar.“ mit Link zum Deutschen Wetterdienst, nie „keine Warnung“</td>
+          </tr>
         </tbody>
       </table>
       <p>
@@ -197,6 +203,52 @@ export function MethodologyPage() {
         Das Radar misst in der Höhe; nicht jeder Tropfen kommt unten an, und sehr schwacher Niederschlag unter 0,25 mm je
         Stunde bleibt unsichtbar. Die Vorhersage schreibt die Bewegung des Niederschlags fort; Schauer, die neu entstehen,
         kann sie verpassen.
+      </p>
+
+      <h2 id="warnungen">Amtliche Wetterwarnungen</h2>
+      <p>
+        Die Seite zeigt die amtlichen Wetterwarnungen des Deutschen Wetterdienstes für die Stadt Schwabmünchen (Warnzelle
+        809772200). Unser Server fragt sie alle fünf Minuten beim Deutschen Wetterdienst ab; Ihr Browser spricht dafür nur
+        mit uns.
+      </p>
+      <ul className="list-disc space-y-1 pl-6">
+        <li>
+          <strong>Was wir zeigen:</strong> Überschrift, Beschreibung und Hinweise im Wortlaut des Deutschen Wetterdienstes,
+          auch seine Großbuchstaben. Dazu Herausgeber, von wann bis wann die Warnung gilt und den Stand unseres Abrufs.
+          Wir kürzen und sortieren nur: Gilt mehr als eine Warnung, steht die mit der höchsten Stufe im Band, die übrigen
+          in der Karte dahinter.
+        </li>
+        <li>
+          <strong>Stufe:</strong> Die Warnungen tragen eine von vier Stufen (in den Daten Minor, Moderate, Severe,
+          Extreme). Sie steht als Wort („Stufe 3 von 4“) und als Ziffer im Zeichen, nie nur als Farbe. Die Farben sind
+          unsere eigenen, nicht die des Deutschen Wetterdienstes. Ab Stufe 3 von 4 steht die Warnung auch in der
+          Überschrift und bleibt bei „Nur Stadt“ sichtbar.
+        </li>
+        <li>
+          <strong>Was wir nicht zeigen:</strong> Testmeldungen und Übungen, zurückgezogene und abgelaufene Warnungen,
+          Warnungen für andere Orte, Karten der Warngebiete, Hochwasser und Warnungen des Bevölkerungsschutzes (etwa über
+          NINA). Ersetzt der Deutsche Wetterdienst eine Warnung durch eine neuere zum selben Ereignis, zeigen wir nur die
+          neuere.
+        </li>
+        <li>
+          <strong>Gültigkeit:</strong> Eine Warnung gilt ab ihrem genannten Beginn bis zu ihrem genannten Ende. Nach dem
+          Ende verschwindet sie, auch wenn wir gerade keine neuen Daten bekommen. Beginnt sie erst, steht im Band „ab“ mit
+          der Uhrzeit.
+        </li>
+        <li>
+          <strong>Veraltet:</strong> Gelingt 15 Minuten lang kein Abruf, steht in der Ansicht „Himmel“ „Wetterwarnungen
+          gerade nicht abrufbar.“ mit einem Link zu den Warnungen beim Deutschen Wetterdienst. „Keine amtliche
+          Wetterwarnung“ steht dort nur nach einem frischen Abruf ohne Warnung. Eine Warnung aus dem letzten Abruf, die nach
+          ihrer eigenen Zeit noch gilt, bleibt mit dem Hinweis „Gerade nicht abrufbar“ und dem letzten Stand stehen.
+        </li>
+        <li>
+          <strong>In der Stadt ändert sich nichts:</strong> Das Band bewegt sich nicht, es blinkt nichts, und es gibt keinen
+          Ton. Regen, Schnee und Wolken im Bild folgen weiter dem Regenradar und dem Wettermodell, nicht den Warnungen.
+        </li>
+      </ul>
+      <p>
+        SingoldLive ist kein Warndienst und meldet sich nicht von selbst. Für Warnungen aufs Telefon gibt es die Warn-App
+        NINA und die App WarnWetter. Im Notfall gilt der Notruf 112.
       </p>
 
       <h2>Züge</h2>
@@ -420,6 +472,10 @@ export function MethodologyPage() {
       <h2>Die Überschrift</h2>
       <p>Die Regeln gelten in dieser Reihenfolge, die erste zutreffende gewinnt:</p>
       <ol className="list-decimal space-y-1 pl-6">
+        <li>
+          Für Schwabmünchen gilt eine amtliche Wetterwarnung ab Stufe 3 von 4, oder sie ist angekündigt. Dann steht ihre
+          Überschrift im Wortlaut des Deutschen Wetterdienstes da, mit dem Ende oder dem Beginn.
+        </li>
         <li>Der nächste Zug in höchstens 20 Minuten fällt aus.</li>
         <li>Ein Zug fährt gerade ein und ist mindestens 5 Minuten zu spät.</li>
         <li>Es schneit, oder es regnet stark (ab 10 mm je Stunde laut Regenradar, ohne Radar ab 2,5 mm in der Viertelstunde).</li>
@@ -436,8 +492,8 @@ export function MethodologyPage() {
       <h2>Gerade passiert</h2>
       <p>
         Die Liste entsteht automatisch, jeder Fall einmal: Zug ab 5 Minuten Verspätung oder Ausfall, erster Solarstrom des
-        Tages, Höchstwert des Tages am Abend, alle Ladepunkte belegt, Beginn und Ende von Schneefall, Sonnenauf- und
-        -untergang. Sonnenauf- und -untergang sind berechnet.
+        Tages, Höchstwert des Tages am Abend, alle Ladepunkte belegt, Beginn und Ende von Schneefall, Beginn und Ende
+        einer amtlichen Wetterwarnung, Sonnenauf- und -untergang. Sonnenauf- und -untergang sind berechnet.
       </p>
 
       <h2>Bedienung</h2>

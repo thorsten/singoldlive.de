@@ -10,12 +10,15 @@ import { Logo } from '../components/stage/Logo';
 import type { Panel } from '../engine/signLayout';
 import { asOutdated, isOutdated } from '../lib/freshness';
 import { keepAwake, RELOAD_CHECK_MS, reloadDue } from '../lib/kiosk';
+import { bandLine, warningView } from '../lib/warnings';
+import { WarningAnnouncement, WarningSign } from '../components/warnings/WarningBand';
 
 const PANEL = 'rounded-[14px] bg-panel text-panel-ink';
 
 /**
  * Kioskmodus für Bildschirme (docs/PLAN.md Phase 9): die Stadt im langsamen Rundflug (engine/tour.ts), dazu Überschrift,
- * Uhrzeit, die vier Werte und die Quellenzeile, in einer Schrift, die mit dem Bildschirm wächst. Niemand bedient: Es
+ * Uhrzeit, die vier Werte und die Quellenzeile, in einer Schrift, die mit dem Bildschirm wächst. Gilt eine amtliche
+ * Wetterwarnung, steht ihr Band unter der Überschrift. Niemand bedient: Es
  * gibt keinen Knopf, keinen Link und kein Feld, die Stadt nimmt keine Eingabe an (inert), der Mauszeiger ist weg.
  * Deshalb steht hier als Text, was sonst das Menü trägt: wo alle Quellen stehen und wessen Angebot das nicht ist.
  * Der Bildschirm bleibt an, und einmal nachts lädt die Seite neu (lib/kiosk.ts). Ein alter Stand ist gekennzeichnet
@@ -30,6 +33,7 @@ export default function KioskPage({ reload = () => window.location.reload() }: {
   const radar = useRadar(data?.rain ?? null, false);
   const weather = useMemo(() => (data === null ? null : { ...data.weather, rain: data.rain ?? null }), [data]);
   const clock = useClock();
+  const warnings = useMemo(() => (data === null ? null : warningView(data.warnings, now)), [data, now]);
   const stage = useRef<HTMLElement>(null);
   // Rechtecke der Tafeln: Darunter steht kein Schild (engine/signLayout.ts)
   const [blocked, setBlocked] = useState<readonly Panel[]>([]);
@@ -96,6 +100,17 @@ export default function KioskPage({ reload = () => window.location.reload() }: {
           {data === null ? 'Schwabmünchen, live' : data.headline.text}
         </h1>
         {live.status === 'error' ? <p className="mt-[0.4em] text-[clamp(1rem,1.3vw,2.25rem)] text-panel-soft">Keine aktuellen Daten.</p> : null}
+        {/* Amtliche Wetterwarnung: dasselbe Band wie auf der Startseite, aber ohne Bedienung; es bewegt sich nicht */}
+        {warnings === null || warnings.top === null ? null : (
+          <p data-testid="warnband" data-level={warnings.top.level} className="warn-band mt-[0.7em] flex items-center gap-[0.6em] border-l-[0.3em] border-(--warn) pl-[0.6em] text-[clamp(0.9rem,1.25vw,2.25rem)] leading-snug">
+            <WarningSign level={warnings.top.level} size="2em" />
+            <span className="min-w-0">
+              <span className="block font-bold">{warnings.top.headline}</span>
+              <span className="block text-panel-soft">{bandLine(warnings)}</span>
+            </span>
+          </p>
+        )}
+        {warnings === null ? null : <WarningAnnouncement view={warnings} />}
       </section>
       {/* Werte und Quellenzeile stehen übereinander am unteren Rand: Bricht die Zeile um, rücken die Werte nach oben */}
       <div className="absolute inset-x-[1.5vw] bottom-[0.5vw] z-10 flex flex-col items-center gap-[0.5vw] max-sm:gap-1.5">

@@ -7,6 +7,10 @@ import { CityView, hasWebGl, viewCentre } from '../components/city/CityView';
 import { ChargingList } from '../components/live/ChargingList';
 import { Departures } from '../components/live/Departures';
 import { EventList } from '../components/live/EventList';
+import { WarningsText } from '../components/live/WarningsText';
+import { WarningAnnouncement, WarningBand, WarningLine } from '../components/warnings/WarningBand';
+import { WarningCard } from '../components/warnings/WarningCard';
+import { warningView } from '../lib/warnings';
 import { Menu } from '../components/layout/Menu';
 import { SearchField } from '../components/search/SearchField';
 import { ChargingCard } from '../components/stage/ChargingCard';
@@ -53,8 +57,9 @@ function blockOf(data: LiveResponse, key: LiveValue['key']): Block {
 
 const PILL = 'min-h-11 rounded-full bg-panel px-4 text-[15px] font-bold text-panel-ink';
 
-/** Höchstens eine Karte ist offen: Haus, Weg, Ort, Ladesäule, Bushaltestelle oder die Orte mit Öffnungszeiten */
+/** Höchstens eine Karte ist offen: Haus, Weg, Ort, Ladesäule, Bushaltestelle, die Orte mit Öffnungszeiten oder die Wetterwarnung */
 type Card =
+  | { kind: 'warning' }
   | { kind: 'stop'; id: string }
   | { kind: 'places'; view: PlacesView }
   | { kind: 'house'; house: ChosenHouse; view: HouseView }
@@ -93,6 +98,9 @@ export function HomePage() {
   // Das Raster lädt nur, wenn das Radar etwas meldet oder jemand „Himmel“ öffnet (docs/PLAN.md 3.7)
   const radar = useRadar(data?.rain ?? null, place === 'sky');
   const weather = useMemo(() => (data === null ? null : { ...data.weather, rain: data.rain ?? null }), [data]);
+  // Amtliche Wetterwarnungen: was gilt, sagt der Block der Antwort und die Uhr (lib/warnings.ts)
+  const warnings = useMemo(() => (data === null ? null : warningView(data.warnings, now)), [data, now]);
+  const warningOpen = card?.kind === 'warning';
   const [homeRoof, setHomeRoof] = useState<HomeRoof | null>(null);
   const [home, setHome] = useState(loadHome);
   const [settings, setSettings] = useState(loadHomeSettings);
@@ -109,6 +117,8 @@ export function HomePage() {
   const [insets, setInsets] = useState<Insets>({ top: 0, right: 0, bottom: 0, left: 0 });
   // Echte Rechtecke der Tafeln und Knöpfe: Darunter steht kein Schild, dazwischen liegt der Überblick (signLayout.ts)
   const [blocked, setBlocked] = useState<readonly Panel[]>([]);
+  // Bei „Nur Stadt“ sperrt nur noch das Band einer Warnung hoher Stufe seine Fläche
+  const [warned, setWarned] = useState<readonly Panel[]>([]);
   // Anlagen für die Ansicht „Dächer“: erst mit dem ersten Öffnen (die Stadt lädt dieselbe Antwort für die Module)
   const [plants, setPlants] = useState<PlantsCollection | null | 'none'>(null);
   const [roofPick, setRoofPick] = useState<{ id: string } | null>(null);
@@ -190,6 +200,20 @@ export function HomePage() {
     // Gleiche Werte, gleicher Zustand: Gemessen wird nach jedem Zeichnen der Seite
     setInsets((previous) => (previous.top === next.top && previous.right === next.right && previous.bottom === next.bottom && previous.left === next.left ? previous : next));
     const round = (value: number) => Math.round(value);
+    // Telefon: Das Band der Wetterwarnung steht unter der Kopfleiste, wie hoch sie auch ist (Suche offen); Hinweise
+    // („Rückgängig“, „Wann habe ich Sonne?“) rücken unter das Band. Ohne Band bleibt alles, wo es war
+    const head = headRef.current?.firstElementChild;
+    const band = stage.current?.querySelector<HTMLElement>('[data-block="warning"]') ?? null;
+    const bandBox = band !== null && band.offsetParent !== null ? band.getBoundingClientRect() : null;
+    const style = stage.current?.style;
+    style?.setProperty('--head-bottom', `${head instanceof HTMLElement && head.offsetParent !== null ? round(head.getBoundingClientRect().bottom - box.top) : 4}px`);
+    if (bandBox === null) {
+      style?.removeProperty('--below-head');
+      style?.removeProperty('--band-space');
+    } else {
+      style?.setProperty('--below-head', `${round(bandBox.bottom - box.top) + 6}px`);
+      style?.setProperty('--band-space', `${round(bandBox.height) + 8}px`);
+    }
     // data-block="passing" (Menü): nur vorübergehend offen, die Schilder daneben bleiben stehen (engine/signLayout.ts)
     const panels: Panel[] = [...(stage.current?.querySelectorAll<HTMLElement>('[data-block]') ?? [])]
       .map((element) => ({ rect: element.getBoundingClientRect(), passing: element.dataset['block'] === 'passing' }))
@@ -206,6 +230,8 @@ export function HomePage() {
       panels.push({ left: 0, top: round(window.innerHeight - box.top), right: round(box.width), bottom: round(box.height) });
     }
     setBlocked((previous) => (JSON.stringify(previous) === JSON.stringify(panels) ? previous : panels));
+    const kept: Panel[] = bandBox === null ? [] : [{ left: round(bandBox.left - box.left), top: round(bandBox.top - box.top), right: round(bandBox.right - box.left), bottom: round(bandBox.bottom - box.top) }];
+    setWarned((previous) => (JSON.stringify(previous) === JSON.stringify(kept) ? previous : kept));
   }, []);
   // Nach jedem Zeichnen der Seite neu messen (Karte auf und zu, Suche, „Nur Stadt“) und bei jeder Größenänderung einer
   // Tafel; ein Klick oder Tastendruck kann eine Tafel öffnen, die React hier nicht kennt (Menü, Bildqualität)
@@ -462,7 +488,9 @@ export function HomePage() {
   );
 
   let shownCard = null;
-  if (card?.kind === 'house') {
+  if (card?.kind === 'warning' && warnings !== null) {
+    shownCard = <WarningCard cardRef={cardRef} view={warnings} onClose={close} />;
+  } else if (card?.kind === 'house') {
     shownCard = (
       <HouseCard
         cardRef={cardRef}
@@ -600,6 +628,7 @@ export function HomePage() {
       <div ref={(element) => void (cardRef.current = element?.firstElementChild instanceof HTMLElement ? element.firstElementChild : null)} className="contents">
         <PlaceCard value={value} block={blockOf(data, shown.key)} onClose={wholeTown}>
           {shown.key === 'sky' ? <RadarMap response={radar.data} loading={radar.loading} outlook={data.rain?.stale === false ? data.rain.text : null} now={now} /> : null}
+          {shown.key === 'sky' && warnings !== null ? <WarningLine view={warnings} onOpen={() => open({ kind: 'warning' })} /> : null}
         </PlaceCard>
       </div>
     );
@@ -615,7 +644,7 @@ export function HomePage() {
           radar={data?.rain?.stale === false ? radar.data : null}
           target={target}
           insets={insets}
-          blocked={pure ? [] : blocked}
+          blocked={pure ? warned : blocked}
           selected={card?.kind === 'charger' ? `charging:${card.id}` : card?.kind === 'stop' ? `stop:${card.id}` : card?.kind === 'places' && card.view.kind === 'poi' ? `poi:${card.view.id}` : null}
           overview={overview}
           roofPick={roofPick}
@@ -734,13 +763,15 @@ export function HomePage() {
               }
             />
           </div>
+          {warnings === null ? null : <WarningBand view={warnings} open={warningOpen} onToggle={() => (warningOpen ? close() : open({ kind: 'warning' }))} />}
+          {warnings === null ? null : <WarningAnnouncement view={warnings} />}
           {shownCard}
         </div>
         {undo === null ? null : (
           <div
             role="status"
             data-block=""
-            className="absolute left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-xl bg-panel py-0.5 pl-4 pr-1.5 text-panel-ink max-sm:top-[78px] sm:bottom-[150px] sm:gap-3 sm:py-1 sm:pl-[18px] sm:pr-2"
+            className="absolute left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-xl bg-panel py-0.5 pl-4 pr-1.5 text-panel-ink max-sm:top-[var(--below-head,78px)] sm:bottom-[150px] sm:gap-3 sm:py-1 sm:pl-[18px] sm:pr-2"
           >
             {undo.text}
             <button
@@ -776,6 +807,7 @@ export function HomePage() {
       </div>
       <div data-testid="textfassung" className={flat || live.status === 'error' ? 'container-page mt-6 grid gap-6 pb-10 lg:grid-cols-2' : 'sr-only'}>
         {live.status === 'error' ? <p className="card font-bold text-problem">Die Live-Daten konnten nicht geladen werden.</p> : null}
+        {warnings === null ? null : <WarningsText view={warnings} />}
         {data === null ? null : <Departures trains={data.trains} />}
         {data === null ? null : <ChargingList charging={data.charging} />}
         <EventList />

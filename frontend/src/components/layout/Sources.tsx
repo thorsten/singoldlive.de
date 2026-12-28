@@ -24,6 +24,10 @@ export function Sources() {
         sieben Stufen eingeteilt.
       </li>
       <li>
+        Wetterwarnungen: <a href="https://www.dwd.de/warnungen">Deutscher Wetterdienst</a>, <a href={CC_BY}>CC BY 4.0</a>. Texte
+        im Wortlaut; wir zeigen nur die Warnungen für Schwabmünchen und sortieren sie nach Stufe.
+      </li>
+      <li>
         Karte: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>, ODbL. Die daraus erzeugten
         Kartendateien stehen ebenfalls unter der ODbL.
       </li>

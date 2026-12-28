@@ -353,7 +353,7 @@ final class WarningsTest extends LiveTestCase
         static::assertStringContainsString('Amtliche WARNUNG vor &lt;b&gt;WINDBÖEN&lt;/b&gt;', $html);
         static::assertSame(
             'Amtliche WARNUNG vor <b>WINDBÖEN</b>',
-            $crawler->filter('#app button[data-block="warning"] span span')->first()->text(),
+            $crawler->filter('#app button[data-block="warning"] span span.font-bold')->first()->text(),
         );
         static::assertCount(0, $crawler->filter('#app button[data-block="warning"] b'));
         // The page reads the same text back from the embedded data

@@ -15,7 +15,8 @@ export function BackIcon({ size = 22 }: { size?: number }) {
  * Hülle jeder Karte über der Stadt: Haus, Ort, Ladesäule und Weg (docs/DESIGN.md, Hauskarte). Am Desktop eine Tafel
  * unter dem Kopf, am Telefon ein Blatt von unten (höchstens 45 % der Bildhöhe, darüber scrollt der Inhalt). Schließen
  * mit ×, Escape (onEscape: eine Stufe zurück) und am Telefon mit Wischen nach unten; der Griff ist nur Zierde.
- * Beim Öffnen liegt der Fokus auf der Überschrift, beim Schließen wieder auf dem Auslöser.
+ * Beim Öffnen liegt der Fokus auf der Überschrift, beim Schließen wieder auf dem Auslöser. Steht am Desktop das Band
+ * einer Wetterwarnung über der Karte, ist sie um dessen Höhe niedriger (--band-space, pages/HomePage.tsx).
  */
 export function StageCard({
   label,
@@ -88,7 +89,7 @@ export function StageCard({
       data-card=""
       data-block=""
       style={{ ...(drag > 0 ? { transform: `translateY(${drag}px)` } : {}), ...(keyboard > 0 ? { bottom: keyboard } : {}) }}
-      className={`sheet z-20 overflow-y-auto overscroll-contain bg-panel text-panel-ink group-data-[pure=true]:hidden max-sm:absolute max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[45svh] max-sm:rounded-t-[18px] max-sm:px-4 max-sm:pb-[calc(12px+env(safe-area-inset-bottom))] max-sm:pt-2 ${tall ? 'sm:max-h-[calc(100svh-300px)]' : 'sm:max-h-[calc(100svh-140px)]'} sm:rounded-[14px] sm:px-4 sm:pb-4 sm:pt-3`}
+      className={`sheet z-20 overflow-y-auto overscroll-contain bg-panel text-panel-ink group-data-[pure=true]:hidden max-sm:absolute max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[45svh] max-sm:rounded-t-[18px] max-sm:px-4 max-sm:pb-[calc(12px+env(safe-area-inset-bottom))] max-sm:pt-2 ${tall ? 'sm:max-h-[calc(100svh-300px-var(--band-space,0px))]' : 'sm:max-h-[calc(100svh-140px-var(--band-space,0px))]'} sm:rounded-[14px] sm:px-4 sm:pb-4 sm:pt-3`}
       onTouchStart={(event) => {
         touch.current = event.currentTarget.scrollTop <= 0 ? (event.touches[0]?.clientY ?? null) : null;
       }}

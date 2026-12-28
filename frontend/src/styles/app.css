@@ -220,3 +220,24 @@
     background-image: url('data:image/webp;base64,UklGRjwCAABXRUJQVlA4WAoAAAAgAAAAFwAAIwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggTgAAAFADAJ0BKhgAJAA+7WyuUamlpCKlazEwHYlnALjkEFsKiZQAAP7rklv9AdiJHmUuDdDjtw0/hQH5G3gsNRIEN88Yf3VQxgmsSSMMq/MAAA==');
   }
 }
+
+/*
+ * Band der amtlichen Wetterwarnung (components/stage/WarningBand.tsx, templates/_live_hero.html.twig). Die Stufe steht
+ * immer als Wort und als Ziffer im Zeichen da; die Farbe am Rand und am Zeichen kommt nur dazu. Eigene Farben, nicht
+ * die des DWD, jede mit mindestens 4,5:1 auf der Tafel (--sg-panel), geprüft in src/lib/warnings.test.ts.
+ */
+.warn-band {
+  --warn: #b9c3e0;
+}
+.warn-band[data-level='1'] {
+  --warn: #ffd84d;
+}
+.warn-band[data-level='2'] {
+  --warn: #ffa24d;
+}
+.warn-band[data-level='3'] {
+  --warn: #ff8f8f;
+}
+.warn-band[data-level='4'] {
+  --warn: #e0a3ff;
+}

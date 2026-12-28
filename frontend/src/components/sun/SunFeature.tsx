@@ -200,7 +200,7 @@ export function SunFeature({ spot, now, cardRef, bannerHost, onClose, onBack, ba
             data-testid="vorschau"
             // Telefon: mittig unter dem Kopf. Desktop: oben in der Lücke zwischen Kopf (bis 392 px) und Knöpfen (ab 262 px
             // vor dem rechten Rand); ist das Fenster dafür zu schmal (unter 1100 px), rechts unter den Knöpfen, neben der Karte
-            className="absolute z-30 flex items-center gap-1 rounded-xl border-2 border-sun bg-panel py-0.5 pl-3.5 pr-1 font-bold text-panel-ink group-data-[pure=true]:hidden max-sm:left-1/2 max-sm:top-[78px] max-sm:w-max max-sm:max-w-[calc(100vw-1rem)] max-sm:-translate-x-1/2 max-sm:text-sm sm:right-4 sm:top-[124px] sm:max-w-[calc(100vw-424px)] sm:gap-2 sm:pl-[18px] sm:pr-2 min-[1100px]:left-[calc(50%+65px)] min-[1100px]:right-auto min-[1100px]:top-4 min-[1100px]:w-max min-[1100px]:max-w-none min-[1100px]:-translate-x-1/2"
+            className="absolute z-30 flex items-center gap-1 rounded-xl border-2 border-sun bg-panel py-0.5 pl-3.5 pr-1 font-bold text-panel-ink group-data-[pure=true]:hidden max-sm:left-1/2 max-sm:top-[var(--below-head,78px)] max-sm:w-max max-sm:max-w-[calc(100vw-1rem)] max-sm:-translate-x-1/2 max-sm:text-sm sm:right-4 sm:top-[124px] sm:max-w-[calc(100vw-424px)] sm:gap-2 sm:pl-[18px] sm:pr-2 min-[1100px]:left-[calc(50%+65px)] min-[1100px]:right-auto min-[1100px]:top-4 min-[1100px]:w-max min-[1100px]:max-w-none min-[1100px]:-translate-x-1/2"
           >
             <span>
               Vorschau: {dayText(date)}, {timeText}

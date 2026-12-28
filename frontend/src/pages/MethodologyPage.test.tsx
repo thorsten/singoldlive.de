@@ -43,6 +43,24 @@ describe('MethodologyPage', () => {
     expect(text).toContain('dieselben wie auf der Startseite');
   });
 
+  it('says what of the weather warnings is shown, what is not, and when they count as stale', () => {
+    render(<MethodologyPage />);
+    expect(screen.getByRole('heading', { name: 'Amtliche Wetterwarnungen' })).toHaveAttribute('id', 'warnungen');
+    const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('Warnzelle 809772200');
+    expect(text).toContain('im Wortlaut des Deutschen Wetterdienstes');
+    expect(text).toContain('Was wir nicht zeigen: Testmeldungen und Übungen');
+    expect(text).toContain('Gelingt 15 Minuten lang kein Abruf');
+    expect(text).toContain('„Keine amtliche Wetterwarnung“ steht dort nur nach einem frischen Abruf ohne Warnung');
+    expect(text).toContain('SingoldLive ist kein Warndienst');
+    // The table of stale limits and the first rule of the headline
+    expect(screen.getByRole('row', { name: /^Wetterwarnungen 5 Minuten 15 Minuten/ })).toBeInTheDocument();
+    const rules = screen.getByText('Der nächste Zug in höchstens 20 Minuten fällt aus.').closest('ol');
+    expect(rules?.querySelectorAll('li')).toHaveLength(8);
+    expect(rules?.querySelector('li')?.textContent).toContain('amtliche Wetterwarnung ab Stufe 3 von 4');
+    expect(text).toContain('Beginn und Ende einer amtlichen Wetterwarnung');
+  });
+
   it('keeps the heading of the sources and sends to the one full list on /ueber', () => {
     render(<MethodologyPage />);
     expect(screen.getByRole('heading', { name: 'Quellen und Lizenzen' })).toBeInTheDocument();
