@@ -34,7 +34,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { BOUNDS, LIMITS, applyKey, cameraLift, cameraPosition, clampView, coveredShare, fitDistance, flight, focusAlongView, framedView, houseView, keyCommand, onGround, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type Insets, type View } from '../camera';
+import { BOUNDS, LIMITS, applyKey, cameraLift, easeInOutCubic, cameraPosition, clampView, coveredShare, fitDistance, flight, focusAlongView, framedView, houseView, keyCommand, onGround, startView, targetCorrection, tileCentre, tileRadius, viewAt, type Flight, type Insets, type View } from '../camera';
 import type { MeshData } from '../geometry/meshBuilder';
 import type { TileGeometry } from '../geometry/tileGeometry';
 import { TREE_STRIDE } from '../trees';
@@ -64,13 +64,16 @@ import { largestFreeRect, type Panel, type Rect } from '../signLayout';
 import { fitView, OVERVIEW_LOOK, OVERVIEW_MAX_DISTANCE } from '../overview';
 import type { PoiSigns } from './PoiSigns';
 import type { ChargingInput } from '../charging';
-import { MeshBuilder, OSM_TAG } from '../geometry/meshBuilder';
+import { MeshBuilder, NO_TAG, OSM_TAG } from '../geometry/meshBuilder';
 import { assignPlants, buildingId, facesByBuilding, homeRoofState, ownModules, mayOverflow, roofPlants, solarLayout, type BuildingAddresses, type OwnSides, type PlantsCollection, type RoofPlant } from '../solar';
 import { pixelRatio, QUALITY, QualityGovernor, startLevel, type QualityLevel } from '../quality';
 import { CLEAR, daylight, skyLabel, type SkyState } from '../sky';
 import { Sky } from './Sky';
 import type { RadarField } from '../radar';
-import { sunDirection, sunPosition, windowGlow } from '../sun';
+import { mixLight, sunLight, windowGlow, type SunLight } from '../sun';
+import type { Spot } from '../shade/day';
+import { spotFromHit } from '../shade/spot';
+import { SunSpot } from './SunSpot';
 import { startCity, type CityManifest, type CityStart, type GroundFiles } from '../cityStart';
 import type { TileLoader } from '../tileLoader';
 import { insertBudget, PARALLEL, refill, StepQueue } from '../tilePacing';
@@ -104,6 +107,8 @@ export interface EngineHome {
   roofTurned: boolean;
 }
 
+/** So lange gleitet das Licht, wenn die Vorschau von „Wann habe ich Sonne?“ die Uhrzeit wechselt (Millisekunden) */
+const LIGHT_FADE_MS = 300;
 const LAT = 48.1785;
 const LON = 10.7625;
 /** Grüntöne der Kronen, reihum je Baum (gezeichnet, keine Baumart) */
@@ -1036,6 +1041,7 @@ export class Engine {
     this.board.dispose();
     this.landmarks.dispose();
     this.routeLayer.dispose();
+    this.spot.dispose();
     this.weather.dispose();
     this.solar?.geometry.dispose();
     this.homeSolar?.geometry.dispose();
@@ -1094,7 +1100,11 @@ export class Engine {
     if (pressed === null || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 6) {
       return;
     }
-    this.pickAt(event.clientX, event.clientY);
+    if (this.spotMode) {
+      this.spotAt(event.clientX, event.clientY);
+    } else {
+      this.pickAt(event.clientX, event.clientY);
+    }
   };
 
   /** Haus unter einem Punkt des Bildschirms als Ereignis buildingpick am Canvas (null: kein Haus getroffen) */
@@ -1153,10 +1163,12 @@ export class Engine {
       if (event.repeat) {
         return;
       }
-      // Mitte des freien Teils: Dort liegt das gewählte Haus, dort steht die Marke (CityView)
-      const rect = this.canvas.getBoundingClientRect();
-      const { top, right, bottom, left } = this.insets;
-      this.pickAt(rect.left + (left + rect.width - right) / 2, rect.top + (top + rect.height - bottom) / 2);
+      const centre = this.freeCentre();
+      if (this.spotMode) {
+        this.spotAt(centre.x, centre.y);
+      } else {
+        this.pickAt(centre.x, centre.y);
+      }
     } else if (command.type === 'home') {
       this.flyTo(startView(this.aspect()));
     } else {
@@ -1251,8 +1263,7 @@ export class Engine {
     const settings = QUALITY[this.governor.level];
     this.canvas.dataset['quality'] = this.governor.level;
     this.canvas.dispatchEvent(new CustomEvent('qualitychange', { detail: this.governor.level }));
-    this.renderer.shadowMap.enabled = settings.shadows;
-    this.sun.castShadow = settings.shadows;
+    this.applyShadows();
     this.sun.shadow.mapSize.setScalar(settings.shadowMapSize);
     this.sun.shadow.map?.dispose();
     this.sun.shadow.map = null;
@@ -1261,18 +1272,99 @@ export class Engine {
   }
 
   private updateSun(): void {
-    const direction = sunDirection(this.now(), LAT, LON);
-    const up = Math.max(0, direction.y);
-    // Unter Wolken weniger direktes Licht; das Himmelslicht bleibt, damit die Stadt nicht absäuft
-    this.sun.intensity = (0.4 + 2.6 * Math.min(1, up * 3)) * daylight(this.skyState.clouds);
+    if (this.lightTween === null) {
+      this.applyLight(sunLight(this.preview ?? this.now(), LAT, LON));
+    }
+  }
+
+  private applyLight(light: SunLight): void {
+    this.light = light;
+    const up = Math.max(0, light.y);
+    // Unter Wolken weniger direktes Licht; das Himmelslicht bleibt, damit die Stadt nicht absäuft. Die Vorschau von
+    // „Wann habe ich Sonne?“ zeigt den freien Himmel, für den die Karte rechnet
+    this.sun.intensity = (0.4 + 2.6 * Math.min(1, up * 3)) * daylight(this.preview === null ? this.skyState.clouds : 0);
     this.sun.color.set(up < 0.15 ? '#FFB27A' : '#FFF6E2');
     this.sky.intensity = 0.5 + 1.0 * Math.min(1, up * 4);
     this.weather.setLight(up);
-    this.sunDirection.set(direction.x, Math.max(0.05, direction.y), direction.z).normalize();
-    const glow = windowGlow(sunPosition(this.now(), LAT, LON).elevation);
+    this.sunDirection.set(light.x, Math.max(0.05, light.y), light.z).normalize();
+    const glow = windowGlow(light.elevation);
     this.materials.litWindows.emissiveIntensity = 1.2 * glow;
     this.trains?.setGlow(glow);
     this.traffic.setGlow(glow);
+  }
+
+  /** Schatten nach der Qualitätsstufe; in der Vorschau immer, denn um sie geht es dort. Wolken werfen dann keine */
+  private applyShadows(): void {
+    const shadows = QUALITY[this.governor.level].shadows || this.preview !== null;
+    this.renderer.shadowMap.enabled = shadows;
+    this.sun.castShadow = shadows;
+    this.weather.castShadows(this.preview === null);
+  }
+
+  /**
+   * „Wann habe ich Sonne?“: Licht und Schatten eines anderen Zeitpunkts (null: wieder jetzt). Nur das Licht ändert
+   * sich; Züge, Autos, Wetter und Werte bleiben live. Mit „weniger Bewegung“ springt das Licht, sonst gleitet es kurz.
+   */
+  setLightPreview(time: Date | null): void {
+    const had = this.preview !== null;
+    this.preview = time;
+    if (had !== (time !== null)) {
+      this.applyShadows();
+    }
+    const target = sunLight(time ?? this.now(), LAT, LON);
+    if (this.reducedMotion || this.light === null) {
+      this.lightTween = null;
+      this.applyLight(target);
+    } else {
+      this.lightTween = { from: this.light, to: target, started: performance.now() };
+    }
+    this.canvas.dataset['light'] = time === null ? 'now' : time.toISOString();
+    this.invalidate();
+  }
+
+  /** „Wann habe ich Sonne?“: Solange an, wählt ein Tipp (oder die Eingabetaste in der Bildmitte) eine Stelle statt eines Hauses */
+  setSpotMode(on: boolean): void {
+    this.spotMode = on;
+  }
+
+  /** Zeichen an der gewählten Stelle; null nimmt es weg */
+  setSpot(spot: Spot | null): void {
+    this.spot.set(spot);
+    this.canvas.dataset['spot'] = spot === null ? '' : `${spot.x} ${spot.y} ${spot.z}`;
+    this.invalidate();
+  }
+
+  /** Stelle in der Mitte des freien Teils wählen, wie die Eingabetaste (für den Knopf in der Karte) */
+  pickSpotAtCentre(): void {
+    const centre = this.freeCentre();
+    this.spotAt(centre.x, centre.y);
+  }
+
+  /** Mitte des freien Teils in Fensterkoordinaten: Dort liegt das gewählte Haus, dort steht die Marke (CityView) */
+  private freeCentre(): { x: number; y: number } {
+    const rect = this.canvas.getBoundingClientRect();
+    const { top, right, bottom, left } = this.insets;
+    return { x: rect.left + (left + rect.width - right) / 2, y: rect.top + (top + rect.height - bottom) / 2 };
+  }
+
+  /** Stelle unter einem Punkt des Bildschirms als Ereignis spotpick am Canvas (null: nichts getroffen) */
+  private spotAt(clientX: number, clientY: number): void {
+    const rect = this.canvas.getBoundingClientRect();
+    const pointer = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    const raycaster = new Raycaster();
+    raycaster.setFromCamera(pointer, this.camera);
+    const tiles = [...this.tiles.values()];
+    const buildings = tiles.flatMap((tile) => tile.pickable);
+    const [hit] = raycaster.intersectObjects([...buildings.map((b) => b.mesh), ...tiles.flatMap((tile) => tile.grounds), this.plate], false);
+    let detail: Spot | null = null;
+    if (hit !== undefined) {
+      const building = buildings.find((b) => b.mesh === hit.object);
+      // Bahnsteige liegen bei den Dächern, tragen aber keine Marke eines Gebäudes: Sie zählen als Boden
+      const tagged = building !== undefined && hit.faceIndex != null && building.tags[hit.faceIndex] !== NO_TAG;
+      const normal = hit.face?.normal.clone().transformDirection(hit.object.matrixWorld) ?? new Vector3(0, 1, 0);
+      detail = spotFromHit(hit.point, normal, raycaster.ray.direction, tagged);
+    }
+    this.canvas.dispatchEvent(new CustomEvent('spotpick', { detail }));
   }
 
   /** Fenster nur in der Nähe, Baumstämme nur ganz in der Nähe; Reichweite nach Qualitätsstufe */
@@ -1304,6 +1396,14 @@ export class Engine {
   }
 
   private readonly sunDirection = new Vector3(0.3, 0.8, 0.5);
+  /** „Wann habe ich Sonne?“: Licht einer anderen Zeit als jetzt (Vorschau); null: jetzt */
+  private preview: Date | null = null;
+  /** Das Licht, wie es gerade gezeichnet ist, und der Übergang zum nächsten */
+  private light: SunLight | null = null;
+  private lightTween: { from: SunLight; to: SunLight; started: number } | null = null;
+  /** „Wann habe ich Sonne?“: Der nächste Tipp wählt eine Stelle statt eines Hauses */
+  private spotMode = false;
+  private readonly spot = new SunSpot(this.scene);
 
   /** Schatten folgen dem Blickpunkt (Erkenntnis aus dem Entwurf) */
   private placeShadow(distance: number): void {
@@ -1420,6 +1520,16 @@ export class Engine {
       this.routeMoving = this.routeLayer.update(time);
       this.dirty = true;
     }
+    if (this.lightTween !== null) {
+      // Die Vorschau wechselt die Uhrzeit: Das Licht gleitet in LIGHT_FADE_MS zum neuen Stand
+      const t = Math.min(1, Math.max(0, (performance.now() - this.lightTween.started) / LIGHT_FADE_MS));
+      const { from, to } = this.lightTween;
+      if (t >= 1) {
+        this.lightTween = null;
+      }
+      this.applyLight(mixLight(from, to, easeInOutCubic(t)));
+      this.invalidate();
+    }
     if (time - this.lastSun > 60_000) {
       this.lastSun = time;
       this.updateSun();
@@ -1466,6 +1576,7 @@ export class Engine {
     this.canvas.dataset['target'] = `${this.controls.target.x.toFixed(1)} ${this.controls.target.z.toFixed(1)}`;
     this.fitDepth(distance);
     this.placeShadow(distance);
+    this.spot.fit(this.camera, this.canvas.clientHeight);
     this.renderer.render(this.scene, this.camera);
     if (this.captureWanted) {
       this.captureWanted = false;

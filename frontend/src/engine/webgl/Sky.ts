@@ -188,6 +188,11 @@ export class Sky {
     return radarLabel(this.rain);
   }
 
+  /** Wolken werfen Schatten auf die Stadt; die Vorschau von „Wann habe ich Sonne?“ schaltet sie ab (freier Himmel) */
+  castShadows(on: boolean): void {
+    this.clouds.castShadow = on;
+  }
+
   set(state: SkyState, level: QualityLevel): void {
     this.state = state;
     this.level = level;
