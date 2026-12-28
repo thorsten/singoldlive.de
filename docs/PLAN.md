@@ -432,6 +432,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Öffentliche Endpunkte aus Abschnitt 4
 - [x] Cronjobs im KAS
 - **Meilenstein:** 24 Stunden Betrieb ohne Lücke in `fetch_log`; Stichprobe von zehn Zügen gegen `singoldtakt.de`.
+  (Stichprobe vom Betreiber bestätigt, 28.12.2026; offen: 24 Stunden ohne Lücke, siehe `docs/DECISIONS.md`)
 
 ### Phase 5: Die Stadt lebt
 - [x] Züge nach 5.2 auf dem richtigen Gleis, mit Verspätung am Zug
@@ -447,7 +448,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Adresssuche (Tippfehler, „str.“ und „straße“), „Mein Haus“ mit Dach- und Solareinstellung in `localStorage`
 - [x] „Gerade passiert“
 - [x] „Nur Stadt“, Vollbild, Telefonansicht mit vier sichtbaren Werten
-- **Meilenstein:** Drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug.
+- **Meilenstein:** Drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug. (vom Betreiber bestätigt, 28.12.2026: Nachbarn haben es ausprobiert)
 
 ### Phase 7: Weitere Seiten, Zugänglichkeit, Recht
 - [x] `/methodik`, `/status`, Footer mit allen Quellen und Hinweis „kein Angebot der Bahn, der BRB oder der Stadt“
