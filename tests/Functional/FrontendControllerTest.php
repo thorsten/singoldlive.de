@@ -20,6 +20,7 @@ final class FrontendControllerTest extends WebTestCase
         yield 'privacy' => ['/datenschutz', 'Datenschutz – SingoldLive'];
         yield 'methodology' => ['/methodik', 'Methodik – SingoldLive'];
         yield 'status' => ['/status', 'Status – SingoldLive'];
+        yield 'kiosk' => ['/kiosk', 'Kiosk – SingoldLive'];
     }
 
     #[DataProvider('pages')]
@@ -68,6 +69,20 @@ final class FrontendControllerTest extends WebTestCase
         }
     }
 
+    public function testKioskIsNotIndexedButTheOtherPagesAre(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/kiosk');
+
+        self::assertResponseIsSuccessful();
+        static::assertSame('noindex', $crawler->filter('meta[name="robots"]')->attr('content'));
+        // No headline from the server: the kiosk page draws its own
+        static::assertCount(0, $crawler->filter('#live-data'));
+
+        $crawler = $client->request('GET', '/ueber');
+        static::assertCount(0, $crawler->filter('meta[name="robots"]'));
+    }
+
     public function testUnknownPathIsNotFound(): void
     {
         $client = static::createClient();
@@ -87,7 +102,7 @@ final class FrontendControllerTest extends WebTestCase
         static::assertSame('SingoldLive', $data['name']);
     }
 
-    public function testSitemapListsEveryPage(): void
+    public function testSitemapListsEveryPageThatMayBeIndexed(): void
     {
         $client = static::createClient();
         $client->request('GET', '/sitemap.xml');

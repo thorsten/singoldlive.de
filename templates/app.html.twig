@@ -7,6 +7,9 @@
     <meta name="description" content="{{ description }}">
     <meta name="theme-color" content="#1B2A5E">
     <link rel="canonical" href="{{ canonical }}">
+    {% if noindex %}
+    <meta name="robots" content="noindex">
+    {% endif %}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     {# Installierbar, die Stadt auch offline: public/manifest.webmanifest und public/sw.js (Vorlage Singoldtakt) #}

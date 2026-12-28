@@ -43,7 +43,16 @@ final class FrontendController extends AbstractController
             'title' => 'Status – SingoldLive',
             'description' => 'Wie aktuell die Daten von SingoldLive sind: Alter und letzter Fehler je Quelle.',
         ],
+        'kiosk' => [
+            'title' => 'Kiosk – SingoldLive',
+            'description' => 'Schwabmünchen im langsamen Rundflug für Bildschirme, ohne Bedienung.',
+        ],
     ];
+
+    /**
+     * Pages for screens nobody operates: not in the sitemap, not in any menu, marked noindex.
+     */
+    private const array HIDDEN = ['kiosk'];
 
     public function __construct(
         private readonly FontPreloads $fonts,
@@ -57,6 +66,7 @@ final class FrontendController extends AbstractController
     #[Route('/datenschutz', name: 'privacy', methods: ['GET'])]
     #[Route('/methodik', name: 'methodology', methods: ['GET'])]
     #[Route('/status', name: 'status', methods: ['GET'])]
+    #[Route('/kiosk', name: 'kiosk', methods: ['GET'])]
     public function page(Request $request): Response
     {
         $name = (string) $request->attributes->get('_route');
@@ -67,6 +77,7 @@ final class FrontendController extends AbstractController
             'description' => $page['description'],
             'canonical' => $request->getSchemeAndHttpHost() . $request->getPathInfo(),
             'fonts' => $this->fonts->hrefs(),
+            'noindex' => in_array($name, self::HIDDEN, true),
             // The start page carries headline and the four values in the first HTML (docs/PLAN.md phase 6, LCP)
             'live' => 'home' === $name ? $this->live->build($this->clock->now()) : null,
         ]);
@@ -84,8 +95,8 @@ final class FrontendController extends AbstractController
     public function sitemap(Request $request, RouterInterface $router): Response
     {
         $paths = [];
-        foreach ($router->getRouteCollection() as $route) {
-            if ($route->getDefault('_controller') !== self::class . '::page') {
+        foreach ($router->getRouteCollection() as $name => $route) {
+            if ($route->getDefault('_controller') !== self::class . '::page' || in_array($name, self::HIDDEN, true)) {
                 continue;
             }
             $paths[] = $route->getPath();
