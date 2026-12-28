@@ -40,8 +40,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      // Der dünne WebGL-Teil und der Einstieg des Workers sind ausgenommen und mit Playwright geprüft (docs/DECISIONS.md)
-      exclude: ['src/main.tsx', 'src/test/**', 'src/**/*.test.{ts,tsx}', 'src/vite-env.d.ts', 'src/engine/webgl/**', 'src/engine/tileWorker.entry.ts'],
+      // Der dünne WebGL-Teil und die Einstiege der Worker sind ausgenommen und mit Playwright geprüft (docs/DECISIONS.md)
+      exclude: ['src/main.tsx', 'src/test/**', 'src/**/*.test.{ts,tsx}', 'src/vite-env.d.ts', 'src/engine/webgl/**', 'src/engine/tileWorker.entry.ts', 'src/engine/shade/sunWorker.entry.ts'],
       reporter: ['text-summary', 'text', 'lcov'],
       thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
     },

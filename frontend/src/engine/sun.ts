@@ -72,3 +72,31 @@ export function windowGlow(sunElevation: number): number {
   }
   return (2 - sunElevation) / 8;
 }
+
+/** Licht der Sonne für das Bild: Richtung zur Sonne (Länge 1) und ihre Höhe in Grad */
+export interface SunLight {
+  x: number;
+  y: number;
+  z: number;
+  elevation: number;
+}
+
+export function sunLight(time: Date, latitude: number, longitude: number): SunLight {
+  return { ...sunDirection(time, latitude, longitude), elevation: sunPosition(time, latitude, longitude).elevation };
+}
+
+/**
+ * Licht zwischen zwei Sonnenständen (t von 0 bis 1) für den kurzen Übergang, wenn die Vorschau die Uhrzeit wechselt:
+ * die Richtung auf dem kürzesten Weg gemischt, die Höhe folgt daraus.
+ */
+export function mixLight(from: SunLight, to: SunLight, t: number): SunLight {
+  const s = Math.min(1, Math.max(0, t));
+  const x = from.x + (to.x - from.x) * s;
+  const y = from.y + (to.y - from.y) * s;
+  const z = from.z + (to.z - from.z) * s;
+  const length = Math.hypot(x, y, z);
+  if (length < 1e-6) {
+    return to;
+  }
+  return { x: x / length, y: y / length, z: z / length, elevation: Math.asin(y / length) / RAD };
+}
