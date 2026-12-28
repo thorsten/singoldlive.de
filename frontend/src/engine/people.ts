@@ -8,7 +8,7 @@ import { WAYS } from './geometry/ground';
 import type { HeightAt } from './groundModel';
 import type { QualityLevel } from './quality';
 import { FLAG, KIND, type PathGraph } from './route/graph';
-import { LEAVE, seeded, shareAt, type TrafficClock } from './traffic';
+import { LEAVE, seeded, shareAt, WALKER, type CarBody, type TrafficClock } from './traffic';
 
 // ---- Menge -----------------------------------------------------------------------------------------------------
 
@@ -97,8 +97,11 @@ export function walkWeight(graph: PathGraph, edge: number): number {
   return WEIGHT[graph.edgeKind[edge] ?? KIND.other] ?? 0.3;
 }
 
-/** Abstand vom Fahrbahnrand nach innen (m): An Straßen gehen sie am Rand, wo der Gehweg wäre */
-const KERB = 0.7;
+/**
+ * Abstand vom Fahrbahnrand nach innen (m): An Straßen gehen sie am Rand, wo der Gehweg wäre. So bleibt die Figur
+ * (60 cm breit) neben den Autos, die auf einer Ortsstraße bis 2,3 m neben der Mitte reichen (traffic.ts, LANE_STREET).
+ */
+export const KERB = 0.3;
 /** Abstand von der Wegmitte auf Fußwegen und in der Fußgängerzone (m), damit Entgegenkommende aneinander vorbeigehen */
 const BESIDE = 0.4;
 const BESIDE_ZONE = 1.2;
@@ -234,7 +237,8 @@ export interface PersonPlace {
   yaw: number;
 }
 
-export function personPlace(net: WalkNet, person: Person, height: HeightAt): PersonPlace {
+/** Punkt am Boden, an dem eine Figur steht, und ihre Gehrichtung (Einheitsvektor) */
+function personSpot(net: WalkNet, person: Person): { x: number; z: number; ux: number; uz: number } {
   const g = net.graph;
   const e = person.edge;
   const length = net.length[e] ?? 1;
@@ -258,14 +262,34 @@ export function personPlace(net: WalkNet, person: Person, height: HeightAt): Per
     uz = -uz;
   }
   // Rechts der Gehrichtung liegt (−uz, ux) (x nach Osten, z nach Süden)
-  const x = x0 + (x1 - x0) * t - uz * person.lateral;
-  const z = z0 + (z1 - z0) * t + ux * person.lateral;
-  return { x, y: height(x, z) + walkSurface(g.edgeKind[e] ?? KIND.other), z, yaw: -Math.atan2(uz, ux) };
+  return { x: x0 + (x1 - x0) * t - uz * person.lateral, z: z0 + (z1 - z0) * t + ux * person.lateral, ux, uz };
+}
+
+export function personPlace(net: WalkNet, person: Person, height: HeightAt): PersonPlace {
+  const { x, z, ux, uz } = personSpot(net, person);
+  return { x, y: height(x, z) + walkSurface(net.graph.edgeKind[person.edge] ?? KIND.other), z, yaw: -Math.atan2(uz, ux) };
+}
+
+/** Luft zwischen Figur und Auto (m); mehr als die Autos für sich rechnen (traffic.ts), sonst warten beide aufeinander */
+const CLEAR = WALKER + 0.1;
+/** So viele Sekunden Fahrt vor einem Auto betritt niemand */
+const AHEAD = 1;
+/** Autos, die weiter weg sind (m, dazu ihre Fahrt in AHEAD), prüft eine Figur nicht */
+const REACH = 12;
+
+/** Liegt der Punkt im Auto oder dort, wo es gleich ist? */
+function inWay(body: CarBody, x: number, z: number): boolean {
+  const dx = x - body.x;
+  const dz = z - body.z;
+  const along = dx * body.ux + dz * body.uz;
+  const across = dz * body.ux - dx * body.uz;
+  return Math.abs(across) < body.width / 2 + CLEAR && along > -body.length / 2 - CLEAR && along < body.length / 2 + CLEAR + body.v * AHEAD;
 }
 
 /**
  * Die Menschen um den Blickpunkt. step() lässt sie gehen, fill() passt ihre Zahl an. Rein: kein three.js, Zufall von
- * außen, damit sich alles in Tests nachrechnen lässt. Sie weichen niemandem aus und warten nirgends (/methodik).
+ * außen, damit sich alles in Tests nachrechnen lässt. Sie weichen niemandem aus und warten nur, wo sie sonst in ein
+ * Auto oder dicht davor liefen (/methodik).
  */
 export class PeopleModel {
   readonly people: Person[] = [];
@@ -358,24 +382,46 @@ export class PeopleModel {
     person.nextForward = next.forward;
   }
 
-  /** Alle um dt Sekunden weiter */
-  step(dt: number): void {
-    const g = this.net.graph;
+  /**
+   * Alle um dt Sekunden weiter. Wer mit dem Schritt in ein Auto (cars) oder dicht davor geriete, bleibt stehen, bis es
+   * vorbei ist; wer schon in seinem Weg ist, geht weiter, das Auto bremst (traffic.ts).
+   */
+  step(dt: number, cars: readonly CarBody[] = []): void {
     for (const person of this.people) {
-      const slow = ((g.edgeFlags[person.edge] ?? 0) & FLAG.steps) !== 0 ? STEPS : 1;
-      person.s += WALK * person.factor * slow * dt;
-      let guard = 0;
-      while (person.s >= (this.net.length[person.edge] ?? 1) && guard++ < 8) {
-        person.s -= this.net.length[person.edge] ?? 1;
-        person.edge = person.next;
-        person.forward = person.nextForward;
-        const next = chooseWalk(g, person.edge, person.forward, this.random);
-        person.next = next.edge;
-        person.nextForward = next.forward;
+      if (cars.length === 0) {
+        this.walk(person, dt);
+        continue;
       }
-      const wanted = person.side * walkOffset(g.edgeKind[person.edge] ?? KIND.other);
-      const move = Math.min(Math.abs(wanted - person.lateral), SIDESTEP * dt);
-      person.lateral += Math.sign(wanted - person.lateral) * move;
+      const from = personSpot(this.net, person);
+      const near = cars.filter((car) => Math.abs(car.x - from.x) < REACH + car.v * AHEAD && Math.abs(car.z - from.z) < REACH + car.v * AHEAD);
+      if (near.length === 0) {
+        this.walk(person, dt);
+        continue;
+      }
+      const before = { ...person };
+      this.walk(person, dt);
+      const to = personSpot(this.net, person);
+      if (near.some((car) => inWay(car, to.x, to.z) && !inWay(car, from.x, from.z))) {
+        Object.assign(person, before);
+      }
     }
+  }
+
+  private walk(person: Person, dt: number): void {
+    const g = this.net.graph;
+    const slow = ((g.edgeFlags[person.edge] ?? 0) & FLAG.steps) !== 0 ? STEPS : 1;
+    person.s += WALK * person.factor * slow * dt;
+    let guard = 0;
+    while (person.s >= (this.net.length[person.edge] ?? 1) && guard++ < 8) {
+      person.s -= this.net.length[person.edge] ?? 1;
+      person.edge = person.next;
+      person.forward = person.nextForward;
+      const next = chooseWalk(g, person.edge, person.forward, this.random);
+      person.next = next.edge;
+      person.nextForward = next.forward;
+    }
+    const wanted = person.side * walkOffset(g.edgeKind[person.edge] ?? KIND.other);
+    const move = Math.min(Math.abs(wanted - person.lateral), SIDESTEP * dt);
+    person.lateral += Math.sign(wanted - person.lateral) * move;
   }
 }

@@ -1540,13 +1540,14 @@ export class Engine {
     // für die Qualitätsstufe, sonst hielte die Drosselung sie für ein langsames Gerät.
     const target = this.controls.target;
     const weatherMoved = this.weather.update(time, target, distance, this.now().getTime(), this.height(target.x, target.z));
-    // Autos fahren ebenso mit eigener Bildrate (webgl/Traffic.ts); auch diese Bilder zählen nicht für die Qualitätsstufe
-    const trafficMoved = this.traffic.update(time, this.now(), target, distance, this.governor.level);
+    // Autos fahren ebenso mit eigener Bildrate (webgl/Traffic.ts); auch diese Bilder zählen nicht für die Qualitätsstufe.
+    // Autos und Menschen kennen einander: Autos bremsen vor Menschen im Fahrweg, Menschen laufen in kein Auto.
+    const trafficMoved = this.traffic.update(time, this.now(), target, distance, this.governor.level, this.people.walkers);
     // Menschen gehen nur aus der Nähe (webgl/People.ts); ihr Wegenetz lädt beim ersten nahen Blick
     if (!this.pathsRequested && this.visibleReady && distance <= PEOPLE_DISTANCE) {
       void this.loadPaths();
     }
-    const peopleMoved = this.people.update(time, this.now(), target, distance, this.governor.level);
+    const peopleMoved = this.people.update(time, this.now(), target, distance, this.governor.level, () => this.traffic.carBodies());
     const weatherOnly = (weatherMoved || trafficMoved || peopleMoved) && !this.dirty;
     this.canvas.dataset['radar'] = this.weather.radarLabel();
     const cars = String(this.traffic.count);

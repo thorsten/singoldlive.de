@@ -475,21 +475,33 @@ export interface CarPlace {
   yaw: number;
 }
 
-/** Abstand der Fahrspurmitte von der Straßenmitte (m); in verkehrsberuhigten Bereichen fahren alle mittiger */
+/**
+ * Abstand der Fahrspurmitte von der Straßenmitte (m). Auf Ortsstraßen (6 m breit) näher an der Mitte: Am Rand gehen
+ * die Menschen (people.ts, walkOffset), und ein Kastenwagen reicht so bis 2,3 m. In verkehrsberuhigten Bereichen fahren
+ * alle noch mittiger.
+ */
 export const LANE = 1.6;
+export const LANE_STREET = 1.3;
 const LANE_LIVING = 0.9;
+
+export function laneOffset(graph: RoadGraph, edge: number): number {
+  if (((graph.edgeFlags[edge] ?? 0) & ROAD.living) !== 0) {
+    return LANE_LIVING;
+  }
+  return (graph.edgeKind[edge] ?? 3) >= 3 ? LANE_STREET : LANE;
+}
 
 /** Höhe der gezeichneten Fahrbahn über dem Boden je Straßenklasse */
 export function roadSurface(kind: number): number {
   return WAYS[kind]?.y ?? WAYS[3]?.y ?? 0;
 }
 
-export function carPlace(graph: RoadGraph, car: Car, height: HeightAt): CarPlace {
-  const e = car.edge;
-  const length = graph.edgeLength[e] ?? 1;
-  const at = Math.min(length, Math.max(0, car.forward ? car.s : length - car.s));
-  const start = graph.pointStart[e] ?? 0;
-  const end = (graph.pointStart[e + 1] ?? 1) - 1;
+/** Punkt auf der rechten Fahrspur nach s Metern in Fahrtrichtung und die Fahrtrichtung dort (Einheitsvektor) */
+function lanePoint(graph: RoadGraph, edge: number, forward: boolean, s: number): { x: number; z: number; ux: number; uz: number } {
+  const length = graph.edgeLength[edge] ?? 1;
+  const at = Math.min(length, Math.max(0, forward ? s : length - s));
+  const start = graph.pointStart[edge] ?? 0;
+  const end = (graph.pointStart[edge + 1] ?? 1) - 1;
   let k = start;
   while (k < end - 1 && (graph.along[k + 1] ?? 0) < at) {
     k += 1;
@@ -502,17 +514,49 @@ export function carPlace(graph: RoadGraph, car: Car, height: HeightAt): CarPlace
   const t = (at - (graph.along[k] ?? 0)) / segment;
   let ux = (x1 - x0) / segment;
   let uz = (z1 - z0) / segment;
-  if (!car.forward) {
+  if (!forward) {
     ux = -ux;
     uz = -uz;
   }
-  const lane = ((graph.edgeFlags[e] ?? 0) & ROAD.living) !== 0 ? LANE_LIVING : LANE;
+  const lane = laneOffset(graph, edge);
   // Rechtsverkehr: rechts der Fahrtrichtung liegt (−uz, ux) (x nach Osten, z nach Süden)
-  const x = x0 + (x1 - x0) * t - uz * lane;
-  const z = z0 + (z1 - z0) * t + ux * lane;
-  // Die Fahrbahn liegt je nach Straßenart etwas über dem Boden (geometry/ground.ts, WAYS); Klassen 1–3 = Wegarten S, T, R
-  return { x, y: height(x, z) + roadSurface(graph.edgeKind[e] ?? 3), z, yaw: -Math.atan2(uz, ux) };
+  return { x: x0 + (x1 - x0) * t - uz * lane, z: z0 + (z1 - z0) * t + ux * lane, ux, uz };
 }
+
+export function carPlace(graph: RoadGraph, car: Car, height: HeightAt): CarPlace {
+  const { x, z, ux, uz } = lanePoint(graph, car.edge, car.forward, car.s);
+  // Die Fahrbahn liegt je nach Straßenart etwas über dem Boden (geometry/ground.ts, WAYS); Klassen 1–3 = Wegarten S, T, R
+  return { x, y: height(x, z) + roadSurface(graph.edgeKind[car.edge] ?? 3), z, yaw: -Math.atan2(uz, ux) };
+}
+
+/** Ein Auto, wie die Menschen es sehen (people.ts): Mitte, Fahrtrichtung, Maße und Tempo (m/s) */
+export interface CarBody {
+  x: number;
+  z: number;
+  ux: number;
+  uz: number;
+  length: number;
+  width: number;
+  v: number;
+}
+
+export function carBody(graph: RoadGraph, car: Car): CarBody {
+  const vehicle = VEHICLES[car.kind] ?? VEHICLES[0];
+  return { ...lanePoint(graph, car.edge, car.forward, car.s), length: vehicle?.length ?? 4.4, width: vehicle?.width ?? 1.8, v: car.v };
+}
+
+/** Ein Mensch im Bild (people.ts), für die Autos nur ein Punkt am Boden */
+export interface Walker {
+  x: number;
+  z: number;
+}
+
+/** Halbe Breite einer Figur (webgl/People.ts, 60 cm am Boden) */
+export const WALKER = 0.3;
+/** So weit vor einem Menschen hält ein Auto (m, von der Stoßstange) */
+export const STOP = 1.5;
+/** Abstand der Punkte, an denen ein Auto seinen Fahrweg voraus prüft (m) */
+const PROBE = 1;
 
 /**
  * Die Autos um den Blickpunkt. step() lässt sie fahren, fill() passt ihre Zahl an. Rein: kein three.js, Zufall von
@@ -633,6 +677,48 @@ export class TrafficModel {
     car.nextForward = next.forward;
   }
 
+  /**
+   * Freier Weg bis STOP vor dem nächsten Menschen im Fahrweg (m ab der Stoßstange), Infinity ohne. Der Fahrweg ist die
+   * eigene Spur bis zum Ende der Kante und die der nächsten, so breit wie das Fahrzeug und die Figur; geprüft wird so
+   * weit, wie das Auto zum Bremsen braucht. Wer am Rand der Straße geht, liegt daneben.
+   */
+  private freeWay(car: Car, walkers: readonly Walker[]): number {
+    if (walkers.length === 0) {
+      return Infinity;
+    }
+    const g = this.graph;
+    const vehicle = VEHICLES[car.kind] ?? VEHICLES[0];
+    const half = (vehicle?.length ?? 4.4) / 2;
+    const reach = (vehicle?.width ?? 1.8) / 2 + WALKER;
+    const look = half + STOP + (car.v * car.v) / (2 * BRAKE) + 2;
+    const here = lanePoint(g, car.edge, car.forward, car.s);
+    const span = look + reach;
+    const near = walkers.filter((w) => Math.abs(w.x - here.x) < span && Math.abs(w.z - here.z) < span);
+    if (near.length === 0) {
+      return Infinity;
+    }
+    const length = g.edgeLength[car.edge] ?? 1;
+    for (let d = half; d <= look; d += PROBE) {
+      const s = car.s + d;
+      const onNext = s > length;
+      if (onNext && s - length > (g.edgeLength[car.next] ?? 0)) {
+        break;
+      }
+      const p = onNext ? lanePoint(g, car.next, car.nextForward, s - length) : lanePoint(g, car.edge, car.forward, s);
+      let first = Infinity;
+      for (const w of near) {
+        if (Math.hypot(w.x - p.x, w.z - p.z) < reach) {
+          // Längs der Fahrtrichtung gemessen, nicht in Schritten von PROBE: sonst bremst das Auto ruckweise
+          first = Math.min(first, d + (w.x - p.x) * p.ux + (w.z - p.z) * p.uz);
+        }
+      }
+      if (first < Infinity) {
+        return first - half - STOP;
+      }
+    }
+    return Infinity;
+  }
+
   /** Autos je Kante und Fahrtrichtung, nach Weg sortiert (vorne zuletzt) */
   private lanes(): Map<number, Car[]> {
     const lanes = new Map<number, Car[]>();
@@ -653,9 +739,10 @@ export class TrafficModel {
 
   /**
    * Alle Autos um dt Sekunden weiter. Auf derselben Kante hält jedes GAP Abstand zum Vordermann. Ist die nächste Kante
-   * an ihrem Anfang besetzt, bremst es bis auf CREEP und ordnet sich ein (siehe dort).
+   * an ihrem Anfang besetzt, bremst es bis auf CREEP und ordnet sich ein (siehe dort). Vor einem Menschen im Fahrweg
+   * (walkers) bremst es und hält STOP davor, bis der Weg frei ist.
    */
-  step(dt: number, clock: TrafficClock): void {
+  step(dt: number, clock: TrafficClock, walkers: readonly Walker[] = []): void {
     const g = this.graph;
     const lanes = this.lanes();
     for (const car of this.cars) {
@@ -684,13 +771,18 @@ export class TrafficModel {
       if (ahead !== undefined) {
         target = Math.min(target, Math.max(0, Math.min(ahead.v + room * 0.5, Math.sqrt(Math.max(0, 2 * BRAKE * room)) + ahead.v)));
       }
+      const free = this.freeWay(car, walkers);
+      if (free < Infinity) {
+        target = Math.min(target, Math.sqrt(2 * BRAKE * Math.max(0, free)));
+      }
       car.v = target > car.v ? Math.min(target, car.v + ACCELERATE * dt) : Math.max(target, car.v - 2 * BRAKE * dt);
       car.wait = car.v < 0.3 ? (car.wait ?? 0) + dt : 0;
       const before = car.s;
       car.s += car.v * dt;
-      if (room < Infinity) {
-        // Nie auf den Vordermann auffahren, aber auch nicht rückwärts
-        car.s = Math.max(before, Math.min(car.s, before + Math.max(0, room)));
+      const limit = Math.min(room, free);
+      if (limit < Infinity) {
+        // Nie auf den Vordermann oder einen Menschen auffahren, aber auch nicht rückwärts
+        car.s = Math.max(before, Math.min(car.s, before + Math.max(0, limit)));
       }
       let guard = 0;
       while (car.s >= (g.edgeLength[car.edge] ?? 1) && guard++ < 8) {

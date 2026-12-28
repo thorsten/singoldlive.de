@@ -10,7 +10,7 @@ import { FLAT, type HeightAt } from '../groundModel';
 import { CLOTHES, PEOPLE, PEOPLE_DISTANCE, peopleCount, PeopleModel, peopleRadius, personPlace, SKINS } from '../people';
 import type { QualityLevel } from '../quality';
 import type { PathGraph } from '../route/graph';
-import { trafficClock } from '../traffic';
+import { trafficClock, type CarBody, type Walker } from '../traffic';
 
 /** Dunkelblau, Grau, Beige, Schwarz, Braun, Jeansblau, Hellgrau, Oliv: gedeckt, kein Rot oder Grün der Seite */
 const CLOTH = ['#2F3E5C', '#6F7480', '#B9AA8C', '#2A2C31', '#6B5443', '#4F6C8F', '#C9CCD2', '#5E6347'];
@@ -44,6 +44,8 @@ export class People {
   private lastFill = -Infinity;
   private filledAt: { x: number; z: number; radius: number } | null = null;
   private shown = false;
+  /** Wo die Figuren zuletzt gezeichnet wurden */
+  private spots: Walker[] = [];
 
   constructor(
     private readonly scene: Scene,
@@ -81,11 +83,16 @@ export class People {
     return this.shown ? this.torsos.count : 0;
   }
 
+  /** Die Menschen im Bild als Punkte am Boden, für die Autos (webgl/Traffic.ts): Sie bremsen vor ihnen */
+  get walkers(): readonly Walker[] {
+    return this.shown ? this.spots : [];
+  }
+
   /**
    * Menschen weiterrücken; true: es gibt ein neues Bild zu zeichnen. Weiter weg als PEOPLE_DISTANCE sind sie
-   * unsichtbar und stehen.
+   * unsichtbar und stehen. cars liefert die Autos im Bild; gefragt wird nur, wenn die Menschen weiterrücken.
    */
-  update(time: number, now: Date, target: Vector3, distance: number, level: QualityLevel): boolean {
+  update(time: number, now: Date, target: Vector3, distance: number, level: QualityLevel, cars: () => readonly CarBody[] = () => []): boolean {
     const model = this.model;
     if (model === null) {
       return false;
@@ -121,7 +128,7 @@ export class People {
       // Nach einer Pause (Tab im Hintergrund, Kamera weit weg) nicht in einem Satz über die Kreuzung springen
       const dt = Math.min(0.25, Math.max(0, (time - this.lastStep) / 1000));
       if (Number.isFinite(dt) && dt > 0 && this.lastStep > -Infinity) {
-        model.step(dt);
+        model.step(dt, cars());
       }
       this.lastStep = time;
       changed = changed || model.people.length > 0;
@@ -134,8 +141,10 @@ export class People {
   }
 
   private place(model: PeopleModel): void {
+    this.spots = [];
     model.people.forEach((person, k) => {
       const place = personPlace(model.net, person, this.height);
+      this.spots.push({ x: place.x, z: place.z });
       this.dummy.position.set(place.x, place.y, place.z);
       this.dummy.rotation.set(0, place.yaw, 0);
       this.dummy.scale.setScalar(person.size);

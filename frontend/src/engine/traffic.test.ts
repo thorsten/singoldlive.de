@@ -11,8 +11,14 @@ import {
   chooseNext,
   decodeRoads,
   edgeSpeed,
+  carBody,
+  BRAKE,
   GAP,
   LANE,
+  LANE_STREET,
+  laneOffset,
+  STOP,
+  WALKER,
   DENSITY,
   LEAVE,
   STUCK,
@@ -218,18 +224,38 @@ describe('carPlace', () => {
     const east = carPlace(cross, car(0, true, 50), flat);
     // Boden 2 m, dazu die Fahrbahn einer Ortsstraße (geometry/ground.ts)
     expect(east).toMatchObject({ x: -50, y: 2 + (WAYS[3]?.y ?? 0) });
-    expect(east.z).toBeCloseTo(LANE);
+    expect(east.z).toBeCloseTo(LANE_STREET);
     expect(east.yaw).toBeCloseTo(0);
     // Zurück nach Westen: rechts ist Norden
     const west = carPlace(cross, car(0, false, 30), flat);
     expect(west.x).toBeCloseTo(-30);
-    expect(west.z).toBeCloseTo(-LANE);
+    expect(west.z).toBeCloseTo(-LANE_STREET);
     expect(Math.abs(west.yaw)).toBeCloseTo(Math.PI);
     // Nach Norden (−z): rechts ist Osten, Auto (längs x) um +90° gedreht
     const north = carPlace(cross, car(3, true, 40), flat);
-    expect(north.x).toBeCloseTo(LANE);
+    expect(north.x).toBeCloseTo(LANE_STREET);
     expect(north.z).toBeCloseTo(-40);
     expect(north.yaw).toBeCloseTo(Math.PI / 2);
+  });
+
+  it('drives nearer the middle on a local street than on a main road', () => {
+    expect(laneOffset(cross, 0)).toBe(LANE_STREET);
+    expect(laneOffset(cross, 1)).toBe(LANE);
+    expect(LANE_STREET).toBeLessThan(LANE);
+    expect(carPlace(cross, car(1, true, 50), flat).z).toBeCloseTo(LANE);
+    // Zwei Kastenwagen kommen auf 6 m noch aneinander vorbei
+    const widest = Math.max(...VEHICLES.map((v) => v.width));
+    expect(LANE_STREET - widest / 2).toBeGreaterThan(0.2);
+  });
+
+  it('tells people where a car is, how big and how fast', () => {
+    const body = carBody(cross, car(0, false, 30, 8));
+    expect(body.x).toBeCloseTo(-30);
+    expect(body.z).toBeCloseTo(-LANE_STREET);
+    expect(body.ux).toBeCloseTo(-1);
+    expect(body.uz).toBeCloseTo(0);
+    expect(body).toMatchObject({ length: VEHICLES[0]?.length, width: VEHICLES[0]?.width, v: 8 });
+    expect(carBody(cross, { ...car(0, true, 0), kind: 99 })).toMatchObject({ length: 4.4, width: 1.8 });
   });
 
   it('follows the bend of the polyline and drives in the middle of living streets', () => {
@@ -237,7 +263,7 @@ describe('carPlace', () => {
     expect(bend.x).toBeLessThan(200);
     expect(bend.z).toBeCloseTo(25);
     const living = carPlace(cross, car(2, true, 10), flat);
-    expect(Math.abs(living.x)).toBeLessThan(LANE);
+    expect(Math.abs(living.x)).toBeLessThan(LANE_STREET);
   });
 });
 
@@ -362,6 +388,93 @@ describe('TrafficModel', () => {
     }
     expect(c.edge).toBe(1);
     expect(c.forward).toBe(false);
+  });
+});
+
+describe('people in the way', () => {
+  // Selbst gebautes Beispiel: 300 m Ortsstraße nach Osten, dann rechtwinklig 100 m nach Süden
+  const corner = decodeRoads(
+    encodeTestRoads(
+      [
+        [0, 0],
+        [300, 0],
+        [300, 100],
+      ],
+      [
+        { a: 0, b: 1 },
+        { a: 1, b: 2 },
+      ],
+    ),
+  );
+  const clock = MONDAY(600);
+  const half = (VEHICLES[0]?.length ?? 0) / 2;
+  const driver = (s: number): Car => ({ edge: 0, forward: true, s, v: 50 / 3.6, factor: 1, next: 1, nextForward: true, paint: 0, kind: 0 });
+
+  it('stops short of a person on its lane and drives on when the way is free', () => {
+    const model = new TrafficModel(corner, () => 0.5);
+    const c = driver(0);
+    model.cars.push(c);
+    const walkers = [{ x: 100, z: LANE_STREET }];
+    for (let k = 0; k < 30 * 20; k++) {
+      model.step(1 / 30, clock, walkers);
+      expect(c.s + half).toBeLessThanOrEqual(100 - STOP + 1);
+    }
+    expect(c.v).toBe(0);
+    expect(c.s + half).toBeGreaterThan(100 - STOP - 2);
+    for (let k = 0; k < 30 * 10; k++) {
+      model.step(1 / 30, clock, []);
+    }
+    expect(c.s).toBeGreaterThan(110);
+  });
+
+  it('brakes gently when it sees the person in time', () => {
+    const model = new TrafficModel(corner, () => 0.5);
+    const c = driver(0);
+    model.cars.push(c);
+    let hardest = 0;
+    for (let k = 0; k < 30 * 20; k++) {
+      const before = c.v;
+      model.step(1 / 30, clock, [{ x: 150, z: LANE_STREET }]);
+      hardest = Math.max(hardest, (before - c.v) * 30);
+    }
+    expect(c.v).toBe(0);
+    // Nie die Vollbremsung (2 × BRAKE), die ein zu spät gesehener Mensch auslöste
+    expect(hardest).toBeLessThan(2 * BRAKE - 0.5);
+  });
+
+  it('passes a person at the edge of the street without braking', () => {
+    const model = new TrafficModel(corner, () => 0.5);
+    const c = { ...driver(50), kind: 2 };
+    model.cars.push(c);
+    // Rand der Ortsstraße wie in people.ts: Fahrbahnrand weniger die halbe Figur
+    const edge = (WAYS[3]?.width ?? 0) / 2 - WALKER;
+    for (let k = 0; k < 30 * 6; k++) {
+      model.step(1 / 30, clock, [{ x: 100, z: edge }, { x: 100, z: -LANE_STREET }]);
+      expect(c.v).toBeCloseTo(50 / 3.6);
+    }
+    expect(c.s).toBeGreaterThan(120);
+  });
+
+  it('sees a person round the corner on the next road', () => {
+    const model = new TrafficModel(corner, () => 0.5);
+    const c = driver(270);
+    c.v = 5;
+    model.cars.push(c);
+    // Nach Süden ist rechts Westen: Spur bei x = 300 − LANE_STREET
+    const walkers = [{ x: 300 - LANE_STREET, z: 8 }];
+    for (let k = 0; k < 30 * 20; k++) {
+      model.step(1 / 30, clock, walkers);
+    }
+    expect(c.v).toBe(0);
+    expect(c.edge === 0 ? 300 - c.s + 8 : 8 - c.s).toBeGreaterThan(half);
+  });
+
+  it('ignores a person behind it and people far away', () => {
+    const model = new TrafficModel(corner, () => 0.5);
+    const c = driver(100);
+    model.cars.push(c);
+    model.step(1 / 30, clock, [{ x: 99, z: LANE_STREET }, { x: 100, z: 90 }]);
+    expect(c.v).toBeCloseTo(50 / 3.6);
   });
 });
 

@@ -220,7 +220,8 @@ export function MethodologyPage() {
         rechts. Ist eine Höchstgeschwindigkeit eingetragen, gilt sie, sonst 50 km/h. In Tempo-30-Zonen fahren sie also 30,
         und ein zeitweises Tempo 30 (etwa werktags von 7 bis 17 Uhr) gilt nur in dieser Zeit. In verkehrsberuhigten
         Bereichen („Spielstraßen“) fahren sie Schritttempo, hier 7 km/h, und nur selten hinein. Vor einer langsameren
-        Straße bremsen sie ab und halten Abstand zum Vordermann. Ampeln, Vorfahrt und Parken sind nicht nachgebildet; steckt
+        Straße bremsen sie ab und halten Abstand zum Vordermann. Vor einem Menschen in ihrem Fahrweg bremsen sie und halten,
+        bis er vorbei ist. Ampeln, Vorfahrt und Parken sind nicht nachgebildet; steckt
         ein Auto fest, taucht es an anderer Stelle neu auf. Etwa jedes fünfte ist ein SUV, jedes zehnte ein Transporter,
         ebenfalls gesetzt.
       </p>
@@ -236,7 +237,8 @@ export function MethodologyPage() {
       <p>
         Wo sie gehen, steht in OpenStreetMap: auf Wegen, die zu Fuß erlaubt sind, nie auf privaten. An Straßen gehen sie
         am Rand, mit 4,8 km/h und jeder etwas anders, auf Treppen halb so schnell. Durch Unterführungen gehen sie nicht.
-        Sie weichen niemandem aus und warten weder an Ampeln noch am Bahnübergang; auch das Stehen am Bahnsteig oder an
+        Sie weichen niemandem aus und warten weder an Ampeln noch am Bahnübergang. Nur vor einem Auto, in das sie sonst
+        liefen, bleiben sie kurz stehen; auf Züge achten sie nicht. Auch das Stehen am Bahnsteig oder an
         einer Haltestelle ist nicht nachgebildet. Die Figuren sind so groß wie ein Mensch, aber etwas breiter, damit man
         sie erkennt. Farben von Kleidung und Kopf sind gesetzt.
       </p>

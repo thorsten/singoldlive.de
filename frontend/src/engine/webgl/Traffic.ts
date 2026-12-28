@@ -10,7 +10,7 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, Points, PointsMaterial, Quaternion, Vector3, type Scene } from 'three';
 import { FLAT, type HeightAt } from '../groundModel';
 import type { QualityLevel } from '../quality';
-import { carCount, carPlace, PAINTS, TRAFFIC, VEHICLES, trafficClock, TrafficModel, viewRadius, VISIBLE_DISTANCE, type RoadGraph } from '../traffic';
+import { carBody, carCount, carPlace, PAINTS, TRAFFIC, VEHICLES, trafficClock, TrafficModel, viewRadius, VISIBLE_DISTANCE, type CarBody, type RoadGraph, type Walker } from '../traffic';
 
 /** Weiß, Silber, Grau, Schwarz, Dunkelblau, Dunkelrot, Graugrün: wie auf deutschen Straßen, keine Farben der Seite */
 const PAINT = ['#F1F2F4', '#B8BDC6', '#7B818C', '#26292F', '#2E466F', '#7E2C2C', '#5D6A5B'];
@@ -139,11 +139,17 @@ export class Traffic {
     return this.shown ? this.bodies.count : 0;
   }
 
+  /** Die Autos im Bild, wie die Menschen sie sehen (webgl/People.ts): Niemand läuft in eines hinein */
+  carBodies(): CarBody[] {
+    const model = this.model;
+    return model === null || !this.shown ? [] : model.cars.map((car) => carBody(model.graph, car));
+  }
+
   /**
    * Autos weiterrücken; true: es gibt ein neues Bild zu zeichnen. Weiter weg als VISIBLE_DISTANCE sind sie unsichtbar
-   * und stehen.
+   * und stehen. Vor den Menschen im Bild (walkers, webgl/People.ts) bremsen sie.
    */
-  update(time: number, now: Date, target: Vector3, distance: number, level: QualityLevel): boolean {
+  update(time: number, now: Date, target: Vector3, distance: number, level: QualityLevel, walkers: readonly Walker[] = []): boolean {
     const model = this.model;
     if (model === null) {
       return false;
@@ -182,7 +188,7 @@ export class Traffic {
       // Nach einer Pause (Tab im Hintergrund, Kamera weit weg) nicht in einem Satz über die Kreuzung springen
       const dt = Math.min(0.25, Math.max(0, (time - this.lastStep) / 1000));
       if (Number.isFinite(dt) && dt > 0 && this.lastStep > -Infinity) {
-        model.step(dt, clock);
+        model.step(dt, clock, walkers);
       }
       this.lastStep = time;
       changed = changed || model.cars.length > 0;

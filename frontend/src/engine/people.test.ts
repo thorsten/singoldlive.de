@@ -5,6 +5,7 @@ import { encodeTestPaths, OPEN } from '../test/paths';
 import { WAYS } from './geometry/ground';
 import {
   canWalk,
+  KERB,
   chooseWalk,
   CLOTHES,
   PEOPLE,
@@ -25,7 +26,7 @@ import {
   type Person,
 } from './people';
 import { decodePaths, FLAG, KIND } from './route/graph';
-import { LEAVE, seeded, type TrafficClock } from './traffic';
+import { carBody, carCount, decodeRoads, LANE_STREET, LEAVE, seeded, TrafficModel, VEHICLES, viewRadius, WALKER, type CarBody, type TrafficClock } from './traffic';
 
 const MONDAY = (minute: number): TrafficClock => ({ minute, weekday: 0 });
 const SATURDAY = (minute: number): TrafficClock => ({ minute, weekday: 5 });
@@ -116,7 +117,11 @@ describe('where people walk', () => {
   });
 
   it('walks at the edge of a street and near the middle of a footway, on the drawn surface', () => {
-    expect(walkOffset(KIND.street)).toBeCloseTo((WAYS[3]?.width ?? 0) / 2 - 0.7);
+    expect(walkOffset(KIND.street)).toBeCloseTo((WAYS[3]?.width ?? 0) / 2 - KERB);
+    // Die Figur bleibt auf der gezeichneten Fahrbahn und neben dem breitesten Auto (traffic.ts)
+    expect(KERB).toBeGreaterThanOrEqual(WALKER);
+    const widest = Math.max(...VEHICLES.map((v) => v.width));
+    expect(walkOffset(KIND.street) - WALKER).toBeGreaterThanOrEqual(LANE_STREET + widest / 2);
     expect(walkOffset(KIND.main)).toBeGreaterThan(walkOffset(KIND.street));
     expect(walkOffset(KIND.pedestrian)).toBe(1.2);
     expect(walkOffset(KIND.footway)).toBe(0.4);
@@ -260,6 +265,57 @@ describe('PeopleModel', () => {
   });
 });
 
+describe('cars in the way', () => {
+  // Fußweg 2–6 nach Osten (z = 0, die Figur 0,4 m südlich davon); ein Pkw quert ihn bei x = 150 nach Süden
+  const body = (over: Partial<CarBody>): CarBody => ({ x: 150, z: 0, ux: 0, uz: 1, length: 4.4, width: 1.8, v: 0, ...over });
+  const start = (s: number): Person => person({ edge: edge(2, 6), s, lateral: 0.4, next: edge(6, 7) });
+  const x = (model: PeopleModel, p: Person): number => personPlace(model.net, p, () => 0).x;
+
+  it('waits beside a car instead of walking into it, and walks on when it has gone', () => {
+    const model = new PeopleModel(town, seeded(4));
+    const walker = start(45);
+    model.people.push(walker);
+    for (let k = 0; k < 30 * 6; k++) {
+      model.step(1 / 30, [body({})]);
+    }
+    // 6 s gehen wären 8 m; die Figur steht vor der Seite des Autos (halbe Breite 0,9 m und etwas Luft)
+    expect(x(model, walker)).toBeGreaterThan(148);
+    expect(x(model, walker)).toBeLessThan(150 - 0.9 - WALKER);
+    for (let k = 0; k < 30 * 3; k++) {
+      model.step(1 / 30, []);
+    }
+    expect(x(model, walker)).toBeGreaterThan(151);
+  });
+
+  it('does not step in front of a car that is about to pass', () => {
+    const model = new PeopleModel(town, seeded(4));
+    const walker = start(48.5);
+    model.people.push(walker);
+    // 6 m nördlich, 5 m/s nach Süden: in gut einer Sekunde da
+    model.step(0.5, [body({ z: -6, v: 5 })]);
+    expect(x(model, walker)).toBeCloseTo(148.5);
+    // Steht das Auto dort, ist der Weg frei
+    model.step(0.5, [body({ z: -6, v: 0 })]);
+    expect(x(model, walker)).toBeCloseTo(148.5 + 0.5 * WALK);
+  });
+
+  it('walks on when it is already in the way: the car brakes', () => {
+    const model = new PeopleModel(town, seeded(4));
+    const walker = start(50);
+    model.people.push(walker);
+    model.step(1, [body({ z: -4, v: 5 })]);
+    expect(x(model, walker)).toBeCloseTo(150 + WALK);
+  });
+
+  it('takes no notice of cars far away', () => {
+    const model = new PeopleModel(town, seeded(4));
+    const walker = start(50);
+    model.people.push(walker);
+    model.step(1, [body({ x: 250, z: 200, v: 10 })]);
+    expect(x(model, walker)).toBeCloseTo(150 + WALK);
+  });
+});
+
 describe('the real network', () => {
   // Echte Datei der Stadtdaten (public/city/osm/paths.bin)
   const file = readFileSync(join(__dirname, '../../../public/city/osm/paths.bin'));
@@ -280,4 +336,63 @@ describe('the real network', () => {
       expect(Number.isFinite(place.x + place.y + place.z + place.yaw)).toBe(true);
     }
   });
+
+  // Echte Datei der Stadtdaten (public/city/osm/roads.bin)
+  const roadFile = readFileSync(join(__dirname, '../../../public/city/osm/roads.bin'));
+  const roads = decodeRoads(roadFile.buffer.slice(roadFile.byteOffset, roadFile.byteOffset + roadFile.byteLength) as ArrayBuffer);
+
+  /** Wie oft in zwei Minuten Spitzenzeit eine Figur neu in ein fahrendes Auto gerät, und wie oft Figuren und Autos stehen */
+  function rushHour(together: boolean): { hits: number; peopleStand: number; carsStand: number } {
+    const clock = MONDAY(1000);
+    const traffic = new TrafficModel(roads, seeded(1));
+    const people = new PeopleModel(graph, seeded(2));
+    const dt = 1 / 15;
+    let hits = 0;
+    let stood = 0;
+    let stopped = 0;
+    let steps = 0;
+    let drives = 0;
+    let touching = new Set<string>();
+    for (let k = 0; k < 15 * 120; k++) {
+      if (k % 75 === 0) {
+        traffic.fill(carCount(clock, 'high', traffic.weightedKm(0, 0, viewRadius(300))), 0, 0, clock, k > 0, viewRadius(300));
+        people.fill(peopleCount(clock, 'high', people.weightedKm(0, 0, 300)), 0, 0, k > 0, 300);
+      }
+      const walkers = people.people.map((p) => personPlace(people.net, p, () => 0));
+      const marks = people.people.map((p) => `${p.edge}:${p.s}`);
+      traffic.step(dt, clock, together ? walkers : []);
+      const bodies = traffic.cars.map((c) => carBody(roads, c));
+      people.step(dt, together ? bodies : []);
+      people.people.forEach((p, i) => {
+        steps += 1;
+        stood += marks[i] === `${p.edge}:${p.s}` ? 1 : 0;
+      });
+      const now = new Set<string>();
+      traffic.cars.forEach((c, ci) => {
+        drives += 1;
+        stopped += c.v < 0.3 ? 1 : 0;
+        const b = carBody(roads, c);
+        people.people.forEach((p, pi) => {
+          const at = personPlace(people.net, p, () => 0);
+          const dx = at.x - b.x;
+          const dz = at.z - b.z;
+          if (c.v > 0.3 && Math.abs(dx * b.ux + dz * b.uz) < b.length / 2 + WALKER && Math.abs(dz * b.ux - dx * b.uz) < b.width / 2 + WALKER) {
+            now.add(`${pi}:${ci}`);
+            hits += touching.has(`${pi}:${ci}`) ? 0 : 1;
+          }
+        });
+      });
+      touching = now;
+    }
+    return { hits, peopleStand: stood / steps, carsStand: stopped / drives };
+  }
+
+  it('keeps cars and people apart in a rush hour without bringing either to a halt', () => {
+    const apart = rushHour(false);
+    const together = rushHour(true);
+    expect(apart.hits).toBeGreaterThan(8);
+    expect(together.hits).toBeLessThanOrEqual(apart.hits / 4);
+    expect(together.peopleStand).toBeLessThan(0.02);
+    expect(together.carsStand).toBeLessThan(0.02);
+  }, 30_000);
 });
