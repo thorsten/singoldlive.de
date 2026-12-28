@@ -39,12 +39,15 @@ test('hat alle Kacheln im Bild in der Zeit', async ({ page }, testInfo) => {
   if (limits === undefined) {
     throw new Error(`no limits for project ${testInfo.project.name}`);
   }
-  // Erster Aufruf wärmt Browser und Grafik auf. Danach drei Aufrufe, es zählt der schnellste: Ein einzelner hängt ohne
-  // Grafikkarte an einem späten Bild (Telefon 1,7 statt 1,0 s direkt nach den übrigen Tests), ein echter Rückschritt
-  // macht alle drei langsam
+  // Erster Aufruf wärmt Browser und Grafik auf. Danach fünf Aufrufe, es zählt der schnellste: Ohne Grafikkarte dauert
+  // ein einzelnes Bild beim Start 0,7 s und mehr, data-visible-ready ist deshalb auf ganze Bilder gerastet. Reicht ein
+  // Bild, steht die Stadt am Telefon nach etwa 0,7 s, braucht es ein zweites, nach 1,5 s und mehr (gemessen am
+  // 28.12.2026, docs/DECISIONS.md); mit drei Aufrufen traf ein Lauf dreimal das zweite Bild. Ein echter Rückschritt
+  // macht alle fünf langsam
   await start(page);
-  const tries = [await start(page), await start(page), await start(page)];
+  const tries = [await start(page), await start(page), await start(page), await start(page), await start(page)];
   const { loaded, ready, visible } = tries.reduce((best, next) => (next.ready < best.ready ? next : best));
+  console.log(`${testInfo.project.name}, alle Aufrufe (loaded/ready in ms): ${tries.map((next) => `${next.loaded}/${next.ready}`).join(' ')}`);
   const text = `${testInfo.project.name}: data-visible-loaded ${loaded} ms, data-visible-ready ${ready} ms, im Bild ${visible}`;
   console.log(text);
   testInfo.annotations.push({ type: 'start', description: text });
