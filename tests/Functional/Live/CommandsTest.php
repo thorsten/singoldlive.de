@@ -68,6 +68,8 @@ final class CommandsTest extends LiveTestCase
     {
         $this->boot(new SourceResponses([
             'https://singoldstrom.test/api/plants' => new MockResponse('', ['http_code' => 500]),
+            // Self-made: an empty answer in the form of GeoJSON, only to see both requests arrive and get saved
+            'https://dwd.test/geoserver/dwd/ows' => new MockResponse('{"type":"FeatureCollection","features":[]}'),
         ]));
         $directory = sys_get_temp_dir() . '/singoldlive-samples-' . bin2hex(random_bytes(4));
 
@@ -96,6 +98,30 @@ final class CommandsTest extends LiveTestCase
             // 17:17 UTC: half an hour back, rounded down to five minutes, and two hours ahead
             static::assertSame('2026-12-22T16:45:00+00:00', $query['date']);
             static::assertSame('2026-12-22T19:17:00+00:00', $query['last_date']);
+
+            // Weather warnings: the town and 40 from Bavaria, only the listed fields and so without the geometry
+            static::assertFileExists($directory . '/real-dwd-warnings-town.json');
+            static::assertFileExists($directory . '/real-dwd-warnings-bavaria.json');
+            $warnings = [];
+            foreach ($this->responses->urls as $url) {
+                if (!str_starts_with($url, 'https://dwd.test/geoserver/dwd/ows?')) {
+                    continue;
+                }
+                $query = [];
+                parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+                $warnings[] = $query;
+            }
+            static::assertCount(2, $warnings);
+            static::assertSame('WARNCELLID=809772200', $warnings[0]['CQL_FILTER']);
+            static::assertArrayNotHasKey('count', $warnings[0]);
+            static::assertSame('WARNCELLID BETWEEN 809000000 AND 809999999', $warnings[1]['CQL_FILTER']);
+            static::assertSame('40', $warnings[1]['count']);
+            foreach ($warnings as $query) {
+                static::assertSame('dwd:Warnungen_Gemeinden', $query['typeName']);
+                static::assertSame('application/json', $query['outputFormat']);
+                static::assertStringStartsWith('WARNCELLID,IDENTIFIER,SENT,STATUS,', $query['propertyName']);
+                static::assertStringNotContainsStringIgnoringCase('geom', $query['propertyName']);
+            }
         } finally {
             new Filesystem()->remove($directory);
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Live\Source\BrightSkyClient;
+use App\Live\Source\DwdWarningsQuery;
 use App\Live\Source\JsonFetcher;
 use App\Live\Source\OpenMeteoClient;
 use App\Live\Source\SourceException;
@@ -19,13 +20,17 @@ use Symfony\Component\Filesystem\Filesystem;
 /**
  * Saves real, shortened answers of every source as raw material for test fixtures (tests/Fixtures/sources/README.md).
  * Lists are cut to a few entries; nothing else is changed. The radar keeps all its images: measurement and forecast
- * stand in one list, and tests need both.
+ * stand in one list, and tests need both. The weather warnings come twice and uncut: those of the town (often none)
+ * and up to 40 from Bavaria, so that tests have real warnings even on a calm day.
  */
 #[AsCommand(name: 'app:live:fetch-samples', description: 'Save real, shortened answers of all sources for fixtures')]
 final readonly class FetchSamplesCommand
 {
     /** How many entries of a list are kept */
     private const int KEEP = 4;
+
+    /** How many warnings from Bavaria are asked for */
+    private const int WARNINGS = 40;
 
     public function __construct(
         private JsonFetcher $fetcher,
@@ -39,6 +44,10 @@ final readonly class FetchSamplesCommand
         private string $openMeteo,
         #[Autowire('%app.source.bright_sky%')]
         private string $brightSkyUri,
+        #[Autowire('%app.source.dwd%')]
+        private string $dwd,
+        #[Autowire('%app.warnings.cell%')]
+        private int $warnCell,
         #[Autowire('%app.location.latitude%')]
         private float $latitude,
         #[Autowire('%app.location.longitude%')]
@@ -73,6 +82,16 @@ final readonly class FetchSamplesCommand
             'real-brightsky-radar.json' => [
                 $this->brightSkyUri . '/radar',
                 $this->brightSky->query($this->clock->now()),
+                null,
+            ],
+            'real-dwd-warnings-town.json' => [
+                $this->dwd . DwdWarningsQuery::PATH,
+                DwdWarningsQuery::build(DwdWarningsQuery::cell($this->warnCell)),
+                null,
+            ],
+            'real-dwd-warnings-bavaria.json' => [
+                $this->dwd . DwdWarningsQuery::PATH,
+                DwdWarningsQuery::build(DwdWarningsQuery::BAVARIA, self::WARNINGS),
                 null,
             ],
         ];
