@@ -542,6 +542,11 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
       Vermessungsverwaltung (CC BY 4.0) als eigene Kacheln `trees/`, Höhe im Bild gleich gemessener Höhe, Krone aus der
       Höhe geschätzt und neben Häusern schmaler, drei Kronenformen ohne Baumart; gezeichnet nur noch im Wald ohne
       amtlichen Baum; Prüfbericht `var/trees-report.md`, Zuschnitt `make trees-crop`, `/methodik`, `/ueber#quellen`
+- [x] „Wann habe ich Sonne?“ (Auftrag `data/raw/sonne/AUFTRAG.md`, 28.12.2026): Stelle in der Stadt antippen (Boden,
+      Wand, Dach), ein Satz, Balken über den Tag, Heute, 21. Juni, 21. Dezember, Tag wählen; Regler stellt Licht und
+      Schatten der Stadt als Vorschau; Rechnung im eigenen Worker aus Gebäuden, Gelände und amtlichen Bäumen
+      (`engine/shade/`), drei Zustände; `/methodik#sonne`, `/datenschutz`, `e2e/sun.spec.ts`, `e2e/sun-picture.spec.ts`
+- [ ] „Wann habe ich Sonne?“ an drei Stellen an einem sonnigen Tag nachprüfen (Betreiber, Zeiten in `docs/DECISIONS.md`)
 - [ ] Zugeschnittene Einzelbäume `baeume/schwabmuenchen-baeume.gpkg` auf `daten-lod2` legen (Betreiber, `docs/CITY-DATA.md`)
 - [ ] „Fehler gefunden?“ einrichten: Postfach, drei Zeilen in `.env.local`, Probemeldung (Betreiber, `docs/DEPLOYMENT.md`)
 - [ ] Löschfrist der Meldungen festlegen (Betreiber, Vorschlag in `docs/DECISIONS.md`)

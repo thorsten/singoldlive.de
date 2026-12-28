@@ -159,3 +159,22 @@ Auftrag `data/raw/offen/AUFTRAG.md`, umgesetzt in `frontend/src/places/`, `front
 Die Textschriften werden per `<link rel="preload">` aus dem Vite-Manifest vorgeladen (`App\Frontend\FontPreloads`).
 Budget nach Plan Abschnitt 7, geprüft mit Lighthouse (`frontend/lighthouserc.json`): LCP höchstens 2,5 s,
 alles zusammen höchstens 1,4 MB.
+
+## Wann habe ich Sonne? (28.12.2026)
+
+Umgesetzt in `frontend/src/components/sun/SunFeature.tsx`, Auftrag `data/raw/sonne/AUFTRAG.md`.
+
+- **Einstieg.** Knopf „Wann habe ich Sonne?“ in der Startansicht der Hauskarte und in der Karte eines Orts. Die
+  Hauskarte hat damit bis zu drei Knöpfe in einer Zeile (Anderer Weg, Solarmodule, Wann habe ich Sonne?); bei dreien
+  ohne Zeichen und in kleinerer Schrift, damit die Höhen der Karte bleiben (`e2e/house-card.spec.ts`).
+- **Stelle.** „Tippen Sie auf die Stelle.“ Ein gelber Punkt mit dunklem Rand markiert sie, im Bild immer gleich groß
+  und nie verdeckt. Mit der Tastatur gilt die Mitte des freien Bilds (Eingabetaste in der Stadt oder der Knopf „Stelle
+  in der Bildmitte wählen“).
+- **Karte.** Zuerst ein Satz, dann der Balken von 4 bis 22 Uhr, der Regler, die Legende, die vier Tage, „Zeiten
+  einzeln“ zum Aufklappen und der Text über die Grenzen mit Verweis auf `/methodik#sonne`.
+- **Nie nur Farbe.** Im Balken ist Sonne ein voller gelber Balken, „hinter Bäumen“ voll hoch und schraffiert, Schatten
+  ein niedriger dunkler Streifen; die Legende nennt alle drei, „Zeiten einzeln“ sagt dasselbe als Text.
+- **Vorschau.** Weicht das Licht der Stadt von jetzt ab, steht über der Stadt „Vorschau: 21. Juni, 15:00 Uhr“ mit
+  „Zurück zu jetzt“: am Telefon mittig unter der Leiste, ab 1100 px mittig oben, dazwischen rechts unter den Knöpfen.
+  Sie verdeckt weder Kopf noch Karte noch Knöpfe (`e2e/sun.spec.ts`, 800 bis 1440 px). Kein Abspielen von selbst; mit
+  „weniger Bewegung“ springt das Licht, sonst gleitet es 0,3 s.

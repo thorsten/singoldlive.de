@@ -1853,3 +1853,77 @@ standen 23 323 Bäume im Bild, davon 24 gemessene aus OpenStreetMap, der Rest ge
   mehr im Plan. Eine Begründung ist nicht festgehalten.
 - Der Auftrag `data/raw/flugzeuge/AUFTRAG.md` und die Fixture `adsb-lol-2026-12-22.json` liegen lokal noch und sind
   nicht versioniert; Code dazu gab es nicht.
+
+## Wann habe ich Sonne? (28.12.2026)
+
+Auftrag `data/raw/sonne/AUFTRAG.md`. Rechnung in `frontend/src/engine/shade/`, Karte in
+`frontend/src/components/sun/SunFeature.tsx`, Aussehen in `docs/DESIGN.md`.
+
+- **Rechnung.** Der Tag in `Europe/Berlin` zerfällt in Abschnitte von fünf Minuten (288, an den Tagen der
+  Zeitumstellung 276 und 300). Aus der Mitte jedes Abschnitts geht ein Strahl zur Sonne (`engine/sun.ts`, dieselbe
+  Funktion wie das Licht der Stadt): am Boden 1 m darüber, an Wand und Dach 0,3 m vor der Fläche. Hindernisse sind die
+  Dreiecke der Gebäude, wie das Bild sie zeichnet (`buildBuildings`, also echte Dachformen und der gedrehte First von
+  „Mein Haus“), das Gelände (Schritte von 4 m über dem Raster) und die amtlichen Bäume als Ellipsoid über einem Stamm.
+  Je Kachel ein Gitter mit Zellen von 16 m; der Strahl geht nur durch die Zellen auf seinem Weg.
+- **Drei Zustände.** Sonne, hinter Bäumen, Schatten. Haus oder Gelände im Weg heißt Schatten, auch wenn davor ein Baum
+  steht. „Hinter Bäumen“ steht für sich, weil die Kronenbreite geschätzt ist und die Daten kein Laub kennen.
+- **Nur amtliche Bäume zählen.** Die gezeichneten Bäume im Wald ohne amtlichen Baum und die Einzelbäume aus
+  OpenStreetMap mit fester Größe haben keine gemessene Höhe; der Auftrag verlangt Bäume mit gemessener Höhe.
+- **Grenze 800 m.** Ein Strahl reicht in der Ebene höchstens 800 m (zwei Kacheln) und endet, sobald er 80 m über der
+  Basis des Geländes liegt: Höher ragt nichts (höchstes Dach 71,6 m, höchster Baum 40,6 m, geprüft in
+  `shade/city.test.ts` gegen die echten Kacheln). Ein 12 m hohes Haus wirft seinen Schatten erst bei einer Sonne
+  unter 0,9° so weit, was 60 m über die Stelle ragt, unter 4,3°. Der Worker holt die Kacheln in Sonnenrichtung des
+  Tags selbst, auch wenn sie nicht im Bild sind: gemessen 7 bis 12 von 120. Das Gelände zählt bis an den Rand seines
+  Rasters.
+- **Rand der Stadt.** Verlässt ein freier Strahl die bekannten Kacheln, solange er weniger als 12 m über der Stelle
+  liegt, sagt die Karte: Dahinter ist nichts bekannt. 12 m: Höhe eines gewöhnlichen Hauses oder Baums.
+- **Fehlt eine Kachel** (Netz weg), gibt es kein Teilergebnis, sondern „Die Rechnung ist gerade nicht möglich“.
+- **„Auf einige Minuten genau“** steht in der Karte, weil die Tests es tragen: Wand nach Süden, einzelnes Haus mit von
+  Hand gerechnetem Schatten, Baum, Hang, 21. Juni und 21. Dezember, Tag der Zeitumstellung und Dach treffen den
+  gerechneten Wechsel auf einen Abschnitt von fünf Minuten (`shade/day.test.ts`). Das gilt für die Rechnung; was die
+  Daten nicht kennen, nennt der Satz daneben.
+- **Vorschau des Lichts.** Der Regler stellt nur das Licht der Stadt (`Engine.setLightPreview`), Züge, Autos, Wetter
+  und Werte bleiben live. In der Vorschau gilt freier Himmel wie in der Rechnung: volle Sonne ohne Wolkendämpfung,
+  Wolken werfen keinen Schatten, und die Schatten sind auf jeder Qualitätsstufe an, denn um sie geht es. „Heute“ ohne
+  Regler lässt die Stadt bei jetzt. Schließen der Karte, Zurück und „Zurück zu jetzt“ stellen jetzt wieder her.
+- **Bild und Rechnung sind zwei Wege.** Das Bild nutzt die Schattenkarte der Grafik, die Rechnung Strahlen gegen
+  Dreiecke. `e2e/sun-picture.spec.ts` vergleicht beide an drei Stellen am Boden am 21. Juni: 40 Minuten vor und nach
+  einem Wechsel aus dem Balken misst es die Helligkeit des Bodens um das Zeichen. Gemessen: 216 gegen 156 (Wechsel
+  7:35 Uhr) und 176 gegen 135 (19:30 Uhr) an der Augsburger Straße, 240 gegen 159 (11:35 Uhr) an der Singoldstraße,
+  238 gegen 159 (10:20 Uhr) an der Bahnhofstraße; verlangt sind 12 % Unterschied. Welcher Wechsel geprüft wird, hängt
+  von der Stelle ab, die der Test findet. Grenzen des Bilds: Unter 2,9° Sonnenhöhe hält die Engine das Licht auf
+  2,9° fest, damit die Schatten nicht ins Unendliche laufen; nahe Sonnenauf- und -untergang kann das Bild deshalb vom
+  Balken abweichen. Die Schattenkarte ist gröber als die Rechnung.
+- **Nicht gerechnet:** Bahnbrücken, Masten, Schilder, Ladesäulen, Züge und Autos. Im Bild
+  werfen sie Schatten.
+- **Laden.** Karte (`SunFeature`, 11,8 kB, gzip 5,1 kB) und Worker (124 kB, gzip 39,9 kB) lädt der Browser erst mit dem
+  ersten Öffnen. Das Startpaket wächst um 3,3 kB (441,7 auf 445,0 kB; gzip 138,5 auf 139,4 kB): Knöpfe, Aufruf und die
+  Methoden der Engine. Zeit bis zur Stadt (`npm run e2e:start`, je fünf Läufe abwechselnd gegen `main`, schnellster
+  Lauf): Desktop 1085 ms gegen 1038 ms, Telefon 583 ms gegen 638 ms; die Läufe streuen in der Sandbox von 1,0 bis
+  2,7 s, ein Unterschied ist nicht messbar.
+- **Dauer.** `frontend/scripts/sun-measure.mjs` lässt den Baustein des Workers aus dem Produktions-Build im Hauptfaden
+  laufen, weil die DevTools nur diesen bremsen. CPU vierfach gebremst (wie Lighthouse mobil): erster Tag samt Kacheln
+  holen und aufbereiten 578 bis 624 ms, davon der Tag selbst 18 bis 21 ms; ein weiterer Tag 53 bis 155 ms. Sechsfach
+  gebremst 786 bis 843 ms. Ohne Bremse 173 bis 198 ms. Die Dateien kamen vom selben Rechner; auf einem echten Telefon
+  nicht gemessen.
+- **Die Stelle bleibt im Browser.** Der Worker holt nur ganze Kacheln; `e2e/sun.spec.ts` prüft, dass keine Anfrage die
+  Koordinaten trägt. Nichts im `localStorage`.
+- **Abdeckung.** Neue Ausnahme: `engine/shade/sunWorker.entry.ts` (sechs Zeilen, bindet `serveSun` an `onmessage`),
+  wie die Einstiege der anderen Worker. Die Logik steht in `shade/worker.ts` und ist gegen die echten Dateien aus
+  `public/city` getestet. `webgl/SunSpot.ts` und die neuen Methoden in `webgl/Engine.ts` gehören zum ausgenommenen
+  WebGL-Teil.
+- **Offen für Thorsten:** an einem sonnigen Tag an drei Stellen nachsehen. Gerechnet für die Mitte der Anlage, wie
+  OpenStreetMap sie führt (dort steht in der Stadt das Ortsschild); wenige Meter daneben verschieben sich die Zeiten
+  an einer Schattenkante um Minuten. Für andere Tage: `SUN_SAMPLES=1 npx vitest run scripts/sun-samples.test.ts` mit
+  anderen Daten oder in der Seite „Tag wählen“. Im Winter lassen kahle Bäume bei „hinter Bäumen“ Licht durch.
+  - Seniorenfitnessplatz. 15.1.2027: Schatten bis 9:25, Sonne 9:25–9:40, hinter Bäumen bis 10:25, Sonne
+    10:25–12:20, hinter Bäumen bis 12:35, Sonne 12:35–13:20, hinter Bäumen bis 13:55, Sonne 13:55–15:40, danach
+    Schatten. 15.2.2027: Schatten bis 9:30, Sonne 9:30–10:10, hinter Bäumen bis 11:15, Sonne 11:15–11:50, hinter
+    Bäumen bis 13:10, Sonne 13:10–15:30, danach Schatten. 15.3.2027: Schatten bis 7:40, Sonne 7:50–9:55, hinter Bäumen
+    bis 11:10, Sonne 11:10–12:05, hinter Bäumen bis 12:45, Sonne 12:45–15:35, danach Schatten.
+  - Freizeitanlage Südwest. 15.1.2027: Sonne 8:20–8:40, hinter Bäumen bis 9:05, Sonne 9:05–15:00, hinter Bäumen bis
+    16:00, Sonne bis Sonnenuntergang 16:45. 15.2.2027: Sonne 8:05–16:40, hinter Bäumen bis 17:20, danach Schatten.
+    15.3.2027: Sonne 7:20–16:10, hinter Bäumen bis 16:50, Sonne 16:50–17:50.
+  - Spielplatz Wertachau. 15.1.2027: hinter Bäumen 8:40–13:10, Sonne 13:10–15:30, ab 15:40 Schatten. 15.2.2027:
+    hinter Bäumen 7:40–13:10, Sonne 13:10–14:55, hinter Bäumen bis 16:45. 15.3.2027: hinter Bäumen 7:15–13:00, Sonne
+    13:00–14:30, hinter Bäumen bis 15:30.
