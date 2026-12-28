@@ -15,6 +15,14 @@ describe('PrivacyPage', () => {
     expect(screen.getByRole('heading', { name: 'Fehler melden' })).toHaveAttribute('id', 'fehler-melden');
   });
 
+  it('says that the kiosk keeps the screen on and stores nothing', () => {
+    render(<PrivacyPage />);
+    expect(screen.getByRole('heading', { name: 'Kioskmodus' })).toBeInTheDocument();
+    const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('bittet die Seite den Browser, den Bildschirm nicht abzuschalten');
+    expect(text).toContain('Gespeichert oder übertragen wird dabei nichts');
+  });
+
   it('says that the spot for the sun stays in the browser', () => {
     render(<PrivacyPage />);
     const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');

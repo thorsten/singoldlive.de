@@ -34,6 +34,15 @@ describe('MethodologyPage', () => {
     expect(text).toContain('Sie wird nicht übertragen und nicht gespeichert');
   });
 
+  it('says that the tour of the kiosk is drawn and shows the same values as the start page', () => {
+    render(<MethodologyPage />);
+    expect(screen.getByRole('heading', { name: 'Kioskmodus' })).toHaveAttribute('id', 'kiosk');
+    const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('Der Rundflug ist gezeichnet');
+    expect(text).toContain('in 4 Minuten und 40 Sekunden einmal um die Stadt');
+    expect(text).toContain('dieselben wie auf der Startseite');
+  });
+
   it('keeps the heading of the sources and sends to the one full list on /ueber', () => {
     render(<MethodologyPage />);
     expect(screen.getByRole('heading', { name: 'Quellen und Lizenzen' })).toBeInTheDocument();

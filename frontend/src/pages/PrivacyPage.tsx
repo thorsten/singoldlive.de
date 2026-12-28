@@ -60,6 +60,12 @@ export function PrivacyPage() {
         spätestens 24 Stunden gelöscht. Im Protokoll des Servers stehen nur Zeitpunkt und Ergebnis, kein Inhalt. Die E-Mail
         löschen wir, sobald die Meldung erledigt ist.
       </p>
+      <h2>Kioskmodus</h2>
+      <p>
+        Unter <code>/kiosk</code> läuft die Seite für Bildschirme ohne Bedienung. Dort bittet die Seite den Browser, den
+        Bildschirm nicht abzuschalten (Screen Wake Lock), solange sie zu sehen ist, und lädt einmal in der Nacht neu.
+        Gespeichert oder übertragen wird dabei nichts.
+      </p>
       <h2>Cache für die Nutzung ohne Netz</h2>
       <p>
         Damit sich die Seite als App installieren lässt und die Stadt auch ohne Netz erscheint, legt ein Service Worker die

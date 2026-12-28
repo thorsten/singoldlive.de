@@ -1,4 +1,5 @@
 import { KEY_HELP } from '../engine/camera';
+import { TOUR_SECONDS } from '../engine/tour';
 import { ProsePage } from './ProsePage';
 import { Brand } from '../components/stage/Brand';
 
@@ -446,6 +447,15 @@ export function MethodologyPage() {
         Mit der Tastatur, sobald die Stadt den Fokus hat:{' '}
         {KEY_HELP} Die Ortsschilder, die vier Werte und die Suche sind Knöpfe und Felder und mit der Tabulatortaste
         erreichbar. Alle Werte, die nächsten Züge und die Ladesäulen stehen zusätzlich als Text auf der Startseite.
+      </p>
+
+      <h2 id="kiosk">Kioskmodus</h2>
+      <p>
+        Unter <code>/kiosk</code> läuft die Seite für Bildschirme, die niemand bedient: ohne Knöpfe, Suche und Menü. Der
+        Rundflug ist gezeichnet und folgt keinem Messwert: Die Kamera dreht sich in {Math.floor(TOUR_SECONDS / 60)} Minuten
+        und {TOUR_SECONDS % 60} Sekunden einmal um die Stadt und kommt dabei zweimal näher, erst zum Bahnhof, dann zur
+        Stadtmitte. Überschrift, Uhrzeit und die vier Werte sind dieselben wie auf der Startseite und gelten nach denselben
+        Regeln als veraltet. Einmal in der Nacht lädt die Seite neu.
       </p>
 
       <h2>Quellen und Lizenzen</h2>

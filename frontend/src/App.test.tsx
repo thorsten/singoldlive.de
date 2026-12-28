@@ -52,6 +52,15 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'thorsten@singoldlive.de' })).toHaveAttribute('href', 'mailto:thorsten@singoldlive.de');
   });
 
+  it('renders the kiosk on its own: no skip link, no header, no report form', async () => {
+    const { container } = render(<App path="/kiosk" />);
+    expect(document.title).toBe('Kiosk – SingoldLive');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(container.querySelectorAll('a, button, dialog')).toHaveLength(0);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+  });
+
   it('normalizes trailing slashes', () => {
     expect(normalizePath('')).toBe('/');
     expect(normalizePath('/impressum//')).toBe('/impressum');
