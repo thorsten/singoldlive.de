@@ -528,7 +528,9 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
       verkehrsberuhigten Bereichen und zeitweisem Tempo 30; feste Tageskurve mit Berufsverkehr morgens und abends;
       Licht bei Dunkelheit; `/methodik`, Prüfgrößen (927 Kanten, 90,2 km, davon 34,4 km Tempo 30 und 5,7 km
       verkehrsberuhigt)
-- [ ] Menschen als Dekoration (stehen auf `/methodik` unter „Gezeichnet“, sind aber noch nicht im Bild)
+- [x] Menschen als Dekoration (Auftrag vom 28.12.2026): gehen auf den öffentlichen Fußwegen aus `osm/paths.bin`
+      (`engine/people.ts`, `webgl/People.ts`), feste Tageskurve ohne Messwert, nur aus der Nähe (bis 400 m), Wegenetz
+      lädt beim ersten nahen Blick; `/methodik`, `/datenschutz`, `e2e/people.spec.ts`
 - [ ] Verkehr auf der B17, falls eine frei nutzbare Quelle gefunden wird
 - [ ] Zeitraffer: der letzte Tag in 30 Sekunden aus `live_metric` und `event`
 - [x] „Fehler gefunden?“ mit Formular (Auftrag `data/raw/fehler/AUFTRAG.md`, 25.12.2026): Menüpunkt und „Stimmt etwas

@@ -32,7 +32,8 @@ export function PrivacyPage() {
       <p>
         Wege zu Fuß und mit dem Rad berechnet Ihr Browser selbst. Dafür lädt er einmal das Wegenetz der Stadt
         (<code>/city/osm/paths.bin</code>), dieselbe Datei für alle. Start, Ziel und Route werden weder an uns noch an Dritte
-        übertragen, nicht gespeichert und stehen nicht in der Adresszeile. Es gibt keinen Standort über GPS.
+        übertragen, nicht gespeichert und stehen nicht in der Adresszeile. Es gibt keinen Standort über GPS. Dieselbe Datei lädt
+        der Browser auch, wenn Sie nah an die Stadt herangehen: Auf ihren Wegen gehen die gezeichneten Menschen.
       </p>
       <h2 id="fehler-melden">Fehler melden</h2>
       <p>

@@ -50,7 +50,8 @@ export function MethodologyPage() {
       </table>
       <p>
         Autos und Menschen im Bild sind Dekoration. Ihre Menge ändert sich nie so, dass sie wie eine Messung wirkt: Wie viele
-        Autos fahren, folgt einer festen Kurve über den Tag (Abschnitt „Autos“), nicht einer Zählung.
+        Autos fahren und wie viele Menschen gehen, folgt je einer festen Kurve über den Tag (Abschnitte „Autos“ und
+        „Menschen“), nicht einer Zählung.
       </p>
       <p>
         Die Schilder über Supermärkten, Schulen, Bädern und Sporthallen tragen die Namen aus OpenStreetMap, unverändert und
@@ -222,6 +223,22 @@ export function MethodologyPage() {
         Straße bremsen sie ab und halten Abstand zum Vordermann. Ampeln, Vorfahrt und Parken sind nicht nachgebildet; steckt
         ein Auto fest, taucht es an anderer Stelle neu auf. Etwa jedes fünfte ist ein SUV, jedes zehnte ein Transporter,
         ebenfalls gesetzt.
+      </p>
+
+      <h2>Menschen</h2>
+      <p>
+        Die Menschen sind gezeichnet. Niemand wird gezählt oder geortet, und die Menge hängt an keinem Wert dieser Seite,
+        auch nicht am Wetter oder an den Zügen. Werktags gehen am späten Nachmittag gegen halb fünf die meisten, nachts
+        fast niemand; am Wochenende sind es am frühen Nachmittag die meisten. Wie viele es zur Spitze sind, ist gesetzt:
+        10 je Kilometer Ortsstraße um den Blick, in der Fußgängerzone und auf Fußwegen mehr, auf Zufahrten und Feldwegen
+        weniger, und je nach Bildqualität höchstens 40, 90 oder 140. Zu sehen sind sie nur aus der Nähe.
+      </p>
+      <p>
+        Wo sie gehen, steht in OpenStreetMap: auf Wegen, die zu Fuß erlaubt sind, nie auf privaten. An Straßen gehen sie
+        am Rand, mit 4,8 km/h und jeder etwas anders, auf Treppen halb so schnell. Durch Unterführungen gehen sie nicht.
+        Sie weichen niemandem aus und warten weder an Ampeln noch am Bahnübergang; auch das Stehen am Bahnsteig oder an
+        einer Haltestelle ist nicht nachgebildet. Die Figuren sind so groß wie ein Mensch, aber etwas breiter, damit man
+        sie erkennt. Farben von Kleidung und Kopf sind gesetzt.
       </p>
       <p>
         Bei Dunkelheit fahren sie mit Licht. Wer im Betriebssystem weniger Bewegung eingestellt hat, sieht sie stehen.

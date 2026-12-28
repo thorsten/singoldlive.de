@@ -1386,7 +1386,7 @@ Auftrag des Betreibers: Autos fahren lassen, morgens und abends mehr, 30er-Zonen
   Seite: Rot und Grün tragen dort Bedeutung (Ladesäulen, Verspätung).
 - **Ausnahme von der Abdeckung:** `webgl/Traffic.ts` wie die übrigen Zeichenklassen; geprüft mit `e2e/cars.spec.ts`
   (Autos erscheinen, von weit oben weg, kaputtes Netz ohne Fehler).
-- **Offen:** „Menschen“ stehen auf `/methodik` unter „Gezeichnet“, sind aber noch nicht im Bild (Punkt in Phase 9).
+- **Erledigt am 28.12.2026:** „Menschen“ standen auf `/methodik` unter „Gezeichnet“, waren aber nicht im Bild; siehe „Menschen“.
 - **Nachbesserung nach Rückmeldung des Betreibers (25.12.2026).**
   - *Zu niedrig:* Die Fahrbahnen liegen 1,25 m (Ortsstraße) bis 1,4 m (Hauptstraße) über dem Boden
     (`geometry/ground.ts`, `WAYS`), die Autos standen auf dem Boden und steckten in der Straße. Jetzt Boden plus
@@ -1400,6 +1400,41 @@ Auftrag des Betreibers: Autos fahren lassen, morgens und abends mehr, 30er-Zonen
     Fahrradstraßen tragen `motor_vehicle=yes` (Kfz frei). Geometrisch liegen 99 % der Fahrspuren auf gezeichneten
     Fahrbahnen; Ausnahmen am Stadtrand, wo keine Kachel liegt, und einzelne Punkte an Kreuzungen. Die Stelle aus der
     Rückmeldung ist noch nicht gefunden (offen, Betreiber fragen).
+
+## Menschen (Auftrag vom 28.12.2026)
+
+Auftrag des Betreibers: Menschen als Dekoration (Phase 9), gehend auf Wegen; stehende Gruppen ausdrücklich nicht.
+
+- **Dekoration, keine Messung.** Wie bei den Autos: feste Tageskurve in `engine/people.ts` (werktags Spitze um 16:30,
+  kleinere um 7:30 und 12:00, nachts 3 %; am Wochenende Spitze um 14:00 mit 90 %), multipliziert mit gesetzten 10
+  Menschen je gewichtetem Wegkilometer im Umkreis des Blicks. Die Kurve hängt an keinem Wert aus `/api/live`, auch
+  nicht am Wetter oder an den Zügen: Mehr Figuren vor einer Abfahrt oder weniger bei Regen sähen wie eine Zählung aus
+  (Abschnitt 5.7 des Plans). Deshalb steht auch niemand am Bahnsteig oder an einer Haltestelle.
+- **Wegenetz der Routenplanung, kein neues Format.** `osm/paths.bin` hat schon, was gebraucht wird (zu Fuß erlaubt,
+  privat, Klasse, Treppe, Unterführung). Eine eigene kleinere Datei hätte Python, Format, Prüfgrößen und einen zweiten
+  Abruf gekostet. Preis: Die Datei (86 kB nach gzip) lädt jetzt nicht mehr nur mit der Routenplanung, sondern auch beim
+  ersten Blick aus höchstens 400 m nach dem ersten vollständigen Bild. Der Startblick am Desktop (rund 1 000 m) löst
+  das nicht aus. `/datenschutz` nennt den zweiten Anlass.
+- **Wo.** Kanten mit „zu Fuß erlaubt“, ohne „zu Fuß nur privat“ und ohne Unterführung (dort lägen die Figuren unter
+  Gleis oder Fahrbahn). Gewicht je Klasse, gesetzt: Fußgängerzone 3, Fußweg 1,5, Hauptstraße 1,5, Kreisstraße 1,2,
+  Ortsstraße und Treppe 1, Radweg 0,8, Pfad 0,6, Zufahrt 0,3, Feldweg 0,15, Reitweg 0,1. An Straßen gehen sie 0,7 m
+  innerhalb des gezeichneten Fahrbahnrands (Gehwege sind nicht eigens gezeichnet), sonst 0,4 m neben der Wegmitte, in
+  der Fußgängerzone 1,2 m; die Seite wechselt gleitend, nicht im Sprung. Abbiegen nach Gewicht, geradeaus lieber,
+  umkehren nur am Ende.
+- **Gehen.** 4,8 km/h wie die Routenplanung, je Figur 80 bis 115 % davon, auf Treppen die Hälfte. Kein Ausweichen, kein
+  Warten an Ampel oder Bahnübergang, keine Rücksicht auf Autos oder Züge (steht auf `/methodik`).
+- **Nur aus der Nähe.** Umkreis gleich dem Abstand der Kamera (150 bis 400 m); weiter als 400 m entfernt wird weder
+  gezeichnet noch gerechnet. Eine Figur ist dann nur noch wenige Pixel hoch, und der Startblick zeichnet nicht ständig neu.
+  Höchstens 40, 90 oder 140 je Qualitätsstufe; eigene Bildrate wie die Autos (15 oder 30 Bilder/s), diese Bilder
+  zählen nicht für die Qualitätsstufe. Mit `prefers-reduced-motion` stehen sie.
+- **Figur.** Rumpf und Kopf als zwei `InstancedMesh`, 1,75 m hoch (je Figur 90 bis 105 %), also maßstäblich wie Autos
+  und Bäume, aber breiter als ein Mensch (40 bis 60 cm), sonst bleibt aus 200 m ein Strich von einem Pixel. Kleidung in
+  acht gedeckten Farben ohne Rot und Grün der Seite, vier Hauttöne, gesetzt. Nachts haben sie kein Licht und sind kaum
+  zu sehen; die Kurve liegt dann ohnehin bei wenigen Prozent.
+- **Ausnahme von der Abdeckung:** `webgl/People.ts` wie die übrigen Zeichenklassen; geprüft mit `e2e/people.spec.ts`
+  (niemand im Startblick und kein Abruf des Wegenetzes, Menschen am Bahnhof, von weiter oben weg, kaputtes Netz ohne
+  Fehler).
+- **Nicht enthalten:** Stehende, Radfahrer, Kinderwagen, Hunde.
 
 ## Gewerbeflächen, Bahnbrücken und Geländemodell DGM1 (Rückmeldung vom 25.12.2026)
 

@@ -44,6 +44,7 @@ import { pickBuilding } from '../pick';
 import { loadRoads } from '../traffic';
 import { trackRoutes, type TrainDeparture } from '../trains';
 import { Trains } from './Trains';
+import { People } from './People';
 import { Traffic } from './Traffic';
 import { Bridges } from './Bridges';
 import { bridgeLayouts } from '../bridges';
@@ -53,6 +54,8 @@ import { loadBusStops } from '../busStops';
 import { Landmarks } from './Landmarks';
 import { RouteLayer, type EngineRoute } from './RouteLayer';
 import { routeView } from '../route/draw';
+import { loadPaths } from '../route/graph';
+import { PEOPLE_DISTANCE } from '../people';
 import { FLAT, groundAt, groundFromFiles, plateMesh, trackHeight, type Ground, type HeightAt } from '../groundModel';
 import { placeLandmarks, type PlacesFile } from '../landmarks';
 import { canZoomCloser, clusterView, replacedPlaces, type GroupLabel, type PoiSignInput } from '../poiSigns';
@@ -193,6 +196,12 @@ export class Engine {
   /** Autos (engine/traffic.ts); fahren, sobald osm/roads.bin nach dem ersten vollständigen Bild geladen ist */
   private readonly traffic: Traffic;
   private roadsPath: string | undefined;
+  /**
+   * Menschen (engine/people.ts); gehen, sobald osm/paths.bin geladen ist. Das Wegenetz kommt erst mit dem ersten nahen
+   * Blick nach dem ersten vollständigen Bild, nicht beim Start der Seite.
+   */
+  private readonly people: People;
+  private pathsRequested = false;
   /** Bahnbrücken über Unterführungen (engine/bridges.ts); null ohne Gelände oder Zugwege */
   private bridges: Bridges | null = null;
   private readonly charging = new Charging(this.scene, (marker, far) => {
@@ -321,6 +330,7 @@ export class Engine {
     this.scene.add(this.sun, this.sun.target, this.sky, new AmbientLight('#ffffff', 0.15));
     this.weather = new Sky(this.scene, this.reducedMotion);
     this.traffic = new Traffic(this.scene, this.reducedMotion);
+    this.people = new People(this.scene, this.reducedMotion);
     canvas.dataset['sky'] = skyLabel(this.skyState);
     this.addGroundPlate();
 
@@ -422,6 +432,7 @@ export class Engine {
     this.landmarks.setGround(this.height);
     this.charging.setGround(this.height);
     this.traffic.setGround(this.height);
+    this.people.setGround(this.height);
     this.addGroundPlate();
     this.board.touch();
     // Der Startblick lag auf 0; jetzt auf dem Boden am Ziel
@@ -442,6 +453,20 @@ export class Engine {
       }
     } catch {
       // Ohne Netz oder mit kaputter Datei: eine Stadt ohne Autos
+    }
+  }
+
+  /** Wegenetz für die Menschen (osm/paths.bin), einmal beim ersten nahen Blick; fehlt es, geht niemand */
+  private async loadPaths(): Promise<void> {
+    this.pathsRequested = true;
+    try {
+      const graph = await loadPaths(this.base);
+      if (!this.disposed) {
+        this.people.setPaths(graph);
+        this.invalidate();
+      }
+    } catch {
+      // Ohne Netz oder mit kaputter Datei: eine Stadt ohne Menschen
     }
   }
 
@@ -1002,6 +1027,7 @@ export class Engine {
     this.trains?.dispose();
     this.trains = null;
     this.traffic.dispose();
+    this.people.dispose();
     this.bridges?.dispose();
     this.bridges = null;
     this.charging.dispose();
@@ -1406,11 +1432,20 @@ export class Engine {
     const weatherMoved = this.weather.update(time, target, distance, this.now().getTime(), this.height(target.x, target.z));
     // Autos fahren ebenso mit eigener Bildrate (webgl/Traffic.ts); auch diese Bilder zählen nicht für die Qualitätsstufe
     const trafficMoved = this.traffic.update(time, this.now(), target, distance, this.governor.level);
-    const weatherOnly = (weatherMoved || trafficMoved) && !this.dirty;
+    // Menschen gehen nur aus der Nähe (webgl/People.ts); ihr Wegenetz lädt beim ersten nahen Blick
+    if (!this.pathsRequested && this.visibleReady && distance <= PEOPLE_DISTANCE) {
+      void this.loadPaths();
+    }
+    const peopleMoved = this.people.update(time, this.now(), target, distance, this.governor.level);
+    const weatherOnly = (weatherMoved || trafficMoved || peopleMoved) && !this.dirty;
     this.canvas.dataset['radar'] = this.weather.radarLabel();
     const cars = String(this.traffic.count);
     if (this.canvas.dataset['cars'] !== cars) {
       this.canvas.dataset['cars'] = cars;
+    }
+    const people = String(this.people.count);
+    if (this.canvas.dataset['people'] !== people) {
+      this.canvas.dataset['people'] = people;
     }
     if (weatherOnly) {
       this.dirty = true;

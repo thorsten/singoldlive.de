@@ -248,9 +248,9 @@ const WEEKEND: readonly (readonly [number, number])[] = [
   [1440, 0.08],
 ];
 
-export function trafficShare(clock: TrafficClock): number {
-  const curve = clock.weekday >= 5 ? WEEKEND : WORKDAY;
-  const minute = Math.min(1440, Math.max(0, clock.minute));
+/** Wert einer Tageskurve aus Stützstellen (Minute, Anteil) zur Minute des Tages, dazwischen linear */
+export function shareAt(curve: readonly (readonly [number, number])[], at: number): number {
+  const minute = Math.min(1440, Math.max(0, at));
   for (let k = 1; k < curve.length; k++) {
     const [m1, s1] = curve[k] ?? [1440, 0];
     if (minute <= m1) {
@@ -259,6 +259,10 @@ export function trafficShare(clock: TrafficClock): number {
     }
   }
   return curve[curve.length - 1]?.[1] ?? 0;
+}
+
+export function trafficShare(clock: TrafficClock): number {
+  return shareAt(clock.weekday >= 5 ? WEEKEND : WORKDAY, clock.minute);
 }
 
 /** Höchstzahl der Autos um den Blickpunkt je Qualitätsstufe, und wie oft sie je Sekunde weiterrücken */
