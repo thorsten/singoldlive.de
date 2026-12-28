@@ -1831,3 +1831,18 @@ standen 23 323 Bäume im Bild, davon 24 gemessene aus OpenStreetMap, der Rest ge
   `geometry/tileGeometry.ts` (Vitest), `webgl/Engine.ts` gehört zum ausgenommenen WebGL-Teil.
 - **Offen für Thorsten:** Die zugeschnittene Datei `data/raw/baeume/schwabmuenchen-baeume.gpkg` (1,6 MB) auf
   `daten-lod2` unter `baeume/` legen, dann baut auch der Workflow mit den amtlichen Bäumen. Das Los selbst nicht.
+
+## Playwright läuft mit zwei Workern (28.12.2026)
+
+- **Anlass.** `make check` im Docker des Betreibers: sechs Tests rot (`city` :208, `smoke` :37 am Desktop und am
+  Telefon, `smoke` :56, `start` :24 und :123), alle an einer Frist, keiner an einem falschen Wert. Die Traces zeigen
+  Klicks von 10 bis 16 s und Pausen von 4 s im Testläufer selbst. Derselbe Commit lief in der Sandbox mit 120 von 120
+  Tests grün (8,4 min).
+- **Ursache.** Playwright nimmt ohne Vorgabe halb so viele Worker wie Kerne: in der Sandbox zwei, im Docker fünf. Ohne
+  Grafikkarte rechnet jede Seite ihr Bild mit SwiftShader auf mehreren Kernen; fünf Seiten nebeneinander überlasten
+  den Rechner. Daneben lief nichts. Gegenprobe in der Sandbox (5 Kerne) mit `--workers=5`: 88 von 120 Tests rot,
+  36,2 min, darunter alle sechs.
+- **Entscheidung.** `workers: 2` in `frontend/playwright.config.ts` für alle Läufe außer der Zeitprüfung des Starts
+  (weiter ein Worker). Die Tests selbst sind nicht geändert, keine Frist verlängert.
+- **Damit erklärt** sind wohl auch die am 27.12. offenen roten Tests im Docker (`report` :95, `smoke` :37, `a11y` :57);
+  die Zahl der Worker jenes Laufs ist aber nicht belegt.

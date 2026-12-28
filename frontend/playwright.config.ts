@@ -34,7 +34,10 @@ export default defineConfig({
   },
   // E2E_TIMING=1 (npm run e2e:start): nur die Zeitprüfung des Starts, allein und nacheinander. Neben anderen Tests
   // schwankt sie ohne Grafikkarte um das Mehrfache; im normalen Lauf ist sie deshalb nicht dabei.
-  ...(timing ? { workers: 1 } : {}),
+  // Sonst fest zwei Worker statt der Hälfte der Kerne: Ohne Grafikkarte rechnet jede Seite ihr Bild auf mehreren Kernen.
+  // Am 28.12.2026 nahm Playwright im Docker fünf Worker, Klicks dauerten 10 bis 16 s, sechs Tests liefen in ihre Frist
+  // (docs/DECISIONS.md). Mehr auf eigene Gefahr: npx playwright test --workers=4
+  workers: timing ? 1 : 2,
   projects: timing
     ? [
         { name: 'start-desktop', testMatch: /start-timing\.spec\.ts/, use: { ...devices['Desktop Chrome'], launchOptions } },
