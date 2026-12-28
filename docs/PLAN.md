@@ -479,7 +479,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Engine: helles Band über den Wegen (auf dem Gelände), in Unterführungen gestrichelt, Schilder an Start und Ziel,
       Kamera zeigt die ganze Route, kleine Figur läuft einmal (nicht bei `prefers-reduced-motion`)
 - [x] Playwright: Haus wählen, „Zum Bahnhof“, Bildschirmfoto Desktop und Telefon, keine Adresse im Netzwerkprotokoll
-- [ ] Fünf Routen aus Ortskenntnis prüfen (Betreiber)
+- [x] Fünf Routen aus Ortskenntnis prüfen (Betreiber; mehrere Routen ausprobiert, bestätigt am 28.12.2026)
 
 ### Phase 8b: Gelände für alle (Auftrag vom 23.12.2026)
 - [x] Gelände als Normalfall in der ausgelieferten Seite; Schalter, Ausschnitt, Statuszeile und URL-Parameter des
@@ -547,8 +547,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
       Schatten der Stadt als Vorschau; Rechnung im eigenen Worker aus Gebäuden, Gelände und amtlichen Bäumen
       (`engine/shade/`), drei Zustände; `/methodik#sonne`, `/datenschutz`, `e2e/sun.spec.ts`, `e2e/sun-picture.spec.ts`
 - [ ] „Wann habe ich Sonne?“ an drei Stellen an einem sonnigen Tag nachprüfen (Betreiber, Zeiten in `docs/DECISIONS.md`)
-- [ ] Zugeschnittene Einzelbäume `baeume/schwabmuenchen-baeume.gpkg` auf `daten-lod2` legen (Betreiber, `docs/CITY-DATA.md`)
-- [ ] „Fehler gefunden?“ einrichten: Postfach, drei Zeilen in `.env.local`, Probemeldung (Betreiber, `docs/DEPLOYMENT.md`)
+- [x] Zugeschnittene Einzelbäume `baeume/schwabmuenchen-baeume.gpkg` auf `daten-lod2` legen (Betreiber, `docs/CITY-DATA.md`; liegt dort seit 27.12.2026, Commit `22e2ea5`)
+- [x] „Fehler gefunden?“ einrichten: Postfach, drei Zeilen in `.env.local`, Probemeldung (Betreiber, `docs/DEPLOYMENT.md`; läuft, bestätigt am 28.12.2026)
 - [ ] Löschfrist der Meldungen festlegen (Betreiber, Vorschlag in `docs/DECISIONS.md`)
 
 ---

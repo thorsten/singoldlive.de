@@ -22,7 +22,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | „Gerade passiert“ ist mit 3D-Stadt nur noch für Screenreader da: eigene Tafel über der Stadt? (siehe unten)                | 6     |
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
 | Freiflächenanlagen: Singoldstrom müsste sie in `/api/plants` einzeln ausweisen (heute nur `pv-roof`), am besten mit Umriss | 5     |
-| „Fehler gefunden?“ einrichten: Postfach, drei Zeilen in `.env.local`, Probemeldung (`docs/DEPLOYMENT.md`); dort auch `upload_max_filesize` und `post_max_size` bei all-inkl nachsehen | 9     |
+| „Fehler gefunden?“ läuft (bestätigt am 28.12.2026). Noch nachsehen: `upload_max_filesize` und `post_max_size` bei all-inkl (`docs/DEPLOYMENT.md`) | 9     |
 | Löschfrist der Meldungs-Mails. Vorschlag: nach Erledigung, spätestens nach sechs Monaten; `/datenschutz` nennt bisher nur „sobald erledigt“ | 9     |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
@@ -948,7 +948,7 @@ Auftrag `data/raw/route/AUFTRAG.md`. Zwei Häuser oder Orte wählen, den Weg in 
   (von der Abdeckung ausgenommen wie der übrige WebGL-Teil, geprüft mit Playwright). Das Band ist 6 m breit, damit es
   auch in der Übersicht zu sehen ist. Der Blick rückt die Route aus der Tafel heraus. Das Band folgt dem Gelände
   (`groundAt` aus `groundModel.ts`).
-- **Offen für den Betreiber:** fünf Routen aus Ortskenntnis prüfen (Ausgabe von `scripts/route-samples.mjs`).
+- **Vom Betreiber geprüft (28.12.2026):** mehrere Routen aus Ortskenntnis ausprobiert, sie passen.
 
 ## Hauskarte für Desktop und Telefon (24.12.2026)
 
@@ -1857,8 +1857,8 @@ standen 23 323 Bäume im Bild, davon 24 gemessene aus OpenStreetMap, der Rest ge
   Pull Request. Prüfgrößen: `test_official_trees` mit der Datei, `test_drawn_trees_without_official_ones` ohne.
 - **Abdeckung.** Keine neue Ausnahme: Die Rechnung steht in `engine/trees.ts`, `engine/crowns.ts` und
   `geometry/tileGeometry.ts` (Vitest), `webgl/Engine.ts` gehört zum ausgenommenen WebGL-Teil.
-- **Offen für Thorsten:** Die zugeschnittene Datei `data/raw/baeume/schwabmuenchen-baeume.gpkg` (1,6 MB) auf
-  `daten-lod2` unter `baeume/` legen, dann baut auch der Workflow mit den amtlichen Bäumen. Das Los selbst nicht.
+- **Erledigt (27.12.2026):** Die zugeschnittene Datei `schwabmuenchen-baeume.gpkg` (1,6 MB) liegt auf `daten-lod2`
+  unter `baeume/` (Commit `22e2ea5`), der Workflow baut damit mit den amtlichen Bäumen. Das Los selbst liegt dort nicht.
 
 ## Playwright läuft mit zwei Workern (28.12.2026)
 
