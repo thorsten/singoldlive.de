@@ -512,7 +512,6 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [ ] Kioskmodus unter `/kiosk` für Bildschirme: langsamer Rundflug, keine Bedienung
 - [x] Regenradar des Deutschen Wetterdienstes über der Stadt (Abschnitte 3.7 und 5.8)
 - [ ] Amtliche Warnungen (NINA)
-- [ ] Flugzeuge über der Stadt (ADSB.lol, ODbL)
 - [x] Bushaltestellen in der Stadt (Auftrag `data/raw/avv/AUFTRAG.md`, 24.12.2026): Schild je Haltestelle aus
       OpenStreetMap, Linien aus dem Fahrplan des AVV (Abschnitt 3.8), Karte mit Rufbus AktiVVo, Haltestellen in der Suche
 - [x] Linien und Rufbus aus Ortskenntnis prüfen (Betreiber, Prüfbericht `var/stops-report.md` aus `make city`; bestätigt am 24.12.2026)

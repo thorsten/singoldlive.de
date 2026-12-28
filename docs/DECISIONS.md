@@ -1846,3 +1846,10 @@ standen 23 323 Bäume im Bild, davon 24 gemessene aus OpenStreetMap, der Rest ge
   (weiter ein Worker). Die Tests selbst sind nicht geändert, keine Frist verlängert.
 - **Damit erklärt** sind wohl auch die am 27.12. offenen roten Tests im Docker (`report` :95, `smoke` :37, `a11y` :57);
   die Zahl der Worker jenes Laufs ist aber nicht belegt.
+
+## Flugzeuge gestrichen (28.12.2026)
+
+- **Entscheidung des Betreibers:** „Flugzeuge über der Stadt“ (Phase 9, ADSB.lol) wird nicht gebaut und steht nicht
+  mehr im Plan. Eine Begründung ist nicht festgehalten.
+- Der Auftrag `data/raw/flugzeuge/AUFTRAG.md` und die Fixture `adsb-lol-2026-12-22.json` liegen lokal noch und sind
+  nicht versioniert; Code dazu gab es nicht.
