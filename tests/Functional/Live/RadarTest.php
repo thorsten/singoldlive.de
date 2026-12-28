@@ -155,6 +155,7 @@ final class RadarTest extends LiveTestCase
                 'charging' => 'ok',
                 'weather' => 'ok',
                 'radar' => 'error: https://brightsky.test/radar: HTTP 503',
+                'warnings' => 'ok',
             ],
             $cron['sources'],
         );

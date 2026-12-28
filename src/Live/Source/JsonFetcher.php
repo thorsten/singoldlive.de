@@ -25,16 +25,18 @@ class JsonFetcher
 
     /**
      * @param array<string, string> $query
+     * @param float|null $timeout seconds, for a source that must answer faster than the others
      *
      * @return array<array-key, mixed>
      */
-    public function get(string $url, array $query = []): array
+    public function get(string $url, array $query = [], ?float $timeout = null): array
     {
+        $timeout ??= $this->timeout;
         try {
             $response = $this->httpClient->request('GET', $url, [
                 'query' => $query,
-                'timeout' => $this->timeout,
-                'max_duration' => $this->timeout * 2,
+                'timeout' => $timeout,
+                'max_duration' => $timeout * 2,
                 'headers' => ['User-Agent' => $this->userAgent, 'Accept' => 'application/json'],
             ]);
             $status = $response->getStatusCode();

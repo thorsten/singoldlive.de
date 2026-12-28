@@ -10,9 +10,11 @@ use App\Live\Model\LiveState;
 use App\Live\Model\RadarSeries;
 use App\Live\Model\SolarNow;
 use App\Live\Model\TrainBoard;
+use App\Live\Model\WarningSet;
 use App\Live\Model\Weather;
 use App\Live\Rule\EventDetector;
 use App\Live\Source\BrightSkyClient;
+use App\Live\Source\DwdWarningsClient;
 use App\Live\Source\OpenMeteoClient;
 use App\Live\Source\SingoldstromClient;
 use App\Live\Source\SingoldtaktClient;
@@ -45,6 +47,7 @@ class LiveCollector
         private readonly SingoldstromClient $singoldstrom,
         private readonly OpenMeteoClient $openMeteo,
         private readonly BrightSkyClient $brightSky,
+        private readonly DwdWarningsClient $dwdWarnings,
         private readonly LiveSnapshotRepository $snapshots,
         private readonly LiveMetricRepository $metrics,
         private readonly FetchLogRepository $logs,
@@ -123,6 +126,7 @@ class LiveCollector
                 Sources::SOLAR => $this->storeSolar($this->singoldstrom->now(), $started),
                 Sources::CHARGING => $this->storeCharging($this->singoldstrom->chargingStations(), $started),
                 Sources::RADAR => $this->storeRadar($this->brightSky->radar($started), $started),
+                Sources::WARNINGS => $this->storeWarnings($this->dwdWarnings->warnings(), $started),
                 default => $this->storeWeather($this->openMeteo->current(), $started),
             };
             $status = FetchLog::OK;
@@ -185,6 +189,15 @@ class LiveCollector
     private function storeRadar(RadarSeries $radar, DateTimeImmutable $fetchedAt): void
     {
         $this->snapshots->store(Sources::RADAR, $fetchedAt, $radar->run, $radar->toPayload());
+    }
+
+    /**
+     * Only the last answer, also an empty one: "no warning" is a statement that needs a fresh fetch behind it. The
+     * snapshot carries no time of the source, so its age is the age of the last successful fetch.
+     */
+    private function storeWarnings(WarningSet $warnings, DateTimeImmutable $fetchedAt): void
+    {
+        $this->snapshots->store(Sources::WARNINGS, $fetchedAt, null, $warnings->toPayload());
     }
 
     /**

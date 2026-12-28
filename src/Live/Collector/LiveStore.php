@@ -10,6 +10,7 @@ use App\Live\Model\LiveState;
 use App\Live\Model\RadarSeries;
 use App\Live\Model\SolarNow;
 use App\Live\Model\TrainBoard;
+use App\Live\Model\WarningSet;
 use App\Live\Model\Weather;
 use App\Live\Radar\RainOutlook;
 use App\Live\Source\SourceException;
@@ -65,7 +66,15 @@ final readonly class LiveStore
             self::model($use(Sources::CHARGING), ChargingStatus::fromPayload(...)),
             self::model($use(Sources::WEATHER), Weather::fromPayload(...)),
             $this->rain($now),
+            self::model($use(Sources::WARNINGS), WarningSet::fromPayload(...)),
+            $this->warnings(),
         );
+    }
+
+    /** The last fetched warnings, also when they are stale (GET /api/live says so itself); null before any fetch */
+    public function warnings(): ?WarningSet
+    {
+        return self::model($this->snapshot(Sources::WARNINGS), WarningSet::fromPayload(...));
     }
 
     /** The radar images, also when they are stale (GET /api/radar says so itself) */

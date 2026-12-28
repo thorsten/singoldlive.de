@@ -10,6 +10,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 /**
  * Mocked sources: answers from tests/Fixtures/sources by URL path. Overrides replace single answers (body or status).
  * The radar has no real answer yet: by default it is a self-made dry one (BuiltRadar), fresh at the clock of the tests.
+ * The weather warnings have none either: by default a self-made answer without warnings (BuiltWarnings).
  */
 final class SourceResponses
 {
@@ -31,6 +32,9 @@ final class SourceResponses
 
     /** @var list<string> */
     public array $urls = [];
+
+    /** @var array<string, array<array-key, mixed>> request options by full URL (timeout, headers) */
+    public array $options = [];
 
     /**
      * @param array<string, MockResponse> $overrides by URL without query
@@ -94,15 +98,20 @@ final class SourceResponses
 
     public function client(): MockHttpClient
     {
-        return new MockHttpClient(function (string $_method, string $url): MockResponse {
+        return new MockHttpClient(function (string $_method, string $url, array $options = []): MockResponse {
             $path = explode('?', $url, 2)[0];
             $this->requested[] = $path;
             $this->urls[] = $url;
+            $this->options[$url] = $options;
             if (array_key_exists($path, $this->overrides)) {
                 return $this->overrides[$path];
             }
             if (self::RADAR === $path) {
                 return BuiltRadar::response(BuiltRadar::dry(self::RADAR_RUN));
+            }
+            if (BuiltWarnings::URL === $path) {
+                // By default no warning for the town, as on the day the layer was looked at (28.12.2026)
+                return BuiltWarnings::response();
             }
             $file = self::FILES[$path] ?? null;
 

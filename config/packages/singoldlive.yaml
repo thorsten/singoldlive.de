@@ -24,10 +24,21 @@ parameters:
         weather: { interval: 15, stale: 90, required: true, label: 'Open-Meteo' }
         # Fällt das Radar aus, gilt wieder das Wetter von Open-Meteo; /api/status bleibt bei 200
         radar: { interval: 5, stale: 20, required: false, label: 'Deutscher Wetterdienst (Radar), über Bright Sky' }
+        # Amtliche Wetterwarnungen: nach 15 Minuten ohne erfolgreichen Abruf sagt die Seite „gerade nicht abrufbar“
+        warnings: { interval: 5, stale: 15, required: true, label: 'Deutscher Wetterdienst (Wetterwarnungen)' }
         plants: { interval: 1440, stale: 2880, required: false, label: 'Singoldstrom (Marktstammdatenregister)' }
 
     # Wetterwarnungen des DWD: Warnzelle „Stadt Schwabmünchen“ (dwd:Warngebiete_Gemeinden, data/raw/warnungen/AUFTRAG.md)
     app.warnings.cell: 809772200
+    # Zeitlimit des Abrufs in Sekunden, kürzer als bei den anderen Quellen
+    app.warnings.timeout: 5
+    # Ab dieser Stufe (CAP „severity“: Minor, Moderate, Severe, Extreme) wird die Warnung Regel 1 der Überschrift und
+    # bleibt auch bei „Nur Stadt“ stehen
+    app.warnings.headline_severity: 'Severe'
+    # Alle Warnungen beim DWD: Ziel des Links, wenn die Quelle nicht abrufbar ist oder eine Warnung keinen eigenen nennt
+    app.warnings.url: 'https://www.dwd.de/warnungen'
+    # Quellenvermerk an jeder Warnung
+    app.warnings.attribution: 'Wetterwarnungen: Deutscher Wetterdienst, CC BY 4.0'
 
     # Radar (docs/PLAN.md 3.7 und 5.8)
     # Umkreis der Abfrage in Metern des Rasters; ergibt 81 × 81 Zellen
@@ -41,18 +52,19 @@ parameters:
 
     # Überschrift (docs/PLAN.md 5.5)
     app.headline:
-        # Regel 1: Ausfall eines Zugs in höchstens so vielen Minuten
+        # Regel 1 (amtliche Wetterwarnung): Schwelle unter app.warnings.headline_severity
+        # Regel 2: Ausfall eines Zugs in höchstens so vielen Minuten
         cancel_window_minutes: 20
-        # Regel 2: Zug fährt ein (so viele Sekunden vor der erwarteten Zeit bis zur Abfahrt) und ist so spät
+        # Regel 3: Zug fährt ein (so viele Sekunden vor der erwarteten Zeit bis zur Abfahrt) und ist so spät
         arrival_seconds: 90
         delay_minutes: 5
-        # Regel 3: starker Regen ab so vielen Millimetern in der letzten Viertelstunde (Open-Meteo „precipitation“)
+        # Regel 4: starker Regen ab so vielen Millimetern in der letzten Viertelstunde (Open-Meteo „precipitation“)
         heavy_rain_mm: 2.5
-        # Regel 4: Niederschlag beginnt laut Radar in höchstens so vielen Minuten
+        # Regel 5: Niederschlag beginnt laut Radar in höchstens so vielen Minuten
         rain_soon_minutes: 30
-        # Regel 5: Solarstrom deckt den Verbrauch, ab diesem Anteil (Singoldstrom „selfSufficiencyNow“, 1 = 100 %)
+        # Regel 6: Solarstrom deckt den Verbrauch, ab diesem Anteil (Singoldstrom „selfSufficiencyNow“, 1 = 100 %)
         solar_full_share: 1.0
-        # Regel 7: Morgens (bis zu dieser Stunde) zählt der nächste Zug nach Augsburg, danach der nächste überhaupt
+        # Regel 8: Morgens (bis zu dieser Stunde) zählt der nächste Zug nach Augsburg, danach der nächste überhaupt
         morning_until_hour: 12
 
     # Eine Überschrift bleibt mindestens so viele Sekunden stehen, außer ihre Grundlage stimmt nicht mehr
