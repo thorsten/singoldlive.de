@@ -343,6 +343,7 @@ Erkenntnisse, die der Umbau behalten muss:
 | `/status`       | Alter und Zustand jeder Quelle                                                               |
 | `/impressum`    | wie bei den Schwesterseiten                                                                  |
 | `/datenschutz`  | wie bei den Schwesterseiten, ergänzt um `localStorage` für „Mein Haus“                       |
+| `/kiosk`        | Rundflug für Bildschirme ohne Bedienung; in keinem Menü, nicht in der Sitemap, `noindex`     |
 
 ### Oberfläche
 
@@ -510,7 +511,13 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [ ] Mögliche doppelte Einträge bei den Ladesäulen in Singoldstrom klären (siehe „Offen für Thorsten“)
 
 ### Phase 9: Später
-- [ ] Kioskmodus unter `/kiosk` für Bildschirme: langsamer Rundflug, keine Bedienung
+- [x] Kioskmodus unter `/kiosk` für Bildschirme: langsamer Rundflug, keine Bedienung (28.12.2026): Schleife von 280 s
+      einmal um die Stadt, dabei näher zum Bahnhof und zur Stadtmitte (`engine/tour.ts`); Überschrift, Uhrzeit, vier
+      Werte und Quellenzeile in einer Schrift, die mit dem Bildschirm wächst; kein Knopf, kein Link, Stadt `inert`;
+      Bildschirm bleibt an, Neuladen einmal nachts (`lib/kiosk.ts`); `/methodik#kiosk`, `/datenschutz`,
+      `e2e/kiosk.spec.ts`
+- [ ] Kioskmodus auf einem echten Bildschirm ansehen: Schriftgröße aus der Ferne, Last und Wärme im Dauerbetrieb,
+      bleibt der Bildschirm an (Betreiber, `docs/DECISIONS.md`)
 - [x] Regenradar des Deutschen Wetterdienstes über der Stadt (Abschnitte 3.7 und 5.8)
 - [ ] Amtliche Warnungen (NINA)
 - [x] Bushaltestellen in der Stadt (Auftrag `data/raw/avv/AUFTRAG.md`, 24.12.2026): Schild je Haltestelle aus

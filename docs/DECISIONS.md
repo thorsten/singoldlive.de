@@ -22,6 +22,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
 | Freiflächenanlagen: Singoldstrom müsste sie in `/api/plants` einzeln ausweisen (heute nur `pv-roof`), am besten mit Umriss | 5     |
 | „Fehler gefunden?“ läuft (bestätigt am 28.12.2026). Noch nachsehen: `upload_max_filesize` und `post_max_size` bei all-inkl (`docs/DEPLOYMENT.md`) | 9     |
+| Kioskmodus `/kiosk` auf einem echten Bildschirm ansehen: Schrift aus der Ferne, Last und Wärme im Dauerbetrieb, bleibt der Bildschirm an (Abschnitt „Kioskmodus“) | 9     |
 | Löschfrist der Meldungs-Mails. Vorschlag: nach Erledigung, spätestens nach sechs Monaten; `/datenschutz` nennt bisher nur „sobald erledigt“ | 9     |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
@@ -1973,3 +1974,45 @@ Auftrag `data/raw/sonne/AUFTRAG.md`. Rechnung in `frontend/src/engine/shade/`, K
   bis 7 s und der Test ist rot; im Docker des Betreibers nicht gemessen.
 - **Offen.** Seit wann die langsame Lage häufiger ist als bei der Festlegung der Grenze (damals 0,7 bis 1,1 s), ist
   nicht geklärt; der Stand vor „Menschen“ wirkt schneller, zwölf Aufrufe belegen das nicht.
+
+## Kioskmodus (28.12.2026)
+
+Auftrag im Gespräch: `/kiosk` für Bildschirme, langsamer Rundflug, keine Bedienung (Plan Phase 9). Kein fester
+Einsatzort; gezeigt werden Überschrift, Uhrzeit, die vier Werte und die Quellenzeile.
+
+- **Rundflug als reine Funktion.** `engine/tour.ts` rechnet den Blick aus der Zeit: Die Richtung dreht sich
+  gleichmäßig, einmal um die Stadt in 280 s (1,3 Grad je Sekunde), ohne anzuhalten. Dazu kommt die Kamera zweimal
+  näher, erst zum Bahnhof (`PLACES.station`), dann zur Stadtmitte bei St. Michael: je 70 s ganze Stadt, 20 s hin, 30 s
+  dort, 20 s zurück. Verworfen: Flüge von Station zu Station mit `flight()`; die Kamera hielte an jeder Station an und
+  drehte dann wieder los. Der Abstand ändert sich im Verhältnis statt in Metern, sonst wirkt das Ende des Anflugs
+  hastig. Vitest prüft: Die Schleife schließt ohne Sprung (unter 180 m/s auch im Übergang), der Blick bleibt in den
+  Grenzen der freien Kamera.
+- **Start.** Der Flug beginnt, wenn das Standbild geht, und gleitet 8 s lang vom Blick, den die Kamera hat
+  (`tourFrom`). Hochkant ist das der Bahnhof der Startseite; der Rundflug zeigt auch dort die ganze Stadt, aus größerem
+  Abstand (`fitDistance`).
+- **Keine Bedienung.** Die Seite hat keinen Knopf, keinen Link und kein Feld und läuft ohne `PageShell` (kein
+  Sprunglink, kein Formular „Fehler gefunden?“). Die Stadt liegt in einem Element mit `inert`: Maus, Finger, Mausrad
+  und Tastatur erreichen weder das Canvas noch die Schilder; die Steuerung der Engine ist zusätzlich aus
+  (`Engine.setTour`). Preis: `inert` nimmt die Stadt auch aus dem Baum für Screenreader; Überschrift, Werte und Quellen
+  stehen daneben als Text. Der Mauszeiger ist versteckt.
+- **Was sonst das Menü trägt, steht als Text in der Quellenzeile:** Karte und Gebäude, „Alle Quellen:
+  singoldlive.de/ueber“ und „kein Angebot der Bahn, der BRB oder der Stadt“. Ohne „Adressen“: Der Kiosk zeigt keine.
+- **Eigenes Markup statt Sonderfällen in `HeadCard` und `ValueBar`.** Die Schrift wächst mit der Fensterbreite
+  (`clamp()` mit `vw`), auf 1920 × 1080 ist die Überschrift 46 px hoch, ein Wert 42 px. Werte und Quellenzeile stehen
+  in einer Spalte am unteren Rand: Am Telefon bricht die Zeile um und schob sich sonst über die Werte (gefunden von
+  `e2e/kiosk.spec.ts`). Die Schilder in der Stadt bleiben so groß wie auf der Startseite.
+- **Dauerbetrieb** (`lib/kiosk.ts`). Screen Wake Lock hält den Bildschirm an, solange die Seite zu sehen ist; wo der
+  Browser das nicht kann oder ablehnt, passiert nichts. In der Stunde ab 4 Uhr (Uhr des Geräts) lädt die Seite einmal
+  neu, wenn sie mindestens zwei Stunden läuft und der Browser ein Netz meldet: So kommt ein neuer Build an. Die
+  Live-Werte lädt sie wie die Startseite jede Minute, ein alter Stand ist gleich gekennzeichnet.
+- **Nicht im ersten HTML.** Überschrift und Werte kommen beim Kiosk erst mit `/api/live`; das Budget für den Start
+  gilt für die Startseite. Lighthouse misst `/kiosk` nicht: Die Seite zeichnet durchgehend.
+- **Versteckt, nicht geheim.** `noindex`, nicht in `sitemap.xml`, in keinem Menü (`FrontendController::HIDDEN`). Wer
+  die Adresse kennt, kann sie öffnen.
+- **`prefers-reduced-motion`:** Die Kamera steht auf der ganzen Stadt. Ohne WebGL steht das Standbild.
+- **Abdeckung.** Keine neue Ausnahme: Rechnung in `engine/tour.ts` und `lib/kiosk.ts` (Vitest), `Engine.setTour`
+  gehört zum ausgenommenen WebGL-Teil und ist mit Playwright geprüft.
+- **Nicht enthalten:** Parameter in der Adresse, ein Satz je Station, Sprung zum Bahnhof bei einfahrendem Zug.
+- **Nicht gemessen, offen für den Betreiber:** Last, Wärme und Bildrate im Dauerbetrieb auf echter Hardware (der
+  Rundflug zeichnet jedes Bild; in der Sandbox ohne Grafikkarte wählt die Automatik die niedrigste Stufe), ob der
+  Bildschirm am vorgesehenen Gerät wirklich an bleibt, und ob Schrift und Schilder aus der Ferne groß genug sind.
