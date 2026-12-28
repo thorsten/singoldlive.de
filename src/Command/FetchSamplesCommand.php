@@ -94,6 +94,12 @@ final readonly class FetchSamplesCommand
                 DwdWarningsQuery::build(DwdWarningsQuery::BAVARIA, self::WARNINGS),
                 null,
             ],
+            // Which fields the layer has at all, without any data: is there one that names the predecessor of an update?
+            'real-dwd-warnings-schema.json' => [
+                $this->dwd . DwdWarningsQuery::PATH,
+                DwdWarningsQuery::schema(),
+                null,
+            ],
         ];
         $filesystem = new Filesystem();
         $failed = 0;

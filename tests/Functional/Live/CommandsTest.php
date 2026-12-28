@@ -109,6 +109,12 @@ final class CommandsTest extends LiveTestCase
                 }
                 $query = [];
                 parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+                if ('DescribeFeatureType' === $query['request']) {
+                    // The description of the layer: field names only, no data
+                    static::assertSame('dwd:Warnungen_Gemeinden', $query['typeName']);
+                    static::assertFileExists($directory . '/real-dwd-warnings-schema.json');
+                    continue;
+                }
                 $warnings[] = $query;
             }
             static::assertCount(2, $warnings);

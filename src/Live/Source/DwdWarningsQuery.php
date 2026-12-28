@@ -46,4 +46,20 @@ final readonly class DwdWarningsQuery
 
         return $query;
     }
+
+    /**
+     * The description of the layer: field names and types, no data.
+     *
+     * @return array<string, string>
+     */
+    public static function schema(): array
+    {
+        return [
+            'service' => 'WFS',
+            'version' => '2.0.0',
+            'request' => 'DescribeFeatureType',
+            'typeName' => self::LAYER,
+            'outputFormat' => 'application/json',
+        ];
+    }
 }
