@@ -261,8 +261,11 @@ Stand; als Stand zählt der letzte gelungene Abruf.
 
 ### 5.4 Ladesäulen
 
-Grün: mindestens ein Punkt frei. Rot: alle belegt. Grau: kein Status oder außer Betrieb. Der Wert unten zählt nur
-Punkte mit bekanntem Status und nennt, wie viele keinen melden.
+Grün: mindestens ein Punkt frei. Rot: alle belegt. Grau: kein Status oder außer Betrieb. Der Wert unten nennt die
+freien von allen Ladepunkten („12 von 47 frei“) und dazu, wie viele belegt, außer Betrieb oder ohne Status sind. Die
+Summen zählt Singoldstrom (`totals`, seit 29.12.2026), SingoldLive liest sie nur. Ist der Status dort älter als 30
+Minuten, bleibt nur die Zahl der Ladepunkte mit „Status gerade nicht abrufbar“ (`docs/DECISIONS.md`, „Summen der
+Ladepunkte“).
 
 ### 5.5 Überschrift
 
@@ -557,6 +560,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] `/methodik`, Design, Plan und Entscheidungen
 - [x] Mögliche doppelte Einträge bei den Ladesäulen in Singoldstrom geklärt (29.12.2026): keine Dopplung belegt, ein
       Fall nicht entscheidbar, nichts wird zusammengeführt (`docs/DECISIONS.md`, „Schilder und Überblick“)
+- [x] Summen der Ladepunkte aus `totals` von Singoldstrom lesen statt selbst zählen, Status nur bis 30 Minuten nach
+      dem letzten Abruf dort (29.12.2026, `docs/DECISIONS.md`, „Summen der Ladepunkte“)
 
 ### Phase 9: Später
 - [x] Kioskmodus unter `/kiosk` für Bildschirme: langsamer Rundflug, keine Bedienung (28.12.2026): Schleife von 280 s
