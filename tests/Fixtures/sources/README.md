@@ -6,7 +6,7 @@ ist nur das Regenradar, und das liegt nicht hier, sondern im Code (siehe unten).
 
 ## Echt (`real-*`)
 
-Fünf Dateien stammen aus einem Lauf von `make samples` am 22.12.2026 um 17:16 Uhr UTC (18:16 Uhr Ortszeit). Die Uhr
+Vier Dateien stammen aus einem Lauf von `make samples` am 22.12.2026 um 17:16 Uhr UTC (18:16 Uhr Ortszeit). Die Uhr
 der Tests steht deshalb auf 17:17 Uhr UTC (`LiveTestCase`). `make samples` kürzt Listen auf vier Einträge.
 
 - `real-singoldtakt-board.json`: `GET https://singoldtakt.de/api/board`. Zusätzlich gekürzt: Feld `minTrips` und je
@@ -14,10 +14,10 @@ der Tests steht deshalb auf 17:17 Uhr UTC (`LiveTestCase`). `make samples` kürz
 - `real-singoldtakt-meta.json`: `GET https://singoldtakt.de/api/meta`, unverändert.
 - `real-singoldstrom-now.json`: `GET https://singoldstrom.de/api/now`, unverändert.
 - `real-singoldstrom-charging-stations.json`: `GET https://singoldstrom.de/api/charging-stations`, die ersten vier
-  Standorte. Der Standort `1169668` meldet neun Ladepunkte, das Register nennt zwei (`chargePoints`); ein Standort hat
-  `live: null`. Die Antwort hat das Feld `totals` noch nicht, das Singoldstrom seit 29.12.2026 liefert: Sie prüft den
-  Rückfall auf die eigene Zählung. Antworten mit `totals` baut `SourceResponses::chargingTotals()` daraus (selbst
-  gebaut, siehe unten).
+  Standorte. **Jünger als die anderen:** aus `make samples` vom 29.12.2026, 13:44 Uhr UTC, weil erst diese Antwort das
+  Feld `totals` hat (73 Ladepunkte über alle Standorte, nicht nur die vier hier). Ihr Status (`liveSource.fetchedAt`,
+  13:40 Uhr UTC) ist eine Woche jünger als die Uhr der Tests (liegt in ihrer Zukunft) und gilt dort als aktuell. Der Standort `1169668` meldet neun
+  Ladepunkte, das Register nennt zwei (`chargePoints`); ein Standort hat `live: null`.
 - `real-open-meteo-current.json`: `GET https://api.open-meteo.com/v1/forecast?current=…&timezone=UTC`, unverändert.
 
 Älter ist nur:

@@ -31,8 +31,9 @@ class SingoldstromClient
      * operator. Sites without a usable position are skipped, because they could not be drawn anyway.
      *
      * The totals over all sites are read from "totals", which Singoldstrom counts once on its server (since
-     * 29.12.2026). An answer without that field is counted from the sites as before (docs/DECISIONS.md); a "totals"
-     * with a missing number fails the fetch. liveSource.fetchedAt says how old the states are.
+     * 29.12.2026). Nothing is counted here instead: an answer without the field or with a number missing fails the
+     * fetch (docs/DECISIONS.md). The numbers per site still come from its feature. liveSource.fetchedAt says how old
+     * the states are.
      */
     public function chargingStations(): ChargingStatus
     {

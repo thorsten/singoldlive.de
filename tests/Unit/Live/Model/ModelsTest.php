@@ -55,19 +55,15 @@ final class ModelsTest extends TestCase
         ));
     }
 
-    public function testChargingWithoutTotalsCountsItsSites(): void
+    public function testChargingWithoutTotalsIsNotRead(): void
     {
-        // Snapshots stored before the totals existed, and answers of Singoldstrom without "totals"
-        $old = ChargingStatus::fromPayload([
+        // A snapshot stored before the totals existed: nothing is counted here, so it is no data
+        $this->expectException(SourceException::class);
+        ChargingStatus::fromPayload([
             'sites' => [
                 ['id' => 'a', 'lon' => 10.0, 'lat' => 48.0, 'available' => 8, 'outOfService' => 1],
-                ['id' => 'b', 'lon' => 10.0, 'lat' => 48.0, 'available' => 1, 'occupied' => 1, 'withoutLive' => 1],
-                ['id' => 'c', 'lon' => 10.0, 'lat' => 48.0, 'unknown' => 1, 'withoutLive' => 2],
             ],
         ]);
-
-        static::assertEquals(new ChargingTotals(15, 9, 1, 1, 1, 3), $old->totals);
-        static::assertNull($old->liveFetchedAt);
     }
 
     public function testChargingTotalsMustBeComplete(): void

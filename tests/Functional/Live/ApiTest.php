@@ -10,6 +10,7 @@ use App\Entity\LiveMetric;
 use App\Tests\Support\SourceResponses;
 use DateTimeImmutable;
 use LogicException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class ApiTest extends LiveTestCase
@@ -50,7 +51,7 @@ final class ApiTest extends LiveTestCase
             [
                 ['18:26',          'RE nach Kempten, pünktlich'],
                 ['0 kW',           'Solarstrom, geschätzt, 0 % der Leistung'],
-                ['10 von 15 frei', '2 belegt, 1 außer Betrieb, 2 ohne Status'],
+                ['25 von 73 frei', '5 belegt, 1 außer Betrieb, 42 ohne Status'],
                 ['−0,6 °C',        'Nebel, Wind 0 km/h'],
             ],
             array_map(static fn(array $value): array => [$value['value'], $value['detail']], $live['values']),
@@ -68,20 +69,20 @@ final class ApiTest extends LiveTestCase
         static::assertSame('east', $live['trains']['departures'][1]['track']);
 
         static::assertSame(0.0, $live['solar']['glow']);
-        // The real answer has no "totals": counted from the sites. One site reports nine points, eight free and one out
-        // of service; one site reports nothing (two points). The live state is seven minutes old
+        // The totals of Singoldstrom over all its sites; the fixture keeps four of them. Its live state is from
+        // 29.12.2026, ahead of the clock of the tests, so it counts as current
         static::assertSame(
-            [15, 10, 2, 1, 0, 2],
+            [73, 25, 5, 1, 0, 42],
             array_map(static fn(string $key): mixed => $live['charging'][$key], self::TOTALS),
         );
         static::assertTrue($live['charging']['live']);
-        static::assertSame('2026-12-22T17:10:02+00:00', $live['charging']['liveUpdatedAt']);
-        static::assertSame('10 von 15 frei', $live['values'][2]['value']);
-        static::assertSame('2 belegt, 1 außer Betrieb, 2 ohne Status', $live['values'][2]['detail']);
+        static::assertSame('2026-12-29T13:40:01+00:00', $live['charging']['liveUpdatedAt']);
+        static::assertSame('25 von 73 frei', $live['values'][2]['value']);
+        static::assertSame('5 belegt, 1 außer Betrieb, 42 ohne Status', $live['values'][2]['detail']);
         static::assertSame(['free', 'free', 'unknown', 'free'], array_column($live['charging']['sites'], 'state'));
         // Points per site
-        static::assertSame([1, 1, 0, 8], array_column($live['charging']['sites'], 'available'));
-        static::assertSame([1, 1, 0, 0], array_column($live['charging']['sites'], 'occupied'));
+        static::assertSame([1, 1, 0, 7], array_column($live['charging']['sites'], 'available'));
+        static::assertSame([1, 1, 0, 1], array_column($live['charging']['sites'], 'occupied'));
         static::assertSame([0, 0, 2, 1], array_column($live['charging']['sites'], 'withoutStatus'));
         static::assertSame(-0.6, $live['weather']['temperature']);
         static::assertSame(45, $live['weather']['weatherCode']);
@@ -99,7 +100,7 @@ final class ApiTest extends LiveTestCase
 
     public function testChargingTotalsAreReadNotCounted(): void
     {
-        // Self-made "totals" (SourceResponses::chargingTotals): 47 points, far from the sums of the four sites
+        // Self-made totals (SourceResponses::chargingTotals): 47 points, neither the real ones nor the sums of the sites
         $this->boot(new SourceResponses([
             'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals(),
         ]));
@@ -172,15 +173,20 @@ final class ApiTest extends LiveTestCase
         static::assertNotSame(7, $live['headline']['rule'], 'Nothing is known to be taken');
     }
 
-    public function testBrokenChargingTotalsFailTheFetch(): void
+    /**
+     * @param array<string, int>|null $totals
+     */
+    #[TestWith([null], 'totals missing, as before 29.12.2026')]
+    #[TestWith([['chargePoints' => 47]], 'totals incomplete')]
+    public function testChargingWithoutCompleteTotalsFailsTheFetch(?array $totals): void
     {
         $this->boot(new SourceResponses([
-            'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals([
-                'chargePoints' => 47,
-            ]),
+            'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals($totals),
         ]));
         $this->cron('live');
         $live = $this->json('/api/live');
+
+        static::assertSame('keine aktuellen Daten', $live['values'][2]['value']);
 
         static::assertTrue($live['charging']['stale']);
         static::assertNull($live['charging']['chargePoints']);

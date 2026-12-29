@@ -87,14 +87,15 @@ final class SourceResponses
     }
 
     /**
-     * The real charging sites with the field "totals" that Singoldstrom sends since 29.12.2026 and that the real answer
-     * of 22.12.2026 does not have yet. Self-made: by default the numbers are the example from the description of the
-     * field (47 points), not the sums of the four sites, so a test sees that nothing is counted here.
+     * The real charging sites with other totals and another time of the live state, for cases the real answer of
+     * 29.12.2026 does not contain. Self-made: by default the numbers are the example from the description of the field
+     * (47 points), and the live state is seven minutes older than the clock of the tests (the real one is a week later
+     * than that clock, because the other answers are from 22.12.2026).
      *
-     * @param array<string, int> $totals
+     * @param array<string, int>|null $totals null: the answer has no "totals"
      */
     public static function chargingTotals(
-        array $totals = [
+        ?array $totals = [
             'chargePoints' => 47,
             'available' => 12,
             'occupied' => 5,
@@ -109,6 +110,9 @@ final class SourceResponses
             $fetchedAt,
         ): array {
             $data['totals'] = $totals;
+            if (null === $totals) {
+                unset($data['totals']);
+            }
             $data['liveSource']['fetchedAt'] = $fetchedAt;
 
             return $data;

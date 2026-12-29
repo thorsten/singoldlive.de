@@ -6,6 +6,7 @@ namespace App\Tests\Support;
 
 use App\Live\Model\ChargingSite;
 use App\Live\Model\ChargingStatus;
+use App\Live\Model\ChargingTotals;
 use App\Live\Model\Departure;
 use App\Live\Model\SolarNow;
 use App\Live\Model\TrainBoard;
@@ -67,16 +68,11 @@ final class States
         int $unknown = 0,
         ?DateTimeImmutable $liveAt = null,
     ): ChargingStatus {
-        return new ChargingStatus([new ChargingSite(
-            'ls-1',
-            'Bahnhof',
-            10.7689,
-            48.1786,
-            $available,
-            $occupied,
-            0,
-            $unknown,
-        )], liveFetchedAt: $liveAt);
+        return new ChargingStatus(
+            [new ChargingSite('ls-1', 'Bahnhof', 10.7689, 48.1786, $available, $occupied, 0, $unknown)],
+            new ChargingTotals($available + $occupied + $unknown, $available, $occupied, 0, $unknown, 0),
+            $liveAt,
+        );
     }
 
     public static function weather(

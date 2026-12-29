@@ -25,11 +25,12 @@ final readonly class ChargingTotals
     ) {}
 
     /**
-     * All six numbers are required: a half answer would show sums that do not add up.
+     * All six numbers are required: a half answer would show sums that do not add up, and nothing is counted here
+     * instead.
      *
-     * @param array<array-key, mixed> $data
+     * @param mixed $data the block "totals"; anything but the six numbers throws
      */
-    public static function fromPayload(array $data): self
+    public static function fromPayload(mixed $data): self
     {
         return new self(
             Json::requireInt($data, 'chargePoints', 'totals'),
@@ -38,36 +39,6 @@ final readonly class ChargingTotals
             Json::requireInt($data, 'outOfService', 'totals'),
             Json::requireInt($data, 'unknown', 'totals'),
             Json::requireInt($data, 'withoutLive', 'totals'),
-        );
-    }
-
-    /**
-     * The own count, for answers without "totals" (Singoldstrom before 29.12.2026) and snapshots stored before.
-     *
-     * @param list<ChargingSite> $sites
-     */
-    public static function ofSites(array $sites): self
-    {
-        $available = 0;
-        $occupied = 0;
-        $outOfService = 0;
-        $unknown = 0;
-        $withoutLive = 0;
-        foreach ($sites as $site) {
-            $available += $site->available;
-            $occupied += $site->occupied;
-            $outOfService += $site->outOfService;
-            $unknown += $site->unknown;
-            $withoutLive += $site->withoutLive;
-        }
-
-        return new self(
-            $available + $occupied + $outOfService + $unknown + $withoutLive,
-            $available,
-            $occupied,
-            $outOfService,
-            $unknown,
-            $withoutLive,
         );
     }
 

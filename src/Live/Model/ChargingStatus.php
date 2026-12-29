@@ -9,8 +9,8 @@ use DateTimeImmutable;
 use DateTimeInterface;
 
 /**
- * All charging sites and the totals of their points (docs/PLAN.md 5.4). The totals come from Singoldstrom; they are
- * only counted here when the answer has none. Whether the states are current is a second question: Singoldstrom names
+ * All charging sites and the totals of their points (docs/PLAN.md 5.4). The totals come from Singoldstrom and are
+ * never counted here; a payload without them is not read. Whether the states are current is a second question: Singoldstrom names
  * when it last fetched them (liveSource.fetchedAt), and after LIVE_MINUTES only the number of points is left.
  */
 final readonly class ChargingStatus
@@ -18,20 +18,15 @@ final readonly class ChargingStatus
     /** As on /ladesaeulen of Singoldstrom: an older live fetch shows no live number */
     public const int LIVE_MINUTES = 30;
 
-    public ChargingTotals $totals;
-
     /**
      * @param list<ChargingSite> $sites sorted by id
-     * @param ChargingTotals|null $totals null: counted from the sites
      * @param DateTimeImmutable|null $liveFetchedAt when Singoldstrom last fetched the states; null if it says nothing
      */
     public function __construct(
         public array $sites,
-        ?ChargingTotals $totals = null,
+        public ChargingTotals $totals,
         public ?DateTimeImmutable $liveFetchedAt = null,
-    ) {
-        $this->totals = $totals ?? ChargingTotals::ofSites($sites);
-    }
+    ) {}
 
     /**
      * @param array<array-key, mixed> $data
@@ -45,11 +40,10 @@ final readonly class ChargingStatus
             }
             $sites[] = ChargingSite::fromPayload($site);
         }
-        $totals = $data['totals'] ?? null;
 
         return new self(
             $sites,
-            is_array($totals) ? ChargingTotals::fromPayload($totals) : null,
+            ChargingTotals::fromPayload($data['totals'] ?? null),
             Json::time($data['liveFetchedAt'] ?? null),
         );
     }

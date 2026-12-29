@@ -76,11 +76,15 @@ final class ClientsTest extends TestCase
             ['1021611', '1089411', '1159362', '1169668'],
             array_map(static fn(ChargingSite $site): string => $site->id, $charging->sites),
         );
-        // The real answer of 22.12.2026 has no "totals" yet: the points are counted from the sites. 1169668 reports
-        // nine points (the register knows two), one of them out of service; 1159362 reports nothing (live: null), so
-        // both its points have no live state
-        static::assertEquals(new ChargingTotals(15, 10, 2, 1, 0, 2), $charging->totals);
-        static::assertSame('2026-12-22T17:10:02+00:00', $charging->liveFetchedAt?->format(DATE_ATOM));
+        // "totals" counts all sites of the answer, not only the four the fixture keeps: 73 points, 25 of them free
+        static::assertEquals(new ChargingTotals(73, 25, 5, 1, 0, 42), $charging->totals);
+        static::assertSame('2026-12-29T13:40:01+00:00', $charging->liveFetchedAt?->format(DATE_ATOM));
+        // 1169668 reports nine points (the register knows two), one of them out of service; 1159362 reports nothing
+        // (live: null), so both its points have no live state
+        static::assertSame(
+            [0, 0, 2, 1],
+            array_map(static fn(ChargingSite $site): int => $site->withoutStatus(), $charging->sites),
+        );
         static::assertSame('Augsburger Str. 82', $charging->sites[0]->name);
         static::assertSame(
             [ChargingSite::FREE, ChargingSite::FREE, ChargingSite::UNKNOWN, ChargingSite::FREE],
@@ -142,20 +146,21 @@ final class ClientsTest extends TestCase
             array_map(static fn(ChargingSite $site): string => $site->state(), $charging->sites),
         );
         static::assertSame('live-L1', $charging->sites[3]->id);
-        static::assertEquals(new ChargingTotals(15, 8, 2, 2, 1, 2), $charging->totals);
+        static::assertSame(
+            [0, 2, 1, 2],
+            array_map(static fn(ChargingSite $site): int => $site->withoutStatus(), $charging->sites),
+        );
     }
 
-    public function testChargingTotalsComeFromTheAnswer(): void
+    public function testChargingWithoutTotalsFailsTheFetch(): void
     {
-        // Not in the real answer of 22.12.2026: the field "totals" that Singoldstrom sends since 29.12.2026. The
-        // numbers are the example of the description of the field, on purpose not the sums of the four sites
+        // Not in the real answer: "totals" is missing, as before 29.12.2026. Nothing is counted here instead
         $responses = new SourceResponses([
-            'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals(),
+            'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals(null),
         ]);
-        $charging = new SingoldstromClient($this->fetcher($responses), 'https://singoldstrom.test')->chargingStations();
 
-        static::assertEquals(new ChargingTotals(47, 12, 5, 1, 2, 27), $charging->totals);
-        static::assertCount(4, $charging->sites);
+        $this->expectException(SourceException::class);
+        new SingoldstromClient($this->fetcher($responses), 'https://singoldstrom.test')->chargingStations();
     }
 
     public function testChargingWithoutATimeOfTheLiveState(): void
@@ -186,7 +191,7 @@ final class ClientsTest extends TestCase
 
         static::assertSame('1021611', $charging->sites[0]->id);
         static::assertSame(2, $charging->sites[0]->withoutLive);
-        static::assertEquals(new ChargingTotals(17, 10, 2, 1, 0, 4), $charging->totals);
+        static::assertSame(73, $charging->totals->chargePoints, 'The totals stay those of the answer');
     }
 
     public function testPlantsMustBeAListOrCollection(): void
