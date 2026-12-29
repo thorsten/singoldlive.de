@@ -9,7 +9,6 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 
 | Punkt                                                                                                   | Phase |
 |---------------------------------------------------------------------------------------------------------|-------|
-| Ladesäulen: echte Antwort von Singoldstrom mit `totals` fehlt in den Fixtures (die Sandbox kam am 29.12.2026 nicht ins Netz). `make samples` ausführen und `real-singoldstrom-charging-stations.json` ersetzen; dabei zeigt sich auch, ob `totals` dort ausgeliefert wird. Danach kann die eigene Zählung als Rückfall entfallen (siehe „Summen der Ladepunkte“) | 8c    |
 | Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke in `fetch_log` (seit 22.12.2026) nachsehen. Die Stichprobe von zehn Zügen gegen `singoldtakt.de` ist bestätigt (28.12.2026) | 4     |
 | PWA auf echten Telefonen: installieren (iOS, Android), Flugmodus, App öffnen; Stadt und „Keine neuen Daten“ müssen erscheinen | 8     |
 | Fixtures des Frontends (`frontend/e2e/fixtures`) aus den echten Quell-Fixtures neu erzeugen? Sie zeigen noch den selbst gebauten Schneefall (siehe unten) | 4     |
@@ -2192,20 +2191,23 @@ Auftrag des Betreibers: Singoldstrom liefert in `GET /api/charging-stations` sei
   Ladepunkte. Der Abschnitt „Veraltet“ oben (Ladesäulen „am eigenen Abruf, weil die Antwort keinen hat“) ist damit
   überholt: Die Antwort hat einen Zeitpunkt für den Status.
 - **Abrufabstand.** Unverändert zehn Minuten, also seltener als die verlangten höchstens alle fünf Minuten.
-- **`totals` fehlt: eigene Zählung als Rückfall, kein Fehler.** Bewusst so entschieden. Grund: Die einzige echte
-  Antwort im Repository (22.12.2026) hat das Feld noch nicht, und aus der Sandbox war nicht zu prüfen, ob Singoldstrom
-  es schon ausliefert. Ein Fehler hätte alle Säulen grau gemacht, sobald das Feld einmal fehlt. Gezählt wird dann wie
-  in der Beschreibung des Felds: je Standort die größere Zahl aus Register und Live-Quelle, mindestens ein Ladepunkt;
-  was das Register über die Live-Quelle hinaus kennt und Standorte mit `live: null` zählen als `withoutLive`
-  (`ChargingTotals::ofSites`). Derselbe Weg liest Snapshots von vor der Umstellung. Ist `totals` da, aber
-  unvollständig, scheitert der Abruf dagegen (`SourceException`, Eintrag in `fetch_log`): Halbe Summen gingen nicht
-  auf. Der Rückfall kann raus, sobald eine echte Antwort mit `totals` vorliegt (siehe „Offen für Thorsten“).
+- **`totals` fehlt: Fehler, kein Rückfall.** Bewusst so entschieden. Zuerst gab es einen Rückfall auf die eigene
+  Zählung, weil die einzige echte Antwort im Repository (22.12.2026) das Feld nicht hatte und aus der Sandbox nicht
+  zu prüfen war, ob Singoldstrom es ausliefert. Der Betreiber hat am 29.12.2026 `make samples` ausgeführt: Die
+  Antwort hat `totals` (73 Ladepunkte, 25 frei, 5 belegt, 1 außer Betrieb, 0 veraltet, 42 ohne Status; die Summe geht
+  auf). Der Rückfall ist deshalb wieder entfernt, SingoldLive zählt keine Summen mehr. Fehlt `totals` oder eine seiner
+  sechs Zahlen, scheitert der Abruf (`SourceException`, Eintrag in `fetch_log`); der letzte gute Stand gilt weiter,
+  bis er nach 45 Minuten veraltet. Snapshots von vor der Umstellung haben keine Summen und zählen als „keine Daten“,
+  bis der nächste Abruf sie ersetzt (höchstens zehn Minuten nach dem Deployment).
 - **Je Standort.** Farbe, Wort und Zahlen eines Standorts kommen weiter aus seinem Eintrag; `totals` kennt keine
   Standorte. Neu zählt dort mit, was das Register über die Live-Quelle hinaus kennt (`withoutLive` am Standort, Teil
-  von `withoutStatus`).
+  von `withoutStatus`); ein Standort mit `live: null` zählt wie bisher mit allen Ladepunkten des Registers.
 - **Messreihen.** `charging.available`, `charging.occupied` und `charging.without_status` schreiben jetzt die Summen
   von Singoldstrom; `without_status` ist `outOfService + unknown + withoutLive`.
-- **Tests.** Die echte Antwort ohne `totals` prüft den Rückfall. Alle Fälle mit `totals` sind selbst gebaut
-  (`SourceResponses::chargingTotals()`: die echte Antwort, ergänzt um das Feld mit den Zahlen aus dem Beispiel des
-  Auftrags, absichtlich nicht die Summen der vier Standorte). In `frontend/e2e/fixtures/live.json` sind der Block
+- **Tests.** `real-singoldstrom-charging-stations.json` ist die echte Antwort vom 29.12.2026 (die ersten vier
+  Standorte; `totals` zählt alle). Die übrigen Quell-Fixtures bleiben vom 22.12.2026, die Uhr der Tests auch: Der
+  Status der echten Antwort ist deshalb eine Woche jünger als diese Uhr (er liegt in ihrer Zukunft) und gilt als aktuell. Selbst gebaut sind die
+  Fälle, die die echte Antwort nicht enthält (`SourceResponses::chargingTotals()`): `fetchedAt` ist `null` oder älter
+  als 30 Minuten, `totals` fehlt oder ist unvollständig, alle Ladepunkte ohne Status, dazu die Zahlen aus dem Beispiel des
+  Auftrags. In `frontend/e2e/fixtures/live.json` sind der Block
   `charging` und der Wert „Ladesäulen“ von Hand auf die neue Form gebracht (acht Ladepunkte, „1 von 8 frei“).
