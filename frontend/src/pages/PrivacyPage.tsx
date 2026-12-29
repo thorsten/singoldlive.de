@@ -58,7 +58,7 @@ export function PrivacyPage() {
         zählt der Server Meldungen je Absender mit einem Schlüssel, der aus Ihrer IP-Adresse und einem täglich neuen
         Zufallswert berechnet wird; die IP-Adresse selbst wird dafür nicht gespeichert, Schlüssel und Zufallswert sind nach
         spätestens 24 Stunden gelöscht. Im Protokoll des Servers stehen nur Zeitpunkt und Ergebnis, kein Inhalt. Die E-Mail
-        löschen wir, sobald die Meldung erledigt ist.
+        löschen wir, sobald die Meldung erledigt ist, spätestens nach sechs Monaten.
       </p>
       <h2>Kioskmodus</h2>
       <p>
