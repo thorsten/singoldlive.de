@@ -9,14 +9,17 @@ use DateTimeZone;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * Self-made answers of Bright Sky's GET /radar (synthetic, not real data): the sandbox this was written in could not
- * reach api.brightsky.dev. The form follows data/raw/regen/AUFTRAG.md, checked there against a real answer on
- * 23.12.2026: 81 × 81 cells every five minutes, "precipitation_5" as Base64 of zlib-compressed 2-byte integers (little
- * endian, 0.01 mm per 5 minutes), "source" with the run, "geometry" with the four corners from the north-west.
+ * Self-made answers of Bright Sky's GET /radar (synthetic, not real data), for weather the real answer does not show
+ * (a front from the west, rain that stops, gaps). The form is that of the real answer of 29.12.2026
+ * (tests/Fixtures/sources/real-brightsky-radar.json): 81 × 81 cells every five minutes, "precipitation_5" as Base64 of
+ * zlib-compressed 2-byte integers (little endian, 0.01 mm per 5 minutes), "source" with the run, "geometry" with the
+ * four corners from the north-west as a flat list, "bbox" and "latlon_position".
  *
- * The corners are not invented: they are computed from the projection the DWD publishes for this grid (polar
- * stereographic, WGS84, 1 km cells in the plane), for the 81 × 81 cells around Schwabmünchen. With them the town lies
- * at column 39.8 and row 40.2, as "latlon_position" of the real answer said.
+ * The corners are computed from the projection the DWD publishes for this grid (polar stereographic, WGS84, 1 km cells
+ * in the plane), for the 81 × 81 cells around Schwabmünchen. With them the town lies at column 39.8 and row 40.2,
+ * counted from the outer edge. The real corners lie half a cell further to the north-west (town at 40.3/40.7): this
+ * grid was built before a real answer was there, from a "latlon_position" (39.8/40.2) that counts from the middle of
+ * the first cell. The tests with the real answer use the real corners.
  */
 final class BuiltRadar
 {
@@ -96,7 +99,8 @@ final class BuiltRadar
             'radar' => $radar,
             'geometry' => ['type' => 'Polygon', 'coordinates' => self::CORNERS],
             'bbox' => [892, 564, 972, 644],
-            'latlon_position' => ['x' => 39.8, 'y' => 40.2],
+            // Counted from the middle of the first cell, as Bright Sky does: half a cell less than by the corners
+            'latlon_position' => ['x' => 39.32, 'y' => 39.66],
         ];
     }
 

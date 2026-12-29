@@ -12,6 +12,9 @@ final class BrightSkyGeometry
     /** The place the answer names for the town may differ this much (cells) from the one found from the corners */
     private const float POSITION_TOLERANCE = 0.5;
 
+    /** "latlon_position" counts from the middle of the first cell, the corners from its outer edge */
+    private const float CELL_MIDDLE = 0.5;
+
     /**
      * The four corners as [lon, lat]: north-west, south-west, south-east, north-east. Accepted flat or as a GeoJSON
      * ring (one level deeper, first point repeated at the end).
@@ -66,7 +69,9 @@ final class BrightSkyGeometry
 
     /**
      * The answer names the place itself ("latlon_position"). If the corners lead somewhere else, the grid is not
-     * understood and nothing is drawn from it.
+     * understood and nothing is drawn from it. Bright Sky counts from the middle of the first cell, the corners span
+     * the outer edges: its number is half a cell smaller (real answer of 29.12.2026: 39.816/40.167 against
+     * 40.316/40.665 by the corners).
      *
      * @param array<array-key, mixed>   $data
      * @param array{x: float, y: float} $town
@@ -78,11 +83,13 @@ final class BrightSkyGeometry
         if (null === $x || null === $y) {
             return;
         }
-        if (abs($x - $town['x']) > self::POSITION_TOLERANCE || abs($y - $town['y']) > self::POSITION_TOLERANCE) {
+        $column = $town['x'] - self::CELL_MIDDLE;
+        $row = $town['y'] - self::CELL_MIDDLE;
+        if (abs($x - $column) > self::POSITION_TOLERANCE || abs($y - $row) > self::POSITION_TOLERANCE) {
             throw new SourceException(sprintf(
                 'Bright Sky: the town lies at %.1f/%.1f by the corners, but at %.1f/%.1f by "latlon_position".',
-                $town['x'],
-                $town['y'],
+                $column,
+                $row,
                 $x,
                 $y,
             ));

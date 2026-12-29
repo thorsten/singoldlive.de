@@ -15,7 +15,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The radar of Bright Sky and its traps (data/raw/regen/AUFTRAG.md). All answers are self-made (BuiltRadar).
+ * The radar of Bright Sky and its traps (data/raw/regen/AUFTRAG.md). The answers are self-made (BuiltRadar), except
+ * in the tests that name the real answer of 29.12.2026 (tests/Fixtures/sources/real-brightsky-radar.json).
  */
 final class BrightSkyClientTest extends TestCase
 {
@@ -150,6 +151,56 @@ final class BrightSkyClientTest extends TestCase
         static::assertSame(40.2, round($radar->townY, 1));
     }
 
+    /** The real answer of 29.12.2026, 13:44 UTC, unchanged: light rain west of the town, none in it */
+    public function testReadsTheRealAnswer(): void
+    {
+        $answer = SourceResponses::decoded(SourceResponses::RADAR_REAL);
+        $radar = $this->client()->read($answer);
+
+        static::assertSame('2026-12-29T13:40:00+00:00', $radar->run->format(DATE_ATOM));
+        static::assertSame([81, 81], [$radar->width, $radar->height]);
+        // "geometry.coordinates" is a flat list of four corners, not a GeoJSON ring
+        static::assertSame($answer['geometry']['coordinates'], $radar->corners);
+        static::assertSame(40.32, $radar->townX);
+        static::assertSame(40.66, $radar->townY);
+
+        // Seven measured images from 13:10 to 13:40, then two hours of forecast
+        static::assertCount(31, $radar->frames);
+        static::assertSame('2026-12-29T13:10:00+00:00', $radar->frames[0]->time->format(DATE_ATOM));
+        static::assertSame('2026-12-29T15:40:00+00:00', $radar->frames[30]->time->format(DATE_ATOM));
+        static::assertFalse($radar->frames[6]->forecast);
+        static::assertTrue($radar->frames[7]->forecast);
+        static::assertSame(0.0, $radar->frames[6]->townMmH);
+        static::assertSame(2.76, $radar->frames[4]->maxMmH);
+        // 14:50: the forecast sees 0.01 mm in five minutes over the town
+        static::assertSame(0.12, $radar->frames[20]->townMmH);
+    }
+
+    /** Bright Sky counts "latlon_position" from the middle of the first cell, the corners span the outer edges */
+    public function testThePlaceInTheRealAnswerIsHalfACellLessThanByTheCorners(): void
+    {
+        $answer = SourceResponses::decoded(SourceResponses::RADAR_REAL);
+        $town = RadarGrid::position($answer['geometry']['coordinates'], 81, 81, 10.7625, 48.1785);
+
+        static::assertSame(['x' => 39.816, 'y' => 40.167], $answer['latlon_position']);
+        static::assertEqualsWithDelta(39.816, $town['x'] - 0.5, 0.005);
+        static::assertEqualsWithDelta(40.167, $town['y'] - 0.5, 0.005);
+
+        // 0.4 cells off is still the same place, 0.6 cells is not (without the half cell 0.6 to the east passed)
+        $answer['latlon_position']['x'] = 39.816 + 0.4;
+        static::assertSame(40.32, $this->client()->read($answer)->townX);
+        $answer['latlon_position']['x'] = 39.816 + 0.6;
+        try {
+            $this->client()->read($answer);
+            static::fail('The grid was accepted');
+        } catch (SourceException $exception) {
+            static::assertStringContainsString(
+                'the town lies at 39.8/40.2 by the corners, but at 40.4/40.2',
+                $exception->getMessage(),
+            );
+        }
+    }
+
     /** Trap 4: a cell is about 0.935 km wide, not 1 km, and the grid is slightly turned */
     public function testACellIsNarrowerThanAKilometreAndTheGridIsTurned(): void
     {
@@ -172,14 +223,14 @@ final class BrightSkyClientTest extends TestCase
     public function testRejectsAGridItDoesNotUnderstand(): void
     {
         $answer = BuiltRadar::dry(self::RUN);
-        $answer['latlon_position'] = ['x' => 41.0, 'y' => 40.2];
+        $answer['latlon_position'] = ['x' => 41.0, 'y' => 39.7];
 
         try {
             $this->client()->read($answer);
             static::fail('The grid was accepted');
         } catch (SourceException $exception) {
             static::assertStringContainsString(
-                'the town lies at 39.8/40.2 by the corners, but at 41.0/40.2',
+                'the town lies at 39.3/39.7 by the corners, but at 41.0/39.7',
                 $exception->getMessage(),
             );
         }
