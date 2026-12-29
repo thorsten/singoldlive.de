@@ -129,13 +129,16 @@ final readonly class EventDetector
      */
     private function charging(LiveState $previous, LiveState $current): array
     {
-        if (true !== $current->charging?->allOccupied() || true === $previous->charging?->allOccupied()) {
+        if (
+            true !== $current->charging?->allOccupied($current->now)
+            || true === $previous->charging?->allOccupied($previous->now)
+        ) {
             return [];
         }
 
         return [
             new Event(self::CHARGING_FULL, $current->now, 'charging-full:' . $current->now->format('YmdHi'), [
-                'occupied' => $current->charging->occupied(),
+                'occupied' => $current->charging->totals->occupied,
             ]),
         ];
     }

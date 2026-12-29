@@ -14,6 +14,8 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class ApiTest extends LiveTestCase
 {
+    private const array TOTALS = ['chargePoints', 'available', 'occupied', 'outOfService', 'unknown', 'withoutLive'];
+
     public function testLiveBeforeAnyFetchSaysThereIsNoData(): void
     {
         $this->boot();
@@ -48,7 +50,7 @@ final class ApiTest extends LiveTestCase
             [
                 ['18:26',          'RE nach Kempten, pünktlich'],
                 ['0 kW',           'Solarstrom, geschätzt, 0 % der Leistung'],
-                ['10 von 12 frei', '3 Ladepunkte melden keinen Status'],
+                ['10 von 15 frei', '2 belegt, 1 außer Betrieb, 2 ohne Status'],
                 ['−0,6 °C',        'Nebel, Wind 0 km/h'],
             ],
             array_map(static fn(array $value): array => [$value['value'], $value['detail']], $live['values']),
@@ -66,12 +68,18 @@ final class ApiTest extends LiveTestCase
         static::assertSame('east', $live['trains']['departures'][1]['track']);
 
         static::assertSame(0.0, $live['solar']['glow']);
-        // One site reports nine points, eight free and one out of service; one site reports nothing (two points)
-        static::assertSame(10, $live['charging']['available']);
-        static::assertSame(2, $live['charging']['occupied']);
-        static::assertSame(3, $live['charging']['withoutStatus']);
+        // The real answer has no "totals": counted from the sites. One site reports nine points, eight free and one out
+        // of service; one site reports nothing (two points). The live state is seven minutes old
+        static::assertSame(
+            [15, 10, 2, 1, 0, 2],
+            array_map(static fn(string $key): mixed => $live['charging'][$key], self::TOTALS),
+        );
+        static::assertTrue($live['charging']['live']);
+        static::assertSame('2026-12-22T17:10:02+00:00', $live['charging']['liveUpdatedAt']);
+        static::assertSame('10 von 15 frei', $live['values'][2]['value']);
+        static::assertSame('2 belegt, 1 außer Betrieb, 2 ohne Status', $live['values'][2]['detail']);
         static::assertSame(['free', 'free', 'unknown', 'free'], array_column($live['charging']['sites'], 'state'));
-        // Points per site; they add up to the totals of the block above
+        // Points per site
         static::assertSame([1, 1, 0, 8], array_column($live['charging']['sites'], 'available'));
         static::assertSame([1, 1, 0, 0], array_column($live['charging']['sites'], 'occupied'));
         static::assertSame([0, 0, 2, 1], array_column($live['charging']['sites'], 'withoutStatus'));
@@ -87,6 +95,119 @@ final class ApiTest extends LiveTestCase
 
         $this->browser->request('GET', '/api/live', server: ['HTTP_IF_NONE_MATCH' => $etag]);
         static::assertResponseStatusCodeSame(304);
+    }
+
+    public function testChargingTotalsAreReadNotCounted(): void
+    {
+        // Self-made "totals" (SourceResponses::chargingTotals): 47 points, far from the sums of the four sites
+        $this->boot(new SourceResponses([
+            'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals(),
+        ]));
+        $this->cron('live');
+        $live = $this->json('/api/live');
+
+        static::assertSame(
+            [47, 12, 5, 1, 2, 27],
+            array_map(static fn(string $key): mixed => $live['charging'][$key], self::TOTALS),
+        );
+        static::assertSame('12 von 47 frei', $live['values'][2]['value']);
+        static::assertSame('5 belegt, 1 außer Betrieb, 29 ohne Status', $live['values'][2]['detail']);
+        $metrics = [];
+        foreach ($this->entityManager()->getRepository(LiveMetric::class)->findAll() as $metric) {
+            $metrics[$metric->metric] = $metric->value;
+        }
+        static::assertSame(12.0, $metrics['charging.available']);
+        static::assertSame(5.0, $metrics['charging.occupied']);
+        static::assertSame(30.0, $metrics['charging.without_status']);
+    }
+
+    public function testChargingWithoutATimeOfTheLiveStateShowsOnlyThePoints(): void
+    {
+        $this->boot(new SourceResponses([
+            'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals(fetchedAt: null),
+        ]));
+        $this->cron('live');
+
+        $this->assertChargingWithoutLive($this->json('/api/live'), null);
+    }
+
+    public function testChargingOlderThanThirtyMinutesShowsOnlyThePoints(): void
+    {
+        $this->boot(new SourceResponses([
+            'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals(),
+        ]));
+        $this->cron('live');
+
+        // The live state is from 17:10:02 UTC: at 17:40 it still counts, at 17:41 it is older than 30 minutes. The own
+        // fetch of 17:17 is not stale yet (45 minutes)
+        $this->clock->modify('+23 minutes');
+        static::assertTrue($this->json('/api/live')['charging']['live']);
+        $this->clock->modify('+1 minute');
+        $this->assertChargingWithoutLive($this->json('/api/live'), '2026-12-22T17:10:02+00:00');
+    }
+
+    public function testChargingWithoutAnyLiveStateIsStillAnAnswer(): void
+    {
+        // Self-made: no source reports a state for any of the 27 points
+        $this->boot(new SourceResponses([
+            'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals([
+                'chargePoints' => 27,
+                'available' => 0,
+                'occupied' => 0,
+                'outOfService' => 0,
+                'unknown' => 0,
+                'withoutLive' => 27,
+            ]),
+        ]));
+        $this->cron('live');
+        $live = $this->json('/api/live');
+
+        static::assertTrue($live['charging']['live']);
+        static::assertSame(
+            [27, 0, 0, 0, 0, 27],
+            array_map(static fn(string $key): mixed => $live['charging'][$key], self::TOTALS),
+        );
+        static::assertSame('27 Ladepunkte', $live['values'][2]['value']);
+        static::assertSame('27 ohne Status', $live['values'][2]['detail']);
+        static::assertNotSame(7, $live['headline']['rule'], 'Nothing is known to be taken');
+    }
+
+    public function testBrokenChargingTotalsFailTheFetch(): void
+    {
+        $this->boot(new SourceResponses([
+            'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals([
+                'chargePoints' => 47,
+            ]),
+        ]));
+        $this->cron('live');
+        $live = $this->json('/api/live');
+
+        static::assertTrue($live['charging']['stale']);
+        static::assertNull($live['charging']['chargePoints']);
+        static::assertSame([], $live['charging']['sites']);
+    }
+
+    /**
+     * @param array<array-key, mixed> $live
+     */
+    private function assertChargingWithoutLive(array $live, ?string $liveUpdatedAt): void
+    {
+        static::assertFalse($live['charging']['stale'], 'The own fetch is fresh');
+        static::assertFalse($live['charging']['live']);
+        static::assertSame($liveUpdatedAt, $live['charging']['liveUpdatedAt']);
+        static::assertSame(
+            [47, null, null, null, null, null],
+            array_map(static fn(string $key): mixed => $live['charging'][$key], self::TOTALS),
+        );
+        static::assertSame('47 Ladepunkte', $live['values'][2]['value']);
+        static::assertSame('Status gerade nicht abrufbar', $live['values'][2]['detail']);
+        static::assertFalse($live['values'][2]['stale']);
+        static::assertSame(
+            ['unknown', 'unknown', 'unknown', 'unknown'],
+            array_column($live['charging']['sites'], 'state'),
+        );
+        static::assertSame([null, null, null, null], array_column($live['charging']['sites'], 'available'));
+        static::assertSame([150.0, 50.0, 50.0, 160.0], array_column($live['charging']['sites'], 'powerKw'));
     }
 
     public function testSnowfallMakesTheHeadline(): void
@@ -122,6 +243,8 @@ final class ApiTest extends LiveTestCase
         static::assertNull($live['solar']['glow'], 'Modules neutral');
         static::assertTrue($live['charging']['stale']);
         static::assertNull($live['charging']['available']);
+        static::assertNull($live['charging']['chargePoints']);
+        static::assertFalse($live['charging']['live']);
         static::assertSame(
             ['unknown', 'unknown', 'unknown', 'unknown'],
             array_column($live['charging']['sites'], 'state'),

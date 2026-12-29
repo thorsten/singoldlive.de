@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Live\Model;
 
 use App\Live\Model\ChargingStatus;
+use App\Live\Model\ChargingTotals;
 use App\Live\Model\SolarNow;
 use App\Live\Model\TrainBoard;
 use App\Live\Model\Weather;
@@ -23,11 +24,69 @@ final class ModelsTest extends TestCase
         $solar = States::solar(1234.5, 12.0);
         static::assertEquals($solar, SolarNow::fromPayload($solar->toPayload()));
 
-        $charging = States::charging(1, 2, 3);
+        $charging = new ChargingStatus(
+            States::charging(1, 2, 3)->sites,
+            new ChargingTotals(47, 12, 5, 1, 2, 27),
+            States::at('2026-12-22 12:25'),
+        );
         static::assertEquals($charging, ChargingStatus::fromPayload($charging->toPayload()));
 
         $weather = States::weather(precipitation: 1.0);
         static::assertEquals($weather, Weather::fromPayload($weather->toPayload()));
+    }
+
+    public function testChargingTotalsCountAsLiveForThirtyMinutes(): void
+    {
+        $fetched = States::at('2026-12-22 12:00');
+        $totals = new ChargingTotals(47, 12, 5, 1, 2, 27);
+        $charging = new ChargingStatus([], $totals, $fetched);
+
+        static::assertSame($totals, $charging->live($fetched->modify('+30 minutes')));
+        static::assertNull($charging->live($fetched->modify('+30 minutes +1 second')));
+        static::assertNull(new ChargingStatus([], $totals, null)->live($fetched));
+        static::assertSame(47, $charging->totals->chargePoints, 'The number of points stays without a live state');
+
+        static::assertFalse($charging->allOccupied($fetched), 'Twelve points are free');
+        $full = new ChargingStatus([], new ChargingTotals(8, 0, 5, 1, 2, 0), $fetched);
+        static::assertTrue($full->allOccupied($fetched));
+        static::assertFalse($full->allOccupied($fetched->modify('+31 minutes')));
+        static::assertFalse(new ChargingStatus([], new ChargingTotals(27, 0, 0, 0, 0, 27), $fetched)->allOccupied(
+            $fetched,
+        ));
+    }
+
+    public function testChargingWithoutTotalsCountsItsSites(): void
+    {
+        // Snapshots stored before the totals existed, and answers of Singoldstrom without "totals"
+        $old = ChargingStatus::fromPayload([
+            'sites' => [
+                ['id' => 'a', 'lon' => 10.0, 'lat' => 48.0, 'available' => 8, 'outOfService' => 1],
+                ['id' => 'b', 'lon' => 10.0, 'lat' => 48.0, 'available' => 1, 'occupied' => 1, 'withoutLive' => 1],
+                ['id' => 'c', 'lon' => 10.0, 'lat' => 48.0, 'unknown' => 1, 'withoutLive' => 2],
+            ],
+        ]);
+
+        static::assertEquals(new ChargingTotals(15, 9, 1, 1, 1, 3), $old->totals);
+        static::assertNull($old->liveFetchedAt);
+    }
+
+    public function testChargingTotalsMustBeComplete(): void
+    {
+        try {
+            ChargingStatus::fromPayload([
+                'sites' => [],
+                'totals' => [
+                    'chargePoints' => 47,
+                    'available' => 12,
+                    'occupied' => 5,
+                    'outOfService' => 1,
+                    'unknown' => 2,
+                ],
+            ]);
+            static::fail('A total without "withoutLive" is not accepted');
+        } catch (SourceException $exception) {
+            static::assertStringContainsString('totals.withoutLive', $exception->getMessage());
+        }
     }
 
     public function testGlowStaysBetweenZeroAndOne(): void

@@ -121,10 +121,10 @@ final readonly class HeadlineRules
         );
     }
 
-    /** Rule 7: every charging point that reports a state is taken */
+    /** Rule 7: every charging point that reports a current state is taken */
     public function charging(LiveState $state): ?Headline
     {
-        if (true !== $state->charging?->allOccupied()) {
+        if (true !== $state->charging?->allOccupied($state->now)) {
             return null;
         }
 

@@ -15,7 +15,9 @@ der Tests steht deshalb auf 17:17 Uhr UTC (`LiveTestCase`). `make samples` kürz
 - `real-singoldstrom-now.json`: `GET https://singoldstrom.de/api/now`, unverändert.
 - `real-singoldstrom-charging-stations.json`: `GET https://singoldstrom.de/api/charging-stations`, die ersten vier
   Standorte. Der Standort `1169668` meldet neun Ladepunkte, das Register nennt zwei (`chargePoints`); ein Standort hat
-  `live: null`.
+  `live: null`. Die Antwort hat das Feld `totals` noch nicht, das Singoldstrom seit 29.12.2026 liefert: Sie prüft den
+  Rückfall auf die eigene Zählung. Antworten mit `totals` baut `SourceResponses::chargingTotals()` daraus (selbst
+  gebaut, siehe unten).
 - `real-open-meteo-current.json`: `GET https://api.open-meteo.com/v1/forecast?current=…&timezone=UTC`, unverändert.
 
 Älter ist nur:
@@ -29,9 +31,10 @@ der Tests steht deshalb auf 17:17 Uhr UTC (`LiveTestCase`). `make samples` kürz
 ## Was die echten Antworten nicht enthalten
 
 Am 22.12.2026 um 17:16 Uhr UTC war es neblig und dunkel, kein Zug hatte mehr als eine Minute Verspätung, und kein
-Standort war voll belegt. Tests für Schneefall, einen verspäteten Zug, einen belegten Standort und einen Standort nur
-aus der Live-Quelle ändern deshalb einzelne Felder einer echten Antwort im Test selbst
-(`SourceResponses::altered()`, `snowfall()`, `lateTrain()`). Das Ergebnis ist keine echte Antwort mehr; jeder dieser
+Standort war voll belegt. Tests für Schneefall, einen verspäteten Zug, einen belegten Standort, einen Standort nur
+aus der Live-Quelle und die Summen der Ladepunkte (`totals`, `liveSource.fetchedAt: null`) ändern deshalb einzelne
+Felder einer echten Antwort im Test selbst (`SourceResponses::altered()`, `snowfall()`, `lateTrain()`,
+`chargingTotals()`). Das Ergebnis ist keine echte Antwort mehr; jeder dieser
 Tests nennt, was er geändert hat. Die Form bleibt die der echten Antwort.
 
 Neue Stichprobe: `make samples` (braucht Netzzugang) legt die Antworten in `var/samples` ab. Wer sie hierher kopiert,

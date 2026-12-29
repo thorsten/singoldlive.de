@@ -93,6 +93,7 @@ final readonly class LiveView
             ['key' => 'charging', 'stale' => $chargingStale]
                 + ValueTexts::charging(
                     $chargingStale ? null : $this->read(Sources::CHARGING, ChargingStatus::fromPayload(...)),
+                    $now,
                 ),
             ['key' => 'sky', 'stale' => $weatherStale]
                 + ValueTexts::sky(
@@ -200,23 +201,30 @@ final readonly class LiveView
         $block = $this->block(Sources::CHARGING, $now);
         $charging = $this->read(Sources::CHARGING, ChargingStatus::fromPayload(...));
         $stale = $this->store->isStale(Sources::CHARGING, $now);
+        // The totals of Singoldstrom while its states are at most 30 minutes old, else only the number of points
+        $live = $stale ? null : $charging?->live($now);
 
         return $block
         + [
-            'available' => $stale ? null : $charging?->available(),
-            'occupied' => $stale ? null : $charging?->occupied(),
-            'withoutStatus' => $stale ? null : $charging?->withoutStatus(),
+            'chargePoints' => $stale ? null : $charging?->totals->chargePoints,
+            'live' => null !== $live,
+            'liveUpdatedAt' => $charging?->liveFetchedAt?->format(DateTimeInterface::ATOM),
+            'available' => $live?->available,
+            'occupied' => $live?->occupied,
+            'outOfService' => $live?->outOfService,
+            'unknown' => $live?->unknown,
+            'withoutLive' => $live?->withoutLive,
             'sites' => array_map(
                 static fn(ChargingSite $site): array => [
                     'id' => $site->id,
                     'name' => $site->name,
                     'lon' => $site->lon,
                     'lat' => $site->lat,
-                    'state' => $stale ? ChargingSite::UNKNOWN : $site->state(),
-                    // Points of this site, for the panel of a picked site; unknown on stale data like the totals above
-                    'available' => $stale ? null : $site->available,
-                    'occupied' => $stale ? null : $site->occupied,
-                    'withoutStatus' => $stale ? null : $site->outOfService + $site->unknown,
+                    'state' => null === $live ? ChargingSite::UNKNOWN : $site->state(),
+                    // Points of this site, for the panel of a picked site; unknown without live states like the totals above
+                    'available' => null === $live ? null : $site->available,
+                    'occupied' => null === $live ? null : $site->occupied,
+                    'withoutStatus' => null === $live ? null : $site->withoutStatus(),
                     // From the register, not live: stays on stale data
                     'powerKw' => $site->powerKw,
                     'connectors' => $site->connectors,

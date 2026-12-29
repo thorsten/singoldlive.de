@@ -87,6 +87,35 @@ final class SourceResponses
     }
 
     /**
+     * The real charging sites with the field "totals" that Singoldstrom sends since 29.12.2026 and that the real answer
+     * of 22.12.2026 does not have yet. Self-made: by default the numbers are the example from the description of the
+     * field (47 points), not the sums of the four sites, so a test sees that nothing is counted here.
+     *
+     * @param array<string, int> $totals
+     */
+    public static function chargingTotals(
+        array $totals = [
+            'chargePoints' => 47,
+            'available' => 12,
+            'occupied' => 5,
+            'outOfService' => 1,
+            'unknown' => 2,
+            'withoutLive' => 27,
+        ],
+        ?string $fetchedAt = '2026-12-22T18:10:02+01:00',
+    ): MockResponse {
+        return self::altered('real-singoldstrom-charging-stations.json', static function (array $data) use (
+            $totals,
+            $fetchedAt,
+        ): array {
+            $data['totals'] = $totals;
+            $data['liveSource']['fetchedAt'] = $fetchedAt;
+
+            return $data;
+        });
+    }
+
+    /**
      * The radar does not answer: everything follows Open-Meteo again, as before the radar.
      *
      * @param array<string, MockResponse> $others

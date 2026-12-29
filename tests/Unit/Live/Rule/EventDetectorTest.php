@@ -97,13 +97,17 @@ final class EventDetectorTest extends TestCase
     {
         $detector = $this->detector();
         $now = States::at('2026-12-22 10:00');
-        $full = new LiveState($now, charging: States::charging(0, 3));
+        $full = new LiveState($now, charging: States::charging(0, 3, liveAt: $now));
 
-        $events = $detector->detect(new LiveState($now, charging: States::charging(1, 2)), $full);
+        $events = $detector->detect(new LiveState($now, charging: States::charging(1, 2, liveAt: $now)), $full);
         static::assertSame(['charging-full:202612220900'], self::keys($events, EventDetector::SUNRISE));
         static::assertSame('Alle gemeldeten Ladepunkte sind belegt.', EventText::text($events[0]));
 
         static::assertSame([], self::keys($detector->detect($full, $full), EventDetector::SUNRISE));
+
+        // Without a live state of at most 30 minutes nothing is known, so nothing happened
+        $old = new LiveState($now, charging: States::charging(0, 3, liveAt: $now->modify('-31 minutes')));
+        static::assertSame([], self::keys($detector->detect(new LiveState($now), $old), EventDetector::SUNRISE));
     }
 
     public function testSnowStartsAndEnds(): void

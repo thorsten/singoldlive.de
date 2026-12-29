@@ -171,9 +171,9 @@ class LiveCollector
     private function storeCharging(ChargingStatus $charging, DateTimeImmutable $fetchedAt): void
     {
         $this->snapshots->store(Sources::CHARGING, $fetchedAt, null, $charging->toPayload());
-        $this->metrics->add('charging.available', $fetchedAt, $charging->available());
-        $this->metrics->add('charging.occupied', $fetchedAt, $charging->occupied());
-        $this->metrics->add('charging.without_status', $fetchedAt, $charging->withoutStatus());
+        $this->metrics->add('charging.available', $fetchedAt, $charging->totals->available);
+        $this->metrics->add('charging.occupied', $fetchedAt, $charging->totals->occupied);
+        $this->metrics->add('charging.without_status', $fetchedAt, $charging->totals->withoutStatus());
     }
 
     private function storeWeather(Weather $weather, DateTimeImmutable $fetchedAt): void

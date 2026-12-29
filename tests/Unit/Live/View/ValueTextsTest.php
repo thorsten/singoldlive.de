@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Live\View;
 
-use App\Live\Model\ChargingSite;
 use App\Live\Model\ChargingStatus;
+use App\Live\Model\ChargingTotals;
 use App\Live\Model\SolarNow;
 use App\Live\Model\Weather;
 use App\Live\View\ValueTexts;
 use App\Tests\Support\States;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
 final class ValueTextsTest extends TestCase
@@ -60,25 +61,48 @@ final class ValueTextsTest extends TestCase
 
     public function testCharging(): void
     {
+        $now = States::at('2026-12-22 12:00');
+        $status = static fn(ChargingTotals $totals, ?DateTimeImmutable $liveAt): ChargingStatus => new ChargingStatus(
+            [],
+            $totals,
+            $liveAt,
+        );
+
         static::assertSame(
-            ['label' => 'Ladesäulen', 'value' => '1 von 3 frei', 'detail' => '4 Ladepunkte melden keinen Status'],
-            ValueTexts::charging(States::charging(1, 2, 4)),
+            [
+                'label' => 'Ladesäulen',
+                'value' => '12 von 47 frei',
+                'detail' => '5 belegt, 1 außer Betrieb, 29 ohne Status',
+            ],
+            ValueTexts::charging($status(new ChargingTotals(47, 12, 5, 1, 2, 27), $now), $now),
         );
         static::assertSame(
-            'ein Ladepunkt meldet keinen Status',
-            ValueTexts::charging(States::charging(0, 2, 1))['detail'],
+            '2 belegt, 1 ohne Status',
+            ValueTexts::charging($status(new ChargingTotals(3, 0, 2, 0, 1, 0), $now), $now)['detail'],
         );
         static::assertSame(
-            'alle Ladepunkte melden ihren Status',
-            ValueTexts::charging(States::charging(2, 0))['detail'],
+            'alle Ladepunkte frei',
+            ValueTexts::charging($status(new ChargingTotals(2, 2, 0, 0, 0, 0), $now), $now)['detail'],
         );
+        // No source reports a state for any point: a fresh answer, but '0 von 27 frei' would claim too much
         static::assertSame(
-            'kein Status',
-            ValueTexts::charging(new ChargingStatus([
-                new ChargingSite('x', null, 10.0, 48.0, 0, 0, 1, 0),
-            ]))['value'],
+            ['label' => 'Ladesäulen', 'value' => '27 Ladepunkte', 'detail' => '27 ohne Status'],
+            ValueTexts::charging($status(new ChargingTotals(27, 0, 0, 0, 0, 27), $now), $now),
         );
-        static::assertSame(ValueTexts::NO_DATA, ValueTexts::charging(null)['value']);
+        // The live state is older than 30 minutes or has no time: only the number of points
+        $unavailable = [
+            'label' => 'Ladesäulen',
+            'value' => '47 Ladepunkte',
+            'detail' => 'Status gerade nicht abrufbar',
+        ];
+        $totals = new ChargingTotals(47, 12, 5, 1, 2, 27);
+        static::assertSame($unavailable, ValueTexts::charging($status($totals, $now->modify('-31 minutes')), $now));
+        static::assertSame($unavailable, ValueTexts::charging($status($totals, null), $now));
+        static::assertSame(
+            '1 Ladepunkt',
+            ValueTexts::charging($status(new ChargingTotals(1, 1, 0, 0, 0, 0), null), $now)['value'],
+        );
+        static::assertSame(ValueTexts::NO_DATA, ValueTexts::charging(null, $now)['value']);
     }
 
     public function testSky(): void

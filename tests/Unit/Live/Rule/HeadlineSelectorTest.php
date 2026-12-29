@@ -37,7 +37,7 @@ final class HeadlineSelectorTest extends TestCase
                 States::departure('2026-12-22 07:00', canceled: true),
             ),
             States::solar(5000.0, 1.2),
-            States::charging(0, 3),
+            States::charging(0, 3, liveAt: States::at('2026-12-22 06:45')),
             States::weather(snowfall: 0.5),
         );
 
@@ -129,12 +129,22 @@ final class HeadlineSelectorTest extends TestCase
 
         static::assertSame(
             'Alle gemeldeten Ladepunkte sind belegt.',
-            $this->selector()->select(new LiveState($now, charging: States::charging(0, 2, 4)))->text,
+            $this->selector()->select(new LiveState($now, charging: States::charging(0, 2, 4, $now)))->text,
         );
         // Nothing reports a state: no claim about occupation
         static::assertSame(
             HeadlineSelector::TIME_OF_DAY,
-            $this->selector()->select(new LiveState($now, charging: States::charging(0, 0, 4)))->rule,
+            $this->selector()->select(new LiveState($now, charging: States::charging(0, 0, 4, $now)))->rule,
+        );
+        // The live state is older than 30 minutes, or the source names no time for it: no claim either
+        $old = States::charging(0, 2, 4, $now->modify('-31 minutes'));
+        static::assertSame(
+            HeadlineSelector::TIME_OF_DAY,
+            $this->selector()->select(new LiveState($now, charging: $old))->rule,
+        );
+        static::assertSame(
+            HeadlineSelector::TIME_OF_DAY,
+            $this->selector()->select(new LiveState($now, charging: States::charging(0, 2, 4)))->rule,
         );
     }
 

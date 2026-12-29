@@ -83,6 +83,16 @@ final class Json
         return self::float(self::at($data, ...explode('.', $field))) ?? self::missing($field);
     }
 
+    /** $prefix only names the place in the message, for fields of a block that was read on its own */
+    public static function requireInt(mixed $data, string $field, string $prefix = ''): int
+    {
+        return (
+            self::int(self::at($data, ...explode('.', $field))) ?? self::missing(
+                '' === $prefix ? $field : $prefix . '.' . $field,
+            )
+        );
+    }
+
     public static function requireTime(mixed $data, string $field): DateTimeImmutable
     {
         return self::time(self::at($data, ...explode('.', $field))) ?? self::missing($field);

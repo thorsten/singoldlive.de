@@ -60,8 +60,13 @@ final class States
         return new SolarNow(self::at($at), $pvKw, null, null, 21_480.0, $selfSufficiency);
     }
 
-    public static function charging(int $available, int $occupied, int $unknown = 0): ChargingStatus
-    {
+    /** One site; its live state was fetched at $liveAt (null: the source names no time, so nothing counts as live) */
+    public static function charging(
+        int $available,
+        int $occupied,
+        int $unknown = 0,
+        ?DateTimeImmutable $liveAt = null,
+    ): ChargingStatus {
         return new ChargingStatus([new ChargingSite(
             'ls-1',
             'Bahnhof',
@@ -71,7 +76,7 @@ final class States
             $occupied,
             0,
             $unknown,
-        )]);
+        )], liveFetchedAt: $liveAt);
     }
 
     public static function weather(

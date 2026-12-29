@@ -84,25 +84,38 @@ final class ValueTexts
     }
 
     /**
-     * Ladesäulen: free points among those that report a state, and how many report nothing (docs/PLAN.md 5.4).
+     * Ladesäulen: free points among all points, as Singoldstrom counts them, then what the others are: taken, out of
+     * service, or without a state (not current or none at all; the view "Ladesäulen" tells these two apart). Is the
+     * live state of Singoldstrom older than 30 minutes, only the number of points is left (docs/PLAN.md 5.4).
      *
      * @return array{label: string, value: string, detail: string}
      */
-    public static function charging(?ChargingStatus $charging): array
+    public static function charging(?ChargingStatus $charging, DateTimeImmutable $now): array
     {
         if (null === $charging) {
             return ['label' => 'Ladesäulen', 'value' => self::NO_DATA, 'detail' => 'alle Säulen grau'];
         }
-        $known = $charging->available() + $charging->occupied();
-        $value = 0 === $known ? 'kein Status' : sprintf('%d von %d frei', $charging->available(), $known);
-        $silent = $charging->withoutStatus();
-        $detail = match ($silent) {
-            0 => 'alle Ladepunkte melden ihren Status',
-            1 => 'ein Ladepunkt meldet keinen Status',
-            default => sprintf('%d Ladepunkte melden keinen Status', $silent),
-        };
+        $points = $charging->totals->chargePoints;
+        $all = 1 === $points ? '1 Ladepunkt' : sprintf('%d Ladepunkte', $points);
+        $live = $charging->live($now);
+        if (null === $live) {
+            return ['label' => 'Ladesäulen', 'value' => $all, 'detail' => 'Status gerade nicht abrufbar'];
+        }
+        $silent = $live->unknown + $live->withoutLive;
+        $parts = array_filter([
+            0 === $live->occupied ? null : sprintf('%d belegt', $live->occupied),
+            0 === $live->outOfService ? null : sprintf('%d außer Betrieb', $live->outOfService),
+            0 === $silent ? null : sprintf('%d ohne Status', $silent),
+        ]);
 
-        return ['label' => 'Ladesäulen', 'value' => $value, 'detail' => $detail];
+        return [
+            'label' => 'Ladesäulen',
+            // Without a single point that says free or taken, "0 von 27 frei" would claim more than is known
+            'value' => 0 === ($live->available + $live->occupied)
+                ? $all
+                : sprintf('%d von %d frei', $live->available, $points),
+            'detail' => [] === $parts ? 'alle Ladepunkte frei' : implode(', ', $parts),
+        ];
     }
 
     /**

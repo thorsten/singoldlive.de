@@ -27,8 +27,12 @@ class SingoldstromClient
 
     /**
      * GeoJSON with one feature per site (Singoldstrom ChargingProvider): properties.live holds the points per state, or
-     * is null when the site reports nothing; then all its chargePoints count as unknown. Named by street, without the
+     * is null when the site reports nothing; then all its chargePoints have no live state. Named by street, without the
      * operator. Sites without a usable position are skipped, because they could not be drawn anyway.
+     *
+     * The totals over all sites are read from "totals", which Singoldstrom counts once on its server (since
+     * 29.12.2026). An answer without that field is counted from the sites as before (docs/DECISIONS.md); a "totals"
+     * with a missing number fails the fetch. liveSource.fetchedAt says how old the states are.
      */
     public function chargingStations(): ChargingStatus
     {
@@ -43,24 +47,33 @@ class SingoldstromClient
             }
             $properties = Json::at($feature, 'properties');
             $live = Json::at($properties, 'live');
+            $states = [
+                'available' => Json::int(Json::at($live, 'available')) ?? 0,
+                'occupied' => Json::int(Json::at($live, 'occupied')) ?? 0,
+                'outOfService' => Json::int(Json::at($live, 'outOfService')) ?? 0,
+                'unknown' => Json::int(Json::at($live, 'unknown')) ?? 0,
+            ];
+            // Per site the larger number of register and live source counts; a site is at least one point
+            $reported = array_sum($states);
+            $points = max(1, $reported, Json::int(Json::at($properties, 'chargePoints')) ?? 0);
             $sites[] = [
                 'id' => Json::string(Json::at($feature, 'id')) ?? sprintf('%.5f,%.5f', $lat, $lon),
                 'name' => Json::string(Json::at($properties, 'street')),
                 'lon' => $lon,
                 'lat' => $lat,
-                'available' => Json::int(Json::at($live, 'available')) ?? 0,
-                'occupied' => Json::int(Json::at($live, 'occupied')) ?? 0,
-                'outOfService' => Json::int(Json::at($live, 'outOfService')) ?? 0,
-                'unknown' => is_array($live)
-                    ? Json::int(Json::at($live, 'unknown')) ?? 0
-                    : max(1, Json::int(Json::at($properties, 'chargePoints')) ?? 1),
+                ...$states,
+                'withoutLive' => $points - $reported,
                 'powerKw' => Json::float(Json::at($properties, 'powerKw')),
                 'connectors' => ChargingSite::connectors(Json::at($properties, 'connectors')),
             ];
         }
         usort($sites, static fn(array $a, array $b): int => strcmp($a['id'], $b['id']));
 
-        return ChargingStatus::fromPayload(['sites' => $sites]);
+        return ChargingStatus::fromPayload([
+            'sites' => $sites,
+            'totals' => Json::at($data, 'totals'),
+            'liveFetchedAt' => Json::at($data, 'liveSource', 'fetchedAt'),
+        ]);
     }
 
     /**

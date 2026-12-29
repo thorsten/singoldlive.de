@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Live\Source;
 
 use App\Live\Model\ChargingSite;
+use App\Live\Model\ChargingTotals;
 use App\Live\Source\JsonFetcher;
 use App\Live\Source\OpenMeteoClient;
 use App\Live\Source\SingoldstromClient;
@@ -75,11 +76,11 @@ final class ClientsTest extends TestCase
             ['1021611', '1089411', '1159362', '1169668'],
             array_map(static fn(ChargingSite $site): string => $site->id, $charging->sites),
         );
-        static::assertSame(10, $charging->available());
-        static::assertSame(2, $charging->occupied());
-        // 1169668 reports nine points (the register knows two), one of them out of service; 1159362 reports nothing
-        // (live: null), so both its points count
-        static::assertSame(3, $charging->withoutStatus());
+        // The real answer of 22.12.2026 has no "totals" yet: the points are counted from the sites. 1169668 reports
+        // nine points (the register knows two), one of them out of service; 1159362 reports nothing (live: null), so
+        // both its points have no live state
+        static::assertEquals(new ChargingTotals(15, 10, 2, 1, 0, 2), $charging->totals);
+        static::assertSame('2026-12-22T17:10:02+00:00', $charging->liveFetchedAt?->format(DATE_ATOM));
         static::assertSame('Augsburger Str. 82', $charging->sites[0]->name);
         static::assertSame(
             [ChargingSite::FREE, ChargingSite::FREE, ChargingSite::UNKNOWN, ChargingSite::FREE],
@@ -141,9 +142,51 @@ final class ClientsTest extends TestCase
             array_map(static fn(ChargingSite $site): string => $site->state(), $charging->sites),
         );
         static::assertSame('live-L1', $charging->sites[3]->id);
-        static::assertSame(8, $charging->available());
-        static::assertSame(2, $charging->occupied());
-        static::assertSame(5, $charging->withoutStatus());
+        static::assertEquals(new ChargingTotals(15, 8, 2, 2, 1, 2), $charging->totals);
+    }
+
+    public function testChargingTotalsComeFromTheAnswer(): void
+    {
+        // Not in the real answer of 22.12.2026: the field "totals" that Singoldstrom sends since 29.12.2026. The
+        // numbers are the example of the description of the field, on purpose not the sums of the four sites
+        $responses = new SourceResponses([
+            'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals(),
+        ]);
+        $charging = new SingoldstromClient($this->fetcher($responses), 'https://singoldstrom.test')->chargingStations();
+
+        static::assertEquals(new ChargingTotals(47, 12, 5, 1, 2, 27), $charging->totals);
+        static::assertCount(4, $charging->sites);
+    }
+
+    public function testChargingWithoutATimeOfTheLiveState(): void
+    {
+        // Not in the real answer: liveSource.fetchedAt is null
+        $responses = new SourceResponses([
+            'https://singoldstrom.test/api/charging-stations' => SourceResponses::chargingTotals(fetchedAt: null),
+        ]);
+        $charging = new SingoldstromClient($this->fetcher($responses), 'https://singoldstrom.test')->chargingStations();
+
+        static::assertNull($charging->liveFetchedAt);
+        static::assertSame(47, $charging->totals->chargePoints);
+    }
+
+    public function testRegisterPointsBeyondTheLiveOnesHaveNoLiveState(): void
+    {
+        // Not in the real answer: the register knows four points at 1021611, the live source reports two of them
+        $responses = new SourceResponses([
+            'https://singoldstrom.test/api/charging-stations' => SourceResponses::altered('real-singoldstrom-charging-stations.json', static function (
+                array $data,
+            ): array {
+                $data['features'][1]['properties']['chargePoints'] = 4;
+
+                return $data;
+            }),
+        ]);
+        $charging = new SingoldstromClient($this->fetcher($responses), 'https://singoldstrom.test')->chargingStations();
+
+        static::assertSame('1021611', $charging->sites[0]->id);
+        static::assertSame(2, $charging->sites[0]->withoutLive);
+        static::assertEquals(new ChargingTotals(17, 10, 2, 1, 0, 4), $charging->totals);
     }
 
     public function testPlantsMustBeAListOrCollection(): void
