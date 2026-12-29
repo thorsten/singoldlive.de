@@ -9,7 +9,6 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 
 | Punkt                                                                                                   | Phase |
 |---------------------------------------------------------------------------------------------------------|-------|
-| Ladesäulen: fünf Einträge mit nur drei Nachkommastellen, vier davon könnten andere Einträge doppeln (Liste im Abschnitt „Schilder und Überblick“). Die Seite führt nichts zusammen und rät nicht. In Singoldstrom klären | 8c    |
 | Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke in `fetch_log` (seit 22.12.2026) nachsehen. Die Stichprobe von zehn Zügen gegen `singoldtakt.de` ist bestätigt (28.12.2026) | 4     |
 | PWA auf echten Telefonen: installieren (iOS, Android), Flugmodus, App öffnen; Stadt und „Keine neuen Daten“ müssen erscheinen | 8     |
 | Fixtures des Frontends (`frontend/e2e/fixtures`) aus den echten Quell-Fixtures neu erzeugen? Sie zeigen noch den selbst gebauten Schneefall (siehe unten) | 4     |
@@ -1591,7 +1590,7 @@ Wer etwas Falsches sieht, meldet es ohne Konto; die Meldung kommt als E-Mail bei
   (`clusterSigns`), im Überblick mit dem Platz eines Schilds statt eines Kreises: Was einzeln bleibt, berührt sich
   nicht.
 - **Ungefähre Lage und mögliche Doppelte.** Hat ein Eintrag in Länge und Breite höchstens drei Nachkommastellen, steht
-  „Lage ungefähr“ in Liste und Karte. Zusammengeführt wird nichts (siehe „Offen für Thorsten“).
+  „Lage ungefähr“ in Liste und Karte. Zusammengeführt wird nichts (siehe „Mögliche Doppelte“ unten).
 - **Dächer.** Nur `roofPlants()` aus `/api/plants`, also nie private. Am Schild steht die installierte Leistung, kein
   Name. `/api/plants` lädt wie bisher mit der Stadt (Module) oder mit dem ersten Öffnen der Ansicht, eine Antwort für
   beide (`api/plants.ts`).
@@ -1624,7 +1623,26 @@ Wer etwas Falsches sieht, meldet es ohne Konto; die Meldung kommt als E-Mail bei
     1 ohne Status). Die Leistung weicht ab, unsicher.
   - `live-392407` „Landsberger Straße“, 48.174 / 10.767, 22 kW, 4 frei: kein Eintrag näher als 895 m, wohl eigenständig.
 
-  Das ist eine Vermutung aus Name, Lage und Leistung. Trifft sie zu, zählt die Summe bis zu 8 freie Ladepunkte zu viel.
+  Das war eine Vermutung aus Name, Lage und Leistung.
+
+  **Geklärt in Singoldstrom am 29.12.2026** (Bericht des Betreibers aus den Rohdaten der Quellen). Keine Dopplung ist
+  belegt, zusammengeführt wird weiterhin nichts, Antwortform und Kennungen von `/api/live` bleiben unverändert:
+  - `live-323310` und `live-343051`: eigenständig. Zwei Standorte, 17 m auseinander, mit verschiedener `original_id`
+    und sechs verschiedenen EVSE-IDs.
+  - `live-318621` und `1036124`: eigenständig. Betreiber und Hausnummer weichen ab, 73 m auseinander. Ganz
+    ausschließen lässt sich die Dopplung nicht, weil das Register für `1036124` nur einen Platzhalter statt einer
+    echten EVSE-ID führt.
+  - `live-329552` und `1074997`: nicht entscheidbar. Gleiche Adresse, 153 m auseinander; Betreiber, Leistung und
+    Steckerart weichen ab, das Register führt nur einen Platzhalter. Ein verbindendes Merkmal fehlt. Singoldstrom
+    ordnet gleiche Adressen bis 150 m zu und hebt die Grenze dafür nicht an: Das wäre eine Zuordnung nach Nähe bei
+    abweichendem Betreiber.
+  - `live-392407`: eigenständig. Vier eigene EVSE-IDs, der nächste Standort des Registers liegt 906 m entfernt.
+
+  Quer geprüft: Keine EVSE-ID kommt in den Live-Quellen zweimal vor (31 Ladepunkte, 31 IDs). Live-Quellen und Register
+  teilen zwei EVSE-IDs; die sind über die Koordinaten schon zugeordnet. Die Abstände hier stammen aus den Rohdaten und
+  weichen deshalb von den oben aus der Antwort gemessenen ab. Offen bleiben damit höchstens zwei Ladepunkte, die
+  doppelt gezählt sein könnten (je einer in den Fällen `live-318621` und `live-329552`); die Daten geben dazu nichts
+  her. „Lage ungefähr“ bleibt an den fünf Einträgen stehen.
 - **Schilder-Tests allein.** `e2e/signs.spec.ts` läuft als eigenes Playwright-Projekt `signs`, erst nach `desktop` und
   `mobile` und nacheinander. Ohne Grafikkarte zeichnen diese Tests minutenlang unter Volllast (bis 1920 × 1080, die
   ganze Stadt aus der Ferne); parallel ließen sie im Container die Wartezeiten der Nachbarn ablaufen (`pwa`, `radar`,

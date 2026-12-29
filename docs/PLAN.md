@@ -555,7 +555,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Feste Blicke `PLACES.charging` und `PLACES.roofs` entfernt; „Bahnhof“ und „Himmel“ unverändert
 - [x] Playwright: keine Überdeckung in sechs Zuständen und vier Fenstergrößen, kein Flackern beim Drehen, Tastatur, axe
 - [x] `/methodik`, Design, Plan und Entscheidungen
-- [ ] Mögliche doppelte Einträge bei den Ladesäulen in Singoldstrom klären (siehe „Offen für Thorsten“)
+- [x] Mögliche doppelte Einträge bei den Ladesäulen in Singoldstrom geklärt (29.12.2026): keine Dopplung belegt, ein
+      Fall nicht entscheidbar, nichts wird zusammengeführt (`docs/DECISIONS.md`, „Schilder und Überblick“)
 
 ### Phase 9: Später
 - [x] Kioskmodus unter `/kiosk` für Bildschirme: langsamer Rundflug, keine Bedienung (28.12.2026): Schleife von 280 s
