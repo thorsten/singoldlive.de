@@ -1,0 +1,190 @@
+{
+    "radar": [
+        {
+            "timestamp": "2026-12-29T13:10:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:10:00+00:00",
+            "precipitation_5": "eF7tlI0KhDAMg5f3f+kjV+Z+OtGDc62QlGHNCvkoaJEkSZIkSZIkSbopfKskFvmschKSrFZCPPGIRzyv4Wn/ERxdSSMSXVcc6xVZ3WedKkGydH8iWM4CZzZ7W44mcciH5IxvYeMekXqXpBtrH2tNvRdnsxG7tNyI5N8DjTSa1Rg8hbl2pqvNPQlqWW7flwRCMh6/D6QnnIDVq1d/q+eXDfd1Y+GNE8+1PpkOnBv31lhwcPHJmoWlO4w82jF9rJbVu9hMiSP5PNXu+3My+IjXUu05JtAZq7vc9qz5c5q56zMMBnUrLrgdx71hSWdOENKUSZJW/c3+Bmm28l6K/DskYXZGwQlOcIITnOAEJzjBCU5w/4T7AK9fARE="
+        },
+        {
+            "timestamp": "2026-12-29T13:15:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:15:00+00:00",
+            "precipitation_5": "eF7tls1ywjAMBlcXTn3/5+0oGuGfhg6HNhKZb2VsOR5GSww4CCGEEEL8KQ++eAAAAAAAAACg5w89f1Q/f9gRtMXtInr65R2MvqXgYZbRUO/wCTtrew9lJStZ9bayJdY5TVidRr6Pla6rSeZlOi+rhpfpzNCZoTPjjTPDfynmSQPcJGO47HMKsMXB8xFXu5wXC5uThRZzd4vg+Z2zJaOQYRGjm3Vxm03CS01N7Q5t/YeJ3F89cJPfY/8EV0pn5df9ZSpvVDlzXN+zr09L/zyuded8VB3XYqQR7vMzauzCYi7s8z2eiwV9moy6MT97UcLwiNo5y55SwsGmXfY8I69VdmFik6HGu4y+q6adveHOCiGEEEII8Zl8A+ogATk="
+        },
+        {
+            "timestamp": "2026-12-29T13:20:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:20:00+00:00",
+            "precipitation_5": "eF7tlNGywjAIROGlT/7/9zq4IrSx2j4YcLrLJIRk73BunEYoiqKmSJ8hFEVdRIsscpPFlhTVVJpCGsrZMHejA4yRRUhTdefreGcEItA8IHyfasuHUEVdn8CjTV9i48oBRq+liUAz3iB2x32WLFmyPFuOr4nVutmrXBsLwhFsramuyNbfI5qjriVDa3Bo8S196218+je0H/8VnvDkwif+BUtbgQ+jJ2Hc4pgl3bG9mBWK/vt5OtTQbY9Mh99dX771/owl+sYYG/pJzBvDz9beL8/rTrHvOR1Oyuibh3eNHc9SJvTHCAKr1iFFygzb70PSmyNlcgLMkpje8c7dCBLkia0P9jGqHEf+hgYaaKCBBhpooIEGGmiggQYazhnudjIBMA=="
+        },
+        {
+            "timestamp": "2026-12-29T13:25:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:25:00+00:00",
+            "precipitation_5": "eF7t1tEKwjAMheHEW299/2eVELJMbMEblyP+J6x1sdCP6cZMNG5RhBBCCCHk9xPvdS77bheyLiVjm3LOQ4a3UITPxY3YsP2rLe5N5bszdFlJjE9ZJpKwdCmIAAAAAGACkM9BE03YXNIXKj+un8sByxWjXvywKeoKpC80QkTiR8VZn5tAyuKST0M7Xa3XufsmkLK8jqVa9Wwk7ej5esV+uzL1uFqY393sbo+37zTOwld1LSf39M3dHP1zrdZ8u9G7n+fesno2mjTUMefYbZuuPpaLRjsl881/cbLnhyzHMch211BVrVfMtlKm98vCgQMHDhw4cODAgQMHDpzPOE92/QD+"
+        },
+        {
+            "timestamp": "2026-12-29T13:30:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:30:00+00:00",
+            "precipitation_5": "eF7t1lEKwjAQhOHd5x7A+99UxiG0lopQjUzlnyVtHjT5XI20otPVuThYsGDBggULFixYb1l6nvMTne6uCotM+8rxra7RzQ6RYcCA4cjgc1qhka2DfddxqYtNJ7/QSULI6+hfpjUJjGQdrku0qWcd27fxm/M11QgKVBpK5yX3VCf7LPMYTl8zmimJyxjNRlVYrNqPHOGzy/MQ2sMgz7bqslnqVkst18T/gDy+49n7nFvctu04scjE168u32ft88micrlOLzHxXXKtNWuXf1zUPcv+WBK6gpG4cOHChQsXLly4cOHChevAdQdGrgDY"
+        },
+        {
+            "timestamp": "2026-12-29T13:35:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:35:00+00:00",
+            "precipitation_5": "eF7tlcEOgyAQRHcuXvz//zXTDeipvTR2Ku9N3BAw8YEQCmBJ9EoBAADALfjedc6W21kMs2THoOXC4/EefQ4qGEUb2k3BfnjhhRdeeP2Ll28Txd0oNlKc1dXGdp3ZRaVSQ6pPph52Oj0fBc/Jbk7N9a9INO1cO1mWNjoTJHbxGHajjv6k0maK+7/YrGCjmQql7fr5hd9WW+0fvmq3zru3GGDgewPebWLHseNu23EAAAAAALAKBzNtAIQ="
+        },
+        {
+            "timestamp": "2026-12-29T13:40:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t1rEKAyEQRdGZxmb//3+XwSqFTULgZXOuLFge1EUrtK4ZqXW0LnLJQkWzj20vH7GXkqTfa+7gdg+7h//8Hp5/oGcS2uia8COhJEnv1i+j4kq27ZVK95X0hfap75lKx/YpST8n27i/aCgZGRnZw2Srrlq1Zirp2LxQ0l9TcHBwcHBwcHBwcHBwcGfcDYwFAFg="
+        },
+        {
+            "timestamp": "2026-12-29T13:45:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t17EJwEAQA8FT/02biwzG6YMeRmpg0p3qZdKLm9WlWkhGRkZGRkZGRkZG1i/bqoiyUBbKQlkoC2WhLJTFT1nk86nbq+tyoaCgoKCgoKCgoKCgoKCcpKhhNayG1bAaVsNqWA2rYTWshtWwGr61hh+q3wAc"
+        },
+        {
+            "timestamp": "2026-12-29T13:50:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t1kEKwCAMRcHk/pcWN5Z2VxCMOuMFPpjFCwAAAArI8QIA4CU/L8p51tXaZcpOU/oNcbr6f+wOb7hDAICZekGmilSRKlJFqkgVqSJVpIpUkb8qElirASBrABw="
+        },
+        {
+            "timestamp": "2026-12-29T13:55:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t1ssJwDAMREGr/6aDcEw+FazxjCDnh8lhBwAAAFHqvgEA8FG/G3GeuqwuKTukrH+nv5m6rGLr9qjq95uXGttt6yIDg99Oly5dunTp0qXr7K65Ia01a81as9asNWvNWrPWrLXMtQbwdgGmQAAs"
+        },
+        {
+            "timestamp": "2026-12-29T14:00:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t1kEKgDAQBMHN/z8ti0o2vmDAqiDk2JCDUwAAAERazykAgMP6nIqz67K6/pyS/yJ33/llPdcs61uerlqRZW9R152nwsy295bUt/8AQUk6dOjQoUOHDh06Roe9Zq/Za/aavWav2Wv2mr2WvdcAqi5SHwBH"
+        },
+        {
+            "timestamp": "2026-12-29T14:05:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t1lEKgCAQhsHd+186wkgjD/CD84kGvTjoiyVJkiRJiq6fUZIkSZ/6NyqsqUtSnQ3JvZHh2s+MC9vJOsC17r8K359R6/St33TfLc2qA88u6Hg4ODg4ODg4OAIc47WW9o6EgYGBgYGBgYGBgYGBqboA6RYAVw=="
+        },
+        {
+            "timestamp": "2026-12-29T14:10:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t1ksOgzAQREFz/0uz4DMDPgCNXGXFSNnkRcmiBwAAAL+w3WcAADTbdEaYXpfUtW7I9Xvkff2j6/mq/3hC7NXyvj8Pe3x6b6t3kx7V158xeXfRfIcEng1VNwAAiGSv2Wv2mr1mr9lr9pq9Zq9l7zVgRTtCpwBa"
+        },
+        {
+            "timestamp": "2026-12-29T14:15:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t1s0KwyAAhEF9/5fOIYqan3M2OCNF2ks/SClbAAAA+JnaTgEAWNTLKXFGXVbXrim5T+PsenslPKznsvp51/rtc+P0cdA9+uY7pe7+rzrehwS2hl6V9gsUI0aMGDFixIgR02PsNXvNXrPX7DV7zV6z1+y17L0G7OQA+sIAWA=="
+        },
+        {
+            "timestamp": "2026-12-29T14:20:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t1s0KwyAAhEF9/5fOIYqan3M2OCNF2ks/SClbAAAA+KnaTgEAWNTLKXFGXVbXrim5T+PsenslPKznsvp51/rtc+P0cdA9+uY7pe7+rzrehwS2hl6V9gsUI0aMGDFixIgR02PsNXvNXrPX7DV7zV6z1+y17L0G7OAA+AoAWA=="
+        },
+        {
+            "timestamp": "2026-12-29T14:25:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t1ssKxCAQRFH9/58OwQw+ZjWdNDjh3F6okKqu7KoAAAAAAP6cek0BAACYqMuU7ejp9sqVF6X9b5L5Dc8z1TpRrwzRnGy+P74s5DYmGm+/O2V+3nO1M21R2PVM9T0xrwzJmqy/Hl91y+2TqsYtyMjIyMjIyMjIUmX6mr6mr+lr+pq+pq/pa/ra3n0NwJs5AAKqAGI="
+        },
+        {
+            "timestamp": "2026-12-29T14:30:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t1kEKhDAQRcHO/S89SE8IM2TjIvDRqiagIOEpIhYAAAAPMb5TAAA/xt9UnFWX1XUqJfVuu6rXem/m0ZFHcXPHLtmvO/ucvTC7rjbfhD6vGFfNfjL6ZkJ+YQEAvF7/sVWsq25EFypTpkyZMmXKlClTpkzZ08o+I4wAZA=="
+        },
+        {
+            "timestamp": "2026-12-29T14:35:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t11EKg0AMRdHM/jctGkQY/bDStGk5N4wwoPGKInkBANgYkRUAAAA/z1gPAAAAJ8ZU0Y7DrpdXlUrXp02rXD2/m9lp35W8pscd0ynXsw7Vl6xm5yq95UudZ7Njd7/HJ07brSQxSUwSk8QkMUlMEpPErpMYvo95zbxmXjOvmdf+fV7r/5/v7hft/dixY8eOHbv32S14xQBe"
+        },
+        {
+            "timestamp": "2026-12-29T14:40:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t2MsOgyAQRmF4/5c2SBHFXRft3/qdCZfIwjPRkMkUAPgwdY8CAAAAAADwt7Tux4jEDLvZGHF6RwepPqaL1DKtgdk2pzXm10mwHS7r/HWxy9vPbvNp0jL9zmuM3mF0n0MEXw7TrgAAACAS9Zp6Tb2mXlOvvVev5XWtVp1+v49xOQrZdbM+EnzuAs2sx3IQs8//D+nRo0eP3q/obSQOAG8="
+        },
+        {
+            "timestamp": "2026-12-29T14:45:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t2MEKgzAQRdHk/3+6SCqTzqLQVV7l3GDy0IVXIzLMAIAjzPcYAAAAAAAAD2XGdz9mvOETv4tvD3Ttxwzck8upj6wO3+3S56w3ubsFaW0e5bev99XzUzn19bBYu3e57WcFQRAEQRCEnKBeU6+p19Rr6rXf6rX118zrWZXO8uvHCOLTbAZ2AGuf15rnV4ZxYmzYsGHD5s9sXmZ1AHM="
+        },
+        {
+            "timestamp": "2026-12-29T14:50:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t2DEOwjAQRNH1/S+NlsRycI3EhLy3EqH8SjFFCuCnxnkFAAAAALz197K+NN20X1btbNl/o15jcNl8Savv+qwYq2l/ZvTNhNVWADdz7FcB/L1eu2HxLJ7Fs3iPWLzv6M0c0bvZdfsl1X6WHf9j4s6KbrpexZltWVVSpEiRIuVOKS/xuABx"
+        },
+        {
+            "timestamp": "2026-12-29T14:55:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t2MEOgjAQhsH2/V+aFNGt5WK88DeZIbTBi18a3QMNIEK/rgYAAAAATG/M+niIUmW1V29C57tlXR8P+/r2ua0+Tdqqb95j8j5F9zUk8GqougawEbPL7DK7zK4dZ9d/XvNu3AD8YkzMHj01R939Supd23rgefalMK1vh19i2IGd/96wIC1atGh5qOUAOBEAdg=="
+        },
+        {
+            "timestamp": "2026-12-29T15:00:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7tmFEKgCAQBd37XzoWyzWtnwp9xoyksX7slPCgEgCAFFZGAgAAAAAAAAAAgP1vmV9qWDGLOXwVVA+Xdp4udupeu0VVaQm/epXRK0b9LCK4O4RdAgBYCLKL7CK7yK4Vs+sZOe9M8NsLH3zwwUfTxxPTpFPT7fqh5Nu6zXyb2aRv79UYzebQ++zQ9/OqXe6MrpiIx/1Du5+JO+L21o0T/vsJwzdsoy0Agw=="
+        },
+        {
+            "timestamp": "2026-12-29T15:05:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t2N0KwyAMhuHk/m+6iI2xP+pOJFl5n2BlKs3XMXZQAYCUtJUAAAAAAAAAON+WlZGNtmR+9bwZolqW+zU82KV7n81XM02er5+zxPNEzzlFwDNBn00A4I/Yv5cAwOdpKwEALGkrCaSTN2Zl71mj07sWa//3W5ede70c2/x53r/f0+GT7F3VaQLb2Rhged+awMb8bMxWTeYjIMKinwb9un7vqWm/O3uAkq6WABg6AI8EAKY="
+        },
+        {
+            "timestamp": "2026-12-29T15:10:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7tmIEKwyAMBc3///RwaUjq7GqhzozehWnR4DsQurECAJAc2aoAAAAAAAAAAADA+78yrZKM6tSW+2YwNZd2XC62S49uvpppcr84Z9Fzo885heBmEN0KAMDfYO+uAgDwAKQOAAAwiP5OXPnu1PxjA91tPwfNt6+NpMYOe7rX4ttRmifhLqXT63uy5JtSQrp0DeqqdHfmr9TctiZHXjx772bPV06Y3ahGsugGRzKrm9dp+4Jdc7Px1/nnYXlvF60nab0AnFoAuA=="
+        },
+        {
+            "timestamp": "2026-12-29T15:15:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7t2I0KgzAMRtH0/V9aNJb8lLkJ7YxwT9EW2zUf2xBRAOAl2tkEAAAAAAAAwPGuTJsUs2fKzfJWSNqz5PPjwUJ1n82uVuosn++rxLNEY18i4JnAZxMAeI1+7xIAAAAg0OfEtg8fodWv6ut8Pj4un3r1l5p+RR/NS3C9jVYbj/yRb/Nh8ZJRrD/+3jabJv4w7pX9eXXNe5tbrtjf2GLhOp+oFXz3bXc531dKaaliXyZgyUzxq2kl/3kkmptoA+LOAM0="
+        },
+        {
+            "timestamp": "2026-12-29T15:20:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7tmAEKwyAMAO3/Pz1cKkm0wibaxnIX2mRqzY2BjCYAgM04zkgAAAAAAAAAAADwfVcmkYKRnepQ3wimxaW+Py7muls3HY2U1M/mKHpq1OYQgqeBuiUAgG3g5OLk4uTi5Nrv5AIAgHuQ/4lHLh9C+vcNZLa+Oosnj/mePUe/RurLhQtGci8J/S2vPHVOcrNg8afc00bbq8xVw7fU0tlf67v+s7010+rnx5euKjblvq7T6Lbi5a+hjaY/YY3aam6vsa0iOvmvoX5mkPyy/AHK8gDS"
+        },
+        {
+            "timestamp": "2026-12-29T15:25:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7tmNEOgyAMRcv///TiKoNWXSJQheQcglQovTc+NMsEAGBR0j4EAAAAAAAAAAAAvv+V6ZDJ2Dz5UfzO4DR78c/XjRn12lvZnWcp7uw6ib3K0XGdwuDuoHgTAIBloHPRuehcdK71OhcAADyD/k5MW/gKqv5PX8/9vEwfuGsVrz3aLI0vUgfvbUpn46hhc9zhA3Gtnk6+T/qd+pP4F9W1M1jyZu3aWYnuVIhLzG7yM0imo6b68rO12qhL1s15PESoo8LRU2ulqEvWX4hER8XsrfU+l0Q+A08A4A=="
+        },
+        {
+            "timestamp": "2026-12-29T15:30:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7tmIEKwyAMBe3///TIUjHRtohoG+EudLrqfLcNpJgAADbnOCsBAAAAAAAAAADA/6xMKh5iVVf2jaGqLu0VQM3kW7t8L9JLsfNtFEHrVPdCCJ4GxSwBAGwC+xb7FvsW+9Zu+xYAALyFPid+d1ql6cfDeZmMtXU3e+7NvlQ/R/sTJR7XkSyt8l9e/ZZlTNtmwuJ3kmmrzcpj1e1X+prsr/Wp/ctbL9vr/PjiOcVH25VZYwuLVV0Dy0yd722u+/PSxpaJ6OS/hvczAyHa7Pa9yY7xP8X2AN4="
+        },
+        {
+            "timestamp": "2026-12-29T15:35:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7tmAEKwyAMAM3/Pz0kddGqg6lhGb0Tp0RNDgtjqyRJAAD/j7xbAgAAAAAAAAAAgOttmeRpMNSr7ZH87O7qMZDe5WFuEZ/y6BZjSfZ+0e8xoBw++OCDz9CnfL8mAAAAAIAG/Z34u//fWv1TfV2/9+n2g9G24tyx3aXzydbDsVxJmz3JPPZItTpa9w1YZR1HpXJcJmu+sVz13hzLLeRt3cr82yw+m9XFukOJzXzFrP7cyXfmoLnMxwNlts73Xuu5fI7Vfg7pt/IVs/UMzzz2AhXQANE="
+        },
+        {
+            "timestamp": "2026-12-29T15:40:00+00:00",
+            "source": "RADARCOMP::RV::2026-12-29T13:40:00+00:00",
+            "precipitation_5": "eF7tmNEOwiAMReH/f9o0UEk7jMqoVncOYWEDek986IMFAOCvqH0UAAAAAAAAAAAA6P+YlZSImY58du2XGzOdXrdRvyovKVG/rIZqJ8/MiF9uQ9RQQw01qyZdq9K56Fx0LjrXT3UuAAD4DPU+yleoT9NldzbiXX3mozh7qq2nB7d/kaTZOKb4M247fG3T6yRM9/33+JeW62dw6Fu1rdlYv14h7pi66DMo5kTN5uXnarVdl6zNfL0l6ESFo9NqpahL1i8kYrniMFu7f70rN7CXAMM="
+        }
+    ],
+    "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+            [
+                10.2577,
+                48.524
+            ],
+            [
+                10.25316,
+                47.84258
+            ],
+            [
+                11.26294,
+                47.83359
+            ],
+            [
+                11.28559,
+                48.5148
+            ]
+        ]
+    },
+    "bbox": [
+        892,
+        564,
+        972,
+        644
+    ],
+    "latlon_position": {
+        "x": 39.816,
+        "y": 40.167
+    }
+}

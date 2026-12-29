@@ -9,8 +9,9 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * Mocked sources: answers from tests/Fixtures/sources by URL path. Overrides replace single answers (body or status).
- * The radar has no real answer yet: by default it is a self-made dry one (BuiltRadar), fresh at the clock of the tests.
- * The weather warnings have none either: by default a self-made answer without warnings (BuiltWarnings).
+ * The radar is by default a self-made dry one (BuiltRadar), fresh at the clock of the tests; the real answer
+ * (RADAR_REAL) is a week younger than that clock. The weather warnings are by default the real answer for the town,
+ * which has no warning.
  */
 final class SourceResponses
 {
@@ -21,7 +22,14 @@ final class SourceResponses
         'https://singoldstrom.test/api/charging-stations' => 'real-singoldstrom-charging-stations.json',
         'https://singoldstrom.test/api/plants' => 'real-singoldstrom-plants.json',
         'https://open-meteo.test/v1/forecast' => 'real-open-meteo-current.json',
+        // No warning for the town, as on 29.12.2026 at 13:44 UTC
+        BuiltWarnings::URL => self::WARNINGS_TOWN,
     ];
+
+    public const string WARNINGS_TOWN = 'real-dwd-warnings-town.json';
+    /** The first four of the 40 warnings from Bavaria of 29.12.2026, 13:44 UTC: frost from 23:00 UTC on */
+    public const string WARNINGS_BAVARIA = 'real-dwd-warnings-bavaria.json';
+    public const string RADAR_REAL = 'real-brightsky-radar.json';
 
     public const string RADAR = 'https://brightsky.test/radar';
     /** Newest radar run by default: two minutes before the clock of LiveTestCase */
@@ -60,6 +68,30 @@ final class SourceResponses
         assert(is_array($data), 'The fixture is a JSON object');
 
         return new MockResponse(json_encode($change($data), JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    public static function decoded(string $file): array
+    {
+        $data = json_decode(self::fixture($file), true, 512, JSON_THROW_ON_ERROR);
+        assert(is_array($data), 'The fixture is a JSON object');
+
+        return $data;
+    }
+
+    /**
+     * The real warnings from Bavaria cut to one municipality, as an answer for the town would look: one frost warning
+     * of type "Update" that begins at 23:00 UTC. No longer a real answer: the municipality is not Schwabmünchen.
+     */
+    public static function frostForOneMunicipality(): MockResponse
+    {
+        return self::altered(self::WARNINGS_BAVARIA, static function (array $data): array {
+            $data['features'] = [$data['features'][1]];
+
+            return $data;
+        });
     }
 
     /** The real weather with snowfall as Open-Meteo reports it: WMO code 73, snowfall in cm, snow depth in m */
@@ -141,10 +173,6 @@ final class SourceResponses
             }
             if (self::RADAR === $path) {
                 return BuiltRadar::response(BuiltRadar::dry(self::RADAR_RUN));
-            }
-            if (BuiltWarnings::URL === $path) {
-                // By default no warning for the town, as on the day the layer was looked at (28.12.2026)
-                return BuiltWarnings::response();
             }
             $file = self::FILES[$path] ?? null;
 

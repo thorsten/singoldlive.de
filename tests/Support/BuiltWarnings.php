@@ -7,10 +7,12 @@ namespace App\Tests\Support;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * Self-made answers of the warnings WFS of the Deutscher Wetterdienst (synthetic, not real data): there is no real
- * answer yet, the environment this was built in could not reach the network (tests/Fixtures/sources/README.md).
- * The form is GeoJSON as GeoServer writes it without the geometry; the field names are those seen in the layer
- * dwd:Warnungen_Gemeinden on 28.12.2026, the example values (WINDBÖEN, Minor, "Amtliche WARNUNG vor WINDBÖEN") too.
+ * Self-made answers of the warnings WFS of the Deutscher Wetterdienst (synthetic, not real data), for what the real
+ * answers of 29.12.2026 do not contain: a warning for the town, one in force, a severe one, updates, broken ones
+ * (tests/Fixtures/sources/README.md). The form is that of the real answers: GeoJSON as GeoServer writes it without the
+ * geometry, the same fields with the same types (WarningSetTest checks that against a real warning).
+ * The example values (WINDBÖEN, Minor, "Amtliche WARNUNG vor WINDBÖEN") were seen in the layer on 28.12.2026; sender
+ * and link are self-made, the real ones read "Deutscher Wetterdienst" and "https://dwd.de/warnungen".
  * Times fit the clock of LiveTestCase (22.12.2026, 17:17 UTC, a Tuesday).
  */
 final class BuiltWarnings
@@ -34,10 +36,10 @@ final class BuiltWarnings
             'STATUS' => 'Actual',
             'MSGTYPE' => 'Alert',
             'EVENT' => 'WINDBÖEN',
-            'SEVERITY' => 'Minor',
-            'URGENCY' => 'Immediate',
-            'CERTAINTY' => 'Likely',
             'RESPONSETYPE' => 'Prepare',
+            'URGENCY' => 'Immediate',
+            'SEVERITY' => 'Minor',
+            'CERTAINTY' => 'Likely',
             'EC_II' => '51',
             'EC_GROUP' => 'WIND',
             'EFFECTIVE' => '2026-12-22T16:40:00Z',

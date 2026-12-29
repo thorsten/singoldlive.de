@@ -1,0 +1,150 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "id": "Warnungen_Gemeinden.809163000.2.49.0.0.276.0.DWD.PVW.1798545900000.223c3c18-bcbd-4c13-930c-846b453872af.DEU",
+            "geometry": null,
+            "properties": {
+                "WARNCELLID": 809163000,
+                "IDENTIFIER": "2.49.0.0.276.0.DWD.PVW.1798545900000.223c3c18-bcbd-4c13-930c-846b453872af.DEU",
+                "SENT": "2026-12-29T12:05:00Z",
+                "STATUS": "Actual",
+                "MSGTYPE": "Alert",
+                "EVENT": "FROST",
+                "RESPONSETYPE": "Prepare",
+                "URGENCY": "Immediate",
+                "SEVERITY": "Minor",
+                "CERTAINTY": "Likely",
+                "EC_II": "22",
+                "EC_GROUP": "FROST",
+                "EFFECTIVE": "2026-12-29T12:05:00Z",
+                "ONSET": "2026-12-29T23:00:00Z",
+                "EXPIRES": "2026-12-30T08:00:00Z",
+                "SENDERNAME": "Deutscher Wetterdienst",
+                "HEADLINE": "Amtliche WARNUNG vor FROST",
+                "DESCRIPTION": "Es tritt leichter Frost bis -3 °C auf.",
+                "INSTRUCTION": "Hinweis auf: mögliche Frostschäden. \nHandlungsempfehlungen: \nggf. Frostschutzmaßnahmen ergreifen",
+                "WEB": "https://dwd.de/warnungen",
+                "PARAMETERNAME": "minimum temperature",
+                "PARAMETERVALUE": ">-3 [°C]"
+            },
+            "bbox": [
+                47.8132,
+                12.0583,
+                47.8866,
+                12.1533
+            ]
+        },
+        {
+            "type": "Feature",
+            "id": "Warnungen_Gemeinden.809172114.2.49.0.0.276.0.DWD.PVW.1798545900000.08359c07-972d-41e5-8e82-85a5922875c6.DEU",
+            "geometry": null,
+            "properties": {
+                "WARNCELLID": 809172114,
+                "IDENTIFIER": "2.49.0.0.276.0.DWD.PVW.1798545900000.08359c07-972d-41e5-8e82-85a5922875c6.DEU",
+                "SENT": "2026-12-29T12:05:00Z",
+                "STATUS": "Actual",
+                "MSGTYPE": "Update",
+                "EVENT": "FROST",
+                "RESPONSETYPE": "Prepare",
+                "URGENCY": "Immediate",
+                "SEVERITY": "Minor",
+                "CERTAINTY": "Likely",
+                "EC_II": "22",
+                "EC_GROUP": "FROST",
+                "EFFECTIVE": "2026-12-29T12:05:00Z",
+                "ONSET": "2026-12-29T23:00:00Z",
+                "EXPIRES": "2026-12-30T08:00:00Z",
+                "SENDERNAME": "Deutscher Wetterdienst",
+                "HEADLINE": "Amtliche WARNUNG vor FROST",
+                "DESCRIPTION": "Es tritt leichter Frost bis -3 °C auf.",
+                "INSTRUCTION": "Hinweis auf: mögliche Frostschäden. \nHandlungsempfehlungen: \nggf. Frostschutzmaßnahmen ergreifen",
+                "WEB": "https://dwd.de/warnungen",
+                "PARAMETERNAME": "minimum temperature",
+                "PARAMETERVALUE": ">-3 [°C]"
+            },
+            "bbox": [
+                47.6808,
+                12.796,
+                47.7713,
+                12.9447
+            ]
+        },
+        {
+            "type": "Feature",
+            "id": "Warnungen_Gemeinden.809172115.2.49.0.0.276.0.DWD.PVW.1798545900000.08359c07-972d-41e5-8e82-85a5922875c6.DEU",
+            "geometry": null,
+            "properties": {
+                "WARNCELLID": 809172115,
+                "IDENTIFIER": "2.49.0.0.276.0.DWD.PVW.1798545900000.08359c07-972d-41e5-8e82-85a5922875c6.DEU",
+                "SENT": "2026-12-29T12:05:00Z",
+                "STATUS": "Actual",
+                "MSGTYPE": "Update",
+                "EVENT": "FROST",
+                "RESPONSETYPE": "Prepare",
+                "URGENCY": "Immediate",
+                "SEVERITY": "Minor",
+                "CERTAINTY": "Likely",
+                "EC_II": "22",
+                "EC_GROUP": "FROST",
+                "EFFECTIVE": "2026-12-29T12:05:00Z",
+                "ONSET": "2026-12-29T23:00:00Z",
+                "EXPIRES": "2026-12-30T08:00:00Z",
+                "SENDERNAME": "Deutscher Wetterdienst",
+                "HEADLINE": "Amtliche WARNUNG vor FROST",
+                "DESCRIPTION": "Es tritt leichter Frost bis -3 °C auf.",
+                "INSTRUCTION": "Hinweis auf: mögliche Frostschäden. \nHandlungsempfehlungen: \nggf. Frostschutzmaßnahmen ergreifen",
+                "WEB": "https://dwd.de/warnungen",
+                "PARAMETERNAME": "minimum temperature",
+                "PARAMETERVALUE": ">-3 [°C]"
+            },
+            "bbox": [
+                47.6882,
+                12.8804,
+                47.7383,
+                12.93
+            ]
+        },
+        {
+            "type": "Feature",
+            "id": "Warnungen_Gemeinden.809172116.2.49.0.0.276.0.DWD.PVW.1798545900000.08359c07-972d-41e5-8e82-85a5922875c6.DEU",
+            "geometry": null,
+            "properties": {
+                "WARNCELLID": 809172116,
+                "IDENTIFIER": "2.49.0.0.276.0.DWD.PVW.1798545900000.08359c07-972d-41e5-8e82-85a5922875c6.DEU",
+                "SENT": "2026-12-29T12:05:00Z",
+                "STATUS": "Actual",
+                "MSGTYPE": "Update",
+                "EVENT": "FROST",
+                "RESPONSETYPE": "Prepare",
+                "URGENCY": "Immediate",
+                "SEVERITY": "Minor",
+                "CERTAINTY": "Likely",
+                "EC_II": "22",
+                "EC_GROUP": "FROST",
+                "EFFECTIVE": "2026-12-29T12:05:00Z",
+                "ONSET": "2026-12-29T23:00:00Z",
+                "EXPIRES": "2026-12-30T08:00:00Z",
+                "SENDERNAME": "Deutscher Wetterdienst",
+                "HEADLINE": "Amtliche WARNUNG vor FROST",
+                "DESCRIPTION": "Es tritt leichter Frost bis -3 °C auf.",
+                "INSTRUCTION": "Hinweis auf: mögliche Frostschäden. \nHandlungsempfehlungen: \nggf. Frostschutzmaßnahmen ergreifen",
+                "WEB": "https://dwd.de/warnungen",
+                "PARAMETERNAME": "minimum temperature",
+                "PARAMETERVALUE": ">-3 [°C]"
+            },
+            "bbox": [
+                47.6022,
+                12.9764,
+                47.6728,
+                13.0884
+            ]
+        }
+    ],
+    "totalFeatures": 213,
+    "numberMatched": 213,
+    "numberReturned": 40,
+    "timeStamp": "2026-12-29T13:44:52.957Z",
+    "crs": null
+}

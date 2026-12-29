@@ -2,7 +2,7 @@
 
 Alle HTTP-Aufrufe in Tests sind gemockt (`MockHttpClient`); ein Test, der trotzdem ins Netz will, scheitert
 (`tests/Support/NoNetwork.php`). Die Dateien hier sind die Antworten dafür. Alle sind echt (`real-*`). Selbst gebaut
-ist nur das Regenradar, und das liegt nicht hier, sondern im Code (siehe unten).
+sind nur Fälle, die die echten Antworten nicht enthalten; sie liegen nicht hier, sondern im Code (siehe unten).
 
 ## Echt (`real-*`)
 
@@ -40,30 +40,39 @@ Tests nennt, was er geändert hat. Die Form bleibt die der echten Antwort.
 Neue Stichprobe: `make samples` (braucht Netzzugang) legt die Antworten in `var/samples` ab. Wer sie hierher kopiert,
 stellt die Uhr in `LiveTestCase` nach und passt die erwarteten Werte in den Tests an.
 
-## Regenradar: selbst gebaut, echte Antwort fehlt noch
+## Regenradar und Wetterwarnungen: echt seit dem 29.12.2026
 
-Für Bright Sky (`GET https://api.brightsky.dev/radar`, docs/PLAN.md 3.7) gibt es noch **keine echte Antwort**: Die
-Umgebung, in der das Radar entstand, kam nicht ins Netz. Alle Radar-Antworten der Tests baut
-`tests/Support/BuiltRadar.php` (trocken, Front von Westen, Regen hört auf, Lücken), in der Form, die die Dokumentation
-von Bright Sky beschreibt: `radar[]` mit `timestamp`, `source` und `precipitation_5` (Base64, zlib, 2-Byte-Zahlen),
-dazu `geometry`, `bbox` und `latlon_position`. Die Ecken sind aus der veröffentlichten Projektion des DWD für den
-Ausschnitt gerechnet, nicht abgelesen. Nichts davon ist eine Messung.
+Drei Dateien stammen aus `make samples` vom 29.12.2026, 13:44 Uhr UTC. Sie sind eine Woche jünger als die Uhr der
+Tests; Tests mit ihnen stellen die Uhr selbst auf diesen Tag.
 
-Echte Antwort holen: `make samples` (oder `php bin/console app:live:fetch-samples`) legt sie ungekürzt als
-`var/samples/real-brightsky-radar.json` ab. Danach hierher kopieren, einen Test gegen die Datei ergänzen und prüfen,
-ob `geometry` und `bbox` so geschachtelt sind, wie `BrightSkyGeometry` sie liest (offener Punkt in
-`docs/DECISIONS.md`).
+- `real-brightsky-radar.json`: `GET https://api.brightsky.dev/radar` für Schwabmünchen, unverändert. 31 Bilder mit
+  81 × 81 Zellen: sieben gemessene von 13:10 bis 13:40 Uhr UTC, danach zwei Stunden Vorhersage. Leichter Regen westlich
+  der Stadt, in der Stadt keiner. `geometry.coordinates` ist eine flache Liste der vier Ecken ab Nordwesten (kein
+  GeoJSON-Ring), `bbox` nennt oben, links, unten, rechts. `latlon_position` (39,816/40,167) zählt ab der Mitte der
+  ersten Zelle; die Ecken spannen die Außenkanten auf, nach ihnen liegt die Stadt bei 40,316/40,665. Die Prüfung in
+  `BrightSkyGeometry` zieht deshalb eine halbe Zelle ab.
+- `real-dwd-warnings-town.json`: WFS des DWD, Layer `dwd:Warnungen_Gemeinden`, für die Warnzelle der Stadt,
+  unverändert. Keine Warnung. `SourceResponses` liefert diese Antwort, wenn ein Test nichts anderes vorgibt.
+- `real-dwd-warnings-bavaria.json`: derselbe Layer für Bayern, gekürzt auf die ersten vier der 40 geholten Warnungen
+  (`totalFeatures`, `numberMatched` und `numberReturned` unverändert, also 213, 213 und 40). Alle vier warnen vor
+  leichtem Frost ab 23:00 Uhr UTC: eine vom Typ „Alert“ für eine Gemeinde, drei vom Typ „Update“ mit derselben
+  Kennung für drei andere Gemeinden. Eine Kennung steht also für viele Gemeinden; der Vorgänger eines „Update“ ist in
+  der Antwort nicht mehr enthalten.
 
-## Wetterwarnungen: selbst gebaut, echte Antwort fehlt noch
+Das Schema des Layers (`var/samples/real-dwd-warnings-schema.json`, nicht hier abgelegt) nennt 37 Felder, darunter
+keines für den Vorgänger einer Warnung (CAP `references`). Pflicht ist dort nur `IDENTIFIER`.
 
-Für den WFS des DWD (`dwd:Warnungen_Gemeinden`, docs/PLAN.md 3.9) gibt es noch **keine echte Antwort**: Die Umgebung,
-in der die Warnungen entstanden, kam nicht ins Netz. Alle Antworten der Tests baut `tests/Support/BuiltWarnings.php`
-als GeoJSON-`FeatureCollection` mit den Feldern aus dem Auftrag (`data/raw/warnungen/AUFTRAG.md`). Feldnamen,
-Zeitformat und leere Felder sind Annahmen, die Texte sind nach dem Muster des DWD selbst geschrieben. Nichts davon ist
-eine Warnung des DWD.
+## Was diese Antworten nicht enthalten
 
-Echte Antworten holen: `make samples` legt sie ungekürzt nach `var/samples/` (`real-dwd-warnings-town.json`,
-`real-dwd-warnings-bavaria.json` mit 40 Warnungen aus Bayern, `real-dwd-warnings-schema.json`). Danach gekürzt
-hierher kopieren, Tests gegen die Dateien ergänzen (`tests/Unit/Live/Model/WarningSetTest.php`,
-`tests/Functional/Live/WarningsTest.php`) und `App\Live\Source\DwdWarningReader` anpassen, wo die Annahmen nicht
-stimmen.
+Am 29.12.2026 gab es keine Warnung für die Stadt, in Bayern nur Frost der niedrigsten Stufe, und es regnete nicht in
+der Stadt. Alles andere bauen die Tests selbst und nennen es so:
+
+- `tests/Support/BuiltWarnings.php`: Warnung für die Stadt, laufende Warnung, Stufe 3, Updates, kaputte Antworten.
+  Felder und Typen sind die einer echten Warnung (`WarningSetTest::testTheSelfMadeWarningsHaveTheFieldsOfARealOne`).
+  Die Texte sind nach dem Muster des DWD selbst geschrieben; nichts davon ist eine Warnung des DWD.
+- `SourceResponses::frostForOneMunicipality()`: die echten Warnungen aus Bayern, beschränkt auf eine Gemeinde, so
+  wie eine Antwort für die Stadt aussähe. Die Gemeinde ist nicht Schwabmünchen.
+- `tests/Support/BuiltRadar.php`: trocken, Front von Westen, Regen hört auf, Lücken. Form wie die echte Antwort. Die
+  Ecken sind aus der veröffentlichten Projektion des DWD gerechnet und liegen eine halbe Zelle südöstlich der echten
+  (Stadt bei 39,8/40,2 statt 40,3/40,7 ab Außenkante); die Tests zur Lage der Stadt im echten Raster nutzen die echte
+  Antwort. Nichts davon ist eine Messung.

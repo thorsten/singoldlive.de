@@ -13,7 +13,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * All answers are self-made (BuiltWarnings): there is no real answer of the Deutscher Wetterdienst in the fixtures yet.
+ * All answers here are self-made (BuiltWarnings), for cases the real answers of the Deutscher Wetterdienst do not
+ * contain. The real ones are read in RealWarningsTest.
  */
 final class WarningSetTest extends TestCase
 {

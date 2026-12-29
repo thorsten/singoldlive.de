@@ -12,8 +12,9 @@ use App\Tests\Support\SourceResponses;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * Official weather warnings from the fetch to /api/live, /api/status, the events and the first HTML. The answers of
- * the Deutscher Wetterdienst are self-made (BuiltWarnings); the clock stands at Tuesday, 22.12.2026, 18:17 local time.
+ * Official weather warnings from the fetch to /api/live, /api/status, the events and the first HTML. The clock stands
+ * at Tuesday, 22.12.2026, 18:17 local time. Without a warning the answer is the real one for the town of 29.12.2026;
+ * the warnings themselves are self-made (BuiltWarnings), except in the test with the real frost warning.
  */
 final class WarningsTest extends LiveTestCase
 {
@@ -77,6 +78,39 @@ final class WarningsTest extends LiveTestCase
         $crawler = $this->browser->request('GET', '/');
         static::assertCount(0, $crawler->filter('#app [data-block="warning"]'));
         static::assertCount(0, $crawler->filter('#app [role="alert"]'));
+    }
+
+    /** A real warning as the Deutscher Wetterdienst sent it on 29.12.2026, at the time it was fetched (14:45 local) */
+    public function testARealFrostWarningThatBeginsInTheNight(): void
+    {
+        $this->bootWith(SourceResponses::frostForOneMunicipality());
+        $this->clock->modify('2026-12-29 13:45:00');
+        $this->cron('live');
+        $warnings = $this->json('/api/live')['warnings'];
+
+        static::assertSame('active', $warnings['state']);
+        static::assertSame(
+            [
+                'id' => '2.49.0.0.276.0.DWD.PVW.1798545900000.08359c07-972d-41e5-8e82-85a5922875c6.DEU',
+                'level' => 1,
+                'severity' => 'Minor',
+                'levelText' => 'Stufe 1 von 4',
+                'event' => 'FROST',
+                'headline' => 'Amtliche WARNUNG vor FROST',
+                'description' => 'Es tritt leichter Frost bis -3 °C auf.',
+                'instruction' => "Hinweis auf: mögliche Frostschäden. \nHandlungsempfehlungen: \nggf. Frostschutzmaßnahmen ergreifen",
+                'sender' => 'Deutscher Wetterdienst',
+                'sent' => '2026-12-29T12:05:00+00:00',
+                'start' => '2026-12-29T23:00:00+00:00',
+                'expires' => '2026-12-30T08:00:00+00:00',
+                'upcoming' => true,
+                'period' => 'ab Mittwoch 00:00 Uhr',
+                'validity' => 'Gültig von Mittwoch, 30.12.2026, 00:00 Uhr bis Mittwoch, 30.12.2026, 09:00 Uhr.',
+                'url' => 'https://dwd.de/warnungen',
+            ],
+            $warnings['items'][0],
+        );
+        static::assertSame([], $this->warningEvents(), 'Not in force yet: no entry');
     }
 
     public function testOneWarning(): void
