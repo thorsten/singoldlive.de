@@ -569,16 +569,20 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
       Werte und Quellenzeile in einer Schrift, die mit dem Bildschirm wächst; kein Knopf, kein Link, Stadt `inert`;
       Bildschirm bleibt an, Neuladen einmal nachts (`lib/kiosk.ts`); `/methodik#kiosk`, `/datenschutz`,
       `e2e/kiosk.spec.ts`
-- [ ] Kioskmodus auf einem echten Bildschirm ansehen: Schriftgröße aus der Ferne, Last und Wärme im Dauerbetrieb,
-      bleibt der Bildschirm an (Betreiber, `docs/DECISIONS.md`)
+- [x] Kioskmodus auf einem echten Bildschirm ansehen: Schriftgröße aus der Ferne, Last und Wärme im Dauerbetrieb,
+      bleibt der Bildschirm an (Betreiber, `docs/DECISIONS.md`; vom Betreiber bestätigt, 29.12.2026: läuft auf einem
+      27-Zoll-Monitor)
 - [x] Regenradar des Deutschen Wetterdienstes über der Stadt (Abschnitte 3.7 und 5.8)
 - [x] Amtliche Wetterwarnungen des Deutschen Wetterdienstes (Auftrag `data/raw/warnungen/AUFTRAG.md`, 28.12.2026):
       Abruf alle fünf Minuten für die Warnzelle der Stadt (Abschnitt 3.9), Block `warnings` in `/api/live`, Band, Karte,
       Zeile in „Himmel“, Textfassung und erstes HTML, Regel 1 der Überschrift, Einträge in „Gerade passiert“, Kiosk
       (Abschnitt 5.9), `/methodik#warnungen`, `/ueber#quellen`, `e2e/warnings.spec.ts`
-- [ ] Wetterwarnungen: echte Muster holen (`make samples`), Tests gegen sie ergänzen, selbst gebaute Antworten
-      ersetzen; Bedeutung der Felder an der CAP-Beschreibung des DWD belegen (Betreiber, `docs/DECISIONS.md`)
-- [ ] Wetterwarnungen: Abruf vom Server bei all-inkl nach dem Deploy nachsehen (`/api/status`, `docs/DECISIONS.md`)
+- [x] Wetterwarnungen: echte Muster holen (`make samples`, 29.12.2026), Tests gegen sie ergänzen, selbst gebaute
+      Antworten ersetzen, wo die echten den Fall enthalten (`tests/Fixtures/sources/README.md`); dasselbe für das
+      Regenradar
+- [ ] Wetterwarnungen: Bedeutung der Felder an der CAP-Beschreibung des DWD belegen (Betreiber, `docs/DECISIONS.md`)
+- [x] Wetterwarnungen: Abruf vom Server bei all-inkl nach dem Deploy nachsehen (`/api/status`, `docs/DECISIONS.md`;
+      vom Betreiber bestätigt, 29.12.2026: `stale: false`, `lastAttempt.status: ok`)
 - [ ] Warnungen des Bevölkerungsschutzes (NINA): erst bauen, wenn das BBK schriftlich zustimmt; der Betreiber fragt an
       (Abschnitt 10). Hochwasser bleibt draußen (Abschnitt 3.6)
 - [x] Bushaltestellen in der Stadt (Auftrag `data/raw/avv/AUFTRAG.md`, 24.12.2026): Schild je Haltestelle aus
@@ -617,7 +621,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [ ] „Wann habe ich Sonne?“ an drei Stellen an einem sonnigen Tag nachprüfen (Betreiber, Zeiten in `docs/DECISIONS.md`)
 - [x] Zugeschnittene Einzelbäume `baeume/schwabmuenchen-baeume.gpkg` auf `daten-lod2` legen (Betreiber, `docs/CITY-DATA.md`; liegt dort seit 27.12.2026, Commit `22e2ea5`)
 - [x] „Fehler gefunden?“ einrichten: Postfach, drei Zeilen in `.env.local`, Probemeldung (Betreiber, `docs/DEPLOYMENT.md`; läuft, bestätigt am 28.12.2026)
-- [ ] Löschfrist der Meldungen festlegen (Betreiber, Vorschlag in `docs/DECISIONS.md`)
+- [x] Löschfrist der Meldungen festlegen (Betreiber, 29.12.2026: nach Erledigung, spätestens nach sechs Monaten;
+      steht auf `/datenschutz`)
 
 ---
 

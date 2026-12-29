@@ -10,7 +10,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Punkt                                                                                                   | Phase |
 |---------------------------------------------------------------------------------------------------------|-------|
 | Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke in `fetch_log` (seit 22.12.2026) nachsehen. Die Stichprobe von zehn Zügen gegen `singoldtakt.de` ist bestätigt (28.12.2026) | 4     |
-| PWA auf echten Telefonen: installieren (iOS, Android), Flugmodus, App öffnen; Stadt und „Keine neuen Daten“ müssen erscheinen | 8     |
+| PWA auf einem echten Android-Telefon: installieren, Flugmodus, App öffnen; Stadt und „Keine neuen Daten“ müssen erscheinen. Auf iOS klappt es (Betreiber, 29.12.2026) | 8     |
 | Fixtures des Frontends (`frontend/e2e/fixtures`) aus den echten Quell-Fixtures neu erzeugen? Sie zeigen noch den selbst gebauten Schneefall (siehe unten) | 4     |
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
 | Nachmessen mit der Engine: Android-Telefon, älterer Laptop, iPad mini 6 mit Pixeldichte 1,5               | 1, 3  |
@@ -19,14 +19,10 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Akku und Wärme auf echten Telefonen bei Regen oder Schneefall (dann wird durchgehend gezeichnet, siehe unten)  | 5     |
 | „Gerade passiert“ ist mit 3D-Stadt nur noch für Screenreader da: eigene Tafel über der Stadt? (siehe unten)                | 6     |
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
-| Wetterwarnungen: `make samples` auf dem Mac laufen lassen (Branch `feat/weather-warnings`), damit echte Antworten des DWD die selbst gebauten ersetzen (Abschnitt „Amtliche Wetterwarnungen“) | 9     |
-| Wetterwarnungen: nach dem Deploy nachsehen, ob all-inkl den Dienst des DWD erreicht: `curl -s https://singoldlive.de/api/status \| jq '.sources.warnings'` | 9     |
 | Wetterwarnungen: CAP-Beschreibung und Vorlagen des DWD für den Quellenvermerk lesen („bearbeitet“?, Namen der Stufen, `URGENCY`, Vorabinformation) | 9     |
 | NINA: schriftliche Zustimmung des BBK einholen; vorher wird nichts gebaut                                    | 9     |
 | Freiflächenanlagen: Singoldstrom müsste sie in `/api/plants` einzeln ausweisen (heute nur `pv-roof`), am besten mit Umriss | 5     |
 | „Fehler gefunden?“ läuft (bestätigt am 28.12.2026). Noch nachsehen: `upload_max_filesize` und `post_max_size` bei all-inkl (`docs/DEPLOYMENT.md`) | 9     |
-| Kioskmodus `/kiosk` auf einem echten Bildschirm ansehen: Schrift aus der Ferne, Last und Wärme im Dauerbetrieb, bleibt der Bildschirm an (Abschnitt „Kioskmodus“) | 9     |
-| Löschfrist der Meldungs-Mails. Vorschlag: nach Erledigung, spätestens nach sechs Monaten; `/datenschutz` nennt bisher nur „sobald erledigt“ | 9     |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
 
@@ -878,7 +874,17 @@ Auftrag des Betreibers (`data/raw/regen/AUFTRAG.md`), umgesetzt auf dem Branch `
 
 Offen für den Betreiber:
 
-- **Echte Antwort von Bright Sky fehlt.** Die Sandbox kam nicht ins Netz (HTTP 403 am Proxy). Alle Radar-Antworten der
+- **Erledigt am 29.12.2026: echte Antwort von Bright Sky.** Der Betreiber hat `make samples` ausgeführt (13:44 Uhr
+  UTC), die Antwort liegt unverändert in `tests/Fixtures/sources/real-brightsky-radar.json`. Schachtelung von
+  `geometry` (flache Liste, vier Ecken ab Nordwesten) und `bbox` (oben, links, unten, rechts) stimmen mit dem überein,
+  was `BrightSkyGeometry` liest. **Ein Fehler gefunden:** `latlon_position` zählt ab der Mitte der ersten Zelle, die
+  Ecken spannen die Außenkanten auf. Die Stadt liegt nach den Ecken bei 40,316/40,665, Bright Sky nennt
+  39,816/40,167. Die Prüfung verglich beide Zahlen direkt mit einer Toleranz von 0,5 Zellen und bestand damit nur um
+  0,0005 Zellen; eine andere Rundung hätte jede Antwort verworfen („Regenradar veraltet“). Sie zieht jetzt die halbe
+  Zelle ab (`BrightSkyGeometry::CELL_MIDDLE`), die Abweichung ist 0,0005 und 0,002 Zellen. Am Bild ändert sich
+  nichts: Gezeichnet wurde schon immer nach den Ecken. Die selbst gebauten Ecken in `BuiltRadar` liegen eine halbe
+  Zelle neben den echten und bleiben so (sonst verschöbe sich jede gebaute Front um eine Spalte); Tests zur Lage
+  nutzen die echte Antwort. Ursprünglicher Punkt: Die Sandbox kam nicht ins Netz (HTTP 403 am Proxy). Alle Radar-Antworten der
   Tests sind selbst gebaut (`tests/Support/BuiltRadar.php`, `frontend/e2e/fixtures/radar-front.json`) und so
   gekennzeichnet. Bitte einmal `make samples` ausführen und `var/samples/real-brightsky-radar.json` ansehen: Stimmen
   die Schachtelung von `geometry` und `bbox`, die Reihenfolge der Ecken und `latlon_position` mit dem überein, was
@@ -1549,6 +1555,9 @@ Wer etwas Falsches sieht, meldet es ohne Konto; die Meldung kommt als E-Mail bei
 - **Ohne Konfiguration** (`MAILER_DSN=null://null` oder leere Adressen in `.env`) meldet `/api/meta`
   `report.available: false`, und das Formular bietet nur „E-Mail schreiben“ (`mailto:` an die Adresse aus dem
   Impressum, mit Text und Angaben). `ADMIN_EMAIL` erscheint nie im Browser.
+- **Löschfrist (Betreiber, 29.12.2026):** Die E-Mail einer Meldung wird gelöscht, sobald die Meldung erledigt ist,
+  spätestens nach sechs Monaten. So steht es auf `/datenschutz`. Gelöscht wird von Hand im Postfach, der Server
+  speichert keine Meldung.
 - **Rückfragen an die Grenzen von PHP bei all-inkl** (`upload_max_filesize`, `post_max_size`) sind offen (oben); bis
   dahin hält die Verkleinerung im Browser die Anfragen klein, und der Server erkennt eine verworfene Anfrage (413).
 - **Prüfung:** PHPUnit mit Mailer-Attrappe und Uhr (`tests/Functional/Report`, `tests/Unit/Report`): gute Meldung mit
@@ -2035,6 +2044,8 @@ Einsatzort; gezeigt werden Überschrift, Uhrzeit, die vier Werte und die Quellen
 - **Abdeckung.** Keine neue Ausnahme: Rechnung in `engine/tour.ts` und `lib/kiosk.ts` (Vitest), `Engine.setTour`
   gehört zum ausgenommenen WebGL-Teil und ist mit Playwright geprüft.
 - **Nicht enthalten:** Parameter in der Adresse, ein Satz je Station, Sprung zum Bahnhof bei einfahrendem Zug.
+- **Rückmeldung des Betreibers (29.12.2026):** Der Kioskmodus läuft auf einem 27-Zoll-Monitor. Zahlen zu Last, Wärme
+  und Bildrate im Dauerbetrieb gibt es nicht. Ursprünglicher Punkt:
 - **Nicht gemessen, offen für den Betreiber:** Last, Wärme und Bildrate im Dauerbetrieb auf echter Hardware (der
   Rundflug zeichnet jedes Bild; in der Sandbox ohne Grafikkarte wählt die Automatik die niedrigste Stufe), ob der
   Bildschirm am vorgesehenen Gerät wirklich an bleibt, und ob Schrift und Schilder aus der Ferne groß genug sind.
@@ -2101,15 +2112,33 @@ und 5.9, Phase 9.
   sichtbare Text, davor für Screenreader „Amtliche Wetterwarnung ansehen:“.
 - **`/datenschutz`** bleibt unverändert: Der Abruf geht vom Server aus, der Browser spricht nur mit `singoldlive.de`.
 
-**Selbst gebaut, nicht echt.** Alle Antworten des DWD in den Tests baut `tests/Support/BuiltWarnings.php`, die Blöcke
+**Echte Muster seit dem 29.12.2026.** Der Betreiber hat `make samples` ausgeführt (13:44 Uhr UTC). Die Antwort für
+die Stadt (keine Warnung) und die ersten vier der 40 Warnungen aus Bayern (Frost, Stufe 1) liegen in
+`tests/Fixtures/sources/`, Tests dagegen in `WarningSetTest` und `WarningsTest`. Ergebnis:
+
+- Feldnamen, Zeitformat (`2026-12-29T23:00:00Z`) und Form stimmen mit den Annahmen überein; `DwdWarningReader` liest
+  alle 40 Warnungen unverändert. Leere Felder kamen in den 40 Warnungen nicht vor, ihre Form bleibt eine Annahme.
+- Das Schema nennt kein Feld für den Vorgänger. Die eigene Regel „Update ersetzt Vorgänger“ bleibt.
+- 39 der 40 Warnungen sind vom Typ „Update“, und keine hat ihren Vorgänger in der Antwort: Der Dienst liefert
+  offenbar nur den jeweils letzten Stand. Die eigene Regel greift dann nicht und schadet nicht.
+- Eine Kennung steht für viele Gemeinden. Für die Abfrage der einen Warnzelle der Stadt ist das ohne Folgen.
+- Echte Werte, die von den gebauten abweichen: `SENDERNAME` „Deutscher Wetterdienst“, `WEB`
+  „https://dwd.de/warnungen“.
+- Am 29.12.2026 gab es keine Warnung für die Stadt, keine laufende und keine über Stufe 1. Diese Fälle baut weiter
+  `tests/Support/BuiltWarnings.php`, jetzt mit den Feldern und Typen einer echten Warnung (ein Test vergleicht sie).
+  Die Blöcke im Frontend (`frontend/src/test/warnings.ts`) sind weiter selbst gebaut.
+
+Stand davor: Alle Antworten des DWD in den Tests baute `tests/Support/BuiltWarnings.php`, die Blöcke
 im Frontend `frontend/src/test/warnings.ts`, in der Form, die der Auftrag beschreibt. Feldnamen, Zeitformat und die
 Form leerer Felder sind damit Annahmen. Die Umgebung kam nicht ins Netz; `app:live:fetch-samples` holt drei Muster
 (Stadt, 40 aus Bayern, Schema) nach `var/samples/real-dwd-warnings-*.json`. Der Punkt „Tests mit den echten Mustern“
-aus dem Auftrag ist deshalb **nicht erfüllt**, bis sie da sind.
+aus dem Auftrag war deshalb nicht erfüllt, bis sie da waren.
 
 **Nicht geprüft.**
 
-- Abruf vom Server bei all-inkl. Nach dem Deploy:
+- **Geprüft am 29.12.2026 (Betreiber):** all-inkl erreicht den WFS des DWD (`stale: false`, `ageMinutes: 1`,
+  `lastAttempt.status: ok`). Die CAP-Dateien als Ausweichquelle braucht es nicht. Ursprünglicher Punkt: Abruf vom
+  Server bei all-inkl. Nach dem Deploy:
   `curl -s https://singoldlive.de/api/status | jq '.sources.warnings'`. Erwartet: `stale: false`, `ageMinutes` unter
   15, `lastAttempt.status` ohne Fehler. Steht dort ein Fehler, die CAP-Dateien als Quelle messen.
 - Der Testserver der Browserprüfung (`frontend/e2e/server.mjs`) schreibt kein Band ins erste HTML; das prüft
