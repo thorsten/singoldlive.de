@@ -18,7 +18,7 @@ const SITES: ChargingSite[] = [
   { id: '4', name: 'Beispielweg 4', lon: 10.754, lat: 48.194, state: 'free', available: 1, occupied: 0, withoutStatus: 0 },
   site('5', 9000, 0, { name: 'Weit draußen' }),
 ];
-const block: LiveResponse['charging'] = { ...live.charging, sites: SITES, available: 29, occupied: 0, withoutStatus: 44 };
+const block: LiveResponse['charging'] = { ...live.charging, sites: SITES, chargePoints: 47, live: true, available: 12, occupied: 5, outOfService: 1, unknown: 2, withoutLive: 27 };
 
 function view(props: Partial<Parameters<typeof ChargingOverview>[0]> = {}, charging = block, home: { x: number; z: number } | null = null) {
   const { inside, outside } = splitSites(charging.sites, charging.stale);
@@ -31,11 +31,12 @@ describe('ChargingOverview', () => {
   it('sums up the points and lists the sites: free first, then occupied, without status folded', async () => {
     const { onOpen, onClose } = view();
     const card = screen.getByRole('region', { name: 'Ansicht Ladesäulen' });
-    expect(screen.getByTestId('lade-summe')).toHaveTextContent('29 von 29 frei, 44 melden keinen Status');
+    expect(screen.getByTestId('lade-summe')).toHaveTextContent('12 von 47 Ladepunkten frei');
+    expect(screen.getByTestId('lade-rest')).toHaveTextContent('belegt: 5 · außer Betrieb: 1 · Status veraltet: 2 · kein Status verfügbar: 27');
     const known = within(card).getByRole('list', { name: 'Standorte mit Status' });
     expect(within(known).getAllByRole('button').map((button) => button.textContent)).toEqual(['Beispielweg 12 von 3 frei', 'Beispielweg 4frei · Lage ungefähr', 'Beispielweg 2belegt']);
     expect(within(card).getByText('Ohne Status (1)')).toBeInTheDocument();
-    expect(within(card).getByText('Es zählen nur Ladepunkte mit Status.')).toBeInTheDocument();
+    expect(within(card).getByText('Je Standort zählen nur Ladepunkte mit Status.')).toBeInTheDocument();
     expect(card).toHaveTextContent('Quelle: Singoldstrom (Ladesäulenregister). Stand 19:15 Uhr.');
 
     await userEvent.click(within(known).getByRole('button', { name: /Beispielweg 2/ }));
@@ -74,8 +75,21 @@ describe('ChargingOverview', () => {
     expect(screen.queryByRole('list', { name: 'Standorte mit Status' })).toBeNull();
   });
 
+  it('shows only the number of points when the live state is older than 30 minutes or has no time', () => {
+    view({}, { ...block, live: false, available: null, occupied: null, outOfService: null, unknown: null, withoutLive: null });
+    expect(screen.getByTestId('lade-summe')).toHaveTextContent('47 Ladepunkte. Status gerade nicht abrufbar.');
+    expect(screen.queryByTestId('lade-rest')).toBeNull();
+    expect(screen.getByRole('region')).toHaveTextContent('Stand 19:15 Uhr.');
+  });
+
+  it('says so when no source reports a state for any point', () => {
+    view({}, { ...block, chargePoints: 27, available: 0, occupied: 0, outOfService: 0, unknown: 0, withoutLive: 27 });
+    expect(screen.getByTestId('lade-summe')).toHaveTextContent('27 Ladepunkte');
+    expect(screen.getByTestId('lade-rest')).toHaveTextContent('kein Status verfügbar: 27');
+  });
+
   it('has one sentence when no site is known', () => {
-    view({}, { ...block, sites: [], available: null, occupied: null, withoutStatus: null, updatedAt: null });
+    view({}, { ...block, sites: [], chargePoints: null, live: false, available: null, occupied: null, updatedAt: null });
     expect(screen.getByTestId('lade-summe')).toHaveTextContent('Gerade sind keine Daten zu Ladesäulen da.');
     expect(screen.queryByRole('list')).toBeNull();
     expect(screen.getByRole('region')).toHaveTextContent('Keine aktuellen Daten.');

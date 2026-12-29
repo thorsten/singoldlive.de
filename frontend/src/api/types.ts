@@ -97,10 +97,24 @@ export interface LiveResponse {
   values: LiveValue[];
   trains: Block & { departures: Departure[] };
   solar: Block & { pvKw: number | null; installedKwp: number | null; todayKwh: number | null; glow: number | null };
+  /**
+   * Die Summen zählt Singoldstrom einmal auf dem Server; die Seite liest sie nur. available + occupied + outOfService +
+   * unknown + withoutLive ergibt chargePoints. Die neuen Felder fehlen in Antworten aus alten Caches.
+   */
   charging: Block & {
+    /** Alle Ladepunkte; je Standort die größere Zahl aus Register und Live-Quelle. null bei veralteten Daten */
+    chargePoints?: number | null;
+    /** Der Status ist höchstens 30 Minuten alt; sonst sind die Zahlen unten null und alle Säulen grau */
+    live?: boolean;
+    /** Wann Singoldstrom den Status zuletzt geholt hat; null, wenn die Quelle nichts nennt */
+    liveUpdatedAt?: string | null;
     available: number | null;
     occupied: number | null;
-    withoutStatus: number | null;
+    outOfService?: number | null;
+    /** Live-Eintrag vorhanden, aber kein aktueller oder kein gemeldeter Status */
+    unknown?: number | null;
+    /** Keine Quelle meldet für diesen Ladepunkt einen Status */
+    withoutLive?: number | null;
     sites: ChargingSite[];
   };
   weather: Block & {

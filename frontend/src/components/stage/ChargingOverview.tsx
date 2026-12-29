@@ -54,7 +54,8 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen?: ((site: Entry) => void)
 }
 
 /**
- * Ansicht „Ladesäulen“ (data/raw/schilder/AUFTRAG.md): oben kurz, was die Ladepunkte melden, darunter die Standorte in
+ * Ansicht „Ladesäulen“ (data/raw/schilder/AUFTRAG.md): oben die Summen der Ladepunkte, wie Singoldstrom sie zählt (frei
+ * von allen, der Rest getrennt; ohne aktuellen Status nur die Zahl der Ladepunkte), darunter die Standorte in
  * der Stadt (freie zuerst, dann belegte, ohne Status eingeklappt). Ein Tipp fliegt hin und öffnet die Karte des
  * Standorts. Standorte außerhalb der gebauten Stadt stehen eigens da, ohne Flug. Zahlen und Namen kommen aus /api/live;
  * fehlt etwas, steht das da.
@@ -84,7 +85,7 @@ export function ChargingOverview({
   cardRef?: Ref<HTMLElement> | undefined;
 }) {
   const empty = inside.length === 0 && outside.length === 0;
-  const summary = charging.stale || empty ? null : chargingSummary(charging.available, charging.occupied, charging.withoutStatus);
+  const summary = charging.stale || empty ? null : chargingSummary(charging);
   const chosen = at === null ? null : new Set(at);
   const listed = chosen === null ? inside : inside.filter((entry) => chosen.has(entry.site.id));
   const known = listed.filter((entry) => entry.state !== 'unknown');
@@ -96,10 +97,15 @@ export function ChargingOverview({
       closeLabel="Ansicht schließen, ganze Stadt zeigen"
       onClose={onClose}
       title="Ladesäulen"
-      subtitle={<span data-testid="lade-summe">{summary ?? (empty ? 'Gerade sind keine Daten zu Ladesäulen da.' : 'Keine aktuellen Daten zum Status.')}</span>}
+      subtitle={<span data-testid="lade-summe">{summary?.text ?? (empty ? 'Gerade sind keine Daten zu Ladesäulen da.' : 'Keine aktuellen Daten zum Status.')}</span>}
       footer={<SourceText />}
       tall
     >
+      {summary === null || summary.parts.length === 0 ? null : (
+        <p data-testid="lade-rest" className="mt-1 text-sm text-panel-soft">
+          {summary.parts.join(' · ')}
+        </p>
+      )}
       {empty ? null : (
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-panel-soft">
           <span className="flex items-center gap-1.5">
@@ -111,7 +117,7 @@ export function ChargingOverview({
           <span className="flex items-center gap-1.5">
             <StateMark state="unknown" /> kein Status
           </span>
-          <span>Es zählen nur Ladepunkte mit Status.</span>
+          <span>Je Standort zählen nur Ladepunkte mit Status.</span>
         </p>
       )}
       {chosen === null ? null : (

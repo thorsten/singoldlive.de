@@ -56,7 +56,7 @@ describe('Überblick „Ladesäulen“ und „Dächer“', () => {
     render(<HomePage />);
     await user.click(await screen.findByRole('button', { name: 'Ladesäulen zeigen' }));
     const card = screen.getByRole('region', { name: 'Ansicht Ladesäulen' });
-    expect(within(card).getByTestId('lade-summe')).toHaveTextContent('1 von 4 frei, 4 melden keinen Status');
+    expect(within(card).getByTestId('lade-summe')).toHaveTextContent('1 von 8 Ladepunkten frei');
     // Kein fester Blick: Die Kamera bekommt die Orte, nicht ein Ziel
     expect(city?.target).toBeNull();
     expect(city?.overview?.hide).toBe('charging');
@@ -140,7 +140,7 @@ describe('Überblick „Ladesäulen“ und „Dächer“', () => {
   });
 
   it('shows the start view and one sentence when no charging data is there', async () => {
-    mockApi({ '/api/live': { ...live, generatedAt: new Date().toISOString(), charging: { ...live.charging, sites: [], available: null, occupied: null, withoutStatus: null } } });
+    mockApi({ '/api/live': { ...live, generatedAt: new Date().toISOString(), charging: { ...live.charging, sites: [], chargePoints: null, live: false, available: null, occupied: null } } });
     const user = userEvent.setup();
     render(<HomePage />);
     await user.click(await screen.findByRole('button', { name: 'Ladesäulen zeigen' }));

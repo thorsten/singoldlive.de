@@ -24,8 +24,8 @@
             "key": "charging",
             "stale": false,
             "label": "Ladesäulen",
-            "value": "1 von 4 frei",
-            "detail": "4 Ladepunkte melden keinen Status"
+            "value": "1 von 8 frei",
+            "detail": "3 belegt, 4 ohne Status"
         },
         {
             "key": "sky",
@@ -107,9 +107,14 @@
         "updatedAt": "2026-12-21T18:15:00+00:00",
         "stale": false,
         "source": "Singoldstrom (Ladesäulenregister)",
+        "chargePoints": 8,
+        "live": true,
+        "liveUpdatedAt": "2026-12-21T18:10:00+00:00",
         "available": 1,
         "occupied": 3,
-        "withoutStatus": 4,
+        "outOfService": 0,
+        "unknown": 0,
+        "withoutLive": 4,
         "sites": [
             {
                 "id": "900001",

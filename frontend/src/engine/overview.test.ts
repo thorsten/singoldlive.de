@@ -131,13 +131,29 @@ describe('charging words', () => {
     expect(chargingWord(0, 0)).toBe('kein Status');
   });
 
-  it('sums up the answer', () => {
-    expect(chargingSummary(29, 0, 44)).toBe('29 von 29 frei, 44 melden keinen Status');
-    expect(chargingSummary(1, 3, 1)).toBe('1 von 4 frei, 1 meldet keinen Status');
-    expect(chargingSummary(2, 0, 0)).toBe('2 von 2 frei');
-    expect(chargingSummary(0, 0, 7)).toBe('7 melden keinen Status');
-    expect(chargingSummary(0, 0, 0)).toBeNull();
-    expect(chargingSummary(null, null, null)).toBeNull();
+  it('reads the totals of the answer and keeps the kinds of points apart', () => {
+    const totals = { chargePoints: 47, live: true, available: 12, occupied: 5, outOfService: 1, unknown: 2, withoutLive: 27 };
+    expect(chargingSummary(totals)).toEqual({ text: '12 von 47 Ladepunkten frei', parts: ['belegt: 5', 'außer Betrieb: 1', 'Status veraltet: 2', 'kein Status verfügbar: 27'] });
+    expect(chargingSummary({ chargePoints: 2, live: true, available: 2, occupied: 0, outOfService: 0, unknown: 0, withoutLive: 0 })).toEqual({ text: '2 von 2 Ladepunkten frei', parts: [] });
+    expect(chargingSummary({ chargePoints: 1, live: true, available: 0, occupied: 1, outOfService: 0, unknown: 0, withoutLive: 0 })).toEqual({ text: '0 von 1 Ladepunkt frei', parts: ['belegt: 1'] });
+  });
+
+  it('claims no free points when no point says free or taken', () => {
+    expect(chargingSummary({ chargePoints: 27, live: true, available: 0, occupied: 0, outOfService: 0, unknown: 0, withoutLive: 27 })).toEqual({ text: '27 Ladepunkte', parts: ['kein Status verfügbar: 27'] });
+  });
+
+  it('shows only the number of points without a current live state', () => {
+    const gone = { text: '47 Ladepunkte. Status gerade nicht abrufbar.', parts: [] };
+    expect(chargingSummary({ chargePoints: 47, live: false, available: null, occupied: null, outOfService: null, unknown: null, withoutLive: null })).toEqual(gone);
+    // Auch wenn die Zahlen noch da wären: ohne „live“ gelten sie nicht
+    expect(chargingSummary({ chargePoints: 47, live: false, available: 12, occupied: 5, outOfService: 1, unknown: 2, withoutLive: 27 })).toEqual(gone);
+    expect(chargingSummary({ chargePoints: 1, live: false, available: null, occupied: null })).toEqual({ text: '1 Ladepunkt. Status gerade nicht abrufbar.', parts: [] });
+  });
+
+  it('has nothing to say without the number of points', () => {
+    // Antwort aus einem alten Cache: noch ohne chargePoints
+    expect(chargingSummary({ available: 1, occupied: 3 })).toBeNull();
+    expect(chargingSummary({ chargePoints: null, live: false, available: null, occupied: null })).toBeNull();
   });
 });
 

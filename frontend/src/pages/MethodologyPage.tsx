@@ -94,8 +94,8 @@ export function MethodologyPage() {
           <tr>
             <td>Ladesäulen</td>
             <td>10 Minuten</td>
-            <td>45 Minuten</td>
-            <td>alle Säulen grau</td>
+            <td>45 Minuten; der Status schon nach 30 Minuten, gemessen am letzten Abruf von Singoldstrom</td>
+            <td>alle Säulen grau; ohne aktuellen Status bleibt die Zahl der Ladepunkte stehen</td>
           </tr>
           <tr>
             <td>Wetter</td>
@@ -397,8 +397,18 @@ export function MethodologyPage() {
 
       <h2>Ladesäulen</h2>
       <p>
+        Die Summen zählt Singoldstrom, die Seite liest sie nur: „12 von 47 frei“ heißt, von allen 47 Ladepunkten melden
+        12 gerade frei. Je Standort zählt dabei die größere Zahl aus Ladesäulenregister und Live-Quelle. Die übrigen
+        Ladepunkte sind belegt, außer Betrieb oder ohne Status; die Ansicht „Ladesäulen“ trennt dabei „Status veraltet“
+        (es gibt einen Eintrag der Live-Quelle, aber keinen aktuellen oder keinen gemeldeten Status) von „kein Status
+        verfügbar“ (keine Quelle meldet für diesen Ladepunkt einen Status). Sagt kein Ladepunkt frei oder belegt, steht
+        nur die Zahl der Ladepunkte da. Singoldstrom nennt, wann es den Status zuletzt geholt hat. Ist das länger als 30
+        Minuten her oder fehlt die Angabe, zeigt die Seite keine dieser Zahlen, sondern nur die Zahl der Ladepunkte mit
+        dem Hinweis „Status gerade nicht abrufbar“, und alle Säulen sind grau.
+      </p>
+      <p>
         Grün: mindestens ein Ladepunkt frei. Rot: alle Ladepunkte belegt, die ihren Status melden. Grau: kein Status oder
-        außer Betrieb. Gezählt werden nur Ladepunkte mit bekanntem Status; wie viele keinen melden, steht dabei. In der
+        außer Betrieb. Je Standort zählen nur Ladepunkte mit Status. In der
         Stadt trägt jede Säule aus der Nähe das Wort dazu, aus der Ferne ein Zeichen: Kreis frei, Quadrat belegt, Ring
         kein Status. Ein Klick auf Säule oder Zeichen nennt den Standort, seine Ladepunkte und dazu Leistung und Stecker, wie das
         Ladesäulenregister sie führt.
@@ -481,7 +491,7 @@ export function MethodologyPage() {
         <li>Es schneit, oder es regnet stark (ab 10 mm je Stunde laut Regenradar, ohne Radar ab 2,5 mm in der Viertelstunde).</li>
         <li>Laut Regenradar beginnt in höchstens 30 Minuten Regen oder Schnee.</li>
         <li>Der geschätzte Solarstrom deckt rechnerisch den Verbrauch der Stadt.</li>
-        <li>Alle Ladepunkte, die ihren Status melden, sind belegt.</li>
+        <li>Alle Ladepunkte, die einen aktuellen Status melden, sind belegt.</li>
         <li>Sonst der nächste Zug, vormittags der nächste nach Augsburg.</li>
       </ol>
       <p>

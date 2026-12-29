@@ -19,7 +19,7 @@ describe('KioskPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
     expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel']);
-    expect(screen.getByText('1 von 4 frei')).toBeInTheDocument();
+    expect(screen.getByText('1 von 8 frei')).toBeInTheDocument();
     expect(screen.getByText('19:15')).toBeInTheDocument();
   });
 

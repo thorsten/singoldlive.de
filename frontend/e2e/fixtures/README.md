@@ -8,7 +8,10 @@ Namen in der Form der echten Antworten, mit Schneefall). Seit dem 22.12.2026 sin
 drei Dateien sind noch nicht daraus neu erzeugt (offen, siehe `docs/DECISIONS.md`). Ändert sich die Form einer Antwort,
 die Dateien neu erzeugen statt sie von Hand anzupassen. Ausnahme: Das Feld `generatedAt` in `live.json` (seit Phase 8
 in `/api/live`) ist von Hand ergänzt, mit der Uhr des damaligen Laufs. Der Testserver (`e2e/server.mjs`) setzt es beim
-Ausliefern auf die Uhr des Rechners, wie das Backend.
+Ausliefern auf die Uhr des Rechners, wie das Backend. Zweite Ausnahme (29.12.2026): Der Block `charging` und der Wert
+„Ladesäulen“ in `live.json` sind von Hand auf die Form mit den Summen von Singoldstrom gebracht (`chargePoints`,
+`live`, `liveUpdatedAt`, `outOfService`, `unknown`, `withoutLive` statt `withoutStatus`; „1 von 8 frei“), weiter
+**selbst gebaut**.
 
 `plants.json` (`/api/plants`) ist eine echte Antwort von `https://singoldlive.de/api/plants` vom 22.12.2026, 12:19 Uhr
 UTC, gekürzt wie `tests/Fixtures/sources/real-singoldstrom-plants.json` (11 von 62 Anlagen).

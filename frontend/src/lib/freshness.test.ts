@@ -32,7 +32,7 @@ describe('asOutdated', () => {
   it('turns the town neutral like stale sources', () => {
     expect(old.trains).toMatchObject({ stale: true, departures: [] });
     expect(old.solar).toMatchObject({ stale: true, glow: null, pvKw: live.solar.pvKw });
-    expect(old.charging).toMatchObject({ stale: true, available: null, occupied: null, withoutStatus: null });
+    expect(old.charging).toMatchObject({ stale: true, chargePoints: null, live: false, available: null, occupied: null, outOfService: null, unknown: null, withoutLive: null });
     expect(old.charging.sites.map((site) => site.state)).toEqual(live.charging.sites.map(() => 'unknown'));
     expect(old.weather.stale).toBe(true);
     expect(old.trains.updatedAt).toBe(live.trains.updatedAt);

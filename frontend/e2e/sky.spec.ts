@@ -70,9 +70,13 @@ test('zeigt bei veralteten Daten keinen Zug, graue Säulen, neutrale Module und 
     charging: {
       ...live.charging,
       stale: true,
+      chargePoints: null,
+      live: false,
       available: null,
       occupied: null,
-      withoutStatus: null,
+      outOfService: null,
+      unknown: null,
+      withoutLive: null,
       sites: live.charging.sites.map((site) => ({ ...site, state: 'unknown' as const })),
     },
     weather: {

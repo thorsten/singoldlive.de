@@ -19,7 +19,7 @@ test.describe('Startseite', () => {
 
   test('zeigt alle vier Werte ohne Wischen und ohne waagerechtes Scrollen', PHONE, async ({ page }) => {
     await page.goto('/');
-    const values = page.getByRole('definition').filter({ hasText: /^(19:26|0 kW|1 von 4 frei|−1,4 °C)$/ });
+    const values = page.getByRole('definition').filter({ hasText: /^(19:26|0 kW|1 von 8 frei|−1,4 °C)$/ });
     await expect(values).toHaveCount(4);
     const viewport = page.viewportSize();
     for (const value of await values.all()) {

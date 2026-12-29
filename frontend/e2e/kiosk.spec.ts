@@ -10,7 +10,7 @@ test('der Kiosk zeigt Überschrift, Werte und Quellen und fliegt von selbst um d
   await page.goto('/kiosk');
   await expect(page.getByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeVisible();
   await expect(page.getByRole('term')).toHaveText(['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel']);
-  await expect(page.getByText('1 von 4 frei')).toBeVisible();
+  await expect(page.getByText('1 von 8 frei')).toBeVisible();
   const sources = page.getByText(/OpenStreetMap-Mitwirkende/);
   await expect(sources).toContainText('Bayerische Vermessungsverwaltung, CC BY 4.0, bearbeitet');
   await expect(sources).toContainText('Alle Quellen: singoldlive.de/ueber');

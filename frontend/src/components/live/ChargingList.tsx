@@ -31,7 +31,7 @@ export function ChargingList({ charging }: { charging: LiveResponse['charging'] 
           })}
         </ul>
       )}
-      <p className="mt-3 text-sm text-muted">Gezählt werden nur Ladepunkte, die ihren Status melden. Viele melden keinen, sie bleiben grau.</p>
+      <p className="mt-3 text-sm text-muted">Grün, rot oder grau ist ein Standort nach den Ladepunkten, die ihren Status melden. Viele melden keinen, sie bleiben grau.</p>
     </Section>
   );
 }

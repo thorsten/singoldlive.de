@@ -32,7 +32,7 @@ describe('HomePage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
     const values = screen.getAllByRole('term').map((term) => term.textContent);
     expect(values).toEqual(['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel']);
-    expect(screen.getByText('1 von 4 frei')).toBeInTheDocument();
+    expect(screen.getByText('1 von 8 frei')).toBeInTheDocument();
 
     const trains = screen.getByRole('region', { name: 'Nächste Züge' });
     expect(within(trains).getAllByRole('row')).toHaveLength(5);
@@ -164,7 +164,7 @@ describe('HomePage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Keine neuen Daten. Stand vom 21.12., 19:15 Uhr.' })).toBeInTheDocument();
     // Die Werte bleiben stehen, als veraltet gekennzeichnet
-    expect(screen.getByText('1 von 4 frei')).toHaveClass('text-panel-soft');
+    expect(screen.getByText('1 von 8 frei')).toHaveClass('text-panel-soft');
     expect(screen.getByText('19:26')).toHaveClass('text-panel-soft');
     const trains = screen.getByRole('region', { name: 'Nächste Züge' });
     expect(within(trains).getByText('Ohne aktuelle Daten fährt hier kein Zug.')).toBeInTheDocument();

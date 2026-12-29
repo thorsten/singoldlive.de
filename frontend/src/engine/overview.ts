@@ -177,17 +177,43 @@ export function chargingWord(free: number, taken: number): string {
   return free > 0 ? `${free} frei` : taken > 0 ? CHARGING_LOOK.occupied.word : CHARGING_LOOK.unknown.word;
 }
 
-/** „29 von 29 frei, 44 melden keinen Status“ aus den Summen der Antwort; null ohne Zahlen */
-export function chargingSummary(available: number | null, occupied: number | null, withoutStatus: number | null): string | null {
-  if (available === null || occupied === null) {
+/** Die Summen der Ladepunkte aus /api/live (dort gelesen aus „totals“ von Singoldstrom, nicht hier gezählt) */
+export interface ChargingTotals {
+  chargePoints?: number | null;
+  live?: boolean;
+  available: number | null;
+  occupied: number | null;
+  outOfService?: number | null;
+  unknown?: number | null;
+  withoutLive?: number | null;
+}
+
+/**
+ * „12 von 47 Ladepunkten frei“ und getrennt, was die übrigen sind: belegt, außer Betrieb, Status veraltet (Live-Eintrag
+ * ohne aktuellen Status), kein Status verfügbar (keine Quelle meldet einen). Ohne aktuellen Status bleibt nur die Zahl
+ * der Ladepunkte. null ohne diese Zahl.
+ */
+export function chargingSummary(totals: ChargingTotals): { text: string; parts: string[] } | null {
+  const points = totals.chargePoints ?? null;
+  if (points === null) {
     return null;
   }
-  const known = available + occupied;
-  const silent = withoutStatus === null || withoutStatus === 0 ? '' : `${withoutStatus} ${withoutStatus === 1 ? 'meldet' : 'melden'} keinen Status`;
-  if (known === 0) {
-    return silent === '' ? null : silent;
+  const all = `${points} ${points === 1 ? 'Ladepunkt' : 'Ladepunkte'}`;
+  const { available, occupied } = totals;
+  if (totals.live !== true || available === null || occupied === null) {
+    return { text: `${all}. Status gerade nicht abrufbar.`, parts: [] };
   }
-  return `${available} von ${known} frei${silent === '' ? '' : `, ${silent}`}`;
+  const parts = [
+    ['belegt', occupied],
+    ['außer Betrieb', totals.outOfService ?? 0],
+    ['Status veraltet', totals.unknown ?? 0],
+    ['kein Status verfügbar', totals.withoutLive ?? 0],
+  ] as const;
+  return {
+    // Sagt kein Ladepunkt frei oder belegt, wäre „0 von 27 frei“ mehr, als bekannt ist
+    text: available + occupied === 0 ? all : `${available} von ${points} ${points === 1 ? 'Ladepunkt' : 'Ladepunkten'} frei`,
+    parts: parts.filter(([, count]) => count > 0).map(([label, count]) => `${label}: ${count}`),
+  };
 }
 
 /** Ein Ort im Überblick: ein Schild, auch wenn mehrere Einträge am selben Punkt liegen */

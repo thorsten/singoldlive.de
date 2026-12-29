@@ -118,7 +118,7 @@ describe('an old answer', () => {
     values: [],
     trains: { updatedAt: null, stale: false, source: '', departures: [] },
     solar: { updatedAt: null, stale: false, source: '', pvKw: null, installedKwp: null, todayKwh: null, glow: null },
-    charging: { updatedAt: null, stale: false, source: '', available: null, occupied: null, withoutStatus: null, sites: [] },
+    charging: { updatedAt: null, stale: false, source: '', chargePoints: null, live: false, available: null, occupied: null, sites: [] },
     weather: {
       updatedAt: null,
       stale: false,
