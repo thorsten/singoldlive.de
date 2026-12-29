@@ -1,8 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixtureClock, mockApi } from './test/api';
-import { App, normalizePath } from './App';
+import { App, normalizePath, whenLoaded } from './App';
 
 describe('App', () => {
   beforeEach(() => {
@@ -64,5 +64,38 @@ describe('App', () => {
   it('normalizes trailing slashes', () => {
     expect(normalizePath('')).toBe('/');
     expect(normalizePath('/impressum//')).toBe('/impressum');
+  });
+});
+
+describe('whenLoaded', () => {
+  beforeEach(() => {
+    fixtureClock();
+    mockApi();
+  });
+
+  it('starts pages of the main bundle at once', () => {
+    const start = vi.fn();
+    whenLoaded('/methodik', start);
+    whenLoaded('/gibt-es-nicht', start);
+    expect(start).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts a page with its own chunk once the chunk is there, and the first render already has the text', async () => {
+    const start = vi.fn();
+    whenLoaded('/ueber/', start);
+    expect(start).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+
+    // Ohne Warten: kein leeres Bild hinter dem Suspense
+    render(<App path="/ueber" />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Über das Projekt' })).toBeInTheDocument();
+  });
+
+  it('draws the kiosk in the first render once its chunk is there', async () => {
+    const start = vi.fn();
+    whenLoaded('/kiosk', start);
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    const { container } = render(<App path="/kiosk" />);
+    expect(container).not.toBeEmptyDOMElement();
   });
 });

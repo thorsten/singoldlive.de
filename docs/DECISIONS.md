@@ -2123,3 +2123,27 @@ fünf Läufe: 782 bis 792 ms, LCP gleich FCP, CLS 0. Auf dem Runner der CI noch 
 
 Nicht gewählt: Hydration (Twig-Vorlage und `frontend/e2e/server.mjs` müssten Zeichen für Zeichen zum ersten Render
 passen) und ein höheres Budget (die Prüfung würde stumpfer).
+
+## LCP von /ueber (29.12.2026)
+
+Nach der Korrektur für die Startseite scheiterte das Lighthouse-Budget der CI an `/ueber`: LCP 2520 ms bei einer Grenze
+von 2500 ms (in der Arbeitsumgebung 2417 bis 2474 ms).
+
+**Ursache.** `/ueber` ist ein eigenes Stück (`lazy` in `App.tsx`). React zeichnete zuerst die Hülle mit leerem Inhalt
+und hielt den Text hinter dem `Suspense` rund 300 ms zurück, auch wenn das Stück längst geladen war. Gemessen mit
+Chromium im Telefonformat: erstes Bild nach 76 ms, der Absatz als größtes Bild nach 384 ms. Weil das größte Bild später
+kam als das erste, rechnete Lighthouse ihm Download und Ausführung des ganzen Programms zu.
+
+**Änderung.** `main.tsx` lädt das Stück der aufgerufenen Seite, bevor React das erste Mal zeichnet (`whenLoaded` in
+`App.tsx`); die Seite zeichnet es dann direkt, ohne `lazy`. Der Text steht im ersten Bild von React. Das Stück bleibt
+ein eigenes und wird weiter nur auf `/ueber` geladen (`e2e/about.spec.ts`), ebenso der Kiosk. Scheitert das Laden,
+startet die Seite wie vorher.
+
+**Ergebnis.** Im Browser kommt der Absatz mit dem ersten Bild (100 bis 116 ms statt 384 ms). Lighthouse in der
+Arbeitsumgebung, je drei Läufe: `/ueber` 751 bis 752 ms statt 2417 bis 2474 ms, Startseite 781 bis 785 ms, die übrigen
+Seiten unverändert. Auf dem Runner der CI noch nicht gemessen. Die 751 ms sind die Rechnung von Lighthouse, die ein
+Programm ohne Blockade des ersten Bilds nicht mitzählt; wirklich gewonnen sind die 300 ms.
+
+**Offen.** `/status` liegt bei 2402 bis 2414 ms, knapp unter der Grenze: Der Text dort braucht das Programm und die
+Antwort von `/api/status`. Das ist keine Fehlmessung; wächst das Hauptpaket weiter, reißt die Seite das Budget. Abhilfe
+wäre, die Antwort wie auf der Startseite ins erste HTML zu legen. Nicht gemacht, Entscheidung des Betreibers.
