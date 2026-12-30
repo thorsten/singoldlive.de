@@ -406,6 +406,10 @@ final class ApiTest extends LiveTestCase
         $attributions = array_column($meta['sources'], 'attribution');
         static::assertContains('Quelle: DB InfraGO AG, OpenBoards', $attributions);
         static::assertContains('© OpenStreetMap-Mitwirkende', $attributions);
+        static::assertContains(
+            'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet',
+            $attributions,
+        );
         // The generated city data is versioned in public/city
         static::assertSame(1, $meta['city']['format']);
         static::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $meta['city']['version']);

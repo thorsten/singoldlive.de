@@ -20,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final readonly class MetaController
 {
-    /** Sources and licences as /ueber#quellen names them (CLAUDE.md, frontend Sources.tsx); exact wording still open (docs/DECISIONS.md) */
+    /** Sources and licences as /ueber#quellen names them (CLAUDE.md, frontend Sources.tsx); wording settled on 30.12.2026 (docs/DECISIONS.md) */
     public const array SOURCES = [
         ['name' => 'Züge', 'attribution' => 'Quelle: DB InfraGO AG, OpenBoards', 'via' => 'singoldtakt.de'],
         ['name' => 'Solarstrom und Anlagen', 'attribution' => 'Marktstammdatenregister', 'via' => 'singoldstrom.de'],
@@ -58,7 +58,7 @@ final readonly class MetaController
         ],
         [
             'name' => 'Gebäude',
-            'attribution' => 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (bearbeitet)',
+            'attribution' => 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet',
             'license' => 'CC BY 4.0',
             'url' => 'https://www.geodaten.bayern.de',
         ],

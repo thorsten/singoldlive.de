@@ -2316,6 +2316,10 @@ nennen die Bayerische Vermessungsverwaltung jetzt gleich, die ODbL steht mit vol
 - **`/ueber#quellen`** (`Sources.tsx`): Beim Eintrag „Gebäude, Adressen und Bodenhöhen“ ist „CC BY 4.0“ verlinkt wie
   bei den Bäumen. Bei der Karte steht „Open Database License (ODbL 1.0)“ mit Link auf
   `https://opendatacommons.org/licenses/odbl/1-0/`; der Satz zu den Kartendateien nennt weiter kurz „die ODbL“.
-- **Nicht geändert, offen für den Betreiber:** Die Quellenzeile im Kiosk (`KioskPage.tsx`) nennt weiter „Gebäude:
-  Bayerische Vermessungsverwaltung, CC BY 4.0, bearbeitet“ ohne die Adresse der Geodaten; sie war nicht Teil der
-  Entscheidung. Ebenso `/api/meta` (`MetaController::SOURCES`).
+- **Kiosk** (`KioskPage.tsx`, Nachtrag des Betreibers vom 30.12.2026): „Gebäude: Bayerische Vermessungsverwaltung –
+  www.geodaten.bayern.de, CC BY 4.0, bearbeitet“, ohne Link, weil dort nichts bedienbar ist. „Gebäude:“ ohne
+  Adressen, weil der Kiosk keine Hauskarte zeigt.
+- **`/api/meta`** (`MetaController::SOURCES`, Nachtrag des Betreibers vom 30.12.2026): Beim Eintrag „Gebäude“ steht
+  als `attribution` „Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet“ statt
+  „… (bearbeitet)“, gebaut wie der Eintrag der Buslinien. Bei der Karte bleibt `license` das Kürzel „ODbL 1.0“ wie
+  „CC BY 4.0“ bei den anderen; der volle Name steht auf `/ueber#quellen`.
