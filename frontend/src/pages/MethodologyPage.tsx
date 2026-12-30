@@ -501,7 +501,7 @@ export function MethodologyPage() {
 
       <h2>Gerade passiert</h2>
       <p>
-        Die Liste entsteht automatisch, jeder Fall einmal: Zug ab 5 Minuten Verspätung oder Ausfall, erster Solarstrom des
+        Ein Tipp auf die Überschrift der Startseite öffnet die Liste. Sie entsteht automatisch, jeder Fall einmal: Zug ab 5 Minuten Verspätung oder Ausfall, erster Solarstrom des
         Tages, Höchstwert des Tages am Abend, alle Ladepunkte belegt, Beginn und Ende von Schneefall, Beginn und Ende
         einer amtlichen Wetterwarnung, Sonnenauf- und -untergang. Sonnenauf- und -untergang sind berechnet.
       </p>

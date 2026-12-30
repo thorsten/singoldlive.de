@@ -17,7 +17,8 @@ export function useClock(): string {
  * Kopf der Startseite (docs/DESIGN.md, Hauskarte). Desktop: Zeichen, Suchfeld und Uhrzeit in einer Zeile, darunter die
  * Überschrift; mit offener Karte (compact) steht dort die kurze Form in einer Zeile. Telefon: eine Leiste mit Zeichen,
  * kurzer Überschrift (höchstens zwei Zeilen), Lupe (action) und Menü. Es bleibt ein h1; beide Texte kommen vom Server,
- * der Browser kürzt nichts. Das gleiche Markup schreibt der Server ins erste HTML (templates/_live_hero.html.twig,
+ * der Browser kürzt nichts. Unter der Überschrift liegt ein Knopf in derselben Zelle: Ein Tipp auf sie öffnet „Gerade
+ * passiert“ (onEvents). Der Knopf hat einen eigenen Namen, die Überschrift bleibt reiner Text. Das gleiche Markup schreibt der Server ins erste HTML (templates/_live_hero.html.twig,
  * frontend/e2e/server.mjs).
  */
 export function HeadCard({
@@ -25,6 +26,8 @@ export function HeadCard({
   short = headline,
   compact = false,
   onHome,
+  onEvents,
+  eventsOpen = false,
   action,
   menu,
   search,
@@ -33,6 +36,9 @@ export function HeadCard({
   short?: string;
   compact?: boolean;
   onHome?: () => void;
+  /** Tipp auf die Überschrift: „Gerade passiert“ auf und zu */
+  onEvents?: () => void;
+  eventsOpen?: boolean;
   action?: ReactNode;
   menu?: ReactNode;
   /** Suchfeld und Treffer; setzen sich selbst ins Raster (SearchField) */
@@ -49,10 +55,20 @@ export function HeadCard({
         <button type="button" onClick={onHome} aria-label="SingoldLive: ganze Stadt zeigen" className="col-start-1 row-start-1 grid size-11 place-items-center sm:-ml-2">
           <Logo size={28} />
         </button>
+        {onEvents === undefined ? null : (
+          <button
+            type="button"
+            onClick={onEvents}
+            aria-expanded={eventsOpen}
+            aria-label="Gerade passiert zeigen"
+            title="Gerade passiert zeigen"
+            className={`col-start-2 row-start-1 -mx-1 self-stretch rounded-lg hover:bg-panel-raise sm:col-span-3 sm:col-start-1 sm:row-start-2 ${compact ? 'sm:mt-2' : 'sm:mb-1 sm:mt-3'}`}
+          />
+        )}
         <h1
           id="schlagzeile"
           aria-live="polite"
-          className={`col-start-2 row-start-1 text-balance font-display font-semibold max-sm:line-clamp-2 max-sm:text-[15px] max-sm:leading-[1.3] sm:col-span-3 sm:col-start-1 sm:row-start-2 ${compact ? 'sm:mt-2 sm:font-sans sm:text-[15px] sm:font-normal sm:text-panel-soft' : 'sm:mb-1 sm:mt-3 sm:text-2xl sm:leading-tight'}`}
+          className={`pointer-events-none relative col-start-2 row-start-1 text-balance font-display font-semibold max-sm:line-clamp-2 max-sm:text-[15px] max-sm:leading-[1.3] sm:col-span-3 sm:col-start-1 sm:row-start-2 ${compact ? 'sm:mt-2 sm:font-sans sm:text-[15px] sm:font-normal sm:text-panel-soft' : 'sm:mb-1 sm:mt-3 sm:text-2xl sm:leading-tight'}`}
         >
           {short === headline ? (
             headline

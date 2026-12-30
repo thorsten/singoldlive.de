@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, openMenu, PHONE, searchField, test } from './support';
 
 test.describe('Startseite', () => {
@@ -15,6 +16,33 @@ test.describe('Startseite', () => {
     const menu = await openMenu(page);
     await expect(menu.getByRole('link', { name: 'Quellen' })).toHaveAttribute('href', '/ueber#quellen');
     await expect(menu).toContainText('kein Angebot der Bahn, der BRB oder der Stadt');
+  });
+
+  test('öffnet „Gerade passiert“ mit einem Tipp auf die Überschrift, auch mit der Tastatur', PHONE, async ({ page }, testInfo) => {
+    await page.goto('/');
+    const headline = page.getByRole('button', { name: 'Gerade passiert zeigen' });
+    // Der Knopf liegt unter der Überschrift und ist so groß wie sie, am Telefon mindestens 44 px hoch
+    const button = await headline.boundingBox();
+    const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+    expect(button?.height ?? 0).toBeGreaterThanOrEqual(Math.min(44, title?.height ?? 0));
+    expect(button?.y ?? 0).toBeLessThanOrEqual(title?.y ?? 0);
+    expect((button?.y ?? 0) + (button?.height ?? 0)).toBeGreaterThanOrEqual((title?.y ?? 0) + (title?.height ?? 0));
+
+    // Ein Tipp mitten auf den Text der Überschrift
+    await page.mouse.click((title?.x ?? 0) + (title?.width ?? 0) / 2, (title?.y ?? 0) + (title?.height ?? 0) / 2);
+    const card = page.getByRole('region', { name: 'Ansicht Gerade passiert' });
+    await expect(card.getByRole('listitem')).toHaveText(['16:25Sonnenuntergang um 16:25 Uhr.', '08:05Sonnenaufgang um 08:05 Uhr.']);
+    await expect(headline).toHaveAttribute('aria-expanded', 'true');
+    await page.screenshot({ path: testInfo.outputPath('gerade-passiert.png') });
+    expect((await new AxeBuilder({ page }).include('[data-card]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([]);
+
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+    await expect(headline).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(card).toBeVisible();
+    await card.getByRole('button', { name: 'Ansicht schließen' }).click();
+    await expect(card).toHaveCount(0);
   });
 
   test('zeigt alle vier Werte ohne Wischen und ohne waagerechtes Scrollen', PHONE, async ({ page }) => {

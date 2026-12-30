@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Block, LiveResponse, LiveValue } from '../api/types';
+import type { Block, EventsResponse, LiveResponse, LiveValue } from '../api/types';
 import { useApi } from '../api/useApi';
 import { useRadar } from '../api/useRadar';
 import { useNow } from '../api/useNow';
@@ -7,6 +7,7 @@ import { CityView, hasWebGl, viewCentre } from '../components/city/CityView';
 import { ChargingList } from '../components/live/ChargingList';
 import { Departures } from '../components/live/Departures';
 import { EventList } from '../components/live/EventList';
+import { EventsCard } from '../components/stage/EventsCard';
 import { WarningsText } from '../components/live/WarningsText';
 import { WarningAnnouncement, WarningBand, WarningLine } from '../components/warnings/WarningBand';
 import { WarningCard } from '../components/warnings/WarningCard';
@@ -57,9 +58,10 @@ function blockOf(data: LiveResponse, key: LiveValue['key']): Block {
 
 const PILL = 'min-h-11 rounded-full bg-panel px-4 text-[15px] font-bold text-panel-ink';
 
-/** Höchstens eine Karte ist offen: Haus, Weg, Ort, Ladesäule, Bushaltestelle, die Orte mit Öffnungszeiten oder die Wetterwarnung */
+/** Höchstens eine Karte ist offen: Haus, Weg, Ort, Ladesäule, Bushaltestelle, die Orte mit Öffnungszeiten, die Wetterwarnung oder „Gerade passiert“ */
 type Card =
   | { kind: 'warning' }
+  | { kind: 'events' }
   | { kind: 'stop'; id: string }
   | { kind: 'places'; view: PlacesView }
   | { kind: 'house'; house: ChosenHouse; view: HouseView }
@@ -88,6 +90,8 @@ interface Undo {
  */
 export function HomePage() {
   const live = useApi<LiveResponse>('/api/live', 60_000, embedded<LiveResponse>('live-data'));
+  // Einmal für die Textfassung und für die Karte „Gerade passiert“
+  const events = useApi<EventsResponse>('/api/events', 60_000);
   const answer = live.status === 'ok' ? live.data : null;
   const now = useNow(30_000);
   const outdated = answer !== null && isOutdated(answer, now);
@@ -490,6 +494,8 @@ export function HomePage() {
   let shownCard = null;
   if (card?.kind === 'warning' && warnings !== null) {
     shownCard = <WarningCard cardRef={cardRef} view={warnings} onClose={close} />;
+  } else if (card?.kind === 'events') {
+    shownCard = <EventsCard cardRef={cardRef} events={events} onClose={close} />;
   } else if (card?.kind === 'house') {
     shownCard = (
       <HouseCard
@@ -713,6 +719,8 @@ export function HomePage() {
               short={data === null ? 'Schwabmünchen, live' : (data.headline.short ?? data.headline.text)}
               compact={carded}
               onHome={wholeTown}
+              onEvents={() => (card?.kind === 'events' ? close() : open({ kind: 'events' }))}
+              eventsOpen={card?.kind === 'events'}
               menu={<Menu className="sm:hidden" buttonClassName="-mr-0.5" />}
               action={
                 <>
@@ -810,7 +818,7 @@ export function HomePage() {
         {warnings === null ? null : <WarningsText view={warnings} />}
         {data === null ? null : <Departures trains={data.trains} />}
         {data === null ? null : <ChargingList charging={data.charging} />}
-        <EventList />
+        <EventList events={events} />
       </div>
     </>
   );

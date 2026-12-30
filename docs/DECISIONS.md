@@ -16,12 +16,12 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Prüfung mit echtem Screenreader (VoiceOver, TalkBack): Textfassung, Tafeln und Tastaturbedienung der 3D-Stadt | 7     |
 | Lizenzfragen aus Plan Abschnitt 10: Antwort der DB zu OpenBoards auf einer zweiten Seite, Wortlaut der Quellenangaben für LoD2 und ODbL, nicht kommerziell (Open-Meteo) | 7     |
 | Akku und Wärme auf echten Telefonen bei Regen oder Schneefall (dann wird durchgehend gezeichnet, siehe unten)  | 5     |
-| „Gerade passiert“ ist mit 3D-Stadt nur noch für Screenreader da: eigene Tafel über der Stadt? (siehe unten)                | 6     |
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
 | Wetterwarnungen: CAP-Beschreibung und Vorlagen des DWD für den Quellenvermerk lesen („bearbeitet“?, Namen der Stufen, `URGENCY`, Vorabinformation) | 9     |
 | NINA: schriftliche Zustimmung des BBK einholen; vorher wird nichts gebaut                                    | 9     |
 | Freiflächenanlagen: Singoldstrom müsste sie in `/api/plants` einzeln ausweisen (heute nur `pv-roof`), am besten mit Umriss | 5     |
 | „Fehler gefunden?“ läuft (bestätigt am 28.12.2026). Noch nachsehen: `upload_max_filesize` und `post_max_size` bei all-inkl (`docs/DEPLOYMENT.md`) | 9     |
+| Überschrift öffnet „Gerade passiert“: Am Telefon zeigt nichts, dass sie tippbar ist. Kleiner Pfeil dazu? (siehe „Karte ‚Gerade passiert‘“) | 6     |
 | Telefon: Im ersten Blick steht kein Schild ganz im Bild („Bahnhof“ ist links angeschnitten). Soll der erste Blick eines zeigen? (siehe „Fixtures des Frontends aus den echten Antworten“) | 6     |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
@@ -705,7 +705,7 @@ nicht startet oder den Kontext verliert (`onOff` von `CityView`), und wenn die L
 
 Folge, bewusst in Kauf genommen: Mit 3D-Stadt sehen Sehende „Gerade passiert“ nicht mehr (Phase 6), und Gleis und
 Verspätung der übernächsten Züge stehen nur noch im Bild und in der Ansicht „Bahnhof“. Ob die Ereignisse eine eigene
-Tafel über der Stadt bekommen, ist offen.
+Tafel über der Stadt bekommen, ist offen. Nachtrag 30.12.2026: Sie haben eine, siehe „Karte ‚Gerade passiert‘“.
 
 Dabei behoben: Zwei Züge derselben Art zur selben Minute (22.12.2026, 19:06 Uhr: BRB nach Kaufbeuren und BRB nach
 Augsburg) bekamen in der Liste denselben React-Schlüssel. Ziel und Gleis gehören jetzt dazu, bei Ereignissen der Text.
@@ -2269,3 +2269,20 @@ Auftrag des Betreibers (30.12.2026): `frontend/e2e/fixtures` aus den echten Quel
   zeigen soll, ist offen für den Betreiber.
 - **Nicht neu erzeugt:** `meta.json`. Die Antwort nennt die Version der Stadtdaten; ein Vergleich im Backend-Test
   bräche bei jedem Lauf von `make city`.
+
+## Karte „Gerade passiert“ (30.12.2026)
+
+Auftrag und Entscheidung des Betreibers (30.12.2026): Die Ereignisse bekommen eine Karte über der Stadt, sie öffnet
+sich mit einem Tipp auf die Überschrift. Der Entwurf in `starter/` zeigt keine Ereignisse, eine Vorlage gab es nicht.
+
+- **Knopf unter der Überschrift.** Im Kopf liegt in der Zelle der Überschrift ein leerer Knopf gleicher Größe
+  (`HeadCard`, am Telefon 44 px hoch); die Überschrift liegt darüber und lässt Tipps durch. Die Überschrift bleibt so
+  ein `h1` mit reinem Text (zwei Zeilen am Telefon, lange und kurze Form), und der Knopf hat einen eigenen Namen:
+  „Gerade passiert zeigen“, mit `aria-expanded`. Ein Knopf im `h1` hätte den Namen der Überschrift getragen und die
+  Kürzung auf zwei Zeilen gebrochen. Dasselbe Markup steht im ersten HTML (`_live_hero.html.twig`, `e2e/server.mjs`).
+- **Karte.** `EventsCard` in der Hülle aller Karten (`StageCard`): am Desktop unter dem Kopf, am Telefon als Blatt.
+  Zweiter Tipp, × und Escape schließen. Die Stadt bewegt sich nicht. Region „Ansicht Gerade passiert“, damit sie nicht
+  heißt wie der Abschnitt der Textfassung.
+- **Ein Abruf.** `/api/events` lädt die Startseite einmal, für die Textfassung und die Karte.
+- **Offen für den Betreiber:** Dass die Überschrift tippbar ist, zeigt nur der Zeiger (hellerer Grund, Hinweistext).
+  Am Telefon gibt es kein Zeichen dafür. Ein kleiner Pfeil an der Überschrift wäre möglich, kostet dort aber Platz.

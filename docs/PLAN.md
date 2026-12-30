@@ -497,7 +497,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Überschrift und vier Werte, serverseitig im ersten HTML
 - [x] Ansichten für Bahnhof, Dächer, Ladesäulen und Himmel mit Erklärung und Quelle
 - [x] Adresssuche (Tippfehler, „str.“ und „straße“), „Mein Haus“ mit Dach- und Solareinstellung in `localStorage`
-- [x] „Gerade passiert“
+- [x] „Gerade passiert“ (seit 30.12.2026 auch als Karte über der Stadt: Tipp auf die Überschrift, `docs/DECISIONS.md`)
 - [x] „Nur Stadt“, Vollbild, Telefonansicht mit vier sichtbaren Werten
 - **Meilenstein:** Drei Leute aus Schwabmünchen finden ohne Hilfe ihr Haus und den nächsten Zug. (vom Betreiber bestätigt, 28.12.2026: Nachbarn haben es ausprobiert)
 

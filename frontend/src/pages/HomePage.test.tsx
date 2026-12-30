@@ -60,6 +60,40 @@ describe('HomePage', () => {
     expect(await within(events).findByText('Der RE 18:26 nach Kempten ist sieben Minuten zu spät.')).toBeInTheDocument();
   });
 
+  it('opens "Gerade passiert" with a tap on the headline, loads the events once and closes the same way', async () => {
+    const fetchMock = mockApi();
+    render(<HomePage />);
+    await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ });
+
+    const headline = screen.getByRole('button', { name: 'Gerade passiert zeigen' });
+    expect(headline).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(headline);
+    const card = screen.getByRole('region', { name: 'Ansicht Gerade passiert' });
+    expect(headline).toHaveAttribute('aria-expanded', 'true');
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent('Gerade passiert');
+    expect((await within(card).findAllByRole('listitem')).map((item) => item.textContent)).toEqual(['16:25Sonnenuntergang um 16:25 Uhr.', '08:05Sonnenaufgang um 08:05 Uhr.']);
+    expect(within(card).getByRole('link', { name: 'Was ist echt?' })).toHaveAttribute('href', '/methodik');
+    // Karte und Textfassung teilen sich einen Abruf
+    expect(fetchMock.mock.calls.filter(([input]) => String(input) === '/api/events')).toHaveLength(1);
+
+    await userEvent.click(headline);
+    expect(screen.queryByRole('region', { name: 'Ansicht Gerade passiert' })).not.toBeInTheDocument();
+    expect(headline).toHaveAttribute('aria-expanded', 'false');
+
+    // Escape schließt wie bei jeder Karte
+    await userEvent.click(headline);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Ansicht Gerade passiert' })).not.toBeInTheDocument();
+  });
+
+  it('says so in the card when nothing has happened yet', async () => {
+    mockApi({ '/api/events': { events: [] } });
+    render(<HomePage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Gerade passiert zeigen' }));
+    expect(await within(screen.getByRole('region', { name: 'Ansicht Gerade passiert' })).findByText('Noch nichts passiert.')).toBeInTheDocument();
+  });
+
   it('keeps the search behind the magnifier on a phone and focuses the field when it opens', async () => {
     mockApi();
     render(<HomePage />);
