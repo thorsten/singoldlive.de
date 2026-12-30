@@ -5,11 +5,11 @@ test.describe('Startseite', () => {
     await page.goto('/');
 
     await expect(page).toHaveTitle('SingoldLive – Schwabmünchen live in 3D');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es schneit in Schwabmünchen.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Der nächste Zug nach Kempten kommt in neun Minuten\./);
     await expect(page.getByRole('term')).toHaveText(['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel']);
     await expect(page.getByRole('region', { name: 'Nächste Züge' }).getByRole('row')).toHaveCount(5);
-    await expect(page.getByRole('region', { name: 'Ladesäulen' })).toContainText('Musterstraße 1');
-    await expect(page.getByRole('region', { name: 'Gerade passiert' })).toContainText('sieben Minuten zu spät');
+    await expect(page.getByRole('region', { name: 'Ladesäulen' })).toContainText('Augsburger Str. 82');
+    await expect(page.getByRole('region', { name: 'Gerade passiert' })).toContainText('Sonnenuntergang um 16:25 Uhr.');
     await expect(page.getByRole('contentinfo')).toHaveCount(0);
     // Alle Quellen stehen auf /ueber#quellen (e2e/about.spec.ts); das Menü verlinkt sie und nennt den Hinweis
     const menu = await openMenu(page);
@@ -19,7 +19,7 @@ test.describe('Startseite', () => {
 
   test('zeigt alle vier Werte ohne Wischen und ohne waagerechtes Scrollen', PHONE, async ({ page }) => {
     await page.goto('/');
-    const values = page.getByRole('definition').filter({ hasText: /^(19:26|0 kW|1 von 8 frei|−1,4 °C)$/ });
+    const values = page.getByRole('definition').filter({ hasText: /^(18:26|0 kW|25 von 73 frei|−0,6 °C)$/ });
     await expect(values).toHaveCount(4);
     const viewport = page.viewportSize();
     for (const value of await values.all()) {

@@ -14,8 +14,8 @@ use App\Tests\Support\SourceResponses;
  */
 final class RadarFixtureTest extends LiveTestCase
 {
-    /** The clock of the frontend fixtures: 21.12.2026, 19:15 local time (frontend/e2e/support.ts) */
-    private const string RUN = '2026-12-21T18:15:00+00:00';
+    /** Two minutes before the clock of the frontend fixtures, which is that of LiveTestCase (frontend/e2e/support.ts) */
+    private const string RUN = SourceResponses::RADAR_RUN;
 
     private static function compare(string $file, string $body): void
     {
@@ -32,7 +32,6 @@ final class RadarFixtureTest extends LiveTestCase
         $this->boot(new SourceResponses([
             SourceResponses::RADAR => BuiltRadar::response(BuiltRadar::frontFromWest(self::RUN)),
         ]));
-        $this->clock->modify('2026-12-21 18:15:00');
         $this->cron('live');
 
         $this->browser->request('GET', '/api/radar');

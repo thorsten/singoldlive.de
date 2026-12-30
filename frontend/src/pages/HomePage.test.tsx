@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveResponse } from '../api/types';
 import type { RadarResponse } from '../engine/radar';
-import { FIXTURE_NOW as NOW, fixture, fixtureClock, mockApi } from '../test/api';
+import { altered, FIXTURE_NOW as NOW, fixture, fixtureClock, mockApi } from '../test/api';
 import { HomePage } from './HomePage';
 
 function embed(data: unknown) {
@@ -29,23 +29,35 @@ describe('HomePage', () => {
     mockApi();
     render(<HomePage />);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ })).toBeInTheDocument();
     const values = screen.getAllByRole('term').map((term) => term.textContent);
     expect(values).toEqual(['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel']);
-    expect(screen.getByText('1 von 8 frei')).toBeInTheDocument();
+    expect(screen.getByText('25 von 73 frei')).toBeInTheDocument();
 
     const trains = screen.getByRole('region', { name: 'Nächste Züge' });
     expect(within(trains).getAllByRole('row')).toHaveLength(5);
     expect(within(trains).getByText('RE nach Kempten(Allgäu)Hbf')).toBeInTheDocument();
-    expect(within(trains).getByText('+7 min, 19:33')).toHaveClass('text-problem');
     expect(within(trains).getAllByText('pünktlich').length).toBeGreaterThan(0);
 
     const charging = screen.getByRole('region', { name: 'Ladesäulen' });
-    expect(within(charging).getByText('Musterstraße 1:')).toBeInTheDocument();
-    expect(within(charging).getAllByText('kein Status')).toHaveLength(2);
+    expect(within(charging).getByText('Augsburger Str. 82:')).toBeInTheDocument();
+    expect(within(charging).getAllByText('kein Status')).toHaveLength(1);
 
     const events = screen.getByRole('region', { name: 'Gerade passiert' });
-    expect(await within(events).findByText('Der RE 19:26 nach Kempten ist sieben Minuten zu spät.')).toBeInTheDocument();
+    expect(await within(events).findByText('Sonnenuntergang um 16:25 Uhr.')).toBeInTheDocument();
+  });
+
+  it('shows a late train, an occupied site and the delay as an event', async () => {
+    // Abgewandelte Antworten: Die echten kennen keinen verspäteten Zug und keinen belegten Standort
+    mockApi(altered());
+    render(<HomePage />);
+
+    expect(await screen.findByRole('heading', { level: 1, name: /^Es schneit in Schwabmünchen\./ })).toBeInTheDocument();
+    const trains = screen.getByRole('region', { name: 'Nächste Züge' });
+    expect(within(trains).getByText('+7 min, 18:33')).toHaveClass('text-problem');
+    expect(within(screen.getByRole('region', { name: 'Ladesäulen' })).getAllByText('belegt')).toHaveLength(1);
+    const events = screen.getByRole('region', { name: 'Gerade passiert' });
+    expect(await within(events).findByText('Der RE 18:26 nach Kempten ist sieben Minuten zu spät.')).toBeInTheDocument();
   });
 
   it('keeps the search behind the magnifier on a phone and focuses the field when it opens', async () => {
@@ -69,7 +81,7 @@ describe('HomePage', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Bahnhof zeigen' }));
     const card = screen.getByRole('region', { name: 'Ansicht Bahnhof' });
-    expect(card).toHaveTextContent('Quelle: Singoldtakt (DB InfraGO AG, OpenBoards). Stand 19:13 Uhr.');
+    expect(card).toHaveTextContent('Quelle: Singoldtakt (DB InfraGO AG, OpenBoards). Stand 18:15 Uhr.');
     expect(screen.getByRole('button', { name: 'Bahnhof zeigen' })).toHaveAttribute('aria-pressed', 'true');
 
     await userEvent.click(screen.getByRole('button', { name: 'Himmel zeigen' }));
@@ -99,16 +111,16 @@ describe('HomePage', () => {
     const front = JSON.parse(readFileSync(join(__dirname, '..', '..', 'e2e', 'fixtures', 'radar-front.json'), 'utf8')) as RadarResponse;
     // Selbst gebaut in der Form des Blocks rain von /api/live (tests/Functional/Live/RadarTest.php)
     const rain: NonNullable<LiveResponse['rain']> = {
-      updatedAt: '2026-12-21T18:15:00+00:00',
+      updatedAt: '2026-12-22T17:15:00+00:00',
       stale: false,
       source: front.source,
       state: 'coming',
       kind: 'rain',
-      startsAt: '2026-12-21T18:30:00+00:00',
+      startsAt: '2026-12-22T17:30:00+00:00',
       endsAt: null,
       mmH: 0,
       peakMmH: 12,
-      text: 'Regen in etwa 15 Minuten, laut Radar auch noch um 21:15 Uhr.',
+      text: 'Regen in etwa 15 Minuten, laut Radar auch noch um 20:15 Uhr.',
     };
     const fetchMock = mockApi({ '/api/live': { ...fixture<LiveResponse>('/api/live'), generatedAt: NOW.toISOString(), rain }, '/api/radar': front });
     render(<HomePage />);
@@ -116,7 +128,7 @@ describe('HomePage', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => String(input) === '/api/radar')).toBe(true));
     await userEvent.click(await screen.findByRole('button', { name: 'Himmel zeigen' }));
     const view = screen.getByRole('region', { name: 'Ansicht Himmel' });
-    expect(await within(view).findByRole('img', { name: /^Radarkarte, Messung, 19:15 Uhr, jetzt\./ })).toBeInTheDocument();
+    expect(await within(view).findByRole('img', { name: /^Radarkarte, Messung, 18:15 Uhr, jetzt\./ })).toBeInTheDocument();
     expect(within(view).getByText(rain.text ?? '')).toBeInTheDocument();
     expect(within(view).getByRole('slider', { name: /Zeit der Radarkarte/ })).toHaveValue('6');
   });
@@ -162,26 +174,26 @@ describe('HomePage', () => {
     vi.setSystemTime(new Date(NOW.getTime() + 20 * 60_000));
     render(<HomePage />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Keine neuen Daten. Stand vom 21.12., 19:15 Uhr.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Keine neuen Daten. Stand vom 22.12., 18:17 Uhr.' })).toBeInTheDocument();
     // Die Werte bleiben stehen, als veraltet gekennzeichnet
-    expect(screen.getByText('1 von 8 frei')).toHaveClass('text-panel-soft');
-    expect(screen.getByText('19:26')).toHaveClass('text-panel-soft');
+    expect(screen.getByText('25 von 73 frei')).toHaveClass('text-panel-soft');
+    expect(screen.getByText('18:26')).toHaveClass('text-panel-soft');
     const trains = screen.getByRole('region', { name: 'Nächste Züge' });
     expect(within(trains).getByText('Ohne aktuelle Daten fährt hier kein Zug.')).toBeInTheDocument();
-    expect(within(trains).getByText('Keine aktuellen Daten, letzter Stand 21.12., 19:13 Uhr.')).toBeInTheDocument();
-    expect(screen.queryByText('Es schneit in Schwabmünchen.')).not.toBeInTheDocument();
+    expect(within(trains).getByText('Keine aktuellen Daten, letzter Stand 22.12., 18:15 Uhr.')).toBeInTheDocument();
+    expect(screen.queryByText(/Der nächste Zug nach Kempten/)).not.toBeInTheDocument();
   });
 
   it('turns a current answer into an old state while the tab stays open', async () => {
     mockApi();
     render(<HomePage />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ })).toBeInTheDocument();
 
     vi.setSystemTime(new Date(NOW.getTime() + 6 * 60_000));
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Keine neuen Daten. Stand vom 21.12., 19:15 Uhr.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Keine neuen Daten. Stand vom 22.12., 18:17 Uhr.' })).toBeInTheDocument();
   });
 
   it('starts from the data in the first HTML without asking the API for it', () => {
@@ -189,7 +201,7 @@ describe('HomePage', () => {
     embed(fixture<LiveResponse>('/api/live'));
     render(<HomePage />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ })).toBeInTheDocument();
     expect(fetchMock.mock.calls.map((call) => String(call[0]))).not.toContain('/api/live');
   });
 
@@ -206,7 +218,7 @@ describe('HomePage', () => {
     render(<HomePage />);
 
     const trains = await screen.findByRole('region', { name: 'Nächste Züge' });
-    expect(within(trains).getByText('Keine aktuellen Daten, letzter Stand 21.12., 19:13 Uhr.')).toBeInTheDocument();
+    expect(within(trains).getByText('Keine aktuellen Daten, letzter Stand 22.12., 18:15 Uhr.')).toBeInTheDocument();
     expect(within(trains).getByText('Ohne aktuelle Daten fährt hier kein Zug.')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Ladesäulen' })).getByText('Keine aktuellen Daten.')).toBeInTheDocument();
     expect(await screen.findByText('Noch nichts passiert.')).toBeInTheDocument();

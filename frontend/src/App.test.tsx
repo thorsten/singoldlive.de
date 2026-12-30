@@ -27,7 +27,7 @@ describe('App', () => {
   it('renders the start page from the API', async () => {
     render(<App path="/" />);
     expect(document.title).toBe('SingoldLive – Schwabmünchen live in 3D');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ })).toBeInTheDocument();
   });
 
   it('has no footer: pages, the link to the sources and the disclaimer are in the menu of the header', async () => {
@@ -42,7 +42,7 @@ describe('App', () => {
 
   it('offers the menu on the start page, in the head card and next to the city controls', async () => {
     render(<App path="/" />);
-    await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' });
+    await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ });
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Menü öffnen' })).toHaveLength(2);
   });
@@ -55,7 +55,7 @@ describe('App', () => {
   it('renders the kiosk on its own: no skip link, no header, no report form', async () => {
     const { container } = render(<App path="/kiosk" />);
     expect(document.title).toBe('Kiosk – SingoldLive');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ })).toBeInTheDocument();
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     expect(container.querySelectorAll('a, button, dialog')).toHaveLength(0);
     expect(screen.getAllByRole('main')).toHaveLength(1);

@@ -1,5 +1,5 @@
 {
-    "generatedAt": "2026-12-21T18:15:00+00:00",
+    "generatedAt": "2026-12-22T17:17:00+00:00",
     "ok": true,
     "sources": {
         "trains": {
@@ -7,10 +7,10 @@
             "required": true,
             "stale": false,
             "staleAfterMinutes": 15,
-            "updatedAt": "2026-12-21T18:13:00+00:00",
-            "ageMinutes": 2,
+            "updatedAt": "2026-12-22T17:15:02+00:00",
+            "ageMinutes": 1,
             "lastAttempt": {
-                "at": "2026-12-21T18:15:00+00:00",
+                "at": "2026-12-22T17:17:00+00:00",
                 "status": "ok"
             },
             "lastError": null
@@ -20,10 +20,10 @@
             "required": true,
             "stale": false,
             "staleAfterMinutes": 45,
-            "updatedAt": "2026-12-21T18:10:00+00:00",
-            "ageMinutes": 5,
+            "updatedAt": "2026-12-22T17:15:00+00:00",
+            "ageMinutes": 2,
             "lastAttempt": {
-                "at": "2026-12-21T18:15:00+00:00",
+                "at": "2026-12-22T17:17:00+00:00",
                 "status": "ok"
             },
             "lastError": null
@@ -33,10 +33,10 @@
             "required": true,
             "stale": false,
             "staleAfterMinutes": 45,
-            "updatedAt": "2026-12-21T18:15:00+00:00",
+            "updatedAt": "2026-12-22T17:17:00+00:00",
             "ageMinutes": 0,
             "lastAttempt": {
-                "at": "2026-12-21T18:15:00+00:00",
+                "at": "2026-12-22T17:17:00+00:00",
                 "status": "ok"
             },
             "lastError": null
@@ -46,10 +46,36 @@
             "required": true,
             "stale": false,
             "staleAfterMinutes": 90,
-            "updatedAt": "2026-12-21T18:00:00+00:00",
-            "ageMinutes": 15,
+            "updatedAt": "2026-12-22T17:15:00+00:00",
+            "ageMinutes": 2,
             "lastAttempt": {
-                "at": "2026-12-21T18:15:00+00:00",
+                "at": "2026-12-22T17:17:00+00:00",
+                "status": "ok"
+            },
+            "lastError": null
+        },
+        "radar": {
+            "label": "Deutscher Wetterdienst (Radar), über Bright Sky",
+            "required": false,
+            "stale": false,
+            "staleAfterMinutes": 20,
+            "updatedAt": "2026-12-22T17:15:00+00:00",
+            "ageMinutes": 2,
+            "lastAttempt": {
+                "at": "2026-12-22T17:17:00+00:00",
+                "status": "ok"
+            },
+            "lastError": null
+        },
+        "warnings": {
+            "label": "Deutscher Wetterdienst (Wetterwarnungen)",
+            "required": true,
+            "stale": false,
+            "staleAfterMinutes": 15,
+            "updatedAt": "2026-12-22T17:17:00+00:00",
+            "ageMinutes": 0,
+            "lastAttempt": {
+                "at": "2026-12-22T17:17:00+00:00",
                 "status": "ok"
             },
             "lastError": null
@@ -57,18 +83,21 @@
         "plants": {
             "label": "Singoldstrom (Marktstammdatenregister)",
             "required": false,
-            "stale": true,
+            "stale": false,
             "staleAfterMinutes": 2880,
-            "updatedAt": null,
-            "ageMinutes": null,
+            "updatedAt": "2026-12-22T17:17:00+00:00",
+            "ageMinutes": 0,
             "lastAttempt": {
-                "at": "2026-12-21T18:15:00+00:00",
-                "status": "error"
+                "at": "2026-12-22T17:17:00+00:00",
+                "status": "ok"
             },
-            "lastError": {
-                "at": "2026-12-21T18:15:00+00:00",
-                "message": "https://singoldstrom.test/api/plants: CONNECT tunnel failed, response 403 for \"https://singoldstrom.test/api/plants\"."
-            }
+            "lastError": null
         }
-    }
+    },
+    "notices": [
+        {
+            "key": "timetable",
+            "text": "Fahrplan der Busse abgelaufen am 31.12.2025: Die Karte zeigt keine Linien, bis der neue Fahrplan eingelesen ist."
+        }
+    ]
 }

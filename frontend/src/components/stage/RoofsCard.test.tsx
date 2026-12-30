@@ -40,7 +40,7 @@ describe('RoofsCard', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Dächer: Die Sonne ist untergegangen');
     expect(screen.getByTestId('dach-zahl')).toHaveTextContent('47 Dächer sind in der Stadt zu sehen. Am Schild steht die installierte Leistung, nicht die jetzige');
     expect(card).toHaveTextContent('Private Dächer zeigen wir nicht einzeln. Sie stecken nur im Gesamtwert.');
-    expect(card).toHaveTextContent('Quelle: Singoldstrom (Marktstammdatenregister, Open-Meteo). Stand 19:10 Uhr.');
+    expect(card).toHaveTextContent('Quelle: Singoldstrom (Marktstammdatenregister, Open-Meteo). Stand 18:15 Uhr.');
     await userEvent.click(screen.getByRole('button', { name: 'Ansicht schließen, ganze Stadt zeigen' }));
     expect(onClose).toHaveBeenCalledOnce();
   });

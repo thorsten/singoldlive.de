@@ -2,7 +2,7 @@ import type { WarningItem, WarningsBlock } from '../api/types';
 
 /**
  * Selbst gebaute Wetterwarnungen in der Form, die /api/live liefert (kein echter Abruf): dieselben Beispiele wie im
- * Backend (tests/Support/BuiltWarnings.php), mit Zeiten passend zur Uhr der Fixtures (Montag, 21.12.2026, 19:15 Uhr).
+ * Backend (tests/Support/BuiltWarnings.php), mit Zeiten passend zur Uhr der Fixtures (Dienstag, 22.12.2026, 18:17 Uhr).
  */
 export function warningItem(changes: Partial<WarningItem> = {}): WarningItem {
   return {
@@ -15,12 +15,12 @@ export function warningItem(changes: Partial<WarningItem> = {}): WarningItem {
     description: 'Es treten Windböen mit Geschwindigkeiten um 55 km/h (15 m/s, 30 kn, Bft 7) aus westlicher Richtung auf.',
     instruction: null,
     sender: 'DWD / Nationales Warnzentrum Offenbach',
-    sent: '2026-12-21T17:40:00+00:00',
-    start: '2026-12-21T18:00:00+00:00',
-    expires: '2026-12-22T03:00:00+00:00',
+    sent: '2026-12-22T16:40:00+00:00',
+    start: '2026-12-22T17:00:00+00:00',
+    expires: '2026-12-23T03:00:00+00:00',
     upcoming: false,
-    period: 'bis Dienstag 04:00 Uhr',
-    validity: 'Gültig von Montag, 21.12.2026, 19:00 Uhr bis Dienstag, 22.12.2026, 04:00 Uhr.',
+    period: 'bis Mittwoch 04:00 Uhr',
+    validity: 'Gültig von Dienstag, 22.12.2026, 18:00 Uhr bis Mittwoch, 23.12.2026, 04:00 Uhr.',
     url: 'https://www.wettergefahren.de',
     ...changes,
   };
@@ -49,12 +49,12 @@ export function frostItem(changes: Partial<WarningItem> = {}): WarningItem {
 export function warningsBlock(items: WarningItem[] = [], changes: Partial<WarningsBlock> = {}): WarningsBlock {
   const what = items.length === 0 ? 'Keine amtliche Wetterwarnung' : items.length === 1 ? 'Eine amtliche Wetterwarnung' : `${items.length} amtliche Wetterwarnungen`;
   return {
-    updatedAt: '2026-12-21T18:13:00+00:00',
+    updatedAt: '2026-12-22T17:15:00+00:00',
     stale: false,
     source: 'Deutscher Wetterdienst (Wetterwarnungen)',
     attribution: 'Wetterwarnungen: Deutscher Wetterdienst, CC BY 4.0',
     state: items.length === 0 ? 'none' : 'active',
-    text: `${what} für Schwabmünchen. Stand 19:13 Uhr.`,
+    text: `${what} für Schwabmünchen. Stand 18:15 Uhr.`,
     staleNote: null,
     url: 'https://www.dwd.de/warnungen',
     prominentLevel: 3,
@@ -69,6 +69,6 @@ export function staleBlock(items: WarningItem[] = []): WarningsBlock {
     stale: true,
     state: 'unknown',
     text: 'Wetterwarnungen gerade nicht abrufbar.',
-    staleNote: items.length === 0 ? null : 'Gerade nicht abrufbar, letzter Stand 19:13 Uhr.',
+    staleNote: items.length === 0 ? null : 'Gerade nicht abrufbar, letzter Stand 18:15 Uhr.',
   });
 }

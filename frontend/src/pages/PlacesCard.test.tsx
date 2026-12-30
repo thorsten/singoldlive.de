@@ -115,7 +115,7 @@ describe('Filter „Orte“', () => {
     expect(place).toHaveTextContent('Bäckerei · Mindelheimer Straße 15');
     expect(within(place).getByTestId('zustand')).toHaveTextContent('zu, öffnet morgen um 5:30');
     const today = within(place).getAllByRole('row').find((tr) => tr.getAttribute('aria-current') === 'date');
-    expect(today).toHaveTextContent('Montag (heute)05:30–18:00');
+    expect(today).toHaveTextContent('Dienstag (heute)05:30–18:00');
     expect(within(place).getByRole('link', { name: 'mueller-aus-tradition.de' })).toHaveAttribute('rel', 'noopener');
     expect(within(place).getByRole('link', { name: '+49 8232 72024' })).toHaveAttribute('href', 'tel:+49823272024');
     expect(place).toHaveTextContent('Zeiten laut OpenStreetMap, ohne Gewähr, geprüft im Juli 2022.');

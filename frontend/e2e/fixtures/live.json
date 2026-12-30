@@ -1,17 +1,18 @@
 {
-    "generatedAt": "2026-12-21T18:15:00+00:00",
+    "generatedAt": "2026-12-22T17:17:00+00:00",
     "headline": {
-        "text": "Es schneit in Schwabmünchen.",
-        "rule": 3,
-        "since": "2026-12-21T18:15:00+00:00"
+        "text": "Der nächste Zug nach Kempten kommt in neun Minuten.",
+        "short": "Nächster Zug nach Kempten in neun Minuten",
+        "rule": 8,
+        "since": "2026-12-22T17:17:00+00:00"
     },
     "values": [
         {
             "key": "station",
             "stale": false,
             "label": "Bahnhof",
-            "value": "19:26",
-            "detail": "RE nach Kempten, sieben Minuten später"
+            "value": "18:26",
+            "detail": "RE nach Kempten, pünktlich"
         },
         {
             "key": "roofs",
@@ -24,27 +25,27 @@
             "key": "charging",
             "stale": false,
             "label": "Ladesäulen",
-            "value": "1 von 8 frei",
-            "detail": "3 belegt, 4 ohne Status"
+            "value": "25 von 73 frei",
+            "detail": "5 belegt, 1 außer Betrieb, 42 ohne Status"
         },
         {
             "key": "sky",
             "stale": false,
             "label": "Himmel",
-            "value": "−1,4 °C",
-            "detail": "Schneefall, Wind 11 km/h"
+            "value": "−0,6 °C",
+            "detail": "Nebel, Wind 0 km/h"
         }
     ],
     "trains": {
-        "updatedAt": "2026-12-21T18:13:00+00:00",
+        "updatedAt": "2026-12-22T17:15:02+00:00",
         "stale": false,
         "source": "Singoldtakt (DB InfraGO AG, OpenBoards)",
         "departures": [
             {
-                "time": "19:26",
-                "planned": "2026-12-21T18:26:00+00:00",
-                "expected": "2026-12-21T18:33:00+00:00",
-                "delayMin": 7,
+                "time": "18:26",
+                "planned": "2026-12-22T17:26:00+00:00",
+                "expected": "2026-12-22T17:26:00+00:00",
+                "delayMin": 0,
                 "canceled": false,
                 "type": "RE",
                 "line": "RE79",
@@ -54,9 +55,9 @@
                 "track": "west"
             },
             {
-                "time": "19:29",
-                "planned": "2026-12-21T18:29:00+00:00",
-                "expected": "2026-12-21T18:30:00+00:00",
+                "time": "18:29",
+                "planned": "2026-12-22T17:29:00+00:00",
+                "expected": "2026-12-22T17:30:00+00:00",
                 "delayMin": 1,
                 "canceled": false,
                 "type": "RE",
@@ -67,9 +68,9 @@
                 "track": "east"
             },
             {
-                "time": "19:48",
-                "planned": "2026-12-21T18:48:00+00:00",
-                "expected": "2026-12-21T18:48:00+00:00",
+                "time": "18:47",
+                "planned": "2026-12-22T17:47:00+00:00",
+                "expected": "2026-12-22T17:47:00+00:00",
                 "delayMin": 0,
                 "canceled": false,
                 "type": "BRB",
@@ -80,14 +81,14 @@
                 "track": "east"
             },
             {
-                "time": "20:08",
-                "planned": "2026-12-21T19:08:00+00:00",
-                "expected": "2026-12-21T19:08:00+00:00",
+                "time": "19:06",
+                "planned": "2026-12-22T18:06:00+00:00",
+                "expected": "2026-12-22T18:06:00+00:00",
                 "delayMin": 0,
                 "canceled": false,
                 "type": "BRB",
                 "line": "RB77",
-                "destination": "Buchloe",
+                "destination": "Kaufbeuren",
                 "direction": "sued",
                 "platform": "1",
                 "track": "west"
@@ -95,76 +96,128 @@
         ]
     },
     "solar": {
-        "updatedAt": "2026-12-21T18:10:00+00:00",
+        "updatedAt": "2026-12-22T17:15:00+00:00",
         "stale": false,
         "source": "Singoldstrom (Marktstammdatenregister, Open-Meteo)",
         "pvKw": 0.0,
-        "installedKwp": 21480.0,
-        "todayKwh": 9850.0,
+        "installedKwp": 25198.4,
+        "todayKwh": 18724.5,
         "glow": 0.0
     },
     "charging": {
-        "updatedAt": "2026-12-21T18:15:00+00:00",
+        "updatedAt": "2026-12-22T17:17:00+00:00",
         "stale": false,
         "source": "Singoldstrom (Ladesäulenregister)",
-        "chargePoints": 8,
+        "chargePoints": 73,
         "live": true,
-        "liveUpdatedAt": "2026-12-21T18:10:00+00:00",
-        "available": 1,
-        "occupied": 3,
-        "outOfService": 0,
+        "liveUpdatedAt": "2026-12-29T13:40:01+00:00",
+        "available": 25,
+        "occupied": 5,
+        "outOfService": 1,
         "unknown": 0,
-        "withoutLive": 4,
+        "withoutLive": 42,
         "sites": [
             {
-                "id": "900001",
-                "name": "Musterstraße 1",
-                "lon": 10.7689,
-                "lat": 48.1786,
-                "state": "free"
+                "id": "1021611",
+                "name": "Augsburger Str. 82",
+                "lon": 10.758514,
+                "lat": 48.19708,
+                "state": "free",
+                "available": 1,
+                "occupied": 1,
+                "withoutStatus": 0,
+                "powerKw": 150.0,
+                "connectors": [
+                    "DC Fahrzeugkupplung Typ Combo 2 (CCS)"
+                ]
             },
             {
-                "id": "900002",
-                "name": "Musterstraße 2",
-                "lon": 10.7581,
-                "lat": 48.1792,
-                "state": "occupied"
+                "id": "1089411",
+                "name": "Gottlieb-Daimler-Straße 2",
+                "lon": 10.7637,
+                "lat": 48.19755,
+                "state": "free",
+                "available": 1,
+                "occupied": 1,
+                "withoutStatus": 0,
+                "powerKw": 50.0,
+                "connectors": [
+                    "DC Fahrzeugkupplung Typ Combo 2 (CCS)"
+                ]
             },
             {
-                "id": "900003",
-                "name": "Musterstraße 3",
-                "lon": 10.77,
-                "lat": 48.17,
-                "state": "unknown"
+                "id": "1159362",
+                "name": "Weidenhartstr. 35",
+                "lon": 10.745151,
+                "lat": 48.176767,
+                "state": "unknown",
+                "available": 0,
+                "occupied": 0,
+                "withoutStatus": 2,
+                "powerKw": 50.0,
+                "connectors": [
+                    "DC Fahrzeugkupplung Typ Combo 2 (CCS)"
+                ]
             },
             {
-                "id": "live-L1",
-                "name": "Lindenweg",
-                "lon": 10.762,
-                "lat": 48.185,
-                "state": "unknown"
+                "id": "1169668",
+                "name": "Am Römergut 2",
+                "lon": 10.759928,
+                "lat": 48.165685,
+                "state": "free",
+                "available": 7,
+                "occupied": 1,
+                "withoutStatus": 1,
+                "powerKw": 160.0,
+                "connectors": [
+                    "DC Fahrzeugkupplung Typ Combo 2 (CCS)"
+                ]
             }
         ]
     },
     "weather": {
-        "updatedAt": "2026-12-21T18:00:00+00:00",
+        "updatedAt": "2026-12-22T17:15:00+00:00",
         "stale": false,
         "source": "Open-Meteo",
-        "temperature": -1.4,
-        "weatherCode": 73,
+        "temperature": -0.6,
+        "weatherCode": 45,
         "cloudCover": 100.0,
-        "precipitation": 0.3,
-        "snowfall": 0.21,
-        "snowing": true,
-        "snowDepth": 0.04,
-        "windSpeed": 11.2,
-        "windDirection": 250.0,
-        "visibility": 4200.0,
+        "precipitation": 0.0,
+        "snowfall": 0.0,
+        "snowing": false,
+        "snowDepth": 0.0,
+        "windSpeed": 0.4,
+        "windDirection": 180.0,
+        "visibility": 11040.0,
         "sun": {
-            "elevation": -27.02,
-            "azimuth": 264.28,
-            "sunrise": "2026-12-21T07:04:46+00:00",
-            "sunset": "2026-12-21T15:25:17+00:00"
+            "elevation": -17.46,
+            "azimuth": 254.11,
+            "sunrise": "2026-12-22T07:05:15+00:00",
+            "sunset": "2026-12-22T15:25:48+00:00"
         }
+    },
+    "rain": {
+        "updatedAt": "2026-12-22T17:15:00+00:00",
+        "stale": false,
+        "source": "Deutscher Wetterdienst (Radar), über Bright Sky",
+        "state": "dry",
+        "kind": "snow",
+        "startsAt": null,
+        "endsAt": null,
+        "mmH": 0.0,
+        "peakMmH": null,
+        "text": "Laut Radar kein Niederschlag in der nächsten Stunde."
+    },
+    "warnings": {
+        "updatedAt": "2026-12-22T17:17:00+00:00",
+        "stale": false,
+        "source": "Deutscher Wetterdienst (Wetterwarnungen)",
+        "attribution": "Wetterwarnungen: Deutscher Wetterdienst, CC BY 4.0",
+        "state": "none",
+        "text": "Keine amtliche Wetterwarnung für Schwabmünchen. Stand 18:17 Uhr.",
+        "staleNote": null,
+        "url": "https://www.dwd.de/warnungen",
+        "prominentLevel": 3,
+        "items": []
     }
 }

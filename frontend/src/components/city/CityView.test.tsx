@@ -11,7 +11,7 @@ import { CityView, hasWebGl, viewCentre } from './CityView';
 import type { PoiSignInput } from '../../engine/poiSigns';
 import { resetPlants } from '../../api/plants';
 
-/** Wetterblock aus e2e/fixtures/live.json, auf die Felder für den Himmel gekürzt */
+/** Selbst gebauter Wetterblock in der Form von /api/live: Schneefall, 4 cm Schnee, 4200 m Sicht */
 const snowy: SkyInput = {
   stale: false,
   weatherCode: 73,

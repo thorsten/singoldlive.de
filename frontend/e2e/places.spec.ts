@@ -3,7 +3,7 @@ import { atRest, expect, PHONE, PHONE_ONLY, searchField, settle, test, type Page
 
 /**
  * Filter „Orte“ (data/raw/offen/AUFTRAG.md): ohne Filter kein Schild, kein Paket und keine Datei mehr; mit Filter
- * Schilder der Gruppe, Liste und Karte des Orts. Uhr der Fixtures: Montag, 21.12.2026, 19:15 Uhr. Bildschirmfotos in
+ * Schilder der Gruppe, Liste und Karte des Orts. Uhr der Fixtures: Dienstag, 22.12.2026, 18:17 Uhr. Bildschirmfotos in
  * e2e/.results: Essen und Trinken abends (Desktop und Telefon), Liste am Telefon, Karte eines Orts, Startseite ohne
  * Filter.
  */
@@ -139,7 +139,7 @@ test('Liste und Karte eines Orts, mit Woche, Links und „Hierher laufen“', PH
   await expect(place).toContainText('Bäckerei · Mindelheimer Straße 15');
   await expect(place.getByTestId('zustand')).toHaveText('zu, öffnet morgen um 5:30');
   const today = place.locator('tr[aria-current="date"]');
-  await expect(today).toContainText('Montag');
+  await expect(today).toContainText('Dienstag');
   await expect(today).toContainText('05:30–18:00');
   await expect(place.getByRole('link', { name: 'mueller-aus-tradition.de' })).toHaveAttribute('rel', 'noopener');
   await expect(place.getByRole('link', { name: 'mueller-aus-tradition.de' })).toHaveAttribute('target', '_blank');
@@ -239,6 +239,8 @@ test('Suche versteht Art, Name und „offen“', PHONE, async ({ page }) => {
 });
 
 test('abends ist keine Apotheke offen', async ({ page }) => {
+  // Um 18:17 Uhr, der Uhr der Fixtures, haben Apotheken noch offen: eine Stunde später
+  await page.clock.setFixedTime(new Date('2026-12-22T19:15:00+01:00'));
   await page.goto('/');
   const field = await searchField(page);
   await field.fill('Apotheke offen');

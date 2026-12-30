@@ -11,7 +11,7 @@ describe('StatusPage', () => {
 
     expect(await screen.findByText(/Alle Pflichtquellen sind aktuell/)).toBeInTheDocument();
     expect(screen.getByText('Open-Meteo')).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(6);
+    expect(screen.getAllByRole('row')).toHaveLength(8);
   });
 
   it('marks a stale required source', async () => {
@@ -26,7 +26,7 @@ describe('StatusPage', () => {
         ok: false,
         sources: {
           ...status.sources,
-          weather: { ...weather, stale: true, updatedAt: null, lastError: { at: '2026-12-21T18:15:00+00:00', message: 'HTTP 500' } },
+          weather: { ...weather, stale: true, updatedAt: null, lastError: { at: '2026-12-22T17:17:00+00:00', message: 'HTTP 500' } },
         },
       },
     });
@@ -34,7 +34,7 @@ describe('StatusPage', () => {
 
     expect(await screen.findByText(/Mindestens eine Pflichtquelle ist veraltet\./)).toBeInTheDocument();
     expect(screen.getByText('veraltet (nach 90 min)')).toHaveClass('text-problem');
-    expect(screen.getByText('veraltet (nach 90 min)').nextElementSibling).toHaveTextContent('21.12., 19:15 Uhr');
+    expect(screen.getByText('veraltet (nach 90 min)').nextElementSibling).toHaveTextContent('22.12., 18:17 Uhr');
   });
 
   it('names an expired bus timetable as a notice while everything is ok', async () => {

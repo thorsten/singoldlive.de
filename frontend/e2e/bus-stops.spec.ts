@@ -2,7 +2,7 @@ import { expect, PHONE, settle, test, type Page } from './support';
 
 /**
  * Bushaltestellen in der Stadt (data/raw/avv/AUFTRAG.md): Masten mit Bus-Zeichen, Namen aus der Nähe, Karte mit Linien
- * und Rufbus. Bildschirmfotos der ganzen Seite in e2e/.results: Übersicht bei Nacht (Uhr der Fixtures, 19:15 Uhr),
+ * und Rufbus. Bildschirmfotos der ganzen Seite in e2e/.results: Übersicht bei Nacht (Uhr der Fixtures, 18:17 Uhr),
  * Krankenhaus gewählt (Desktop und Telefon), Bahnhof mit Zug und Bus.
  */
 async function cityReady(page: Page) {
@@ -163,7 +163,7 @@ test('sagt beim echten, abgelaufenen Fahrplan „Fahrplan abgelaufen“', async 
 test('zeigt am Bahnhof Zug und Bus, ohne dass das Schild der Haltestelle das Zugschild verdeckt', PHONE, async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   // 20 Sekunden vor der Abfahrt des RE nach Augsburg (wie in city.spec.ts)
-  await page.clock.setFixedTime(new Date('2026-12-21T18:29:40Z'));
+  await page.clock.setFixedTime(new Date('2026-12-22T17:29:40Z'));
   await cityReady(page);
   await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
   const labels = page.locator('[data-labels]');

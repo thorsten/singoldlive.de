@@ -14,9 +14,9 @@ describe('PlaceCard', () => {
     render(<PlaceCard value={station} block={live.trains} onClose={onClose} />);
 
     const card = screen.getByRole('region', { name: 'Ansicht Bahnhof' });
-    expect(card).toHaveTextContent('Bahnhof: 19:26');
+    expect(card).toHaveTextContent('Bahnhof: 18:26');
     expect(card).toHaveTextContent(PLACE_TEXTS.station);
-    expect(card).toHaveTextContent('Quelle: Singoldtakt (DB InfraGO AG, OpenBoards). Stand 19:13 Uhr.');
+    expect(card).toHaveTextContent('Quelle: Singoldtakt (DB InfraGO AG, OpenBoards). Stand 18:15 Uhr.');
     expect(screen.getByRole('link', { name: 'Was ist echt?' })).toHaveAttribute('href', '/methodik');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ansicht schließen, ganze Stadt zeigen' }));
@@ -25,7 +25,7 @@ describe('PlaceCard', () => {
 
   it('says when the data is stale or missing', () => {
     const { rerender } = render(<PlaceCard value={station} block={{ ...live.trains, stale: true }} onClose={() => undefined} />);
-    expect(screen.getByRole('region')).toHaveTextContent('Veraltet, letzter Stand 19:13 Uhr.');
+    expect(screen.getByRole('region')).toHaveTextContent('Veraltet, letzter Stand 18:15 Uhr.');
 
     rerender(<PlaceCard value={station} block={{ ...live.trains, stale: true, updatedAt: null }} onClose={() => undefined} />);
     expect(screen.getByRole('region')).toHaveTextContent('Keine aktuellen Daten.');

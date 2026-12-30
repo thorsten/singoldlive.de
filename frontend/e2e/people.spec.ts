@@ -12,7 +12,7 @@ async function city(page: Page) {
 
 /**
  * Menschen (engine/people.ts, webgl/People.ts): Dekoration auf den Wegen aus osm/paths.bin. Wie viele gehen, steht für
- * Tests in data-people am Canvas. Die Uhr der Tests steht auf Montag, 19:15 Uhr (e2e/support.ts).
+ * Tests in data-people am Canvas. Die Uhr der Tests steht auf Dienstag, 18:17 Uhr (e2e/support.ts).
  */
 test('lässt Menschen erst aus der Nähe gehen und nimmt sie von weiter oben wieder weg', async ({ page }, testInfo) => {
   test.setTimeout(120_000);

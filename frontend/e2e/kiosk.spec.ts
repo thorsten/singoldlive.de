@@ -8,9 +8,9 @@ const azimuth = (page: import('@playwright/test').Page) => page.locator('canvas'
 test('der Kiosk zeigt Überschrift, Werte und Quellen und fliegt von selbst um die Stadt', PHONE, async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/kiosk');
-  await expect(page.getByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Der nächste Zug nach Kempten kommt in neun Minuten.' })).toBeVisible();
   await expect(page.getByRole('term')).toHaveText(['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel']);
-  await expect(page.getByText('1 von 8 frei')).toBeVisible();
+  await expect(page.getByText('25 von 73 frei')).toBeVisible();
   const sources = page.getByText(/OpenStreetMap-Mitwirkende/);
   await expect(sources).toContainText('Bayerische Vermessungsverwaltung, CC BY 4.0, bearbeitet');
   await expect(sources).toContainText('Alle Quellen: singoldlive.de/ueber');
@@ -71,7 +71,7 @@ test('der Kiosk steht mit prefers-reduced-motion still auf der ganzen Stadt', as
 test('axe findet nichts auf /kiosk', PHONE, async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/kiosk');
-  await expect(page.getByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Der nächste Zug nach Kempten kommt in neun Minuten.' })).toBeVisible();
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
 });

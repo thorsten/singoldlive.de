@@ -28,7 +28,7 @@ test.describe('PWA', () => {
     });
     // Zweiter Aufruf unter Kontrolle des Service Workers füllt die Caches für Seite, Build, API und Stadt
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es schneit in Schwabmünchen.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Der nächste Zug nach Kempten kommt in neun Minuten\./);
     await expect.poll(tiles, { timeout: 60_000 }).toBeGreaterThan(3);
     // Das Straßennetz der Autos lädt erst nach dem ersten vollständigen Bild; offline soll es im Cache liegen
     await expect
@@ -49,7 +49,7 @@ test.describe('PWA', () => {
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Keine neuen Daten\. Stand vom \d\d\.\d\d\., \d\d:\d\d Uhr\.$/);
     await expect.poll(tiles, { timeout: 60_000 }).toBeGreaterThan(3);
-    await expect(page.getByText('1 von 8 frei')).toBeVisible();
+    await expect(page.getByText('25 von 73 frei')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Nächste Züge' })).toContainText('Ohne aktuelle Daten fährt hier kein Zug.');
     await context.setOffline(false);
   });

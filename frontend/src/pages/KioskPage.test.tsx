@@ -17,10 +17,10 @@ describe('KioskPage', () => {
     mockApi();
     render(<KioskPage />);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ })).toBeInTheDocument();
     expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel']);
-    expect(screen.getByText('1 von 8 frei')).toBeInTheDocument();
-    expect(screen.getByText('19:15')).toBeInTheDocument();
+    expect(screen.getByText('25 von 73 frei')).toBeInTheDocument();
+    expect(screen.getByText('18:17')).toBeInTheDocument();
   });
 
   it('names map and buildings, where all sources are, and whose offer it is not', async () => {
@@ -36,7 +36,7 @@ describe('KioskPage', () => {
   it('offers nothing to operate: no button, no link, no field, and the city takes no input', async () => {
     mockApi();
     const { container } = render(<KioskPage />);
-    await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' });
+    await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ });
 
     expect(container.querySelectorAll('a, button, input, select, textarea, [tabindex]')).toHaveLength(0);
     expect(screen.getByTestId('kiosk-stadt')).toHaveAttribute('inert');
@@ -45,10 +45,10 @@ describe('KioskPage', () => {
 
   it('marks an old answer as old', async () => {
     const live = fixture<LiveResponse>('/api/live');
-    mockApi({ '/api/live': { ...live, generatedAt: '2026-12-21T18:00:00+01:00' } });
+    mockApi({ '/api/live': { ...live, generatedAt: '2026-12-22T17:00:00+01:00' } });
     render(<KioskPage />);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Keine neuen Daten. Stand vom 21.12., 18:00 Uhr.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Keine neuen Daten. Stand vom 22.12., 17:00 Uhr.' })).toBeInTheDocument();
   });
 
   it('says so when no live data arrives', async () => {

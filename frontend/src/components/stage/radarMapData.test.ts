@@ -6,7 +6,7 @@ import { describeFrame, frameIndexAt, LEVEL_COLORS, levelPaths, levelRange, MAP_
 
 /** Antwort von /api/radar aus dem Backend; die Front dahinter ist selbst gebaut (e2e/fixtures/README.md) */
 const front = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'e2e', 'fixtures', 'radar-front.json'), 'utf8')) as RadarResponse;
-const RUN = Date.parse('2026-12-21T18:15:00+00:00');
+const RUN = Date.parse('2026-12-22T17:15:00+00:00');
 
 function field() {
   const decoded = decodeRadar(front);

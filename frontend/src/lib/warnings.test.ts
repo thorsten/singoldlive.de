@@ -15,7 +15,7 @@ describe('warningView', () => {
     const view = warningView(warningsBlock(), NOW);
 
     expect(view.state).toBe('none');
-    expect(view.text).toBe('Keine amtliche Wetterwarnung für Schwabmünchen. Stand 19:13 Uhr.');
+    expect(view.text).toBe('Keine amtliche Wetterwarnung für Schwabmünchen. Stand 18:15 Uhr.');
     expect(view.top).toBeNull();
     expect(view.prominent).toBe(false);
   });
@@ -36,8 +36,8 @@ describe('warningView', () => {
     expect(view.top?.headline).toBe('Amtliche WARNUNG vor WINDBÖEN');
     expect(view.more).toBe(0);
     expect(view.prominent).toBe(false);
-    expect(view.text).toBe('Eine amtliche Wetterwarnung für Schwabmünchen. Stand 19:13 Uhr.');
-    expect(bandLine(view)).toBe('Stufe 1 von 4 · bis Dienstag 04:00 Uhr');
+    expect(view.text).toBe('Eine amtliche Wetterwarnung für Schwabmünchen. Stand 18:15 Uhr.');
+    expect(bandLine(view)).toBe('Stufe 1 von 4 · bis Mittwoch 04:00 Uhr');
     expect(announcement(view)).toBe('Amtliche WARNUNG vor WINDBÖEN');
   });
 
@@ -47,32 +47,32 @@ describe('warningView', () => {
     expect(view.top?.level).toBe(3);
     expect(view.more).toBe(2);
     expect(view.prominent).toBe(true);
-    expect(bandLine(view)).toBe('Stufe 3 von 4 · bis Dienstag 04:00 Uhr · und 2 weitere');
+    expect(bandLine(view)).toBe('Stufe 3 von 4 · bis Mittwoch 04:00 Uhr · und 2 weitere');
     expect(announcement(view)).toBe('Amtliche UNWETTERWARNUNG vor ORKANARTIGEN BÖEN und 2 weitere');
   });
 
   it('says from when for a warning that begins later', () => {
-    const view = warningView(warningsBlock([warningItem({ upcoming: true, start: '2026-12-21T23:00:00+00:00', period: 'ab Dienstag 00:00 Uhr' })]), NOW);
+    const view = warningView(warningsBlock([warningItem({ upcoming: true, start: '2026-12-22T23:00:00+00:00', period: 'ab Mittwoch 00:00 Uhr' })]), NOW);
 
-    expect(bandLine(view)).toBe('Stufe 1 von 4 · ab Dienstag 00:00 Uhr');
+    expect(bandLine(view)).toBe('Stufe 1 von 4 · ab Mittwoch 00:00 Uhr');
   });
 
   it('drops a warning that has run out by the clock of the browser, whatever the answer says', () => {
-    const block = warningsBlock([severeItem({ expires: '2026-12-21T18:14:00+00:00' }), warningItem(), frostItem()]);
+    const block = warningsBlock([severeItem({ expires: '2026-12-22T17:16:00+00:00' }), warningItem(), frostItem()]);
     const view = warningView(block, NOW);
 
     expect(view.items.map((item) => item.event)).toEqual(['WINDBÖEN', 'FROST']);
     expect(view.prominent).toBe(false);
-    expect(view.text).toBe('2 amtliche Wetterwarnungen für Schwabmünchen. Stand 19:13 Uhr.');
-    expect(warningView(warningsBlock([severeItem({ expires: '2026-12-21T18:14:00+00:00' }), warningItem()]), NOW).text).toBe(
-      'Eine amtliche Wetterwarnung für Schwabmünchen. Stand 19:13 Uhr.',
+    expect(view.text).toBe('2 amtliche Wetterwarnungen für Schwabmünchen. Stand 18:15 Uhr.');
+    expect(warningView(warningsBlock([severeItem({ expires: '2026-12-22T17:16:00+00:00' }), warningItem()]), NOW).text).toBe(
+      'Eine amtliche Wetterwarnung für Schwabmünchen. Stand 18:15 Uhr.',
     );
     // A warning without an end or with an unreadable one stays
     expect(warningView(warningsBlock([warningItem({ expires: null }), frostItem({ expires: 'irgendwann' })]), NOW).items).toHaveLength(2);
   });
 
   it('does not know once every warning of the answer has run out', () => {
-    const view = warningView(warningsBlock([warningItem({ expires: '2026-12-21T18:14:00+00:00' })]), NOW);
+    const view = warningView(warningsBlock([warningItem({ expires: '2026-12-22T17:16:00+00:00' })]), NOW);
 
     expect(view.state).toBe('unknown');
     expect(view.top).toBeNull();
@@ -98,9 +98,9 @@ describe('warningView', () => {
     expect(view.top?.level).toBe(3);
     expect(view.prominent).toBe(true);
     expect(view.text).toBe(UNAVAILABLE);
-    expect(bandLine(view)).toBe('Stufe 3 von 4 · bis Dienstag 04:00 Uhr · Gerade nicht abrufbar, letzter Stand 19:13 Uhr.');
+    expect(bandLine(view)).toBe('Stufe 3 von 4 · bis Mittwoch 04:00 Uhr · Gerade nicht abrufbar, letzter Stand 18:15 Uhr.');
     // Run out by its own time while the source hangs: gone
-    expect(warningView(staleBlock([severeItem()]), Date.parse('2026-12-22T03:00:00+00:00')).top).toBeNull();
+    expect(warningView(staleBlock([severeItem()]), Date.parse('2026-12-23T03:00:00+00:00')).top).toBeNull();
   });
 
   it('has no line and no announcement without a warning', () => {
@@ -113,7 +113,7 @@ describe('warningView', () => {
 
 describe('an old answer', () => {
   const live = (warnings: LiveResponse['warnings']): LiveResponse => ({
-    generatedAt: '2026-12-21T18:00:00+00:00',
+    generatedAt: '2026-12-22T17:00:00+00:00',
     headline: { text: 'x', rule: 8, since: '' },
     values: [],
     trains: { updatedAt: null, stale: false, source: '', departures: [] },
@@ -150,7 +150,7 @@ describe('an old answer', () => {
   it('keeps a warning that still holds and says how old the state is', () => {
     const outdated = asOutdated(live(warningsBlock([warningItem()])));
 
-    expect(bandLine(warningView(outdated.warnings, NOW))).toBe('Stufe 1 von 4 · bis Dienstag 04:00 Uhr · Gerade nicht abrufbar, letzter Stand 19:13 Uhr.');
+    expect(bandLine(warningView(outdated.warnings, NOW))).toBe('Stufe 1 von 4 · bis Mittwoch 04:00 Uhr · Gerade nicht abrufbar, letzter Stand 18:15 Uhr.');
     expect(asOutdated(live(warningsBlock([], { updatedAt: null }))).warnings?.staleNote).toBeNull();
     expect(asOutdated(live(undefined)).warnings).toBeUndefined();
   });

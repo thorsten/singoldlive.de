@@ -8,19 +8,19 @@ import { join } from 'node:path';
 
 /** Antwort von /api/radar aus dem Backend; die Front dahinter ist selbst gebaut (e2e/fixtures/README.md) */
 const front = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'e2e', 'fixtures', 'radar-front.json'), 'utf8')) as RadarResponse;
-const RUN = Date.parse('2026-12-21T18:15:00+00:00');
+const RUN = Date.parse('2026-12-22T17:15:00+00:00');
 
 describe('RadarMap', () => {
   it('starts at now with the measurement, the sentence, the places and the legend', () => {
     render(<RadarMap response={front} loading={false} outlook="Regen in etwa 15 Minuten." now={RUN + 60_000} />);
 
     expect(screen.getByText('Regen in etwa 15 Minuten.')).toBeInTheDocument();
-    const map = screen.getByRole('img', { name: /^Radarkarte, Messung, 19:15 Uhr, jetzt\. Niederschlag auf 44 % der Karte, vor allem im Westen/ });
+    const map = screen.getByRole('img', { name: /^Radarkarte, Messung, 18:15 Uhr, jetzt\. Niederschlag auf 44 % der Karte, vor allem im Westen/ });
     expect(map).toHaveTextContent('Augsburg');
     expect(map).toHaveTextContent('Landsberg am Lech');
     expect(map).toHaveTextContent('Schwabmünchen');
     expect(map.querySelectorAll('path').length).toBeGreaterThan(1);
-    expect(screen.getByText('Messung, 19:15 Uhr, jetzt:')).toBeInTheDocument();
+    expect(screen.getByText('Messung, 18:15 Uhr, jetzt:')).toBeInTheDocument();
     expect(screen.getByText('mm je Stunde ab')).toBeInTheDocument();
     expect(screen.getAllByRole('definition').map((item) => item.textContent)).toEqual(['0,25', '1', '2,5', '5', '10', '25', '50']);
     expect(screen.getByText(/Radardaten: Deutscher Wetterdienst, bearbeitet, über Bright Sky\./)).toBeInTheDocument();
@@ -33,14 +33,14 @@ describe('RadarMap', () => {
     expect(slider).toHaveAttribute('min', '0');
     expect(slider).toHaveAttribute('max', '30');
     expect(slider).toHaveValue('6');
-    expect(slider).toHaveAttribute('aria-valuetext', '19:15 Uhr, jetzt, Messung');
+    expect(slider).toHaveAttribute('aria-valuetext', '18:15 Uhr, jetzt, Messung');
 
     fireEvent.change(slider, { target: { value: '30' } });
-    expect(screen.getByRole('img', { name: /^Radarkarte, Vorhersage, 21:15 Uhr, in 120 Minuten\./ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Radarkarte, Vorhersage, 20:15 Uhr, in 120 Minuten\./ })).toBeInTheDocument();
     expect(screen.getAllByText('Vorhersage').length).toBeGreaterThan(0);
 
     fireEvent.change(slider, { target: { value: '0' } });
-    expect(screen.getByRole('img', { name: /^Radarkarte, Messung, 18:45 Uhr, vor 30 Minuten\./ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Radarkarte, Messung, 17:45 Uhr, vor 30 Minuten\./ })).toBeInTheDocument();
   });
 
   it('says so when the radar has nothing current', () => {

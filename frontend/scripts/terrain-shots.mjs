@@ -12,12 +12,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.SHOTS_PORT ?? 4376);
 const out = process.env.SHOTS_OUT ?? join(here, '..', '..', 'docs', 'terrain');
 const base = `http://127.0.0.1:${port}`;
-const live = JSON.parse(readFileSync(join(here, '..', 'e2e', 'fixtures', 'live.json'), 'utf8'));
+// Ohne den Block rain: Das trockene Radar der Fixture ginge dem Wetter vor, das hier eingesetzt wird
+const { rain: _dry, ...live } = JSON.parse(readFileSync(join(here, '..', 'e2e', 'fixtures', 'live.json'), 'utf8'));
 
 const NOON = '2026-12-21T12:30:00+01:00';
-const NIGHT = '2026-12-21T19:15:00+01:00';
+const NIGHT = '2026-12-22T18:17:00+01:00';
 /** 20 Sekunden vor der Abfahrt des RE nach Augsburg (Fixture) */
-const TRAIN = '2026-12-21T18:29:40Z';
+const TRAIN = '2026-12-22T17:29:40Z';
 const DESKTOP = { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 };
 
 /** Andere Live-Daten als die Fixture, im ersten HTML und unter /api/live (wie e2e/sky.spec.ts) */
@@ -31,7 +32,7 @@ async function serveLive(page, data) {
   });
 }
 
-/** Ohne Schnee und Wolken aus der Fixture: klarer Wintertag, damit das Gelände zu sehen ist */
+/** Ohne Nebel und Wolken aus der Fixture: klarer Wintertag, damit das Gelände zu sehen ist */
 const clear = { ...live, weather: { ...live.weather, weatherCode: 0, snowing: false, snowfall: 0, snowDepth: 0, precipitation: 0, cloudCover: 10, visibility: 30_000 } };
 const rain = { ...live, weather: { ...live.weather, weatherCode: 63, snowing: false, snowfall: 0, snowDepth: 0, precipitation: 1.2, cloudCover: 50, windSpeed: 24, windDirection: 270, visibility: 20_000 } };
 
@@ -147,7 +148,7 @@ const SHOTS = {
     await save('route-ueber-die-stufe-flach', view, 'Derselbe Weg, näher und flacher (dreimal Plus, 25 Grad tiefer geneigt)');
   },
   regen: async (browser) => save('regen', await open(browser, { time: NOON, data: rain }), 'Regen am Mittag, Wind aus Westen'),
-  nacht: async (browser) => save('nacht', await open(browser, { time: NIGHT }), 'Startansicht um 19:15 Uhr'),
+  nacht: async (browser) => save('nacht', await open(browser, { time: NIGHT }), 'Startansicht um 18:17 Uhr'),
   telefon: async (browser) => save('telefon', await open(browser, { time: NOON, device: devices['Pixel 7'] }), 'Telefon hochkant (Pixel 7), Startansicht am Bahnhof'),
 };
 

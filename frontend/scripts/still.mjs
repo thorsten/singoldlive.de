@@ -50,7 +50,7 @@ try {
     const { width: WIDTH, height: HEIGHT } = shot;
     const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
     // Ohne Live-Daten: keine Schneedecke, nichts, was wie ein Messwert aussieht. Der Testserver bettet sie auch ins HTML
-    // ein (id="live-data", mit Schnee aus der Fixture); die fliegen hier raus.
+    // ein (id="live-data"); die fliegen hier raus.
     await page.route('**/api/**', (route) => route.abort());
     await page.route(`${base}/`, async (route) => {
       const response = await route.fetch();

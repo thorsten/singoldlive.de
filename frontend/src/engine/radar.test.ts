@@ -22,7 +22,7 @@ import {
 /** Antwort von /api/radar aus dem Backend; die Front dahinter ist selbst gebaut (e2e/fixtures/README.md) */
 const front = JSON.parse(readFileSync(join(__dirname, '..', '..', 'e2e', 'fixtures', 'radar-front.json'), 'utf8')) as RadarResponse;
 const none = JSON.parse(readFileSync(join(__dirname, '..', '..', 'e2e', 'fixtures', 'radar-none.json'), 'utf8')) as RadarResponse;
-const RUN = Date.parse('2026-12-21T18:15:00+00:00');
+const RUN = Date.parse('2026-12-22T17:15:00+00:00');
 const MINUTE = 60_000;
 
 function field() {
@@ -81,7 +81,7 @@ describe('decodeRadar', () => {
   });
 
   it('skips frames of the wrong size', () => {
-    const decoded = decodeRadar({ ...front, frames: [...front.frames.slice(0, 2), { time: '2026-12-21T18:00:00+00:00', forecast: false, levels: 'AAAA' }] });
+    const decoded = decodeRadar({ ...front, frames: [...front.frames.slice(0, 2), { time: '2026-12-22T17:00:00+00:00', forecast: false, levels: 'AAAA' }] });
     expect(decoded?.frames).toHaveLength(2);
   });
 });

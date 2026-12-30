@@ -19,8 +19,17 @@ export function fixture<T>(path: string): T {
   return JSON.parse(readFileSync(join(__dirname, '..', '..', 'e2e', 'fixtures', file), 'utf8')) as T;
 }
 
+/**
+ * Abgewandelte Antworten für mockApi (README in e2e/fixtures): Schneefall, der RE nach Kempten sieben Minuten zu spät,
+ * ein Standort voll belegt. Keine echten Antworten der Quellen mehr; ein Test, der sie nutzt, sagt das.
+ */
+export function altered(): Record<string, unknown> {
+  const read = (file: string): unknown => JSON.parse(readFileSync(join(__dirname, '..', '..', 'e2e', 'fixtures', file), 'utf8'));
+  return { '/api/live': read('live-altered.json'), '/api/events': read('events-altered.json') };
+}
+
 /** Zeitpunkt der Antworten in e2e/fixtures (wie NOW in e2e/support.ts) */
-export const FIXTURE_NOW = new Date('2026-12-21T19:15:00+01:00');
+export const FIXTURE_NOW = new Date('2026-12-22T18:17:00+01:00');
 
 /**
  * Stellt nur das Datum auf den Zeitpunkt der Fixtures, Timer laufen echt weiter. Ohne das hielte die Startseite die

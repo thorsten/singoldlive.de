@@ -7,7 +7,7 @@ import { checkLabel, dayLabel, distanceText, emptyText, entries, isOpen, osmNote
 
 const file = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'public', 'city', 'pois-osm.json'), 'utf8')) as { entries: unknown[][] };
 const pois = parsePois(file);
-/** Montag, 21.12.2026, 19:15 Uhr wie die Fixtures */
+/** Montag, 21.12.2026, 19:15 Uhr: eigene Uhr dieser Tests, nicht die der Fixtures */
 const EVENING = new Date('2026-12-21T19:15:00+01:00');
 const MORNING = new Date('2026-12-21T10:00:00+01:00');
 

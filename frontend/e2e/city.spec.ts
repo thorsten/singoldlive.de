@@ -23,7 +23,7 @@ async function shot(page: Page, path: string) {
 
 /**
  * Die 3D-Stadt im echten Browser (docs/PLAN.md Phase 3): lädt Kacheln, fliegt zu Orten, ohne Fehler in der Konsole.
- * Bildschirmfotos landen in e2e/.results: Start und Bahnhof bei Nacht (Uhr der Fixtures, 19:15 Uhr), Mittag, und alles
+ * Bildschirmfotos landen in e2e/.results: Start und Bahnhof bei Nacht (Uhr der Fixtures, 18:17 Uhr), Mittag, und alles
  * auch im Projekt „mobile“ (Telefon). Verglichen wird noch nicht pixelgenau.
  */
 test('zeichnet die Stadt und fliegt zum Bahnhof', PHONE, async ({ page }, testInfo) => {
@@ -95,8 +95,8 @@ test('zeigt ohne WebGL das Standbild', async ({ page }) => {
 
 test('lässt den Zug am Bahnsteig stehen, mit Zugart, Ziel und Verspätung', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
-  // 20 Sekunden vor der Abfahrt des RE nach Augsburg (Fixture: erwartet 18:30 UTC, eine Minute später)
-  await page.clock.setFixedTime(new Date('2026-12-21T18:29:40Z'));
+  // 20 Sekunden vor der Abfahrt des RE nach Augsburg (Fixture: erwartet 17:30 UTC, eine Minute später)
+  await page.clock.setFixedTime(new Date('2026-12-22T17:29:40Z'));
   await page.goto('/');
   await expectWebGl(page);
   const canvas = page.locator('canvas');
@@ -104,7 +104,7 @@ test('lässt den Zug am Bahnsteig stehen, mit Zugart, Ziel und Verspätung', asy
   await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
   const labels = page.locator('[data-labels]');
   await expect(labels).toContainText('RE Augsburg Hbf · +1 min');
-  // Der Zug nach Kempten fährt erst um 18:33 ab und ist noch nicht im Bild
+  // Der RE nach Kempten ist seit 18:26 Uhr weg
   await expect(labels).not.toContainText('Kempten');
   await atRest(page);
   await shot(page, testInfo.outputPath('zug.png'));
@@ -112,55 +112,52 @@ test('lässt den Zug am Bahnsteig stehen, mit Zugart, Ziel und Verspätung', asy
 
 test('zeigt Ladesäulen in der Übersicht als kleines Zeichen und nennt nach dem Klick die Ladepunkte', PHONE, async ({ page }, testInfo) => {
   test.setTimeout(90_000);
-  // Selbst gebaut: Die Fixture live.json nennt noch keine Ladepunkte, Leistung und Stecker je Standort
-  // (e2e/fixtures/README.md)
-  // Die Zahlen stehen in /api/live und im ersten HTML (live-data)
-  for (const url of ['**/api/live', '/']) {
-    await page.route(url, async (route) => {
-      const response = await route.fetch();
-      const body = (await response.text()).replace(/"id":\s*"900001"/, '$&,"available":1,"occupied":1,"withoutStatus":0,"powerKw":150,"connectors":["DC Fahrzeugkupplung Typ Combo 2 (CCS)"]');
-      await route.fulfill({ response, body });
-    });
-  }
   await page.goto('/');
   await expectWebGl(page);
   const canvas = page.locator('canvas');
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
   await page.getByRole('button', { name: 'SingoldLive: ganze Stadt zeigen' }).click();
   await atRest(page);
-  // Musterstraße 1 liegt am rechten Rand der ganzen Stadt; ein Zeichen steht erst, wenn es ganz im Bild ist
-  const charger = page.getByRole('button', { name: 'Ladesäule Musterstraße 1: frei' });
-  if (!(await charger.isVisible())) {
+  // Die echten Standorte liegen am Rand der Stadt, Augsburger Str. 82 zwei Kilometer nördlich des Bahnhofs: Der Blick
+  // rückt mit den Pfeiltasten nach Norden, bis das Zeichen ganz im Bild ist
+  const charger = page.getByRole('button', { name: 'Ladesäule Augsburger Str. 82: frei' });
+  // Am Telefon steht der Blick näher: erst herauszoomen, damit die Säule als Zeichen erscheint und nicht als Wort
+  await canvas.focus();
+  for (let press = 0; press < 8; press += 1) {
+    await page.keyboard.press('-');
+  }
+  for (let step = 0; step < 12 && !(await charger.isVisible()); step += 1) {
     await canvas.focus();
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');
+    for (let press = 0; press < 4; press += 1) {
+      await page.keyboard.press('ArrowUp');
+    }
     await canvas.evaluate((element) => element.blur());
     await atRest(page);
   }
 
-  // Musterstraße 1 (frei) liegt neben dem Bahnhof. Das Zeichen ist ein Knopf fester Größe, keine Stecknadel im Bild
-  const dot = page.getByRole('button', { name: 'Ladesäule Musterstraße 1: frei' });
+  const dot = page.getByRole('button', { name: 'Ladesäule Augsburger Str. 82: frei' });
   await expect(dot).toBeVisible({ timeout: 15_000 });
   const box = await dot.boundingBox();
-  expect(box?.width).toBe(28);
-  expect(box?.height).toBe(28);
+  expect(box?.width).toBeCloseTo(28, 3);
+  expect(box?.height).toBeCloseTo(28, 3);
   await shot(page, testInfo.outputPath('ladesaeulen-uebersicht.png'));
 
   await dot.click();
   const card = page.getByRole('region', { name: 'Gewählte Ladesäule' });
-  await expect(card).toContainText('Musterstraße 1');
+  await expect(card).toContainText('Augsburger Str. 82');
   await expect(card).toContainText('Ladesäule: frei. 1 von 2 Ladepunkten frei.');
   await expect(card).toContainText('Laut Ladesäulenregister: 150 kW, DC Fahrzeugkupplung Typ Combo 2 (CCS).');
   await expect(card).toContainText('Quelle: Singoldstrom (Ladesäulenregister)');
   // Die Stadt fliegt hin: In der Nähe steht das Schild mit dem Wort, auch das lässt sich anklicken
-  const label = page.locator('[data-charging="free"]');
+  // Der Nachbar Gottlieb-Daimler-Straße 2 ist auch frei; gemeint ist das erste Schild, das steht
+  const label = page.locator('[data-charging="free"][data-sign="shown"]').first();
   await expect(label).toBeVisible({ timeout: 15_000 });
   await expect(dot).toBeHidden();
   await card.getByRole('button', { name: 'Auswahl schließen' }).click();
   await expect(card).toHaveCount(0);
   await atRest(page);
   await label.click();
-  await expect(card).toContainText('Musterstraße 1');
+  await expect(card).toContainText('Augsburger Str. 82');
   await shot(page, testInfo.outputPath('ladesaeule-gewaehlt.png'));
 });
 
@@ -170,11 +167,14 @@ test('zeigt Ladesäulen mit Farbe und Wort', PHONE, async ({ page }, testInfo) =
   await expectWebGl(page);
   const canvas = page.locator('canvas');
   await expect.poll(async () => Number((await canvas.getAttribute('data-tiles')) ?? 0), { timeout: 60_000 }).toBeGreaterThan(3);
-  // Fixture: Musterstraße 1 (frei) liegt wenige Meter neben dem Bahnhof
-  await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
+  // Augsburger Str. 82 (echte Antwort: frei) liegt zwei Kilometer nördlich des Bahnhofs: über die Liste dorthin
+  await page.getByRole('button', { name: 'Ladesäulen zeigen' }).click();
+  await page.getByRole('region', { name: 'Ansicht Ladesäulen' }).getByRole('button', { name: /Augsburger Str\. 82/ }).click();
+  await expect(page.getByRole('region', { name: 'Gewählte Ladesäule' })).toContainText('Augsburger Str. 82');
   await atRest(page);
-  const free = page.locator('[data-charging="free"]');
-  await expect(free).toHaveText('Ladesäule: frei');
+  // Der Nachbar Gottlieb-Daimler-Straße 2 ist auch frei; gemeint ist das erste Schild, das steht
+  const free = page.locator('[data-charging="free"][data-sign="shown"]').first();
+  await expect(free).toHaveText('Ladesäule: frei', { timeout: 30_000 });
   // Das Wort steht erst, wenn der Flug nah genug ist; unter Last dauert das länger als die drei Sekunden
   await expect(free).toBeVisible({ timeout: 30_000 });
   const label = await free.boundingBox();

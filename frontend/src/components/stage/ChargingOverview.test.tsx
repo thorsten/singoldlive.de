@@ -37,7 +37,7 @@ describe('ChargingOverview', () => {
     expect(within(known).getAllByRole('button').map((button) => button.textContent)).toEqual(['Beispielweg 12 von 3 frei', 'Beispielweg 4frei · Lage ungefähr', 'Beispielweg 2belegt']);
     expect(within(card).getByText('Ohne Status (1)')).toBeInTheDocument();
     expect(within(card).getByText('Je Standort zählen nur Ladepunkte mit Status.')).toBeInTheDocument();
-    expect(card).toHaveTextContent('Quelle: Singoldstrom (Ladesäulenregister). Stand 19:15 Uhr.');
+    expect(card).toHaveTextContent('Quelle: Singoldstrom (Ladesäulenregister). Stand 18:17 Uhr.');
 
     await userEvent.click(within(known).getByRole('button', { name: /Beispielweg 2/ }));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ site: expect.objectContaining({ id: '2' }) }));
@@ -71,7 +71,7 @@ describe('ChargingOverview', () => {
   it('says so when the data is stale or nothing is there', () => {
     view({}, { ...block, stale: true });
     expect(screen.getByTestId('lade-summe')).toHaveTextContent('Keine aktuellen Daten zum Status.');
-    expect(screen.getByRole('region')).toHaveTextContent('Veraltet, letzter Stand 19:15 Uhr.');
+    expect(screen.getByRole('region')).toHaveTextContent('Veraltet, letzter Stand 18:17 Uhr.');
     expect(screen.queryByRole('list', { name: 'Standorte mit Status' })).toBeNull();
   });
 
@@ -79,7 +79,7 @@ describe('ChargingOverview', () => {
     view({}, { ...block, live: false, available: null, occupied: null, outOfService: null, unknown: null, withoutLive: null });
     expect(screen.getByTestId('lade-summe')).toHaveTextContent('47 Ladepunkte. Status gerade nicht abrufbar.');
     expect(screen.queryByTestId('lade-rest')).toBeNull();
-    expect(screen.getByRole('region')).toHaveTextContent('Stand 19:15 Uhr.');
+    expect(screen.getByRole('region')).toHaveTextContent('Stand 18:17 Uhr.');
   });
 
   it('says so when no source reports a state for any point', () => {

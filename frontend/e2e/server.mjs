@@ -1,6 +1,6 @@
 // Testserver für Playwright und Lighthouse: liefert den Vite-Build (e2e/.build) aus, ohne PHP und ohne Datenbank.
 // Die HTML-Hülle bildet templates/app.html.twig nach (Titel, Beschreibung, Schriften); wer dort etwas ändert, das Tests
-// oder Lighthouse betrifft, zieht es hier nach. Die API-Antworten sind echte Antworten aus e2e/fixtures (README dort).
+// oder Lighthouse betrifft, zieht es hier nach. Die API-Antworten sind Antworten des eigenen Backends aus e2e/fixtures (README dort).
 // Start: node e2e/server.mjs   (Port über E2E_PORT, Standard 4173)
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const buildDir = process.env.E2E_BUILD ?? join(here, '.build');
 const publicDir = join(here, '..', '..', 'public');
 const port = Number(process.env.E2E_PORT ?? 4173);
-// E2E_LIVE=off liefert die Seite ohne Live-Daten, also ohne den Schnee aus den Fixtures und mit dem Himmel nach der
+// E2E_LIVE=off liefert die Seite ohne Live-Daten, also ohne das Wetter aus den Fixtures und mit dem Himmel nach der
 // Uhr (scripts/terrain-measure.mjs). Ohne die Variable bleibt alles wie bisher.
 const withoutLive = process.env.E2E_LIVE === 'off';
 

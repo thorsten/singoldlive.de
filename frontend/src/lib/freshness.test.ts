@@ -24,7 +24,7 @@ describe('asOutdated', () => {
   const old = asOutdated(live);
 
   it('names the time in the headline and keeps the four values, marked as stale', () => {
-    expect(old.headline.text).toBe('Keine neuen Daten. Stand vom 21.12., 19:15 Uhr.');
+    expect(old.headline.text).toBe('Keine neuen Daten. Stand vom 22.12., 18:17 Uhr.');
     expect(old.values.map((value) => value.value)).toEqual(live.values.map((value) => value.value));
     expect(old.values.every((value) => value.stale)).toBe(true);
   });
@@ -39,14 +39,15 @@ describe('asOutdated', () => {
   });
 
   it('marks the radar as stale too, and leaves an answer without radar as it is', () => {
-    expect(old.rain).toBeUndefined();
+    const { rain: _dry, ...withoutRadar } = live;
+    expect(asOutdated(withoutRadar).rain).toBeUndefined();
     // Selbst gebaut in der Form des Blocks rain von /api/live
     const rain = { updatedAt: live.generatedAt, stale: false, source: 'Radar', state: 'falling', kind: 'rain', startsAt: null, endsAt: null, mmH: 3, peakMmH: 6, text: 'Es regnet.' } as const;
     expect(asOutdated({ ...live, rain }).rain).toEqual({ ...rain, stale: true, text: null });
   });
 
   it('leaves the answer itself untouched', () => {
-    expect(live.headline.text).toBe('Es schneit in Schwabmünchen.');
+    expect(live.headline.text).toBe('Der nächste Zug nach Kempten kommt in neun Minuten.');
     expect(live.trains.departures.length).toBeGreaterThan(0);
   });
 });

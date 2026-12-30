@@ -119,6 +119,21 @@ final class SourceResponses
     }
 
     /**
+     * The real charging sites with every point of the site 1021611 (Augsburger Str. 82) taken; in the real answer one of
+     * its two points is free
+     */
+    public static function occupiedSite(): MockResponse
+    {
+        return self::altered('real-singoldstrom-charging-stations.json', static function (array $data): array {
+            $data['features'][1]['properties']['live']['available'] = 0;
+            $data['features'][1]['properties']['live']['occupied'] = 2;
+            $data['features'][1]['properties']['live']['points'][0]['status'] = 'occupied';
+
+            return $data;
+        });
+    }
+
+    /**
      * The real charging sites with other totals and another time of the live state, for cases the real answer of
      * 29.12.2026 does not contain. Self-made: by default the numbers are the example from the description of the field
      * (47 points), and the live state is seven minutes older than the clock of the tests (the real one is a week later

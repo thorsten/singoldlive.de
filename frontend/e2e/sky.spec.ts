@@ -3,23 +3,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { LiveResponse } from '../src/api/types';
 import { CLOUDS } from '../src/engine/sky';
-import { atRest, expect, test, type Page } from './support';
+import { atRest, expect, serveAltered, serveLive, test, type Page } from './support';
 
-const live = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'live.json'), 'utf8')) as LiveResponse;
-
-/** Andere Live-Daten als die Fixture: im ersten HTML (id="live-data") und unter /api/live */
-async function serveLive(page: Page, data: LiveResponse) {
-  const body = JSON.stringify(data);
-  await page.route('**/api/live', (route) => route.fulfill({ contentType: 'application/json', body }));
-  await page.route('/', async (route) => {
-    const response = await route.fetch();
-    const html = (await response.text()).replace(
-      /(<script type="application\/json" id="live-data">).*?(<\/script>)/s,
-      (_, open: string, close: string) => `${open}${body.replace(/</g, '\\u003C')}${close}`,
-    );
-    await route.fulfill({ response, body: html });
-  });
-}
+// Ohne den Block rain: Das trockene Radar der Fixture ginge dem Wetter vor, das die Tests hier selbst einsetzen
+const { rain: _dry, ...live } = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'live.json'), 'utf8')) as LiveResponse;
 
 async function city(page: Page) {
   await page.goto('/');
@@ -34,7 +21,9 @@ async function city(page: Page) {
  */
 test('zeichnet Wolken, Schneefall, Nebel und Schneedecke nach dem Wetter', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
-  // Fixture: Schneefall, bedeckt, 4 cm Schnee, 4200 m Sicht
+  // Abgewandelte Antworten, keine echten: Schneefall, bedeckt, 4 cm Schnee; dazu hier 4200 m Sicht (echt: 11 km)
+  const altered = await serveAltered(page);
+  await serveLive(page, { ...altered, weather: { ...altered.weather, visibility: 4200 } });
   const canvas = await city(page);
   await expect(canvas).toHaveAttribute('data-sky', `clouds:${CLOUDS} snow fog:4200 cover`);
   await atRest(page);
@@ -48,7 +37,7 @@ test('zeichnet Regen ohne Schneedecke', async ({ page }, testInfo) => {
     ...live,
     weather: { ...live.weather, weatherCode: 63, snowing: false, snowfall: 0, snowDepth: 0, precipitation: 1.2, cloudCover: 50, windSpeed: 24, windDirection: 270, visibility: 20_000 },
   });
-  await page.clock.setFixedTime(new Date('2026-12-21T12:30:00+01:00'));
+  await page.clock.setFixedTime(new Date('2026-12-22T12:30:00+01:00'));
   const canvas = await city(page);
   await expect(canvas).toHaveAttribute('data-sky', `clouds:${CLOUDS / 2} rain`);
   await atRest(page);
@@ -95,7 +84,7 @@ test('zeigt bei veralteten Daten keinen Zug, graue Säulen, neutrale Module und 
     },
   });
   // 20 Sekunden vor der Abfahrt des RE nach Augsburg: mit frischen Daten stünde er am Bahnsteig
-  await page.clock.setFixedTime(new Date('2026-12-21T18:29:40Z'));
+  await page.clock.setFixedTime(new Date('2026-12-22T17:29:40Z'));
   const canvas = await city(page);
   await page.getByRole('button', { name: 'Bahnhof zeigen' }).click();
   await atRest(page);
@@ -107,7 +96,9 @@ test('zeigt bei veralteten Daten keinen Zug, graue Säulen, neutrale Module und 
   // Züge: keine Zugbewegung
   await expect(page.locator('[data-train]')).toHaveCount(0);
   // Ladesäulen: alle grau
-  await expect(page.locator('[data-charging="unknown"]').first()).toHaveText(/Ladesäule/);
+  // Die echten Standorte liegen nicht am Bahnhof: Gezählt werden die Zeichen aller vier, ob im Bild oder nicht
+  await expect(page.locator('[data-charging-dot="unknown"]')).toHaveCount(4);
+  await expect(page.locator('[data-charging-dot]:not([data-charging-dot="unknown"])')).toHaveCount(0);
   await expect(page.locator('[data-charging="free"], [data-charging="occupied"]')).toHaveCount(0);
   await expect(page.getByText(none).first()).toBeVisible();
 });

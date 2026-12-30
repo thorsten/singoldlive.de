@@ -4,14 +4,17 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveResponse, WarningsBlock } from '../api/types';
-import { fixture, fixtureClock, mockApi } from '../test/api';
+import { fixture, fixtureClock, FIXTURE_NOW, mockApi } from '../test/api';
 import { frostItem, severeItem, staleBlock, warningItem, warningsBlock } from '../test/warnings';
 import { HomePage } from './HomePage';
 import KioskPage from './KioskPage';
 
-/** /api/live aus den Fixtures mit einem selbst gebauten Block „warnings“ (src/test/warnings.ts) */
+/**
+ * /api/live aus den Fixtures mit einem selbst gebauten Block „warnings“ (src/test/warnings.ts) statt des echten ohne
+ * Warnung; undefined: ohne den Block, wie eine Antwort aus einem alten Cache
+ */
 function liveWith(warnings: WarningsBlock | undefined, changes: Partial<LiveResponse> = {}): LiveResponse {
-  const live = fixture<LiveResponse>('/api/live');
+  const { warnings: _real, ...live } = fixture<LiveResponse>('/api/live');
   return { ...live, ...(warnings === undefined ? {} : { warnings }), ...changes };
 }
 
@@ -35,9 +38,9 @@ describe('weather warnings on the start page', () => {
     expect(band()).not.toBeInTheDocument();
     expect(screen.queryByTestId('warnmeldung')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Himmel zeigen' }));
-    expect(screen.getByTestId('warnzeile')).toHaveTextContent('Keine amtliche Wetterwarnung für Schwabmünchen. Stand 19:13 Uhr.');
+    expect(screen.getByTestId('warnzeile')).toHaveTextContent('Keine amtliche Wetterwarnung für Schwabmünchen. Stand 18:15 Uhr.');
     expect(within(screen.getByTestId('warnzeile')).queryByRole('link')).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Amtliche Wetterwarnungen' })).toHaveTextContent('Keine amtliche Wetterwarnung für Schwabmünchen. Stand 19:13 Uhr.');
+    expect(screen.getByRole('region', { name: 'Amtliche Wetterwarnungen' })).toHaveTextContent('Keine amtliche Wetterwarnung für Schwabmünchen. Stand 18:15 Uhr.');
   });
 
   it.each([
@@ -60,7 +63,7 @@ describe('weather warnings on the start page', () => {
   });
 
   it('never says "keine Warnung" on an old answer either', async () => {
-    mockApi({ '/api/live': liveWith(warningsBlock(), { generatedAt: '2026-12-21T18:00:00+01:00' }) });
+    mockApi({ '/api/live': liveWith(warningsBlock(), { generatedAt: '2026-12-22T17:00:00+01:00' }) });
     render(<HomePage />);
 
     expect(await screen.findByRole('heading', { level: 1, name: /^Keine neuen Daten/ })).toBeInTheDocument();
@@ -75,9 +78,9 @@ describe('weather warnings on the start page', () => {
     const button = band();
     expect(button).toBeInTheDocument();
     expect(button).toHaveTextContent('Amtliche WARNUNG vor WINDBÖEN');
-    expect(button).toHaveTextContent('Stufe 1 von 4 · bis Dienstag 04:00 Uhr');
+    expect(button).toHaveTextContent('Stufe 1 von 4 · bis Mittwoch 04:00 Uhr');
     // Der Name ist der sichtbare Text, davor steht, was der Tipp tut (axe: label-content-name-mismatch)
-    expect(button).toHaveAccessibleName(/^Amtliche Wetterwarnung ansehen:\s*Amtliche WARNUNG vor WINDBÖEN\s*Stufe 1 von 4 · bis Dienstag 04:00 Uhr$/);
+    expect(button).toHaveAccessibleName(/^Amtliche Wetterwarnung ansehen:\s*Amtliche WARNUNG vor WINDBÖEN\s*Stufe 1 von 4 · bis Mittwoch 04:00 Uhr$/);
     expect(button).not.toHaveAttribute('aria-label');
     expect(button).toHaveAttribute('data-block', 'warning');
     expect(button).toHaveAttribute('data-level', '1');
@@ -94,10 +97,10 @@ describe('weather warnings on the start page', () => {
     expect(button).toHaveAttribute('aria-expanded', 'true');
     expect(within(card).getByRole('heading', { level: 2, name: 'Amtliche WARNUNG vor WINDBÖEN' })).toHaveFocus();
     expect(card).toHaveTextContent('Stufe 1 von 4');
-    expect(card).toHaveTextContent('Gültig von Montag, 21.12.2026, 19:00 Uhr bis Dienstag, 22.12.2026, 04:00 Uhr.');
+    expect(card).toHaveTextContent('Gültig von Dienstag, 22.12.2026, 18:00 Uhr bis Mittwoch, 23.12.2026, 04:00 Uhr.');
     expect(within(card).getByTestId('warntext')).toHaveTextContent('Es treten Windböen mit Geschwindigkeiten um 55 km/h (15 m/s, 30 kn, Bft 7) aus westlicher Richtung auf.');
     expect(card).toHaveTextContent('Herausgeber: DWD / Nationales Warnzentrum Offenbach');
-    expect(card).toHaveTextContent('Stand 19:13 Uhr. Wetterwarnungen: Deutscher Wetterdienst, CC BY 4.0.');
+    expect(card).toHaveTextContent('Stand 18:15 Uhr. Wetterwarnungen: Deutscher Wetterdienst, CC BY 4.0.');
     expect(within(card).getByRole('link', { name: 'Alle Warnungen beim DWD' })).toHaveAttribute('href', 'https://www.wettergefahren.de');
     expect(card).toHaveTextContent('SingoldLive ist kein Warndienst und meldet sich nicht von selbst. Für Warnungen aufs Telefon: Warn-App NINA oder WarnWetter. Im Notfall 112.');
     expect(card.querySelectorAll('img')).toHaveLength(0);
@@ -117,7 +120,7 @@ describe('weather warnings on the start page', () => {
 
     const button = band() as HTMLElement;
     expect(button).toHaveTextContent('Amtliche UNWETTERWARNUNG vor ORKANARTIGEN BÖEN');
-    expect(button).toHaveTextContent('Stufe 3 von 4 · bis Dienstag 04:00 Uhr · und 2 weitere');
+    expect(button).toHaveTextContent('Stufe 3 von 4 · bis Mittwoch 04:00 Uhr · und 2 weitere');
     expect(button.querySelector('svg text')).toHaveTextContent('3');
     // High level: stays in "Nur Stadt" and is an alert
     expect(button).not.toHaveClass('group-data-[pure=true]:hidden');
@@ -139,19 +142,19 @@ describe('weather warnings on the start page', () => {
 
     // The text version carries every warning in full
     const textVersion = screen.getByRole('region', { name: 'Amtliche Wetterwarnungen' });
-    expect(textVersion).toHaveTextContent('3 amtliche Wetterwarnungen für Schwabmünchen. Stand 19:13 Uhr.');
+    expect(textVersion).toHaveTextContent('3 amtliche Wetterwarnungen für Schwabmünchen. Stand 18:15 Uhr.');
     expect(within(textVersion).getAllByRole('heading', { level: 3 })).toHaveLength(3);
     expect(textVersion).toHaveTextContent('In Schauernähe sind Orkanböen möglich.');
   });
 
   it('says from when for a warning that begins later', async () => {
-    await home(warningsBlock([warningItem({ upcoming: true, start: '2026-12-21T23:00:00+00:00', period: 'ab 00:00 Uhr' })]));
+    await home(warningsBlock([warningItem({ upcoming: true, start: '2026-12-22T23:00:00+00:00', period: 'ab 00:00 Uhr' })]));
 
     expect(band()).toHaveTextContent('Stufe 1 von 4 · ab 00:00 Uhr');
   });
 
   it('drops a warning that has run out although the answer still lists it', async () => {
-    await home(warningsBlock([severeItem({ expires: '2026-12-21T18:14:00+00:00' })]));
+    await home(warningsBlock([severeItem({ expires: '2026-12-22T17:16:00+00:00' })]));
 
     expect(band()).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -161,10 +164,10 @@ describe('weather warnings on the start page', () => {
   it('keeps a warning of an old fetch that still holds and says that the state is old', async () => {
     await home(staleBlock([severeItem()]));
 
-    expect(band()).toHaveTextContent('Stufe 3 von 4 · bis Dienstag 04:00 Uhr · Gerade nicht abrufbar, letzter Stand 19:13 Uhr.');
+    expect(band()).toHaveTextContent('Stufe 3 von 4 · bis Mittwoch 04:00 Uhr · Gerade nicht abrufbar, letzter Stand 18:15 Uhr.');
     await userEvent.click(band() as HTMLElement);
-    expect(screen.getByRole('region', { name: 'Amtliche Wetterwarnung' })).toHaveTextContent('Gerade nicht abrufbar, letzter Stand 19:13 Uhr. Wetterwarnungen: Deutscher Wetterdienst, CC BY 4.0.');
-    expect(screen.getByRole('region', { name: 'Amtliche Wetterwarnungen' })).toHaveTextContent('Wetterwarnungen gerade nicht abrufbar. Gerade nicht abrufbar, letzter Stand 19:13 Uhr.');
+    expect(screen.getByRole('region', { name: 'Amtliche Wetterwarnung' })).toHaveTextContent('Gerade nicht abrufbar, letzter Stand 18:15 Uhr. Wetterwarnungen: Deutscher Wetterdienst, CC BY 4.0.');
+    expect(screen.getByRole('region', { name: 'Amtliche Wetterwarnungen' })).toHaveTextContent('Wetterwarnungen gerade nicht abrufbar. Gerade nicht abrufbar, letzter Stand 18:15 Uhr.');
   });
 
   it('puts texts with markup into the page as text, never as HTML', async () => {
@@ -198,8 +201,8 @@ describe('weather warnings on the start page', () => {
   it('announces a warning when it appears, not with every answer', async () => {
     const first = liveWith(warningsBlock([severeItem(), warningItem()]));
     // The next answers: a new time of the fetch and a new sentence, the same warnings
-    const next = (minute: number) => liveWith(warningsBlock([severeItem(), warningItem()], { updatedAt: `2026-12-21T18:${minute}:00+00:00`, text: `2 amtliche Wetterwarnungen für Schwabmünchen. Stand 19:${minute} Uhr.` }), {
-      generatedAt: `2026-12-21T18:${minute}:30+00:00`,
+    const next = (minute: number) => liveWith(warningsBlock([severeItem(), warningItem()], { updatedAt: `2026-12-22T17:${minute}:00+00:00`, text: `2 amtliche Wetterwarnungen für Schwabmünchen. Stand 18:${minute} Uhr.` }), {
+      generatedAt: `2026-12-22T17:${minute}:30+00:00`,
     });
     const answers = [first, next(18), next(23)];
     let calls = 0;
@@ -215,7 +218,7 @@ describe('weather warnings on the start page', () => {
         return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       }),
     );
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'], now: new Date('2026-12-21T19:15:00+01:00'), shouldAdvanceTime: true });
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'], now: FIXTURE_NOW, shouldAdvanceTime: true });
     render(<HomePage />);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Amtliche UNWETTERWARNUNG vor ORKANARTIGEN BÖEN und 1 weitere');
@@ -230,7 +233,7 @@ describe('weather warnings on the start page', () => {
       await vi.advanceTimersByTimeAsync(60_000);
     });
     await waitFor(() => expect(calls).toBeGreaterThanOrEqual(3));
-    await waitFor(() => expect(screen.getByRole('region', { name: 'Amtliche Wetterwarnungen' })).toHaveTextContent('Stand 19:23 Uhr.'));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Amtliche Wetterwarnungen' })).toHaveTextContent('Stand 18:23 Uhr.'));
     observer.disconnect();
 
     // The same element with the same text: nothing for a screen reader to read again
@@ -242,7 +245,7 @@ describe('weather warnings on the start page', () => {
     await home(warningsBlock([warningItem(), frostItem()]));
 
     await userEvent.click(screen.getByRole('button', { name: 'Himmel zeigen' }));
-    expect(screen.getByTestId('warnzeile')).toHaveTextContent('2 amtliche Wetterwarnungen für Schwabmünchen. Stand 19:13 Uhr.');
+    expect(screen.getByTestId('warnzeile')).toHaveTextContent('2 amtliche Wetterwarnungen für Schwabmünchen. Stand 18:15 Uhr.');
     await userEvent.click(screen.getByRole('button', { name: 'Warnungen ansehen' }));
     expect(screen.getByRole('region', { name: 'Amtliche Wetterwarnung' })).toBeInTheDocument();
   });
@@ -259,7 +262,7 @@ describe('weather warnings in the kiosk', () => {
 
     const shown = await screen.findByTestId('warnband');
     expect(shown).toHaveTextContent('Amtliche UNWETTERWARNUNG vor ORKANARTIGEN BÖEN');
-    expect(shown).toHaveTextContent('Stufe 3 von 4 · bis Dienstag 04:00 Uhr · und 1 weitere');
+    expect(shown).toHaveTextContent('Stufe 3 von 4 · bis Mittwoch 04:00 Uhr · und 1 weitere');
     expect(shown.querySelector('svg text')).toHaveTextContent('3');
     expect(screen.getByRole('alert')).toHaveTextContent('Amtliche UNWETTERWARNUNG vor ORKANARTIGEN BÖEN und 1 weitere');
     expect(container.querySelectorAll('a, button, input, select, textarea, [tabindex]')).toHaveLength(0);
@@ -269,7 +272,7 @@ describe('weather warnings in the kiosk', () => {
     mockApi({ '/api/live': liveWith(staleBlock()) });
     render(<KioskPage />);
 
-    await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' });
+    await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ });
     expect(screen.queryByTestId('warnband')).not.toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/keine (amtliche )?(wetter)?warnung/i);
   });

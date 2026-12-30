@@ -10,12 +10,14 @@ import { atRest, expect, NOW, PHONE, settle, test, type Page } from './support';
  * Amtliche Wetterwarnungen (data/raw/warnungen/AUFTRAG.md): Band, Karte, Tastatur, axe, keine Überdeckung mit Schildern
  * und Tafeln, Kiosk. Der Block „warnings“ ist selbst gebaut (src/test/warnings.ts) in der Form, die
  * App\Live\View\WarningsView liefert und tests/Functional/Live/WarningsTest.php am Backend prüft; e2e/fixtures/live.json
- * hat ihn nicht. Die Uhr steht wie überall auf Montag, 21.12.2026, 19:15 Uhr.
+ * hat nur den echten ohne Warnung. Die Uhr steht wie überall auf Dienstag, 22.12.2026, 18:17 Uhr.
  */
 const live = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'live.json'), 'utf8')) as LiveResponse;
 
 async function serve(page: Page, warnings: WarningsBlock | undefined) {
-  const data: LiveResponse = { ...live, generatedAt: NOW.toISOString(), ...(warnings === undefined ? {} : { warnings }) };
+  // Der echte Block ohne Warnung aus der Fixture weicht dem selbst gebauten; undefined: ganz ohne den Block
+  const { warnings: _real, ...rest } = live;
+  const data: LiveResponse = { ...rest, generatedAt: NOW.toISOString(), ...(warnings === undefined ? {} : { warnings }) };
   const body = JSON.stringify(data);
   await page.route('**/api/live', (route) => route.fulfill({ contentType: 'application/json', body }));
   // Das erste HTML trägt dieselben Daten, wie beim Server (templates/app.html.twig)
@@ -89,7 +91,7 @@ test('eine Warnung steht als Band unter dem Kopf und öffnet ihre Karte, auch mi
   const button = band(page);
   await expect(button).toBeVisible();
   await expect(button).toContainText('Amtliche WARNUNG vor WINDBÖEN');
-  await expect(button).toContainText('Stufe 1 von 4 · bis Dienstag 04:00 Uhr');
+  await expect(button).toContainText('Stufe 1 von 4 · bis Mittwoch 04:00 Uhr');
   // Stufe als Wort und als Ziffer im Zeichen, nicht nur als Farbe
   await expect(button.locator('svg text')).toHaveText('1');
   await expect(page.getByTestId('warnmeldung')).toHaveAttribute('role', 'status');
@@ -120,10 +122,10 @@ test('eine Warnung steht als Band unter dem Kopf und öffnet ihre Karte, auch mi
   await expect(card(page)).toBeVisible();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   await expect(card(page).getByRole('heading', { level: 2, name: 'Amtliche WARNUNG vor WINDBÖEN' })).toBeFocused();
-  await expect(card(page)).toContainText('Gültig von Montag, 21.12.2026, 19:00 Uhr bis Dienstag, 22.12.2026, 04:00 Uhr.');
+  await expect(card(page)).toContainText('Gültig von Dienstag, 22.12.2026, 18:00 Uhr bis Mittwoch, 23.12.2026, 04:00 Uhr.');
   await expect(card(page).getByTestId('warntext')).toHaveText('Es treten Windböen mit Geschwindigkeiten um 55 km/h (15 m/s, 30 kn, Bft 7) aus westlicher Richtung auf.');
   await expect(card(page)).toContainText('Herausgeber: DWD / Nationales Warnzentrum Offenbach');
-  await expect(card(page)).toContainText('Stand 19:13 Uhr. Wetterwarnungen: Deutscher Wetterdienst, CC BY 4.0.');
+  await expect(card(page)).toContainText('Stand 18:15 Uhr. Wetterwarnungen: Deutscher Wetterdienst, CC BY 4.0.');
   await expect(card(page).getByRole('link', { name: 'Alle Warnungen beim DWD' })).toHaveAttribute('href', 'https://www.wettergefahren.de');
   await expect(card(page)).toContainText('SingoldLive ist kein Warndienst und meldet sich nicht von selbst.');
   await expect(card(page).locator('img')).toHaveCount(0);
@@ -167,11 +169,21 @@ test('mehrere Warnungen: die höchste Stufe im Band, sie bleibt bei „Nur Stadt
 
   const button = band(page);
   await expect(button).toContainText('Amtliche UNWETTERWARNUNG vor ORKANARTIGEN BÖEN');
-  await expect(button).toContainText('Stufe 3 von 4 · bis Dienstag 04:00 Uhr · und 2 weitere');
+  await expect(button).toContainText('Stufe 3 von 4 · bis Mittwoch 04:00 Uhr · und 2 weitere');
   await expect(button.locator('svg text')).toHaveText('3');
   await expect(page.getByRole('alert')).toHaveText('Amtliche UNWETTERWARNUNG vor ORKANARTIGEN BÖEN und 2 weitere');
 
   await signsSet(page);
+  // Im ersten Blick des Telefons steht kein Schild ganz im Bild, seit die Ladesäulen die echten sind und keine mehr am
+  // Bahnhof liegt: Der Blick rückt nach Westen, bis eines steht (das Schild „Bahnhof“ am linken Rand)
+  for (let step = 0; step < 6 && (await boxes(page)).signs.length === 0; step += 1) {
+    await page.locator('canvas').focus();
+    for (let press = 0; press < 8; press += 1) {
+      await page.keyboard.press('ArrowLeft');
+    }
+    await page.locator('canvas').evaluate((element) => element.blur());
+    await signsSet(page);
+  }
   const normal = await boxes(page);
   expect(normal.signs.length, 'Die Stadt zeigt Schilder, sonst prüft der Test nichts').toBeGreaterThan(0);
   expect(onBand(normal)).toEqual([]);
@@ -210,7 +222,7 @@ test('ohne Warnung steht nichts Neues im Bild, und „Himmel“ nennt den Stand'
   await expect(page.getByTestId('warnmeldung')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Himmel zeigen' }).click();
-  await expect(page.getByTestId('warnzeile')).toHaveText('Keine amtliche Wetterwarnung für Schwabmünchen. Stand 19:13 Uhr.');
+  await expect(page.getByTestId('warnzeile')).toHaveText('Keine amtliche Wetterwarnung für Schwabmünchen. Stand 18:15 Uhr.');
 });
 
 for (const [name, block] of [
@@ -235,11 +247,11 @@ for (const [name, block] of [
 test('eine Warnung aus einem alten Abruf bleibt stehen, solange sie nach eigener Zeit gilt, mit dem Hinweis', async ({ page }) => {
   await serve(page, staleBlock([severeItem()]));
   await page.goto('/');
-  await expect(band(page)).toContainText('Stufe 3 von 4 · bis Dienstag 04:00 Uhr · Gerade nicht abrufbar, letzter Stand 19:13 Uhr.');
+  await expect(band(page)).toContainText('Stufe 3 von 4 · bis Mittwoch 04:00 Uhr · Gerade nicht abrufbar, letzter Stand 18:15 Uhr.');
   expect(await page.evaluate(() => document.body.textContent ?? '')).not.toMatch(NO_WARNING);
 
-  // 04:00 Uhr am Dienstag: abgelaufen, das Band ist weg, obwohl die Antwort die Warnung noch nennt
-  await page.clock.setFixedTime(new Date('2026-12-22T04:00:30+01:00'));
+  // 04:00 Uhr am Mittwoch: abgelaufen, das Band ist weg, obwohl die Antwort die Warnung noch nennt
+  await page.clock.setFixedTime(new Date('2026-12-23T04:00:30+01:00'));
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(band(page)).toHaveCount(0);
@@ -283,7 +295,7 @@ test('der Kiosk zeigt das Band ohne Bedienung', PHONE, async ({ page }, info) =>
 
   const shown = page.getByTestId('warnband');
   await expect(shown).toContainText('Amtliche UNWETTERWARNUNG vor ORKANARTIGEN BÖEN');
-  await expect(shown).toContainText('Stufe 3 von 4 · bis Dienstag 04:00 Uhr · und 1 weitere');
+  await expect(shown).toContainText('Stufe 3 von 4 · bis Mittwoch 04:00 Uhr · und 1 weitere');
   // Nichts zu bedienen, wie in kiosk.spec.ts: Die Schilder der Stadt liegen in einem Bereich mit inert
   expect(await page.locator('a, button, input, select, textarea, [tabindex]').evaluateAll((elements) => elements.filter((element) => element.closest('[inert]') === null).length)).toBe(0);
 

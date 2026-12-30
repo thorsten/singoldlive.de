@@ -9,8 +9,8 @@ const fixtures = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const live = JSON.parse(readFileSync(join(fixtures, 'live.json'), 'utf8')) as LiveResponse;
 const front = JSON.parse(readFileSync(join(fixtures, 'radar-front.json'), 'utf8')) as RadarResponse;
 
-/** Die Front aus der Fixture läuft am Abend (Lauf 19:15 Uhr); für Bilder bei Tageslicht um sieben Stunden vorverlegt */
-const SHIFT_MS = -7 * 3_600_000;
+/** Die Front aus der Fixture läuft am Abend (Lauf 18:15 Uhr); für Bilder bei Tageslicht um sechs Stunden vorverlegt */
+const SHIFT_MS = -6 * 3_600_000;
 const shifted = (iso: string): string => new Date(Date.parse(iso) + SHIFT_MS).toISOString();
 const noonFront: RadarResponse = {
   ...front,
@@ -19,7 +19,7 @@ const noonFront: RadarResponse = {
   frames: front.frames.map((frame) => ({ ...frame, time: shifted(frame.time) })),
 };
 /** Uhr des Tests: Minuten nach dem Lauf des Radars (12:15 Uhr). Die Front rückt je fünf Minuten eine Zelle nach Osten */
-const at = (minutes: number): Date => new Date(Date.parse('2026-12-21T12:15:00+01:00') + minutes * 60_000);
+const at = (minutes: number): Date => new Date(Date.parse('2026-12-22T12:15:00+01:00') + minutes * 60_000);
 
 const NEUTRAL = 'Schwabmünchen, live';
 /** Eine Viertelstunde nach dem Lauf: Die Front steht über der Westhälfte der Stadt */
@@ -46,7 +46,7 @@ async function serveFront(page: Page, now: Date, rain: { state: 'falling' | 'com
   const data: LiveResponse = {
     ...live,
     generatedAt: now.toISOString(),
-    // Die Überschrift der Fixture spricht von Schnee; hier steht, was zum Regen passt (HeadlineRules, Regel 4), sonst
+    // Die Überschrift der Fixture spricht vom nächsten Zug; hier steht, was zum Regen passt (HeadlineRules, Regel 4), sonst
     // der neutrale Text der Seite
     headline: { ...live.headline, text: rain.headline },
     values: live.values.map((value) => (value.key === 'sky' ? { ...value, value: '4,1 °C', detail: rain.sky } : value)),

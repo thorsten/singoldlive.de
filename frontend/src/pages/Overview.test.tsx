@@ -44,7 +44,7 @@ describe('Überblick „Ladesäulen“ und „Dächer“', () => {
   it('shows no overview and loads no plants at the start', async () => {
     const fetchMock = mockApi();
     render(<HomePage />);
-    await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' });
+    await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ });
     expect(city?.overview).toBeNull();
     expect(city?.pois).toBeNull();
     expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContain('/api/plants');
@@ -56,13 +56,13 @@ describe('Überblick „Ladesäulen“ und „Dächer“', () => {
     render(<HomePage />);
     await user.click(await screen.findByRole('button', { name: 'Ladesäulen zeigen' }));
     const card = screen.getByRole('region', { name: 'Ansicht Ladesäulen' });
-    expect(within(card).getByTestId('lade-summe')).toHaveTextContent('1 von 8 Ladepunkten frei');
+    expect(within(card).getByTestId('lade-summe')).toHaveTextContent('25 von 73 Ladepunkten frei');
     // Kein fester Blick: Die Kamera bekommt die Orte, nicht ein Ziel
     expect(city?.target).toBeNull();
     expect(city?.overview?.hide).toBe('charging');
     expect(city?.overview?.points).toHaveLength(4);
-    expect(city?.pois?.map((sign) => sign.name)).toEqual(['1 frei', 'belegt', 'kein Status', 'kein Status']);
-    expect(city?.poiGroup?.(city.pois ?? []).text).toBe('1 frei');
+    expect(city?.pois?.map((sign) => sign.name)).toEqual(['1 frei', '1 frei', '7 frei', 'kein Status']);
+    expect(city?.poiGroup?.(city.pois ?? []).text).toBe('9 frei');
     expect(value('Ladesäulen')).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(value('Ladesäulen'));
@@ -79,7 +79,7 @@ describe('Überblick „Ladesäulen“ und „Dächer“', () => {
     render(<HomePage />);
     await user.click(await screen.findByRole('button', { name: 'Ladesäulen zeigen' }));
     const before = city?.overview;
-    await user.click(screen.getByText('Ohne Status (2)'));
+    await user.click(screen.getByText('Ohne Status (1)'));
     expect(city?.overview).toBe(before);
   });
 
@@ -88,19 +88,19 @@ describe('Überblick „Ladesäulen“ und „Dächer“', () => {
     const user = userEvent.setup();
     render(<HomePage />);
     await user.click(await screen.findByRole('button', { name: 'Ladesäulen zeigen' }));
-    act(() => city?.onPoiPick?.('900002'));
+    act(() => city?.onPoiPick?.('1089411'));
     const chosen = screen.getByRole('region', { name: 'Gewählte Ladesäule' });
-    expect(within(chosen).getByRole('heading', { level: 2 })).toHaveTextContent('Musterstraße 2');
+    expect(within(chosen).getByRole('heading', { level: 2 })).toHaveTextContent('Gottlieb-Daimler-Straße 2');
     expect(city?.overview).toBeNull();
-    expect(city?.selected).toBe('charging:900002');
+    expect(city?.selected).toBe('charging:1089411');
     expect(city?.target).toMatchObject({ framed: 'house', distance: 125 });
 
     await user.click(within(chosen).getAllByRole('button', { name: 'Zurück zu allen Ladesäulen' })[0] as HTMLElement);
     expect(screen.getByRole('region', { name: 'Ansicht Ladesäulen' })).toBeInTheDocument();
     expect(city?.overview?.points).toHaveLength(4);
 
-    await user.click(screen.getByRole('button', { name: /Musterstraße 1/ }));
-    expect(screen.getByRole('region', { name: 'Gewählte Ladesäule' })).toHaveTextContent('Musterstraße 1');
+    await user.click(screen.getByRole('button', { name: /Augsburger Str\. 82/ }));
+    expect(screen.getByRole('region', { name: 'Gewählte Ladesäule' })).toHaveTextContent('Augsburger Str. 82');
     await user.keyboard('{Escape}');
     expect(screen.getByRole('region', { name: 'Ansicht Ladesäulen' })).toBeInTheDocument();
   });
@@ -155,7 +155,7 @@ describe('Überblick „Ladesäulen“ und „Dächer“', () => {
     const user = userEvent.setup();
     render(<HomePage />);
     await user.click(await screen.findByRole('button', { name: 'Ladesäulen zeigen' }));
-    expect(screen.getByRole('button', { name: /Musterstraße 1/ })).toHaveTextContent(/frei · \d+ m/);
+    expect(screen.getByRole('button', { name: /Augsburger Str\. 82/ })).toHaveTextContent(/frei · \d[\d,.]* k?m/);
     expect(screen.getByRole('region', { name: 'Ansicht Ladesäulen' })).toHaveTextContent('Entfernung von „Mein Haus“ (Luftlinie).');
   });
 
@@ -211,7 +211,7 @@ describe('Überblick „Ladesäulen“ und „Dächer“', () => {
   it('passes the rectangles of the panels to the town', async () => {
     mockApi();
     render(<HomePage />);
-    await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' });
+    await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ });
     // jsdom kennt kein Layout: Alle Rechtecke sind leer, also bleibt die Liste leer; „Nur Stadt“ sperrt nie etwas
     expect(city?.blocked).toEqual([]);
     expect(document.querySelectorAll('[data-block]').length).toBeGreaterThanOrEqual(3);
@@ -225,7 +225,7 @@ describe('Überblick „Ladesäulen“ und „Dächer“', () => {
       return new DOMRect(0, 0, shown ? 100 : 0, shown ? 40 : 0);
     });
     render(<HomePage />);
-    await screen.findByRole('heading', { level: 1, name: 'Es schneit in Schwabmünchen.' });
+    await screen.findByRole('heading', { level: 1, name: /^Der nächste Zug nach Kempten kommt in neun Minuten\./ });
     await waitFor(() => expect(city?.blocked?.length).toBeGreaterThanOrEqual(3));
     expect(city?.blocked?.some((panel) => panel.passing === true)).toBe(false);
     const lasting = city?.blocked ?? [];

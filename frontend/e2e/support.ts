@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test as base } from '@playwright/test';
+import type { LiveResponse } from '../src/api/types';
 
-/** Feste Uhr für reproduzierbare Tests */
-// Zeitpunkt der Antworten in e2e/fixtures
-export const NOW = new Date('2026-12-21T19:15:00+01:00');
+/** Feste Uhr für reproduzierbare Tests: Zeitpunkt der Antworten in e2e/fixtures (Dienstag, 22.12.2026, 18:17 Uhr) */
+export const NOW = new Date('2026-12-22T18:17:00+01:00');
 
 /**
  * Jede Seite läuft mit fester Uhr und sammelt Fehler: Ausnahmen im Skript, console.error und fehlgeschlagene Anfragen
@@ -56,6 +59,34 @@ export const PHONE_ONLY = { tag: ['@phone', '@phone-only'] };
 
 export { expect };
 export type { Page } from '@playwright/test';
+
+const fixtureFile = (file: string): string => readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures', file), 'utf8');
+
+/** Andere Live-Daten als die des Testservers: im ersten HTML (id="live-data") und unter /api/live */
+export async function serveLive(page: import('@playwright/test').Page, data: LiveResponse) {
+  const body = JSON.stringify(data);
+  await page.route('**/api/live', (route) => route.fulfill({ contentType: 'application/json', body }));
+  await page.route('/', async (route) => {
+    const response = await route.fetch();
+    const html = (await response.text()).replace(
+      /(<script type="application\/json" id="live-data">).*?(<\/script>)/s,
+      (_, open: string, close: string) => `${open}${body.replace(/</g, '\\u003C')}${close}`,
+    );
+    await route.fulfill({ response, body: html });
+  });
+}
+
+/**
+ * Die abgewandelten Antworten statt der echten (e2e/fixtures/README.md): Schneefall mit 4 cm Schnee, der RE nach Kempten
+ * sieben Minuten zu spät, ein Standort voll belegt. Keine echten Antworten der Quellen; wer das aufruft, sagt es im Test.
+ * Die Überschrift im ersten HTML des Testservers bleibt bis zum Start von React die echte.
+ */
+export async function serveAltered(page: import('@playwright/test').Page): Promise<LiveResponse> {
+  const live = { ...(JSON.parse(fixtureFile('live-altered.json')) as LiveResponse), generatedAt: NOW.toISOString() };
+  await serveLive(page, live);
+  await page.route('**/api/events', (route) => route.fulfill({ contentType: 'application/json', body: fixtureFile('events-altered.json') }));
+  return live;
+}
 
 /** Öffnet das Menü oben rechts (Seiten, Link zu den Quellen, Hinweis) und gibt seine Tafel zurück; eine Fußzeile gibt es nicht */
 export async function openMenu(page: import('@playwright/test').Page) {

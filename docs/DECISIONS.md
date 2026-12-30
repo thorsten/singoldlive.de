@@ -11,7 +11,6 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 |---------------------------------------------------------------------------------------------------------|-------|
 | Meilenstein Phase 4: 24 Stunden Betrieb ohne Lücke in `fetch_log` (seit 22.12.2026) nachsehen. Die Stichprobe von zehn Zügen gegen `singoldtakt.de` ist bestätigt (28.12.2026) | 4     |
 | PWA auf einem echten Android-Telefon: installieren, Flugmodus, App öffnen; Stadt und „Keine neuen Daten“ müssen erscheinen. Auf iOS klappt es (Betreiber, 29.12.2026) | 8     |
-| Fixtures des Frontends (`frontend/e2e/fixtures`) aus den echten Quell-Fixtures neu erzeugen? Sie zeigen noch den selbst gebauten Schneefall (siehe unten) | 4     |
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
 | Nachmessen mit der Engine: Android-Telefon, älterer Laptop, iPad mini 6 mit Pixeldichte 1,5               | 1, 3  |
 | Prüfung mit echtem Screenreader (VoiceOver, TalkBack): Textfassung, Tafeln und Tastaturbedienung der 3D-Stadt | 7     |
@@ -23,6 +22,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | NINA: schriftliche Zustimmung des BBK einholen; vorher wird nichts gebaut                                    | 9     |
 | Freiflächenanlagen: Singoldstrom müsste sie in `/api/plants` einzeln ausweisen (heute nur `pv-roof`), am besten mit Umriss | 5     |
 | „Fehler gefunden?“ läuft (bestätigt am 28.12.2026). Noch nachsehen: `upload_max_filesize` und `post_max_size` bei all-inkl (`docs/DEPLOYMENT.md`) | 9     |
+| Telefon: Im ersten Blick steht kein Schild ganz im Bild („Bahnhof“ ist links angeschnitten). Soll der erste Blick eines zeigen? (siehe „Fixtures des Frontends aus den echten Antworten“) | 6     |
 
 ## Vorlage: Singoldtakt aus `vorlage/` (Phase 0)
 
@@ -170,7 +170,8 @@ Erledigt am 22.12.2026: Der Betreiber hat `make samples` mit Netzzugang ausgefü
 - Nicht neu erzeugt sind die Fixtures des Frontends (`frontend/e2e/fixtures/live.json`, `events.json`,
   `status.json`). Sie stammen aus dem Backend gegen die alten Quell-Fixtures und sind dort als selbst gebaut
   gekennzeichnet. Vitest und Playwright prüfen damit Schneefall und einen verspäteten Zug; beides käme in einer neu
-  erzeugten Fassung nicht mehr vor. Ob neu erzeugt wird, entscheidet der Betreiber (offen, siehe oben).
+  erzeugten Fassung nicht mehr vor. Ob neu erzeugt wird, entscheidet der Betreiber. Nachtrag 30.12.2026: neu erzeugt,
+  siehe „Fixtures des Frontends aus den echten Antworten“.
 Die Form der Antworten von Singoldstrom ist dagegen belegt: Sie folgt dem Code im öffentlichen Repository
 `thorsten/singoldstrom.de` (Stand 22.12.2026, `NowProvider`, `ChargingProvider`, `frontend/src/api/types.ts`), das über
 GitHub erreichbar war. Daraus folgt:
@@ -2240,3 +2241,31 @@ Auftrag des Betreibers: Singoldstrom liefert in `GET /api/charging-stations` sei
   als 30 Minuten, `totals` fehlt oder ist unvollständig, alle Ladepunkte ohne Status, dazu die Zahlen aus dem Beispiel des
   Auftrags. In `frontend/e2e/fixtures/live.json` sind der Block
   `charging` und der Wert „Ladesäulen“ von Hand auf die neue Form gebracht (acht Ladepunkte, „1 von 8 frei“).
+
+## Fixtures des Frontends aus den echten Antworten (30.12.2026)
+
+Auftrag des Betreibers (30.12.2026): `frontend/e2e/fixtures` aus den echten Quell-Fixtures neu erzeugen.
+
+- **Erzeugt, nicht geschrieben.** `tests/Functional/Live/FrontendFixtureTest.php` lässt die Cronjobs `live` und `daily`
+  gegen die echten Antworten laufen und vergleicht `/api/live`, `/api/events` und `/api/status` mit `live.json`,
+  `events.json` und `status.json`; `UPDATE_FIXTURES=1` schreibt sie neu (wie schon `RadarFixtureTest`). Weicht das
+  Backend ab, scheitert PHPUnit. Die Ergänzungen von Hand (`generatedAt`, Block `charging`) entfallen.
+- **Uhr.** Die Tests des Frontends stehen jetzt auf Dienstag, 22.12.2026, 18:17 Uhr, der Uhr von `LiveTestCase`
+  (vorher Montag, 21.12.2026, 19:15 Uhr). Die selbst gebauten Warnungen (`src/test/warnings.ts`) und die Radarfront
+  (`radar-front.json`, Lauf 18:15 Uhr) sind mitgezogen. Tests mit eigener Uhr (Öffnungszeiten, Sonne, Mittagsbilder)
+  bleiben, wo sie waren.
+- **Was die echten Antworten zeigen:** Nebel, pünktliche Züge, „25 von 73 frei“, keine Warnung, dazu `headline.short`,
+  die Blöcke `rain` und `warnings` und in `/api/status` die Quellen Radar und Warnungen. Hinter `rain` steht weiter
+  das selbst gebaute trockene Radar (`BuiltRadar::dry`): Die echte Antwort von Bright Sky ist eine Woche jünger als
+  die Uhr. Im README der Fixtures steht das.
+- **Schneefall, verspäteter Zug, belegter Standort** kommen in den echten Antworten nicht vor. Dafür gibt es
+  `live-altered.json` und `events-altered.json`: derselbe Lauf mit `SourceResponses::snowfall()`, `lateTrain()` und
+  `occupiedSite()`, ohne Radar. Sie heißen so, weil sie keine echten Antworten mehr sind; der Testserver liefert sie
+  nicht, ein Test setzt sie ausdrücklich ein (`altered()`, `serveAltered()`).
+- **Ladesäulen.** Die erfundene Säule „Musterstraße 1“ lag am Bahnhof. Die vier echten Standorte liegen 1,3 bis 2,1 km
+  davon entfernt. Die Tests fliegen deshalb über die Liste oder die Pfeiltasten zur Augsburger Str. 82. Folge am
+  Telefon: Im ersten Blick steht kein Schild mehr ganz im Bild („Bahnhof“ ist links angeschnitten und deshalb
+  ausgeblendet); `e2e/warnings.spec.ts` rückt den Blick dafür nach Westen. Ob der erste Blick am Telefon ein Schild
+  zeigen soll, ist offen für den Betreiber.
+- **Nicht neu erzeugt:** `meta.json`. Die Antwort nennt die Version der Stadtdaten; ein Vergleich im Backend-Test
+  bräche bei jedem Lauf von `make city`.
