@@ -179,7 +179,7 @@ Das ändert sich erst mit einer Zustimmung des Landesamts für Umwelt.
   und zur Lizenz. Ob „bearbeitet“ dazugehört, ist offen (`docs/DECISIONS.md`).
 - Gespeichert wird nur der letzte Stand (`live_snapshot`), keine Zeitreihe.
 - **Nicht gebaut:** Warnungen des Bevölkerungsschutzes (NINA, BBK), bis das BBK schriftlich zustimmt; der Betreiber
-  fragt an (Abschnitt 10). Hochwasser bleibt draußen (Abschnitt 3.6).
+  hat am 28.12.2026 angefragt (Abschnitt 10). Hochwasser bleibt draußen (Abschnitt 3.6).
 - **Offen:** Die Antworten in den Tests sind selbst gebaut; echte Muster holt `make samples` (`docs/DECISIONS.md`).
 
 ---
@@ -584,8 +584,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [ ] Wetterwarnungen: Bedeutung der Felder an der CAP-Beschreibung des DWD belegen (Betreiber, `docs/DECISIONS.md`)
 - [x] Wetterwarnungen: Abruf vom Server bei all-inkl nach dem Deploy nachsehen (`/api/status`, `docs/DECISIONS.md`;
       vom Betreiber bestätigt, 29.12.2026: `stale: false`, `lastAttempt.status: ok`)
-- [ ] Warnungen des Bevölkerungsschutzes (NINA): erst bauen, wenn das BBK schriftlich zustimmt; der Betreiber fragt an
-      (Abschnitt 10). Hochwasser bleibt draußen (Abschnitt 3.6)
+- [ ] Warnungen des Bevölkerungsschutzes (NINA): erst bauen, wenn das BBK schriftlich zustimmt; Anfrage des
+      Betreibers per Mail vom 28.12.2026, Antwort steht aus (Abschnitt 10). Hochwasser bleibt draußen (Abschnitt 3.6)
 - [x] Bushaltestellen in der Stadt (Auftrag `data/raw/avv/AUFTRAG.md`, 24.12.2026): Schild je Haltestelle aus
       OpenStreetMap, Linien aus dem Fahrplan des AVV (Abschnitt 3.8), Karte mit Rufbus AktiVVo, Haltestellen in der Suche
 - [x] Linien und Rufbus aus Ortskenntnis prüfen (Betreiber, Prüfbericht `var/stops-report.md` aus `make city`; bestätigt am 24.12.2026)
@@ -653,5 +653,5 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 | Genauer Wortlaut der Quellenangaben für LoD2 und die ODbL-Kartendateien                            | Thorsten | Phase 7       |
 | Sollen die drei Seiten aufeinander verlinken? Die Querverweise wurden am 22.12.2026 entfernt.      | Thorsten | Phase 6       |
 | Landesamt für Umwelt um Zustimmung für den Singold-Pegel bitten?                                   | Thorsten | nichts        |
-| Stimmt das BBK schriftlich zu, dass die Seite Warnungen aus NINA zeigt? Anfrage stellt der Betreiber. | Thorsten, BBK | NINA (Phase 9) |
+| Stimmt das BBK schriftlich zu, dass die Seite Warnungen aus NINA zeigt? Mail des Betreibers vom 28.12.2026 läuft. | BBK | NINA (Phase 9) |
 | Gehört „bearbeitet“ zum Quellenvermerk der Wetterwarnungen? An den Vorlagen des DWD prüfen, einheitlich mit dem Radar. | Thorsten | nichts |

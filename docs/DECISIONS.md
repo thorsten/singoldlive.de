@@ -18,7 +18,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Akku und Wärme auf echten Telefonen bei Regen oder Schneefall (dann wird durchgehend gezeichnet, siehe unten)  | 5     |
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
 | Wetterwarnungen: CAP-Beschreibung und Vorlagen des DWD für den Quellenvermerk lesen („bearbeitet“?, Namen der Stufen, `URGENCY`, Vorabinformation) | 9     |
-| NINA: schriftliche Zustimmung des BBK einholen; vorher wird nichts gebaut                                    | 9     |
+| NINA: schriftliche Zustimmung des BBK steht aus (Mail des Betreibers vom 28.12.2026); vorher wird nichts gebaut | 9     |
 | Freiflächenanlagen: Singoldstrom müsste sie in `/api/plants` einzeln ausweisen (heute nur `pv-roof`), am besten mit Umriss | 5     |
 | „Fehler gefunden?“ läuft (bestätigt am 28.12.2026). Noch nachsehen: `upload_max_filesize` und `post_max_size` bei all-inkl (`docs/DEPLOYMENT.md`) | 9     |
 | Überschrift öffnet „Gerade passiert“: Am Telefon zeigt nichts, dass sie tippbar ist. Kleiner Pfeil dazu? (siehe „Karte ‚Gerade passiert‘“) | 6     |
