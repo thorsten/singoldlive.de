@@ -651,7 +651,6 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 | Dürfen OpenBoards-Daten auf einer zweiten Seite erscheinen? Mail an die DB vom 22.12.2026 läuft; diese Nutzung dort ergänzen. | DB | Phase 7 |
 | Welchen kürzesten Cron-Abstand erlaubt der Tarif im KAS?                                           | Thorsten | Phase 4       |
 | Genauer Wortlaut der Quellenangaben für LoD2 und die ODbL-Kartendateien                            | Thorsten | Phase 7       |
-| Sollen die drei Seiten aufeinander verlinken? Die Querverweise wurden am 22.12.2026 entfernt.      | Thorsten | Phase 6       |
 | Landesamt für Umwelt um Zustimmung für den Singold-Pegel bitten?                                   | Thorsten | nichts        |
 | Stimmt das BBK schriftlich zu, dass die Seite Warnungen aus NINA zeigt? Mail des Betreibers vom 28.12.2026 läuft. | BBK | NINA (Phase 9) |
 | Gehört „bearbeitet“ zum Quellenvermerk der Wetterwarnungen? An den Vorlagen des DWD prüfen, einheitlich mit dem Radar. | Thorsten | nichts |

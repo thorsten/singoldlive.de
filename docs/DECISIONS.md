@@ -16,7 +16,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Prüfung mit echtem Screenreader (VoiceOver, TalkBack): Textfassung, Tafeln und Tastaturbedienung der 3D-Stadt | 7     |
 | Lizenzfragen aus Plan Abschnitt 10: Antwort der DB zu OpenBoards auf einer zweiten Seite, Wortlaut der Quellenangaben für LoD2 und ODbL | 7     |
 | Akku und Wärme auf echten Telefonen bei Regen oder Schneefall (dann wird durchgehend gezeichnet, siehe unten)  | 5     |
-| Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
+| Links von `singoldstrom.de` und `singoldtakt.de` auf diese Seite setzen (dort, in den eigenen Repositories; Entscheidung vom 30.12.2026, siehe unten) | 6     |
 | Wetterwarnungen: CAP-Beschreibung und Vorlagen des DWD für den Quellenvermerk lesen („bearbeitet“?, Namen der Stufen, `URGENCY`, Vorabinformation) | 9     |
 | NINA: schriftliche Zustimmung des BBK steht aus (Mail des Betreibers vom 28.12.2026); vorher wird nichts gebaut | 9     |
 | Freiflächenanlagen: Singoldstrom müsste sie in `/api/plants` einzeln ausweisen (heute nur `pv-roof`), am besten mit Umriss | 5     |
@@ -2288,3 +2288,13 @@ sich mit einem Tipp auf die Überschrift. Der Entwurf in `starter/` zeigt keine 
 - **Ein Abruf.** `/api/events` lädt die Startseite einmal, für die Textfassung und die Karte.
 - **Offen für den Betreiber:** Dass die Überschrift tippbar ist, zeigt nur der Zeiger (hellerer Grund, Hinweistext).
   Am Telefon gibt es kein Zeichen dafür. Ein kleiner Pfeil an der Überschrift wäre möglich, kostet dort aber Platz.
+
+## Die drei Seiten verlinken aufeinander (30.12.2026)
+
+Entscheidung des Betreibers (30.12.2026) zur offenen Frage aus Plan Abschnitt 10: ja. Die Querverweise waren am
+22.12.2026 entfernt worden.
+
+- **Diese Seite** verlinkt beide Schwestern seit dem 26.12.2026 unter `/ueber` mit je einem Satz
+  (`AboutPage.tsx`). Dabei bleibt es: kein Eintrag im Menü, kein Link in den Karten.
+- **Offen für den Betreiber:** Die Links zurück von `singoldstrom.de` und `singoldtakt.de` entstehen in deren
+  Repositories.
