@@ -14,7 +14,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
 | Nachmessen mit der Engine: Android-Telefon, älterer Laptop, iPad mini 6 mit Pixeldichte 1,5               | 1, 3  |
 | Prüfung mit echtem Screenreader (VoiceOver, TalkBack): Textfassung, Tafeln und Tastaturbedienung der 3D-Stadt | 7     |
-| Lizenzfragen aus Plan Abschnitt 10: Antwort der DB zu OpenBoards auf einer zweiten Seite, Wortlaut der Quellenangaben für LoD2 und ODbL | 7     |
+| Lizenzfragen aus Plan Abschnitt 10: Antwort der DB zu OpenBoards auf einer zweiten Seite (der Wortlaut der Quellenangaben für LoD2 und ODbL ist seit 30.12.2026 geklärt, siehe unten) | 7     |
 | Akku und Wärme auf echten Telefonen bei Regen oder Schneefall (dann wird durchgehend gezeichnet, siehe unten)  | 5     |
 | Links von `singoldstrom.de` und `singoldtakt.de` auf diese Seite setzen (dort, in den eigenen Repositories; Entscheidung vom 30.12.2026, siehe unten) | 6     |
 | Wetterwarnungen: CAP-Beschreibung und Vorlagen des DWD für den Quellenvermerk lesen („bearbeitet“?, Namen der Stufen, `URGENCY`, Vorabinformation) | 9     |
@@ -656,7 +656,8 @@ Belegung und ein Ring in der Bildmitte im Bild; die Belegung steht auch auf `/me
 **Lizenzfragen (Phase 7).** Nicht aus dem Code zu klären, der Punkt im Plan bleibt offen: Die Antwort der DB auf die
 Mail vom 22.12.2026 steht aus, den Wortlaut der Quellenangaben entscheidet der Betreiber. Entschieden am 30.12.2026
 (Betreiber): Die Seite bleibt nicht kommerziell. Open-Meteo bleibt damit beim kostenlosen Zugang; ändert sich das,
-braucht die Seite dort einen bezahlten.
+braucht die Seite dort einen bezahlten. Der Wortlaut für LoD2 und ODbL steht seit demselben Tag fest (unten, „Wortlaut
+der Quellenangaben“); offen bleibt nur die Antwort der DB.
 
 ## PWA mit Offline-Stadt (Phase 8)
 
@@ -2298,3 +2299,23 @@ Entscheidung des Betreibers (30.12.2026) zur offenen Frage aus Plan Abschnitt 10
   (`AboutPage.tsx`). Dabei bleibt es: kein Eintrag im Menü, kein Link in den Karten.
 - **Offen für den Betreiber:** Die Links zurück von `singoldstrom.de` und `singoldtakt.de` entstehen in deren
   Repositories.
+
+## Wortlaut der Quellenangaben für LoD2 und ODbL (30.12.2026)
+
+Entscheidung des Betreibers (30.12.2026) zur offenen Frage aus Plan Abschnitt 10. Die Quellenzeile und `/ueber#quellen`
+nennen die Bayerische Vermessungsverwaltung jetzt gleich, die ODbL steht mit vollem Namen und Link da.
+
+- **Quellenzeile** (`SourceLine.tsx`, `templates/_live_hero.html.twig`, `frontend/e2e/server.mjs`): „Gebäude und
+  Adressen: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet“. „CC BY 4.0“ bleibt der
+  Link zur Lizenz, die Adresse der Geodaten steht als Text.
+- **Abweichung, offen für den Betreiber:** Die Entscheidung nennt den Vorsatz „Gebäude:“. Geblieben ist „Gebäude und
+  Adressen:“ wie am 24.12.2026 festgelegt (oben, „Hauskarte für Desktop und Telefon“), weil die Adressen der Hauskarte aus derselben Quelle
+  stammen und sonst in der Zeile ohne Angabe wären. Soll dort nur „Gebäude:“ stehen, ist es ein Wort in drei Dateien.
+- **360 px:** Die Zeile bricht jetzt auf drei statt zwei Zeilen um, nichts ist abgeschnitten, die vier Werte bleiben
+  frei (`e2e/smoke.spec.ts`).
+- **`/ueber#quellen`** (`Sources.tsx`): Beim Eintrag „Gebäude, Adressen und Bodenhöhen“ ist „CC BY 4.0“ verlinkt wie
+  bei den Bäumen. Bei der Karte steht „Open Database License (ODbL 1.0)“ mit Link auf
+  `https://opendatacommons.org/licenses/odbl/1-0/`; der Satz zu den Kartendateien nennt weiter kurz „die ODbL“.
+- **Nicht geändert, offen für den Betreiber:** Die Quellenzeile im Kiosk (`KioskPage.tsx`) nennt weiter „Gebäude:
+  Bayerische Vermessungsverwaltung, CC BY 4.0, bearbeitet“ ohne die Adresse der Geodaten; sie war nicht Teil der
+  Entscheidung. Ebenso `/api/meta` (`MetaController::SOURCES`).

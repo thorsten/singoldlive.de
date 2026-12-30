@@ -1,4 +1,5 @@
 const CC_BY = 'https://creativecommons.org/licenses/by/4.0/deed.de';
+const ODBL = 'https://opendatacommons.org/licenses/odbl/1-0/';
 
 /**
  * Alle Quellen samt Lizenz und dem, was „bearbeitet“ heißt: die eine vollständige Liste der Seite (CLAUDE.md). Sie
@@ -28,13 +29,13 @@ export function Sources() {
         im Wortlaut; wir zeigen nur die Warnungen für Schwabmünchen und sortieren sie nach Stufe.
       </li>
       <li>
-        Karte: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>, ODbL. Die daraus erzeugten
-        Kartendateien stehen ebenfalls unter der ODbL.
+        Karte: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>,{' '}
+        <a href={ODBL}>Open Database License (ODbL 1.0)</a>. Die daraus erzeugten Kartendateien stehen ebenfalls unter der ODbL.
       </li>
       <li>
         Gebäude, Adressen und Bodenhöhen: Bayerische Vermessungsverwaltung –{' '}
-        <a href="https://www.geodaten.bayern.de">www.geodaten.bayern.de</a>, CC BY 4.0, bearbeitet (das Gelände zwischen den
-        Häusern ist daraus berechnet). Adressen, die nur OpenStreetMap kennt, nennt die Hauskarte mit dieser Quelle.
+        <a href="https://www.geodaten.bayern.de">www.geodaten.bayern.de</a>, <a href={CC_BY}>CC BY 4.0</a>, bearbeitet (das Gelände
+        zwischen den Häusern ist daraus berechnet). Adressen, die nur OpenStreetMap kennt, nennt die Hauskarte mit dieser Quelle.
       </li>
       <li>
         Bäume: Bayerische Vermessungsverwaltung – <a href="https://www.geodaten.bayern.de">www.geodaten.bayern.de</a>,{' '}

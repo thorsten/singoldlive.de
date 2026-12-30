@@ -508,7 +508,8 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 - [x] Lighthouse-Budget in der CI
 - [x] Vorschaubild für geteilte Links, `robots.txt`, `sitemap.xml`
 - [ ] Offene Lizenzfragen aus Abschnitt 10 geklärt (geklärt am 30.12.2026: Die Seite bleibt nicht kommerziell, Open-Meteo
-      bleibt beim kostenlosen Zugang; offen: Antwort der DB und Wortlaut der Quellenangaben, siehe `docs/DECISIONS.md`)
+      bleibt beim kostenlosen Zugang, der Wortlaut der Quellenangaben für LoD2 und ODbL steht fest; offen: Antwort der DB,
+      siehe `docs/DECISIONS.md`)
 - **Meilenstein:** Öffentlicher Start.
 
 ### Phase 8: Betrieb
@@ -650,7 +651,7 @@ Drei Qualitätsstufen (Schatten, Fenster, Bäume, Pixeldichte), automatisch nach
 | Läuft die ganze Stadt auf normalen Telefonen flüssig?                                              | Thorsten | Phase 3       |
 | Dürfen OpenBoards-Daten auf einer zweiten Seite erscheinen? Mail an die DB vom 22.12.2026 läuft; diese Nutzung dort ergänzen. | DB | Phase 7 |
 | Welchen kürzesten Cron-Abstand erlaubt der Tarif im KAS?                                           | Thorsten | Phase 4       |
-| Genauer Wortlaut der Quellenangaben für LoD2 und die ODbL-Kartendateien                            | Thorsten | Phase 7       |
+| Genauer Wortlaut der Quellenangaben für LoD2 und die ODbL-Kartendateien: geklärt am 30.12.2026 (`docs/DECISIONS.md`, „Wortlaut der Quellenangaben“) | Thorsten | nichts mehr |
 | Landesamt für Umwelt um Zustimmung für den Singold-Pegel bitten?                                   | Thorsten | nichts        |
 | Stimmt das BBK schriftlich zu, dass die Seite Warnungen aus NINA zeigt? Mail des Betreibers vom 28.12.2026 läuft. | BBK | NINA (Phase 9) |
 | Gehört „bearbeitet“ zum Quellenvermerk der Wetterwarnungen? An den Vorlagen des DWD prüfen, einheitlich mit dem Radar. | Thorsten | nichts |

@@ -18,6 +18,28 @@ test.describe('Startseite', () => {
     await expect(menu).toContainText('kein Angebot der Bahn, der BRB oder der Stadt');
   });
 
+  test('zeigt die Quellenzeile bei 360 px ganz, über der Stadt und ohne die Werte zu verdecken', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto('/');
+    const line = page.getByText(/^Karte © OpenStreetMap-Mitwirkende/);
+    await expect(line).toHaveText('Karte © OpenStreetMap-Mitwirkende · Gebäude und Adressen: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet');
+    await expect(line.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/deed.de');
+    // Nichts abgeschnitten: Der Text bricht um, statt über den Rand der Zeile oder des Bildschirms zu laufen
+    const box = await line.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, cut: element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight };
+    });
+    expect(box.cut).toBe(false);
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(360);
+    expect(box.bottom).toBeLessThanOrEqual(640);
+    // Die vier Werte stehen darüber und bleiben frei
+    const values = await page.getByRole('term').last().evaluate((element) => element.closest('dl')?.getBoundingClientRect().bottom ?? 0);
+    expect(values).toBeGreaterThan(0);
+    expect(box.top).toBeGreaterThanOrEqual(values);
+    await page.screenshot({ path: testInfo.outputPath('quellenzeile-360.png') });
+  });
+
   test('öffnet „Gerade passiert“ mit einem Tipp auf die Überschrift, auch mit der Tastatur', PHONE, async ({ page }, testInfo) => {
     await page.goto('/');
     const headline = page.getByRole('button', { name: 'Gerade passiert zeigen' });
