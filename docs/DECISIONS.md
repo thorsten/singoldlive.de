@@ -14,7 +14,7 @@ Punkte, die ohne den Betreiber nicht zu erledigen sind. Die Haken in `docs/PLAN.
 | Wortlaut der Quellenangaben wie bei Singoldstrom (`MetaController::SOURCES`)                              | 4, 7  |
 | Nachmessen mit der Engine: Android-Telefon, älterer Laptop, iPad mini 6 mit Pixeldichte 1,5               | 1, 3  |
 | Prüfung mit echtem Screenreader (VoiceOver, TalkBack): Textfassung, Tafeln und Tastaturbedienung der 3D-Stadt | 7     |
-| Lizenzfragen aus Plan Abschnitt 10: Antwort der DB zu OpenBoards auf einer zweiten Seite, Wortlaut der Quellenangaben für LoD2 und ODbL, nicht kommerziell (Open-Meteo) | 7     |
+| Lizenzfragen aus Plan Abschnitt 10: Antwort der DB zu OpenBoards auf einer zweiten Seite, Wortlaut der Quellenangaben für LoD2 und ODbL | 7     |
 | Akku und Wärme auf echten Telefonen bei Regen oder Schneefall (dann wird durchgehend gezeichnet, siehe unten)  | 5     |
 | Sollen die drei Seiten aufeinander verlinken? (Plan Abschnitt 10)                                             | 6     |
 | Wetterwarnungen: CAP-Beschreibung und Vorlagen des DWD für den Quellenvermerk lesen („bearbeitet“?, Namen der Stufen, `URGENCY`, Vorabinformation) | 9     |
@@ -654,7 +654,9 @@ Belegung und ein Ring in der Bildmitte im Bild; die Belegung steht auch auf `/me
 `frontend/e2e/a11y.spec.ts`. Tastenschritte springen ohne Kamerafahrt, auch ohne `prefers-reduced-motion`.
 
 **Lizenzfragen (Phase 7).** Nicht aus dem Code zu klären, der Punkt im Plan bleibt offen: Die Antwort der DB auf die
-Mail vom 22.12.2026 steht aus, Wortlaut der Quellenangaben und die Frage „nicht kommerziell“ entscheidet der Betreiber.
+Mail vom 22.12.2026 steht aus, den Wortlaut der Quellenangaben entscheidet der Betreiber. Entschieden am 30.12.2026
+(Betreiber): Die Seite bleibt nicht kommerziell. Open-Meteo bleibt damit beim kostenlosen Zugang; ändert sich das,
+braucht die Seite dort einen bezahlten.
 
 ## PWA mit Offline-Stadt (Phase 8)
 
