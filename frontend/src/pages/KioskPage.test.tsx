@@ -28,7 +28,7 @@ describe('KioskPage', () => {
     render(<KioskPage />);
 
     const line = await screen.findByText(/OpenStreetMap-Mitwirkende/);
-    expect(line).toHaveTextContent('Gebäude: Bayerische Vermessungsverwaltung, CC BY 4.0, bearbeitet');
+    expect(line).toHaveTextContent('Gebäude: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet');
     expect(line).toHaveTextContent('Alle Quellen: singoldlive.de/ueber');
     expect(line).toHaveTextContent('kein Angebot der Bahn, der BRB oder der Stadt');
   });

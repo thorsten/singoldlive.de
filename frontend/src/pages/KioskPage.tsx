@@ -126,7 +126,7 @@ export default function KioskPage({ reload = () => window.location.reload() }: {
           </dl>
         )}
         <p data-block="" className="w-max max-w-full rounded-xl bg-panel/90 px-[1em] py-[0.1em] text-center text-[clamp(0.75rem,0.85vw,1.5rem)] text-panel-soft">
-          Karte © OpenStreetMap-Mitwirkende · Gebäude: Bayerische Vermessungsverwaltung, CC BY 4.0, bearbeitet · Alle Quellen: singoldlive.de/ueber · kein Angebot der Bahn, der BRB oder der Stadt
+          Karte © OpenStreetMap-Mitwirkende · Gebäude: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet · Alle Quellen: singoldlive.de/ueber · kein Angebot der Bahn, der BRB oder der Stadt
         </p>
       </div>
     </main>

@@ -12,7 +12,7 @@ test('der Kiosk zeigt Überschrift, Werte und Quellen und fliegt von selbst um d
   await expect(page.getByRole('term')).toHaveText(['Bahnhof', 'Dächer', 'Ladesäulen', 'Himmel']);
   await expect(page.getByText('25 von 73 frei')).toBeVisible();
   const sources = page.getByText(/OpenStreetMap-Mitwirkende/);
-  await expect(sources).toContainText('Bayerische Vermessungsverwaltung, CC BY 4.0, bearbeitet');
+  await expect(sources).toContainText('Gebäude: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet');
   await expect(sources).toContainText('Alle Quellen: singoldlive.de/ueber');
   await expect(sources).toContainText('kein Angebot der Bahn, der BRB oder der Stadt');
 
