@@ -212,7 +212,7 @@ check-browser: ## Vite-Build einmal, darauf Playwright (Desktop und Telefon, dan
 IN_ALL      = Makefile bin/check-stage
 IN_BACKEND  = $(IN_ALL) compose.yaml docker/php bin/console bin/phpunit bin/coverage-check.php config src tests templates public frontend/e2e/fixtures composer.json composer.lock \
               symfony.lock phpunit.dist.xml mago.toml .env .env.dev .env.test
-IN_FRONTEND = $(IN_ALL) docker/node frontend public
+IN_FRONTEND = $(IN_ALL) docker/node frontend public templates
 IN_CITY     = $(IN_ALL) scripts public/city frontend/src/engine/city-digest.json
 IN_HOOKS    = $(IN_ALL) bin/check-stage-test .githooks .github/scripts .env.test
 # Im Schlüssel steht nur, was die Stufe außer ihren Dateien bestimmt. Frontend, Stadtdaten und Browser fahren mit und
