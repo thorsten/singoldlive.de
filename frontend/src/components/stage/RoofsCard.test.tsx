@@ -19,7 +19,7 @@ describe('roofsNow', () => {
   it('says that the sun has set instead of a bare zero', () => {
     expect(roofsNow({ pvKw: 0, installedKwp: 21480, stale: false }, -12)).toEqual({
       title: 'Die Sonne ist untergegangen',
-      text: 'Die Sonne ist untergegangen, die Dächer liefern gerade nichts. Installiert sind 21\u202f480 kW.',
+      text: 'Die Dächer liefern gerade nichts. Installiert sind 21\u202f480 kW.',
     });
     // Am Tag unter Schnee bleibt die Null eine Zahl
     expect(roofsNow({ pvKw: 0, installedKwp: 21480, stale: false }, 10).title).toBe('0 kW');

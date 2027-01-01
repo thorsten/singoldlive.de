@@ -55,7 +55,7 @@ describe('Wann habe ich Sonne?', () => {
     render(<SunFeature {...props} spot={null} backLabel="Zurück zum Haus" />);
     const card = screen.getByRole('region', { name: 'Wann habe ich Sonne?' });
     expect(within(card).getByText('Tippen Sie auf die Stelle.')).toBeInTheDocument();
-    expect(card).toHaveTextContent('Erst die Stelle wählen');
+    expect(card).not.toHaveTextContent('Erst die Stelle wählen');
     expect(card).toHaveTextContent('Mit der Tastatur: die Stadt verschieben, dann gilt die Bildmitte.');
     expect(card).toHaveTextContent('Bei freiem Himmel. Berechnet aus Gebäuden, Gelände und Bäumen, auf einige Minuten genau. Balkone, Zäune, Markisen und Bäume unter etwa 5,5 m kennt die Seite nicht.');
     expect(within(card).getByRole('link', { name: 'Was ist echt?' })).toHaveAttribute('href', '/methodik#sonne');
@@ -76,7 +76,7 @@ describe('Wann habe ich Sonne?', () => {
     expect(within(card).getByTestId('sonnensatz')).toHaveTextContent('Rechne …');
     await waitFor(() => expect(within(card).getByTestId('sonnensatz')).toHaveTextContent('Heute Sonne von 10:20 bis 14:05 Uhr, zusammen 3 Stunden 45 Minuten. Dazu 55 Minuten hinter Bäumen.'));
     expect(sent[0]).toMatchObject({ spot: SPOT, date: { year: 2026, month: 12, day: 21 }, terrain: true, turned: {} });
-    expect(card).toHaveTextContent('Stelle am Boden · Tippen wählt eine andere');
+    expect(card).toHaveTextContent('Stelle am Boden, Tippen wählt eine andere');
     const sentence = within(card).getByTestId('sonnensatz');
     expect(sentence).toHaveAttribute('data-tiles', '9');
     expect(sentence).toHaveAttribute('data-compute-ms', '1.5');

@@ -47,6 +47,15 @@ describe('card of a place', () => {
     expect(within(card).queryByRole('table')).not.toBeInTheDocument();
   });
 
+  it('leaves out the week when a place is open around the clock every day', () => {
+    const fuel = poi({ kind: 'fuel', name: 'Tankautomat', hours: '24/7', note: null, indoor: false });
+    render(<PoiCard poi={fuel} now={EVENING} onClose={vi.fn()} onBack={null} onWalk={vi.fn()} />);
+    const card = screen.getByRole('region', { name: 'Gewählter Ort' });
+    expect(within(card).getByTestId('zustand')).toHaveTextContent('rund um die Uhr offen');
+    expect(within(card).queryByRole('table')).not.toBeInTheDocument();
+    expect(card).not.toHaveTextContent('Eingetragen:');
+  });
+
   it('offers „Wann habe ich Sonne?“ only when the page can show it', () => {
     const onSun = vi.fn();
     const { rerender } = render(<PoiCard poi={poi({})} now={EVENING} onClose={vi.fn()} onBack={null} onWalk={vi.fn()} onSun={onSun} />);

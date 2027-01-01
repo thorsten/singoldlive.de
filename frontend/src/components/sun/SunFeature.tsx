@@ -217,7 +217,7 @@ export function SunFeature({ spot, now, cardRef, bannerHost, onClose, onBack, ba
       cardRef={cardRef}
       label="Wann habe ich Sonne?"
       title="Wann habe ich Sonne?"
-      subtitle={spot === null ? 'Erst die Stelle wählen' : `Stelle ${SPOT_LABEL[spot.kind]} · Tippen wählt eine andere`}
+      subtitle={spot === null ? null : `Stelle ${SPOT_LABEL[spot.kind]}, Tippen wählt eine andere`}
       closeLabel="Sonne schließen"
       onClose={onClose}
       onEscape={onBack ?? onClose}

@@ -19,7 +19,7 @@ export function roofsNow(solar: Pick<LiveResponse['solar'], 'pvKw' | 'installedK
     return { title: 'keine aktuellen Daten', text: `Zur jetzigen Leistung gibt es keine aktuellen Daten.${all}` };
   }
   if (sunElevation !== null && sunElevation <= 0 && Math.round(pvKw) === 0) {
-    return { title: 'Die Sonne ist untergegangen', text: `Die Sonne ist untergegangen, die Dächer liefern gerade nichts.${all}` };
+    return { title: 'Die Sonne ist untergegangen', text: `Die Dächer liefern gerade nichts.${all}` };
   }
   const share = installed === null ? '' : `, das sind ${PERCENT.format((pvKw / installed) * 100)} % der installierten Leistung von ${kwText(installed)}`;
   return { title: kwText(pvKw), text: `Jetzt etwa ${kwText(pvKw)} (geschätzt)${share}.` };

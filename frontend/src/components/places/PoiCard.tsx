@@ -42,9 +42,11 @@ export function PoiCard({
   cardRef?: Ref<HTMLElement> | undefined;
 }) {
   const status = poiStatus(poi, now);
-  const rows = weekRows(poi.hours, now);
+  const week = weekRows(poi.hours, now);
+  // Rund um die Uhr an jedem Tag: Das sagt schon der Zustand darüber, die Woche wiederholt es nur
+  const rows = week !== null && week.every((row) => row.times === 'rund um die Uhr') ? null : week;
   const checked = checkLabel(poi.check);
-  const unparsed = poi.hours !== null && rows === null;
+  const unparsed = poi.hours !== null && week === null;
   return (
     <StageCard
       cardRef={cardRef}
