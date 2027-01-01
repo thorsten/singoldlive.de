@@ -26,7 +26,7 @@ export function StatusPage() {
               Hinweis: {notice.text}
             </p>
           ))}
-          <table className="w-full text-left [&_td]:border-t [&_td]:border-line [&_td]:py-2 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3 [&_th]:font-normal [&_th]:text-muted">
+          <table className="w-full text-left [&_td]:border-t [&_td]:border-line [&_td]:py-2 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3 [&_th]:whitespace-nowrap [&_th]:font-normal [&_th]:text-muted">
             <thead>
               <tr>
                 <th>Quelle</th>
@@ -39,11 +39,11 @@ export function StatusPage() {
               {Object.entries(status.data.sources).map(([key, source]) => (
                 <tr key={key}>
                   <td>{source.label}</td>
-                  <td className="tabular-nums">{source.updatedAt === null ? '–' : `${dateTime(source.updatedAt)} Uhr`}</td>
+                  <td className="whitespace-nowrap tabular-nums">{source.updatedAt === null ? '–' : `${dateTime(source.updatedAt)} Uhr`}</td>
                   <td className={source.stale && source.required ? 'font-bold text-problem' : ''}>
                     {source.stale ? `veraltet (nach ${source.staleAfterMinutes} min)` : 'aktuell'}
                   </td>
-                  <td className="text-sm">{source.lastError === null ? '–' : `${dateTime(source.lastError.at)} Uhr`}</td>
+                  <td className="whitespace-nowrap text-sm">{source.lastError === null ? '–' : `${dateTime(source.lastError.at)} Uhr`}</td>
                 </tr>
               ))}
             </tbody>
