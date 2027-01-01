@@ -111,6 +111,8 @@ test('axe findet nichts im Filter „Orte“ und auf der Karte eines Orts', PHON
   // Schilder in der Stadt prüft axe in e2e/places.spec.ts (am Telefon steht im Startblick keines)
   await expect(card.locator('[data-poi-row]').first()).toBeVisible();
   await card.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+  // Erst messen, wenn die Kamera steht: Ein Schild, das gerade ausblendet, misst axe mit halber Deckkraft
+  await atRest(page);
   const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   const list = await new AxeBuilder({ page }).withTags(tags).analyze();
   expect(list.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
@@ -119,6 +121,8 @@ test('axe findet nichts im Filter „Orte“ und auf der Karte eines Orts', PHON
   await expect(placeCard).toBeVisible();
   // Einblenden abwarten: mitten im Einblenden misst axe die halb durchsichtigen Farben
   await placeCard.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+  // Nach dem Flug zum Ort: Schilder blenden sonst noch über (Haltestelle „Friedhof“ am 01.01.2027 im Docker)
+  await atRest(page);
   const place = await new AxeBuilder({ page }).withTags(tags).analyze();
   expect(place.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
 });
