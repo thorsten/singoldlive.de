@@ -106,7 +106,7 @@ describe('ReportDialog', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent);
     });
-    expect(items).toEqual(['Über das Projekt', 'Methodik', 'Status', 'Fehler gefunden?', 'Quellen', '·Impressum', '·Datenschutz']);
+    expect(items).toEqual(['Über das Projekt', 'Methodik', 'Status', 'Fehler gefunden?', 'Quellen', 'Impressum', 'Datenschutz']);
     expect(dialog).toHaveAttribute('open');
     expect(within(dialog).getByRole('textbox', { name: /Was stimmt nicht\?/ })).toHaveFocus();
     expect(within(dialog).getByLabelText(/Name/)).toBeInTheDocument();

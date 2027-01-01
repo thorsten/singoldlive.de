@@ -22,7 +22,7 @@ test.describe('Startseite', () => {
     await page.setViewportSize({ width: 360, height: 640 });
     await page.goto('/');
     const line = page.getByText(/^Karte © OpenStreetMap-Mitwirkende/);
-    await expect(line).toHaveText('Karte © OpenStreetMap-Mitwirkende · Gebäude und Adressen: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet');
+    await expect(line).toHaveText('Karte © OpenStreetMap-Mitwirkende. Gebäude und Adressen: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet');
     await expect(line.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/deed.de');
     // Nichts abgeschnitten: Der Text bricht um, statt über den Rand der Zeile oder des Bildschirms zu laufen
     const box = await line.evaluate((element) => {

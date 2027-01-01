@@ -10,8 +10,8 @@ export function SourceText({ osmAddress = false }: { osmAddress?: boolean }) {
       {osmAddress ? 'Karte und Adresse' : 'Karte'} ©{' '}
       <a className={LINK} href="https://www.openstreetmap.org/copyright">
         OpenStreetMap-Mitwirkende
-      </a>{' '}
-      · Gebäude und Adressen: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de,{' '}
+      </a>
+      . Gebäude und Adressen: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de,{' '}
       <a className={LINK} href="https://creativecommons.org/licenses/by/4.0/deed.de">
         CC BY 4.0
       </a>

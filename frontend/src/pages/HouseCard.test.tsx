@@ -192,7 +192,7 @@ describe('Hauskarte', () => {
     await search(user, 'augsburger strase 1');
     expect(screen.queryAllByText(/^Karte und Adresse ©/)).toHaveLength(0);
     expect(screen.getAllByText(/^Karte ©/)[0]).toHaveTextContent(
-      'Karte © OpenStreetMap-Mitwirkende · Gebäude und Adressen: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet',
+      'Karte © OpenStreetMap-Mitwirkende. Gebäude und Adressen: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet',
     );
     await search(user, 'altmühlstr. 6');
     await waitFor(() => expect(screen.getAllByText(/^Karte und Adresse ©/).length).toBeGreaterThan(0));

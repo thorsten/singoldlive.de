@@ -36,7 +36,7 @@ describe('Menu', () => {
     ];
     expect(within(pages).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual(links);
     // Eintrag vier ist das Formular, keine Seite
-    expect(within(pages).getAllByRole('listitem').map((item) => item.textContent?.replace('·', ''))).toEqual([
+    expect(within(pages).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Über das Projekt',
       'Methodik',
       'Status',

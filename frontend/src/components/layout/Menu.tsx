@@ -110,9 +110,8 @@ export function Menu({ className = '', buttonClassName = '' }: { className?: str
             </li>
           </ul>
           <ul className="flex items-center justify-between gap-x-1.5 whitespace-nowrap border-t border-panel-line">
-            {SMALL.map(([href, label], index) => (
-              <li key={href} className="flex items-center gap-x-1.5">
-                {index === 0 ? null : <span aria-hidden="true">·</span>}
+            {SMALL.map(([href, label]) => (
+              <li key={href}>
                 <a className={SMALL_ITEM} href={href} aria-current={path === href ? 'page' : undefined}>
                   {label}
                 </a>
