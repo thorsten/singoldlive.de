@@ -18,7 +18,7 @@ describe('search for places', () => {
   it('finds kinds by their word: „Bäcker“, „Toilette“, „Arzt“', () => {
     expect(searchPois(pois, 'Bäcker', MORNING).map((hit) => hit.name)).toContain('Bäckerei Müller');
     expect(searchPois(pois, 'Toilette', MORNING)).toHaveLength(2);
-    expect(searchPois(pois, 'toilette', MORNING)[0]).toMatchObject({ name: 'Toilette', detail: 'Toilette · keine Zeiten eingetragen' });
+    expect(searchPois(pois, 'toilette', MORNING)[0]).toMatchObject({ name: 'Toilette', detail: 'keine Zeiten eingetragen' });
     expect(searchPois(pois, 'Arzt', MORNING, 20).length).toBeGreaterThanOrEqual(11);
     expect(searchPois(pois, 'Friseur', MORNING, 20).length).toBe(13);
   });
@@ -26,7 +26,7 @@ describe('search for places', () => {
   it('limits to open places with „offen“', () => {
     const open = searchPois(pois, 'Apotheke offen', MORNING);
     expect(open).toHaveLength(4);
-    expect(open.every((hit) => hit.detail.startsWith('Apotheke · offen bis'))).toBe(true);
+    expect(open.every((hit) => hit.detail.startsWith('Apotheke, offen bis'))).toBe(true);
     expect(searchPois(pois, 'Apotheke offen', EVENING)).toEqual([]);
     expect(searchPois(pois, 'Apotheke', EVENING)).toHaveLength(4);
     expect(searchPois(pois, 'jetzt geöffnet Apotheke', MORNING)).toHaveLength(4);
@@ -42,8 +42,8 @@ describe('search for places', () => {
   it('puts open places first and limits the hits', () => {
     const hits = searchPois(pois, 'Essen und Trinken', EVENING, 40);
     expect(hits.length).toBeGreaterThan(6);
-    const firstClosed = hits.findIndex((hit) => !/· (offen|schließt)/.test(hit.detail));
-    expect(hits.slice(firstClosed).some((hit) => /· offen/.test(hit.detail))).toBe(false);
+    const firstClosed = hits.findIndex((hit) => !/, (offen|schließt)/.test(hit.detail));
+    expect(hits.slice(firstClosed).some((hit) => /, offen/.test(hit.detail))).toBe(false);
     expect(searchPois(pois, 'Essen und Trinken', EVENING)).toHaveLength(6);
   });
 

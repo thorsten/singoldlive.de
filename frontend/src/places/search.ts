@@ -11,7 +11,7 @@ import { isOpen, poiStatus } from './status';
 export interface PoiHit {
   id: string;
   name: string;
-  /** „Bäckerei · offen bis 18:00“ */
+  /** „Bäckerei, offen bis 18:00“; die Art entfällt, wenn sie schon der Name ist (Toilette) */
   detail: string;
   x: number;
   z: number;
@@ -82,7 +82,7 @@ export function searchPois(pois: readonly Poi[], query: string, now: Date, limit
   return found
     .sort((a, b) => Number(b.open) - Number(a.open) || poiName(a.poi).localeCompare(poiName(b.poi), 'de'))
     .slice(0, limit)
-    .map(({ poi, label }) => ({ id: poi.id, name: poiName(poi), detail: `${kindLabel(poi)} · ${label}`, x: poi.x, z: poi.z }));
+    .map(({ poi, label }) => ({ id: poi.id, name: poiName(poi), detail: kindLabel(poi) === poiName(poi) ? label : `${kindLabel(poi)}, ${label}`, x: poi.x, z: poi.z }));
 }
 
 /** Lädt die Orte und gibt die Suche über sie zurück (für useSearch) */

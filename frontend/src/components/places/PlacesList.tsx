@@ -130,7 +130,6 @@ export function PlacesList({
           </button>
         ))}
       </div>
-      {group === null ? <p className="mt-1.5 text-xs text-panel-soft">Eine Gruppe zeigt ihre Orte in der Stadt.</p> : null}
       {group === 'emergency' ? <EmergencyNote /> : null}
       {at === null ? null : (
         <p className="mt-3 flex items-center justify-between gap-2 text-sm text-panel-soft">
@@ -155,7 +154,7 @@ export function PlacesList({
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{poiName(entry.poi)}</span>
                 <span className="block truncate text-sm">
-                  <span className="text-panel-soft">{kindLabel(entry.poi)} · </span>
+                  {kindLabel(entry.poi) === poiName(entry.poi) ? null : <span className="text-panel-soft">{kindLabel(entry.poi)}, </span>}
                   <span className={stateClass(entry)}>{entry.status.label}</span>
                 </span>
               </span>

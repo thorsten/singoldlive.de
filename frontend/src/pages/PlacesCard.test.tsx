@@ -137,7 +137,7 @@ describe('Filter „Orte“', () => {
     // Orte mit Zeiten gibt es auch im Feld „Von“
     const from = within(route).getAllByRole('combobox')[0] as HTMLElement;
     await user.type(from, 'Sonnen-Apotheke');
-    await waitFor(() => expect(within(route).getAllByRole('option').map((option) => option.textContent)).toContain('Sonnen-Apotheke (Apotheke · zu, öffnet morgen um 8:00)'));
+    await waitFor(() => expect(within(route).getAllByRole('option').map((option) => option.textContent)).toContain('Sonnen-Apotheke (Apotheke, zu, öffnet morgen um 8:00)'));
     await user.click(within(route).getAllByRole('option').find((option) => option.textContent?.startsWith('Sonnen-Apotheke')) as HTMLElement);
     expect(from).toHaveValue('Sonnen-Apotheke');
   });
@@ -205,8 +205,8 @@ describe('Filter „Orte“', () => {
     render(<HomePage />);
     const field = screen.getByRole('combobox', { name: 'Adresse oder Ort suchen' });
     await user.type(field, 'Bäckerei Müller');
-    await waitFor(() => expect(screen.getAllByRole('option').map((element) => element.textContent)).toContain('Bäckerei Müller (Bäckerei · zu, öffnet morgen um 5:30)'));
-    const option = screen.getAllByRole('option').find((element) => element.textContent?.includes('(Bäckerei ·')) as HTMLElement;
+    await waitFor(() => expect(screen.getAllByRole('option').map((element) => element.textContent)).toContain('Bäckerei Müller (Bäckerei, zu, öffnet morgen um 5:30)'));
+    const option = screen.getAllByRole('option').find((element) => element.textContent?.includes('(Bäckerei,')) as HTMLElement;
     await user.click(option);
     const place = await screen.findByRole('region', { name: 'Gewählter Ort' });
     expect(within(place).queryByRole('button', { name: 'Zurück zur Liste' })).not.toBeInTheDocument();
