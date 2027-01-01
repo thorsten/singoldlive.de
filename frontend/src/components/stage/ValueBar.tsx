@@ -28,7 +28,7 @@ export function ValueBar({
           <dd className={`truncate font-display text-[15px] font-semibold leading-snug tabular-nums sm:text-[21px] ${value.stale ? 'text-panel-soft' : ''}`}>
             {value.value}
           </dd>
-          <dd className="hidden truncate text-xs text-panel-soft sm:block">{value.detail}</dd>
+          <dd className="hidden truncate text-xs text-panel-soft sm:block" title={value.detail}>{value.detail}</dd>
           {onSelect === undefined ? null : (
             // Eigenes dd: In einer dl dürfen nur dt und dd stehen (axe: definition-list)
             <dd className="contents">
