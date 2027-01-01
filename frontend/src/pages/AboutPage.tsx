@@ -4,6 +4,7 @@ import { Sources } from '../components/layout/Sources';
 import { Brand } from '../components/stage/Brand';
 import { openReport } from '../report/report';
 import { ProsePage } from './ProsePage';
+import { ExternalLink } from '../components/ExternalLink';
 
 /**
  * „Über das Projekt“: warum es die Seite gibt, wer sie betreibt, die Geschwister, der Quellcode und die vollständige
@@ -54,18 +55,18 @@ export default function AboutPage() {
       <h2>Die Geschwister</h2>
       <ul className="list-disc space-y-1 pl-6">
         <li>
-          <a href="https://singoldstrom.de">SingoldStrom</a>: wie viel Sonnenstrom die Stadt gerade erzeugt und wo E-Autos laden
+          <ExternalLink href="https://singoldstrom.de">SingoldStrom</ExternalLink>: wie viel Sonnenstrom die Stadt gerade erzeugt und wo E-Autos laden
           können.
         </li>
         <li>
-          <a href="https://singoldtakt.de">SingoldTakt</a>: welche Züge am Bahnhof verlässlich sind und welche nicht.
+          <ExternalLink href="https://singoldtakt.de">SingoldTakt</ExternalLink>: welche Züge am Bahnhof verlässlich sind und welche nicht.
         </li>
       </ul>
 
       <h2>Quellcode</h2>
       <p>
         <Brand /> ist Open Source unter der MIT-Lizenz:{' '}
-        <a href="https://github.com/thorsten/singoldlive.de">github.com/thorsten/singoldlive.de</a>. Den Code habe ich mit Claude
+        <ExternalLink href="https://github.com/thorsten/singoldlive.de">github.com/thorsten/singoldlive.de</ExternalLink>. Den Code habe ich mit Claude
         Code gebaut, einem KI-Assistenten von Anthropic fürs Programmieren. Was gebaut wird, welche Daten einfließen und was
         veröffentlicht wird, entscheide ich selbst.
       </p>

@@ -1,4 +1,5 @@
 import { announcement, bandLine, type WarningView } from '../../lib/warnings';
+import { ExternalLink } from '../ExternalLink';
 
 /** Zeichen der Stufe: Dreieck mit der Ziffer, bei unbekannter Stufe mit Ausrufezeichen. Die Farbe setzt .warn-band */
 export function WarningSign({ level, size = 30 }: { level: number; size?: number | string }) {
@@ -76,9 +77,9 @@ export function WarningLine({ view, onOpen }: { view: WarningView; onOpen: () =>
           {view.more > 0 ? 'Warnungen ansehen' : 'Warnung ansehen'}
         </button>
       ) : view.state === 'unknown' ? (
-        <a className="text-lime underline underline-offset-2" href={view.url}>
+        <ExternalLink className="text-lime underline underline-offset-2" href={view.url}>
           Warnungen beim DWD
-        </a>
+        </ExternalLink>
       ) : null}
     </p>
   );

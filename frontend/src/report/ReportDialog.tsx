@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEven
 import { loadQuality } from '../engine/quality';
 import { loadHome } from '../search/house';
 import { captureCity, ImageError, shrinkImage } from './images';
+import { ExternalLink } from '../components/ExternalLink';
 import {
   chosenHouse,
   contextRows,
@@ -336,9 +337,9 @@ export function ReportDialog() {
               {origin.osm === undefined ? null : (
                 <p className="text-sm">
                   Öffnungszeiten oder Name falsch? Das wird in OpenStreetMap für alle richtig:{' '}
-                  <a className={LINK} href={origin.osm} target="_blank" rel="noopener">
+                  <ExternalLink className={LINK} href={origin.osm}>
                     In OpenStreetMap melden
-                  </a>
+                  </ExternalLink>
                 </p>
               )}
               <div>

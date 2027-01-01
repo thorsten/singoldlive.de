@@ -5,6 +5,7 @@ import { distanceText, emptyText, isOpen, type Entry } from '../../places/status
 import { telHref } from '../../engine/busStops';
 import { StageCard } from '../house/StageCard';
 import { Glyph } from './Glyph';
+import { ExternalLink } from '../ExternalLink';
 
 const LINK = 'text-lime underline underline-offset-2';
 const PILL =
@@ -49,9 +50,9 @@ export function PharmacyNote() {
         <>
           {' '}
           unter{' '}
-          <a className={LINK} href={PHARMACY_FINDER.url} target="_blank" rel="noopener">
+          <ExternalLink className={LINK} href={PHARMACY_FINDER.url}>
             {PHARMACY_FINDER.url.replace(/^https:\/\/(www\.)?/, '')}
-          </a>
+          </ExternalLink>
         </>
       )}
       {PHARMACY_FINDER.phone === null ? null : (
@@ -170,9 +171,9 @@ export function PlacesList({
       ) : null}
       <p className="mt-2 text-xs text-panel-soft">
         Zeiten laut OpenStreetMap, ohne Gewähr. Karte ©{' '}
-        <a className={LINK} href="https://www.openstreetmap.org/copyright">
+        <ExternalLink className={LINK} href="https://www.openstreetmap.org/copyright">
           OpenStreetMap-Mitwirkende
-        </a>
+        </ExternalLink>
         .{' '}
         <a className={LINK} href="/methodik#orte">
           Was ist echt?

@@ -9,8 +9,9 @@ import { HomePage } from './HomePage';
  * Das erste HTML der Startseite steht dreimal: templates/_live_hero.html.twig (Server), frontend/e2e/server.mjs
  * (Testserver für Playwright und Lighthouse) und React. Weicht eine Kopie ab, ersetzt React beim Einhängen einen
  * anders gebauten Kopf, und Lighthouse zählt einen späten LCP (24.12.2026: Knopf „Orte“ fehlte im ersten HTML).
- * Verglichen wird der Aufbau von Kopf und Quellenzeile: Elemente, Klassen, aria-label und Platzhalter. Text, Twig-
- * Ausdrücke und der Inhalt der Überschrift bleiben außen vor, ebenso versteckte Teile (die zugeklappte Menütafel).
+ * Verglichen wird der Aufbau von Kopf und Quellenzeile: Elemente, Klassen, aria-label, Platzhalter und das Ziel der
+ * Links (neuer Tab). Text, Twig-Ausdrücke und der Inhalt der Überschrift bleiben außen vor, ebenso versteckte Teile
+ * (die zugeklappte Menütafel).
  */
 const root = join(__dirname, '..', '..', '..');
 const SELECTORS = ['section[aria-labelledby="schlagzeile"]', 'p.absolute.bottom-1'];
@@ -19,7 +20,7 @@ function shape(element: Element, out: string[] = []): string[] {
   if (element.hasAttribute('hidden')) {
     return out;
   }
-  const attributes = ['class', 'aria-label', 'placeholder'].map((name) => `${name}=${(element.getAttribute(name) ?? '').trim().replace(/\s+/g, ' ')}`).join(' ');
+  const attributes = ['class', 'aria-label', 'placeholder', 'target', 'rel'].map((name) => `${name}=${(element.getAttribute(name) ?? '').trim().replace(/\s+/g, ' ')}`).join(' ');
   out.push(`${element.tagName.toLowerCase()} ${attributes}`);
   // Die Überschrift trägt je nach Antwort eine oder zwei Fassungen (kurz am Telefon); nur ihr eigenes Element zählt
   if (element.tagName !== 'H1') {

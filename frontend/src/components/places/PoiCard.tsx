@@ -6,6 +6,7 @@ import { checkLabel, dayLabel, osmNoteUrl, poiStatus } from '../../places/status
 import { StageCard } from '../house/StageCard';
 import { PharmacyNote } from './PlacesList';
 import { ReportLink } from '../../report/ReportLink';
+import { ExternalLink } from '../ExternalLink';
 
 const LINK = 'text-lime underline underline-offset-2';
 
@@ -124,21 +125,21 @@ export function PoiCard({
             </a>
           )}
           {poi.website === null ? null : (
-            <a className={`${LINK} inline-flex min-h-11 min-w-0 items-center break-all font-bold`} href={poi.website} target="_blank" rel="noopener">
+            <ExternalLink className={`${LINK} inline-flex min-h-11 min-w-0 items-center break-all font-bold`} href={poi.website}>
               {websiteText(poi.website)}
-            </a>
+            </ExternalLink>
           )}
         </p>
       )}
       <p className="mt-2 text-xs text-panel-soft">
         Zeiten laut OpenStreetMap, ohne Gewähr{checked === null ? '' : `, ${checked}`}.{' '}
-        <a className={LINK} href={osmNoteUrl(poi)} target="_blank" rel="noopener">
+        <ExternalLink className={LINK} href={osmNoteUrl(poi)}>
           Stimmt nicht? In OpenStreetMap melden
-        </a>
+        </ExternalLink>
         . Karte ©{' '}
-        <a className={LINK} href="https://www.openstreetmap.org/copyright">
+        <ExternalLink className={LINK} href="https://www.openstreetmap.org/copyright">
           OpenStreetMap-Mitwirkende
-        </a>
+        </ExternalLink>
         .{' '}
         <a className={LINK} href="/methodik#orte">
           Was ist echt?

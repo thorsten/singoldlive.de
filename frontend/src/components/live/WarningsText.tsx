@@ -1,5 +1,6 @@
 import type { WarningView } from '../../lib/warnings';
 import { Section } from './Section';
+import { ExternalLink } from '../ExternalLink';
 
 /**
  * Amtliche Wetterwarnungen in der Textfassung unter der Stadt: derselbe Satz wie in der Karte „Himmel“ und jede
@@ -25,9 +26,9 @@ export function WarningsText({ view }: { view: WarningView }) {
       ))}
       <p className="mt-3 text-sm text-muted">
         {view.attribution}.{' '}
-        <a className="text-link underline" href={view.top?.url ?? view.url}>
+        <ExternalLink className="text-link underline" href={view.top?.url ?? view.url}>
           Alle Warnungen beim DWD
-        </a>
+        </ExternalLink>
         . SingoldLive ist kein Warndienst und meldet sich nicht von selbst. Für Warnungen aufs Telefon: Warn-App NINA oder WarnWetter. Im Notfall 112.
       </p>
     </Section>

@@ -3,6 +3,7 @@ import { germanDate, lineDestination, rufbusToday, shownLines, stopSubtitle, tel
 import { StageCard } from '../house/StageCard';
 import { ReportLink } from '../../report/ReportLink';
 import { SourceText } from './SourceLine';
+import { ExternalLink } from '../ExternalLink';
 
 const LINK = 'text-lime underline-offset-2 hover:underline';
 
@@ -83,9 +84,9 @@ export function BusStopCard({
             <a className={`${LINK} inline-flex min-h-11 items-center font-bold`} href={telHref(rufbus.phone)}>
               {rufbus.phone}
             </a>
-            <a className={`${LINK} inline-flex min-h-11 items-center font-bold`} href={rufbus.bookingUrl} target="_blank" rel="noopener">
+            <ExternalLink className={`${LINK} inline-flex min-h-11 items-center font-bold`} href={rufbus.bookingUrl}>
               Beim AVV buchen
-            </a>
+            </ExternalLink>
           </p>
         </div>
       )}

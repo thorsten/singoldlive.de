@@ -5,6 +5,7 @@ import type { WarningView } from '../../lib/warnings';
 import { StageCard } from '../house/StageCard';
 import { SourceText } from '../stage/SourceLine';
 import { WarningSign } from './WarningBand';
+import { ExternalLink } from '../ExternalLink';
 
 const LINK = 'text-lime underline underline-offset-2';
 
@@ -58,9 +59,9 @@ export function WarningCard({ view, onClose, cardRef }: { view: WarningView; onC
         <Warning key={item.id} item={item} heading={!single} />
       ))}
       <p className="mt-3 text-sm">
-        <a className={LINK} href={first?.url ?? view.url}>
+        <ExternalLink className={LINK} href={first?.url ?? view.url}>
           Alle Warnungen beim DWD
-        </a>
+        </ExternalLink>
       </p>
       <p className="mt-1.5 text-xs text-panel-soft">
         {view.note ?? (view.updatedAt === null ? 'Kein aktueller Stand.' : `Stand ${clock(view.updatedAt)} Uhr.`)} {view.attribution}.{' '}

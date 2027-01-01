@@ -1,3 +1,5 @@
+import { ExternalLink } from '../ExternalLink';
+
 const LINK = 'text-lime underline-offset-2 hover:underline';
 
 /**
@@ -8,13 +10,13 @@ export function SourceText({ osmAddress = false }: { osmAddress?: boolean }) {
   return (
     <>
       {osmAddress ? 'Karte und Adresse' : 'Karte'} ©{' '}
-      <a className={LINK} href="https://www.openstreetmap.org/copyright">
+      <ExternalLink className={LINK} href="https://www.openstreetmap.org/copyright">
         OpenStreetMap-Mitwirkende
-      </a>
+      </ExternalLink>
       . Gebäude und Adressen: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de,{' '}
-      <a className={LINK} href="https://creativecommons.org/licenses/by/4.0/deed.de">
+      <ExternalLink className={LINK} href="https://creativecommons.org/licenses/by/4.0/deed.de">
         CC BY 4.0
-      </a>
+      </ExternalLink>
       , bearbeitet
     </>
   );
