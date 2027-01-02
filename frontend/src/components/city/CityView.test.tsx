@@ -480,6 +480,10 @@ describe('CityView start still', () => {
   });
 
   it('lays the still over the loading city, toned for snow, and draws it into its own canvas', async () => {
+    // Der Ton folgt dem Sonnenstand zur Uhr des Rechners: mittags wäre die verschneite Stadt voll hell.
+    // Deshalb steht die Uhr hier fest auf einem Abend
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-22T17:17:00Z'));
     const { container } = render(<CityView target={null} weather={snowy} />);
     expect(still(container)).toHaveAttribute('data-start-still', 'loading');
     expect(still(container)).toHaveAttribute('aria-hidden', 'true');
