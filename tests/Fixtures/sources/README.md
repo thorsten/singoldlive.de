@@ -18,7 +18,8 @@ der Tests steht deshalb auf 17:17 Uhr UTC (`LiveTestCase`). `make samples` kürz
   Feld `totals` hat (73 Ladepunkte über alle Standorte, nicht nur die vier hier). Ihr Status (`liveSource.fetchedAt`,
   13:40 Uhr UTC) ist eine Woche jünger als die Uhr der Tests (liegt in ihrer Zukunft) und gilt dort als aktuell. Der Standort `1169668` meldet neun
   Ladepunkte, das Register nennt zwei (`chargePoints`); ein Standort hat `live: null`.
-- `real-open-meteo-current.json`: `GET https://api.open-meteo.com/v1/forecast?current=…&timezone=UTC`, unverändert.
+- `real-open-meteo-current.json`: `GET https://api.open-meteo.com/v1/forecast?current=…&timezone=UTC`, unverändert. Ohne
+  den Block `hourly`: Die Vorhersage je Stunde fragt SingoldLive erst seit dem 02.01.2027 ab.
 
 Älter ist nur:
 
@@ -34,7 +35,9 @@ Am 22.12.2026 um 17:16 Uhr UTC war es neblig und dunkel, kein Zug hatte mehr als
 Standort war voll belegt. Tests für Schneefall, einen verspäteten Zug, einen belegten Standort, einen Standort nur
 aus der Live-Quelle und die Summen der Ladepunkte (`totals`, `liveSource.fetchedAt: null`) ändern deshalb einzelne
 Felder einer echten Antwort im Test selbst (`SourceResponses::altered()`, `snowfall()`, `lateTrain()`,
-`occupiedSite()`, `chargingTotals()`). Das Ergebnis ist keine echte Antwort mehr; jeder dieser
+`occupiedSite()`, `chargingTotals()`). Die Vorhersage je Stunde (`hourly`, 48 Stunden) ist ganz selbst gebaut
+(`hourlyForecast()`), nach der Dokumentation von Open-Meteo und noch nicht gegen eine echte Antwort geprüft
+(docs/DECISIONS.md, 02.01.2027). Das Ergebnis ist keine echte Antwort mehr; jeder dieser
 Tests nennt, was er geändert hat. Die Form bleibt die der echten Antwort.
 
 Aus diesen Antworten entstehen auch die Antworten der eigenen API für Vitest und Playwright

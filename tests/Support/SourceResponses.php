@@ -107,6 +107,37 @@ final class SourceResponses
         });
     }
 
+    /**
+     * The real weather with a block "hourly" as Open-Meteo sends it with `hourly=…&forecast_days=2`: one list per
+     * field, 48 hours from 22.12.2026, 00:00 UTC. Self-made, no forecast of Open-Meteo: the real answer of 22.12.2026
+     * was fetched without this block. Hour n has -n/10 °C, code 3, n % clouds, 0.1 mm and no snow, 10 km/h from 270°.
+     *
+     * @param callable(array<string, list<mixed>>): array<string, list<mixed>>|null $change on the block, for gaps
+     */
+    public static function hourlyForecast(?callable $change = null): MockResponse
+    {
+        return self::altered('real-open-meteo-current.json', static function (array $data) use ($change): array {
+            $hours = range(0, 47);
+            $hourly = [
+                'time' => array_map(static fn(int $hour): string => sprintf(
+                    '2026-12-%02dT%02d:00',
+                    22 + intdiv($hour, 24),
+                    $hour % 24,
+                ), $hours),
+                'temperature_2m' => array_map(static fn(int $hour): float => -$hour / 10, $hours),
+                'weather_code' => array_fill(0, 48, 3),
+                'cloud_cover' => $hours,
+                'precipitation' => array_fill(0, 48, 0.1),
+                'snowfall' => array_fill(0, 48, 0.0),
+                'wind_speed_10m' => array_fill(0, 48, 10.0),
+                'wind_direction_10m' => array_fill(0, 48, 270),
+            ];
+            $data['hourly'] = null === $change ? $hourly : $change($hourly);
+
+            return $data;
+        });
+    }
+
     /** The real board with its first train (RE 18:26 to Kempten) seven minutes late */
     public static function lateTrain(): MockResponse
     {

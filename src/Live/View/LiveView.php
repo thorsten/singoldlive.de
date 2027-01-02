@@ -13,6 +13,7 @@ use App\Live\Model\Departure;
 use App\Live\Model\SolarNow;
 use App\Live\Model\TrainBoard;
 use App\Live\Model\Weather;
+use App\Live\Model\WeatherHour;
 use App\Live\Rule\SunCalculator;
 use App\Live\Source\SourceException;
 use DateTimeImmutable;
@@ -263,6 +264,10 @@ final readonly class LiveView
             'windSpeed' => $weather?->windSpeed,
             'windDirection' => $weather?->windDirection,
             'visibility' => $weather?->visibility,
+            'evening' => array_map(
+                static fn(WeatherHour $hour): array => $hour->toPayload(),
+                $weather?->evening($now, new DateTimeZone($this->timezone)) ?? [],
+            ),
             'sun' => [
                 'elevation' => round($position['elevation'], 2),
                 'azimuth' => round($position['azimuth'], 2),

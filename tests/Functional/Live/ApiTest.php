@@ -32,6 +32,7 @@ final class ApiTest extends LiveTestCase
         );
         static::assertSame([], $live['trains']['departures']);
         static::assertNull($live['weather']['temperature']);
+        static::assertSame([], $live['weather']['evening']);
         // The sun is computed, it needs no source
         static::assertLessThan(0, $live['weather']['sun']['elevation']);
     }

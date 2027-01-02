@@ -189,6 +189,7 @@
         "windSpeed": 0.4,
         "windDirection": 180.0,
         "visibility": 11040.0,
+        "evening": [],
         "sun": {
             "elevation": -17.46,
             "azimuth": 254.11,

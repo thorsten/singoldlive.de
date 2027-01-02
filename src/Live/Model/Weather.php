@@ -5,17 +5,27 @@ declare(strict_types=1);
 namespace App\Live\Model;
 
 use App\Live\Source\Json;
+use App\Live\Source\SourceException;
 use DateTimeImmutable;
 use DateTimeInterface;
+use DateTimeZone;
 
 /**
- * Current model weather from Open-Meteo for the town centre (docs/PLAN.md 3.3). Model values, not a station.
+ * Current model weather from Open-Meteo for the town centre (docs/PLAN.md 3.3). Model values, not a station. $hourly is
+ * the forecast of the same model by the hour, empty when the answer had none.
  */
 final readonly class Weather
 {
     private const array SNOW_CODES = [71, 73, 75, 77, 85, 86];
     private const array RAIN_CODES = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
 
+    /** The evening runs from 18:00 to 24:00 local time, both ends included (docs/DECISIONS.md) */
+    public const int EVENING_FROM_HOUR = 18;
+    public const int EVENING_TO_HOUR = 24;
+
+    /**
+     * @param list<WeatherHour> $hourly
+     */
     public function __construct(
         public DateTimeImmutable $time,
         public float $temperature,
@@ -28,6 +38,7 @@ final readonly class Weather
         public float $windDirection,
         public ?float $visibility,
         public bool $isDay,
+        public array $hourly = [],
     ) {}
 
     /**
@@ -47,7 +58,46 @@ final readonly class Weather
             Json::requireFloat($data, 'windDirection'),
             Json::float($data['visibility'] ?? null),
             Json::requireBool($data, 'isDay'),
+            self::hours($data['hourly'] ?? null),
         );
+    }
+
+    /**
+     * Hours without a time or a value are left out: the forecast never takes the current weather down with it.
+     *
+     * @return list<WeatherHour>
+     */
+    private static function hours(mixed $rows): array
+    {
+        $hours = [];
+        foreach (Json::listOf($rows) as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            try {
+                $hours[] = WeatherHour::fromPayload($row);
+            } catch (SourceException) {
+                continue;
+            }
+        }
+
+        return $hours;
+    }
+
+    /**
+     * The forecast hours of this evening: 18:00 to 24:00 on the day of $now in $zone, also those already over.
+     *
+     * @return list<WeatherHour>
+     */
+    public function evening(DateTimeImmutable $now, DateTimeZone $zone): array
+    {
+        $from = $now->setTimezone($zone)->setTime(self::EVENING_FROM_HOUR, 0);
+        $to = $from->setTime(self::EVENING_TO_HOUR, 0);
+
+        return array_values(array_filter(
+            $this->hourly,
+            static fn(WeatherHour $hour): bool => $hour->time >= $from && $hour->time <= $to,
+        ));
     }
 
     /** It snows: fresh snow in the last interval or a snow weather code (WMO 71–77, 85, 86) */
@@ -78,7 +128,7 @@ final readonly class Weather
     }
 
     /**
-     * @return array<string, scalar|null>
+     * @return array<string, mixed>
      */
     public function toPayload(): array
     {
@@ -94,6 +144,7 @@ final readonly class Weather
             'windDirection' => $this->windDirection,
             'visibility' => $this->visibility,
             'isDay' => $this->isDay,
+            'hourly' => array_map(static fn(WeatherHour $hour): array => $hour->toPayload(), $this->hourly),
         ];
     }
 }

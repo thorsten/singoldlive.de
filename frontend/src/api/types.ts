@@ -89,6 +89,21 @@ export interface WarningsBlock extends Block {
   items: WarningItem[];
 }
 
+/**
+ * Eine Stunde der Vorhersage von Open-Meteo (Modellwerte). Temperatur, Wetterlage, Bewölkung und Wind gelten zur
+ * Zeit `time`; Niederschlag und Schneefall sind die Summen der Stunde davor.
+ */
+export type WeatherHour = {
+  time: string;
+  temperature: number;
+  weatherCode: number;
+  cloudCover: number;
+  precipitation: number;
+  snowfall: number;
+  windSpeed: number;
+  windDirection: number;
+};
+
 export interface LiveResponse {
   /** Zeitpunkt der Antwort; daran erkennt die Seite einen alten Stand (lib/freshness.ts) */
   generatedAt: string;
@@ -128,6 +143,11 @@ export interface LiveResponse {
     windSpeed: number | null;
     windDirection: number | null;
     visibility: number | null;
+    /**
+     * Vorhersage des Wettermodells für heute Abend, je volle Stunde von 18 bis 24 Uhr Ortszeit, auch schon vergangene.
+     * Leer ohne aktuelles Wetter. Noch nirgends angezeigt.
+     */
+    evening: WeatherHour[];
     sun: { elevation: number; azimuth: number; sunrise: string | null; sunset: string | null };
   };
   /**

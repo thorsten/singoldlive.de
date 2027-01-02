@@ -2323,3 +2323,30 @@ nennen die Bayerische Vermessungsverwaltung jetzt gleich, die ODbL steht mit vol
   als `attribution` „Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet“ statt
   „… (bearbeitet)“, gebaut wie der Eintrag der Buslinien. Bei der Karte bleibt `license` das Kürzel „ODbL 1.0“ wie
   „CC BY 4.0“ bei den anderen; der volle Name steht auf `/ueber#quellen`.
+
+## Wetter am Abend in `/api/live` (02.01.2027)
+
+Auftrag des Betreibers (02.01.2027): Die API liefert auch das Wetter am Abend, alle Stunden von 18 bis 24 Uhr, vorerst
+nur in der API.
+
+- **Quelle.** Derselbe Abruf von Open-Meteo wie bisher, zusätzlich `hourly=…&forecast_days=2` (Plan 3.3). Keine neue
+  Quelle, keine neue Lizenz, kein weiterer Abruf. Zwei Tage in UTC, weil der Abend des Ortstages kurz nach Mitternacht
+  Ortszeit sonst im nächsten UTC-Tag läge. Alle Stunden stehen im Schnappschuss des Wetters; die Auswahl trifft erst
+  die Antwort, mit der Uhr der Anfrage.
+- **Feld.** `weather.evening` in `/api/live`: Liste mit `time` (UTC), `temperature`, `weatherCode`, `cloudCover`,
+  `precipitation`, `snowfall`, `windSpeed`, `windDirection`. Temperatur, Wetterlage, Bewölkung und Wind gelten zur
+  vollen Stunde; Niederschlag und Schneefall sind nach der Beschreibung von Open-Meteo die Summen der Stunde davor.
+  Schneehöhe, Sichtweite und Tag/Nacht sind nicht dabei.
+- **Eigene Regel: „18 bis 24 Uhr“ heißt beide Enden eingeschlossen**, also sieben Stunden von 18:00 bis 00:00 Uhr
+  Ortszeit des laufenden Tages. Stunden, die schon vorbei sind, bleiben in der Liste (es sind Modellwerte, keine
+  Messung). Ab Mitternacht gilt der Abend des neuen Tages.
+- **Lücken.** Eine Stunde ohne Zeit oder ohne einen der Werte fehlt in der Liste. Fehlt der Block `hourly` ganz oder
+  ist das Wetter veraltet (über 90 Minuten), ist die Liste leer. Das aktuelle Wetter fällt deshalb nie aus.
+- **Nicht angezeigt.** Keine Karte, kein Wert, keine Überschrift, kein Ereignis nutzt die Vorhersage; deshalb steht
+  sie auch nicht auf `/methodik`. Kommt eine Anzeige, gehört sie dort als Modellwert hin.
+- **Offen für den Betreiber: echte Antwort fehlt.** Die Sandbox erreicht Open-Meteo nicht. Die echte Antwort vom
+  22.12.2026 (`real-open-meteo-current.json`) hat keinen Block `hourly`; die Tests bauen ihn selbst
+  (`SourceResponses::hourlyForecast()`, so gekennzeichnet, Form nach der Dokumentation von Open-Meteo). Die Fixtures
+  des Frontends haben deshalb `evening: []`. `make samples` holt die Antwort jetzt mit `hourly`; wer sie ablegt, stellt
+  die Uhr der Tests nach (README der Fixtures). Bis dahin ist die Form von `hourly` nicht gegen eine echte Antwort
+  geprüft.

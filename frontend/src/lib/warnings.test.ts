@@ -133,6 +133,7 @@ describe('an old answer', () => {
       windSpeed: null,
       windDirection: null,
       visibility: null,
+      evening: [],
       sun: { elevation: 0, azimuth: 0, sunrise: null, sunset: null },
     },
     ...(warnings === undefined ? {} : { warnings }),

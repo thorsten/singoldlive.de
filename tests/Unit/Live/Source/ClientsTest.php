@@ -233,7 +233,58 @@ final class ClientsTest extends TestCase
         static::assertStringContainsString('latitude=48.1785', $captured['url']);
         static::assertStringContainsString('longitude=10.7625', $captured['url']);
         static::assertStringContainsString('timezone=UTC', $captured['url']);
+        static::assertStringContainsString('hourly=temperature_2m', $captured['url']);
+        static::assertStringContainsString('forecast_days=2', $captured['url']);
+        static::assertSame([], $weather->hourly, 'The real answer of 22.12.2026 has no block "hourly"');
         static::assertContains('User-Agent: Singoldlive-Test (+https://singoldlive.test)', $captured['headers']);
+    }
+
+    private function openMeteo(MockResponse $response): OpenMeteoClient
+    {
+        return new OpenMeteoClient(
+            new JsonFetcher(new MockHttpClient($response), 'Singoldlive-Test', 5.0),
+            'https://open-meteo.test',
+            48.1785,
+            10.7625,
+        );
+    }
+
+    /** Self-made block "hourly" (SourceResponses::hourlyForecast()), not a forecast of Open-Meteo */
+    public function testReadsTheHoursOfOpenMeteoAsRows(): void
+    {
+        $weather = $this->openMeteo(SourceResponses::hourlyForecast())->current();
+
+        static::assertCount(48, $weather->hourly);
+        $hour = $weather->hourly[17];
+        static::assertSame('2026-12-22T17:00:00+00:00', $hour->time->format(DATE_ATOM));
+        static::assertSame(-1.7, $hour->temperature);
+        static::assertSame(3, $hour->weatherCode);
+        static::assertSame(17.0, $hour->cloudCover);
+        static::assertSame(0.1, $hour->precipitation);
+        static::assertSame(0.0, $hour->snowfall);
+        static::assertSame(10.0, $hour->windSpeed);
+        static::assertSame(270.0, $hour->windDirection);
+        static::assertSame(-0.6, $weather->temperature, 'The current weather stays the real one');
+    }
+
+    /** Self-made gaps in the self-made block: an hour without a value and a field that is missing altogether */
+    public function testHoursWithGapsAreLeftOutAndTheCurrentWeatherStays(): void
+    {
+        $weather = $this->openMeteo(SourceResponses::hourlyForecast(static function (array $hourly): array {
+            $hourly['temperature_2m'][17] = null;
+
+            return $hourly;
+        }))->current();
+        static::assertCount(47, $weather->hourly);
+        static::assertSame('2026-12-22T18:00:00+00:00', $weather->hourly[17]->time->format(DATE_ATOM));
+
+        $weather = $this->openMeteo(SourceResponses::hourlyForecast(static function (array $hourly): array {
+            unset($hourly['wind_speed_10m'], $hourly['snowfall']);
+
+            return $hourly;
+        }))->current();
+        static::assertSame([], $weather->hourly, 'No wind: no hour is complete');
+        static::assertSame(45, $weather->weatherCode);
     }
 
     /**

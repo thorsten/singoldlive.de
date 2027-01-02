@@ -105,6 +105,10 @@ OSM + LoD2 ─► scripts/city ─► public/city/*.bin (statisch, versioniert) 
 
 - Aktuelle Werte für 48,1785 N, 10,7625 E: `temperature_2m`, `weather_code`, `cloud_cover`, `precipitation`,
   `snowfall`, `snow_depth`, `wind_speed_10m`, `wind_direction_10m`, `visibility`, `is_day`.
+- Im selben Abruf die Vorhersage je Stunde für zwei Tage (`hourly`, `forecast_days=2`): `temperature_2m`,
+  `weather_code`, `cloud_cover`, `precipitation`, `snowfall`, `wind_speed_10m`, `wind_direction_10m`. `/api/live`
+  liefert daraus die Stunden von 18 bis 24 Uhr Ortszeit des laufenden Tages (`weather.evening`); angezeigt wird das
+  noch nirgends.
 - CC BY 4.0, kostenlos nur für nicht kommerzielle Nutzung. Die Seite bleibt nicht kommerziell (Betreiber, 30.12.2026). Modellwerte, keine Messstation: So steht es auch auf der Seite.
 - Der Sonnenstand wird selbst berechnet.
 
@@ -203,7 +207,7 @@ Das ändert sich erst mit einer Zustimmung des Landesamts für Umwelt.
 
 | Endpunkt                      | Inhalt                                                                                         |
 |-------------------------------|------------------------------------------------------------------------------------------------|
-| `GET /api/live`               | Überschrift, vier Werte, Züge, Ladesäulen, Wetter, Block `rain` des Radars, Block `warnings` der Wetterwarnungen; je Block `updatedAt`, `stale`, `source` |
+| `GET /api/live`               | Überschrift, vier Werte, Züge, Ladesäulen, Wetter (mit `evening`: Vorhersage je Stunde von 18 bis 24 Uhr), Block `rain` des Radars, Block `warnings` der Wetterwarnungen; je Block `updatedAt`, `stale`, `source` |
 | `GET /api/radar`              | Raster des Regenradars: Stufen 0 bis 7 je Zelle (Bytes in Base64), Zeiten, Messung oder Vorhersage, Ecken; `ETag` |
 | `GET /api/events`             | die letzten 20 Ereignisse                                                                      |
 | `GET /api/plants`             | einzeln darstellbare Anlagen, täglich aktualisiert                                             |

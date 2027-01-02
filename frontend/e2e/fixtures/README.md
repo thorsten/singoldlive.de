@@ -9,7 +9,8 @@ die Dateien neu erzeugen statt sie von Hand anzupassen. Der Testserver (`e2e/ser
 Ausliefern auf die Uhr des Rechners, wie das Backend.
 
 Was sie zeigen: Nebel bei −0,6 °C, pünktliche Züge, „25 von 73 frei“ (die Summen von Singoldstrom über alle Standorte;
-die Liste nennt die vier Standorte der gekürzten Antwort), keine Wetterwarnung. Nicht echt ist darin nur der Block
+die Liste nennt die vier Standorte der gekürzten Antwort), keine Wetterwarnung, keine Vorhersage für den Abend (`weather.evening` leer, die echte
+Antwort von Open-Meteo hat den Block `hourly` noch nicht). Nicht echt ist darin nur der Block
 `rain`: Die Antwort des Radars dahinter ist **selbst gebaut** (`BuiltRadar::dry`, trocken), weil die echte Antwort von
 Bright Sky eine Woche jünger ist als die Uhr. Auch der Status der Ladepunkte und die Antwort des DWD sind vom
 29.12.2026 (`liveUpdatedAt` liegt deshalb nach der Uhr).

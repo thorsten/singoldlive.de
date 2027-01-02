@@ -71,12 +71,7 @@ final readonly class FetchSamplesCommand
             'real-singoldstrom-plants.json' => [$this->singoldstrom . '/api/plants', [], 'features'],
             'real-open-meteo-current.json' => [
                 $this->openMeteo . '/v1/forecast',
-                [
-                    'latitude' => (string) $this->latitude,
-                    'longitude' => (string) $this->longitude,
-                    'current' => OpenMeteoClient::FIELDS,
-                    'timezone' => 'UTC',
-                ],
+                OpenMeteoClient::query($this->latitude, $this->longitude),
                 null,
             ],
             'real-brightsky-radar.json' => [

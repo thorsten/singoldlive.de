@@ -9,9 +9,12 @@ use App\Live\Model\ChargingTotals;
 use App\Live\Model\SolarNow;
 use App\Live\Model\TrainBoard;
 use App\Live\Model\Weather;
+use App\Live\Model\WeatherHour;
 use App\Live\Source\Json;
 use App\Live\Source\SourceException;
 use App\Tests\Support\States;
+use DateTimeZone;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class ModelsTest extends TestCase
@@ -33,6 +36,70 @@ final class ModelsTest extends TestCase
 
         $weather = States::weather(precipitation: 1.0);
         static::assertEquals($weather, Weather::fromPayload($weather->toPayload()));
+    }
+
+    /**
+     * @return list<WeatherHour> one per hour from 22.12.2026, 00:00 local time, the temperature is the number of the hour
+     */
+    private static function hours(int $count = 48): array
+    {
+        return array_map(
+            static fn(int $hour): WeatherHour => new WeatherHour(
+                States::at('2026-12-22 00:00')->modify(sprintf('+%d hours', $hour)),
+                (float) $hour,
+                3,
+                50.0,
+                0.0,
+                0.0,
+                10.0,
+                270.0,
+            ),
+            range(0, $count - 1),
+        );
+    }
+
+    private static function weatherWithHours(): Weather
+    {
+        $weather = States::weather();
+
+        return Weather::fromPayload(['hourly' => array_map(
+            static fn(WeatherHour $hour): array => $hour->toPayload(),
+            self::hours(),
+        )] + $weather->toPayload());
+    }
+
+    public function testTheHoursOfTheWeatherRoundTrip(): void
+    {
+        $weather = self::weatherWithHours();
+
+        static::assertEquals(self::hours(), $weather->hourly);
+        static::assertEquals($weather, Weather::fromPayload($weather->toPayload()));
+    }
+
+    public function testASnapshotWithoutHoursOrWithBrokenOnesStillReads(): void
+    {
+        $payload = States::weather()->toPayload();
+        unset($payload['hourly']);
+        static::assertSame([], Weather::fromPayload($payload)->hourly, 'Snapshot of an older version');
+
+        $hour = self::hours(1)[0]->toPayload();
+        $payload['hourly'] = ['text', ['time' => '2026-12-22T18:00:00+00:00'], $hour];
+        static::assertEquals(self::hours(1), Weather::fromPayload($payload)->hourly);
+    }
+
+    /**
+     * @param list<float> $expected temperatures, which are the hours counted from 22.12.2026, 00:00 local time
+     */
+    #[TestWith(['2026-12-22 18:17', [18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0]], '18:00 is over and stays')]
+    #[TestWith(['2026-12-22 05:00', [18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0]], 'in the morning')]
+    #[TestWith(['2026-12-22 00:30', [18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0]], 'just after midnight')]
+    #[TestWith(['2026-12-23 00:30', [42.0, 43.0, 44.0, 45.0, 46.0, 47.0]], 'the forecast ends at 23:00')]
+    #[TestWith(['2026-12-24 12:00', []], 'a day the forecast does not reach')]
+    public function testTheEveningIsFromSixToMidnightLocalTime(string $now, array $expected): void
+    {
+        $evening = self::weatherWithHours()->evening(States::at($now), new DateTimeZone('Europe/Berlin'));
+
+        static::assertSame($expected, array_map(static fn(WeatherHour $hour): float => $hour->temperature, $evening));
     }
 
     public function testChargingTotalsCountAsLiveForThirtyMinutes(): void
